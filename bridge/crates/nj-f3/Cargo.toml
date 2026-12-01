@@ -1,0 +1,26 @@
+[package]
+name = "nj-f3"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Message database loader, F3 decoder and F3 map interpreter"
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+nj-core = { path = "../nj-core" }
+nj-proto = { path = "../nj-proto" }
+crc32c.workspace = true
+flate2.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

@@ -1,0 +1,13 @@
+# Masked F3 records from capture cap1 of the reference phone (main modem image 8832e367).
+# Columns: capture, t_ms, file, args, template. Tab separated.
+# t_ms is synthetic: the F3 frame number in the capture, read as 1 ms per frame.
+# Identifier and location arguments are replaced by fixed test values; PLMN, TAC, cell id, SID/NID/PZID, channel numbers, band numbers and PCI are zero.
+cap1	3089	nr5g_rrc_qsh.c	688925783,32,4203574252	QEvent 0x%08X | NR5GRRC_QSH_EVENT_DL_OTA_MSG | event_data=0x%08X | %s 
+cap1	3092	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap1	3094	nr5g_rrc_dispatcher.c	487392784,1,0	MSGR_TYPE_DLM UMID 0x%x, sms# %d, curr_index %d
+cap1	6825	nr5g_rrc_qsh.c	688925783,32,4203574252	QEvent 0x%08X | NR5GRRC_QSH_EVENT_DL_OTA_MSG | event_data=0x%08X | %s 
+cap1	6828	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap1	6830	nr5g_rrc_dispatcher.c	487392784,1,0	MSGR_TYPE_DLM UMID 0x%x, sms# %d, curr_index %d
+cap1	6988	nr5g_rrc_qsh.c	688925783,32,4203574252	QEvent 0x%08X | NR5GRRC_QSH_EVENT_DL_OTA_MSG | event_data=0x%08X | %s 
+cap1	6991	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap1	6993	nr5g_rrc_dispatcher.c	487392784,1,0	MSGR_TYPE_DLM UMID 0x%x, sms# %d, curr_index %d

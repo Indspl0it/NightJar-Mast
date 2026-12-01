@@ -1,0 +1,117 @@
+ 144658793959192 mutils_timer.c:OTHER :Timer pool 0x0xe1c94da0 | Timer expired: timer=0x0xe29d1f20, period_ms=100, sync=0, expiry_count=4759
+ 145015276244763 mutils_timer.c:OTHER :Timer pool 0x0xe1c94da0 | Setting timer: timetick_set=0x0x70x8ebb83b9, timetick_next=0x0x70x8ed8c89c, duration=99 ms/0x0x00x1d44e3 ticks
+ 146939421597718 nr5g_ml1_common_qsh.c:NR5GML1 NR5GML1_QSH_EVENT_6RX_STATUS:QEvent 0x0x8142453 | NR5GML1_QSH_EVENT_6RX_STATUS | event_data=0x0x0 | 6RX Status is 0 ( 0: Inactive, 1: Active)
+ 144096583419068 uim.c:6997 UIM_1: calling during task common uim_check_q_and_stop_clock 
+ 144096583419302 uim.c:6403 UIM_1: uim_check_q_and_stop_clock uim_ptr->command.static_cmd_buf.hdr.command=0x102 uim_ptr->state.status=0x5 uim_ptr->flag.command_in_progress=0x0 uim_ptr->flag.powering_down_task=0x0
+ 143301584310041 cmss_nr5g.c:CM =CM=:sub 0, NR5G_RSSI: cmss_report_rssi(), rsrp -84, current_rsrp -83, rsrp_delta 1, report_rssi 1, mode 12
+ 144139102932761 cmss_nr5g.c:CM =CM=:sub 0, NR5G_RSSI: cmss_report_rssi(), sinr_valid 1, sinr=211, current_sinr=224, report_rssi 1, mode 12
+ 144319491559190 cmss.c:CM =CM=:cmss_report_rssi(), report_rssi=1, ignore_updates=0 sys_mode=12
+ 160133561159447 cmss_c.c:CM =CM=:After calc sig_str_chged_fields sub 0: changed fields : = 393216 ,main = 393216 , subs= 0
+ 160425618935574 cmss_c.c:CM =CM=:CMSS Signal Strength Changed for sub 0: 0x0x0 0x0x60000 
+ 161164353310489 cmss_c.c:CM =CM=:CMSS Change2 0x0x0 0x0x10000000, chgd: sys_mode 0, srv_status 0, srv_domain 0, sys_id 0
+ 164991169171221 cmss_c.c:CM =CM=:received neg_ciot_cap cp_iot 0 up_ciot_supported 0 
+ 165077068517142 cmss_c.c:CM =CM=:received neg_ciot_cap hc_cp_ciot_supported 0 s1_u_data_supported 0 esr_without_pdn_supported 0
+ 165901702237973 cmdbg.c:CM =CM=:<<CM1 ssevt=1
+ 186603444604695 qmi_nas.c:CM =QMI=:QMI_NAS_EVT: sub 0, cm ss evt 1, sys_mode 12, srv_status 2
+ 187449553162004 qm_meas.c:CM =QMI=:RSSI: check_send_ind_for_cm_measurement_event(), oplus featrue=1
+ 189171835047701 qm_nas_clnt.c:CM =QMI=:qm_nas_clnt_crossed_threshold_ex new_value -83 old_value -82 
+ 189365108576020 qm_nas_clnt.c:CM =QMI=:qm_nas_clnt_crossed_threshold_ex ret_val 0
+ 190357246021399 qm_meas.c:CM =QMI=:UPDATE_MEAS: sub 0, NR5G-SA: rsrp -83, sinr 224 rsrq -11
+ 194562018987799 cmss_c.c:CM =CM=:last_system OPER sub 0 stack 0 mode 12, status 2
+ 230253197233940 cmcall_c.c:CM =CM=:Check for existing calls on sub 0
+ 144096601467167 uim.c:8970 UIM_1: uim_no_wake_up_poll_timer_expiry_cb port_id=0x0 port_state=0x2 num_ports=0x1
+ 144096601467392 uim.c:8886 UIM_1: uim_put_poll_cmd_in_queue port_id=0x0 port_state=0x2 num_ports=0x1
+ 144096601467589 uim.c:1702 UIM_1: in uim_clear_poll_timer of port 0x0
+ 144096601468295 uim.c:8928 UIM_1: uim_put_poll_cmd_in_queue set UIM_POLL_TIMER_SIG for port_id 0x0
+ 144096601469960 uim.c:5934 UIM_1: uim_check_is_poll_pending poll pedning is true for port_id=0x0
+ 144096601470124 uim.c:6983 UIM_1: Calling uim_process_pending_poll in task common
+ 144096601470341 uim.c:5984 UIM_1: uim_process_pending_poll timer port_id 0x0 count 0x1
+ 144096601470921 uim.c:6017 UIM_1: Processing the pending poll for port_id:0x0 port_state:0x2, mode:0x0, state.ctl:0x53, count:0x1
+ 144096601471109 uimutil.c:1111 UIM_1: uim_stop_power_save uim_ptr->state.clock_stop_cntrlx2
+ 144096601471375 uimdrv_hal_iso.c:519 UIM_1: uimdrv_iso_update_op_param op_params->change_clk_freq = 0x1 op_params->clock_frequency = 0x1
+ 144096601472414 uimdrv_pmic.c:617 UIM_1: BU_DBG: uimdrv_pmic_vote_for_ldo_powermode, powermode=0x7
+ 144096601480337 uimdrv_clk.c:853 UIM_1: Clock_SetClockFrequency, CSR:256
+ 144096601480833 uimdrv_clk.c:512 UIM_1: setClockControl clock was already started
+ 144096601486946 uim.c:6064 UIM_1: Clock started
+ 144096601487610 uimdrv_slot_mapping.c:859 UIM_1: uim_convert_physical_to_logical_slot_id logical id=0x1 port_id=0x0
+ 144096601509573 uim.c:2357 UIM_1: uim_process_command port_id=0x0 uim_ptr->card_mode=0x0 command_in_progress=0x0
+ 144096601509708 uim.c:2415 UIM_1:  uim_telecom_process_command Logical_id-0x1, card_mode-0x0, activity_status-0x1, port_in_cmd-0x0, port_id-0x0
+ 144096601509812 uim.c:2420 UIM_1: Logical_id-0x1, card_mode-0x0, activity_status-0x1, port_in_cmd-0x0, port_id-0x0
+ 144096601510222 uimutil.c:1241 UIM_1: Path length is 0x3 Path 0x3F00 0x7FFF 0x6F3B 0x0 0x0
+ 144096601510345 uim.c:2502 UIM_1: uim_telecom_process_command: uim_ptr->state.cmd_mode=0x1 uim_ptr->flag.command_in_progress=0x1
+ 144096601510502 uimgen.c:1926 UIM_1: Received generic command 0x102 on port_in_cmd 0x0  port_id: 0x0 current_selected_port_id: 0x0
+ 144096601511432 uim.c:1671 UIM_1: uim_set_poll_timer UIM_POLL_TIMER_SIG poll timer signal =0x0 port_id=0x0
+ 144096601512288 uimdrv_hal_iso.c:817 UIM_1: uim_send_command uim_ptr->state.current_protocol = 0x0
+ 144096601518391 uimdrv_hal_iso.c:1507 UIM_1: uimdrv_iso_send_apdu instrn case 0x0
+ 144096601523896 uim.c:9099 UIM_1: uim_busy_ind_timer_state_handler: uim_ptr->card_cmd.uim_busy_ind_timer_state: 0x1
+ 144096601524253 uim.c:9225 UIM_1: uim_trans_timer_state_handler uim_trans_timer_state =0x1 uim_powerdown_upon_trans_timer_expiry [+args: 0x0]
+ 144096601524550 uimgen.c:4590 UIM_1: UIM generic state in uim_command 15 port_id: 0x0 current_selected_port_id: 0x0
+ 144096602057073 uim.c:5203 UIM_1: uim_process_card_response, port_id: 0x0
+ 144096602057239 uim.c:2294 UIM_1: cmd status 0x0 SW1 0x90,SW2 0x0, Response data length 0x0 
+ 144096602057460 uimgen.c:4758 UIM_1: Processsing uim_generic_command_response for state 0xf port_id: 0x0 current_selected_port_id: 0x0
+ 144096602058263 uimgen_hal_iso.c:3857 UIM_1: uimgen_iso_handle_done_st resetting current_overallstate_ptr to NULL port_id = 0x0
+ 144096602058396 uimgen.c:3443 UIM_1: Reporting UIM generic command 0x102 port_id: 0x0 current_selected_port_id: 0x0
+ 144096602058734 uim.c:5462 UIM_1: Setting POLL timer upon successfull completion of the command
+ 144096602059631 uimdrv.c:2704 UIM_1: uim_check_is_command_in_queue, port_index:0x0
+ 144096602059815 uimutil.c:981 UIM_1: uim_start_power_save
+ 144096602076287 uimutil.c:1032 UIM_1: uim_start_power_save uim_ptr->state.clock_stop_cntrl 0x2
+ 144096602076670 uimdrv_clk.c:507 UIM_1: setClockControl clock was already stopped
+ 144096602108969 uim.c:6447 UIM_1: Clock stopped
+ 235454402601239 nr5g_ml1_srch_idle_loop_mgr.c:NR5GML1 NR5GML1_QSH_EVENT_NR2NR_SRCH_MEA:QEvent 0x0x11ac53 | NR5GML1_QSH_EVENT_NR2NR_SRCH_MEAS_START | STM 1: NR2NR activity 5 [1:SRCH|2:MEAS|3:S+M|4:S+T|5:M+T|6:S+M+T|7:Tracking] started, freq: 0
+  65115999670037 qmi_nas.c:CM =QMI=:nr5g_rssi_ind mode 3, mode_info 2
+  67864778739481 cmtask_nr5g.c:CM =CM=:MSGR RXD: NR5G_CPHY_RSSI_IND, sub 0,  valid 1, delta 1 1, mode_info 2, mode 3
+  69333657554707 cmtask.c:CM =CM=:MSGR RXD: Unexpected msg id comes to cm_lterpt_handle
+ 109826609193239 nr5g_ml1_mdb.c:NR5GML1 NR5GML1_QEVENT_PCC_SERV_BM_RSSI:QEvent 0x0x9890f053 | NR5GML1_QEVENT_PCC_SERV_BM_RSSI | event_data=0x0xffa1ffa4 | PCC serving SSB serv Rx beam RSSI (-92, -95)
+ 195747429949718 nr5g_ml1_irat_nr2l_stm.c:NR5GML1 NR5GML1_QSH_EVENT_NR2L_SRCH_MEAS:QEvent 0x0x11b053 | NR5GML1_QSH_EVENT_NR2L_SRCH_MEAS_START | NR2L activity 2 [1-SRCH,2-MEAS,3-SRCH_MEAS] started, freq: 0
+  60108067774744 nr5g_ml1_asdiv_if.c:NR5GML1 NR5GML1_QSH_EVENT_ASDIV:QEvent 0x0x10e053 | NR5GML1_QSH_EVENT_ASDIV | NR5G ASDIV non active chain meas info instance 1 is granted 1 denail reason 0 retry cnt 0
+  69982197588247 nr5g_ml1_sm_irat_meas_stm.c:NR5GML1 NR5GML1_QSH_EVENT_NR2NR_SRCH_MEA:QEvent 0x0x11ac53 | NR5GML1_QSH_EVENT_NR2NR_SRCH_MEAS_START | STM 1: NR2NR activity 1 [1:SRCH|2:MEAS|3:S+M|4:S+T|5:M+T|6:S+M+T|7:Tracking] started, freq: 0
+ 215139207302937 cmss_nr5g.c:CM =CM=:sub 0, NR5G_RSSI: current_rsrp -83, current_rsrq -11, sinr_valid 1, sinr 257, report_rssi 0, mode 12
+  42382737744151 nr5g_ml1_sm_irat_meas_stm.c:NR5GML1 NR5GML1_QSH_EVENT_NR2NR_SRCH_MEA:QEvent 0x0x11ac53 | NR5GML1_QSH_EVENT_NR2NR_SRCH_MEAS_START | STM 1: NR2NR activity 2 [1:SRCH|2:MEAS|3:S+M|4:S+T|5:M+T|6:S+M+T|7:Tracking] started, freq: 0
+ 219077692326163 nr5g_rrc_irat_to_lte_mgr.c:NR5GRRC :IRAT_NR5G_TO_LTE : NR2L CGI not in progress
+ 220233038528789 nr5g_rrc_pendq.c:NR5GRRC :PENDQ: UMID 0x0x1d0f0302 not found for instance 1
+ 260549896511766 nr5g_rrc_qsh.c:NR5GRRC NR5GRRC_QSH_EVENT_DL_OTA_MSG:QEvent 0x0x29102c57 | NR5GRRC_QSH_EVENT_DL_OTA_MSG | event_data=0x0x20 | 4203574252 
+ 265102561870100 nr5g_rrc_paging.c:NR5GRRC :Received NR5G_RRC_PAGING_DLM in state - 1 
+ 266429706764566 nr5g_rrc_dispatcher.c:NR5GRRC :MSGR_TYPE_DLM UMID 0x0x1d0d0610, sms# 1, curr_index 0
+ 266498426241299 nr5g_rrc_dispatcher.c:NR5GRRC :MSGR_TYPE_DLM free DLM!!!
+   8594230051094 nr5g_rrc_failure_mgr.c:NR5GRRC :FAILURE_MGR: remove cell from cand list freq 0, pci 0, total count 0
+ 146024593588245 nr5g_rrc_utils.c:NR5GRRC :Instance ID change detected [ Old = 1 | New = 0 ]
+ 264389597274390 nr5g_rrc_qsh.c:NR5GRRC NR5GRRC_QSH_EVENT_DL_OTA_MSG:QEvent 0x0x29102c57 | NR5GRRC_QSH_EVENT_DL_OTA_MSG | event_data=0x0x20 | 4203574252 
+ 269607982563604 nr5g_rrc_paging.c:NR5GRRC :Received NR5G_RRC_PAGING_DLM in state - 1 
+ 270982372098326 nr5g_rrc_dispatcher.c:NR5GRRC :MSGR_TYPE_DLM UMID 0x0x1d0d0610, sms# 1, curr_index 0
+ 210698211106838 nr5g_rrc_qsh.c:NR5GRRC NR5GRRC_QSH_EVENT_DL_OTA_MSG:QEvent 0x0x29102c57 | NR5GRRC_QSH_EVENT_DL_OTA_MSG | event_data=0x0x20 | 4203574252 
+ 216384747831316 nr5g_rrc_paging.c:NR5GRRC :Received NR5G_RRC_PAGING_DLM in state - 1 
+ 217930936057878 nr5g_rrc_dispatcher.c:NR5GRRC :MSGR_TYPE_DLM UMID 0x0x1d0d0610, sms# 1, curr_index 0
+ 144097505971081 gstk.c:2838 In gstk_ds_sys_evt_cb Tech Type: 0x3 Event:0x2c1 DS_SUB:0x2
+ 144097505971845 gstk.c:2899 Number of available systems 0x0
+ 144097505972083 gstk.c:5203 Queuing cmd: 0x18 0x303
+ 144097505973086 gstk.c:8606 GSTK_0: slot id is auto. switch to instance 0x0 slot_pri 0x6
+ 144097505973242 gstk_state.c:134 GSTK_1: gstk_process_state, State: 0x4, Slot: 0x1
+ 144097505973957 gstk.c:9516 In gstk_process_ds_evt_cmd, event: 0x303
+ 144097505974118 gstk_wlan.c:640 In gstk_process_ds_system_status_ex_ind_wlan_status, DS sub ID: 0x2WLAN Status 0x1
+ 144097505974667 gstklib.c:3940 GSTK_2: found slot 0x2 for as_id 0x1!
+ 144097505974862 gstk.c:4045 gstk_ds_pco_reg, sub_id: 0x2, slot: 0x2
+ 144097505975063 gstk.c:9097 GSTK_2: GSTK_DS_SYSTEM_STATUS_EX_IND, Cellular Status 0x1
+ 120095876026136 qmi_nas.c:CM =QMI=:sub 1, NR5G SA: is_svc_avail 1 cmapi_sys_mode 6 ngbr info valid 1 arfcn 0
+ 120606977134361 qmi_nas.c:CM =QMI=:NR5G SA: PLMN = 0x0x0 0x0x0 0x0x0, TAC = 0x0x0 0x0x0 0x0x0
+ 120675696611096 qmi_nas.c:CM =QMI=:NR5G SA: gci 0 pci 0 rsrp -1021 rsrq -113 snr 65
+ 121152437948183 qm_util.c:CM =QMI=:Get Cell Info: Camped_PLMN: 0x0x0 0x0x0 0x0x0 for the mode 12
+ 141330194337561 qmi_nas.c:CM =QMI=:Names found: SPN len=3, short len=9, long len=9, Encoding: SPN = 2, short = 1, long = 1
+ 144173462687512 qmi_nas.c:CM =QMI=:eons_plmn_name_3gpp_valid=0, spn_enc=0, spn_len=3, spn_ext_valid=1, spn_ext_len=3
+ 145109765558037 qmi_nas_utils.c:CM =QMI=:Translating nw name source 3, QMI nw name source 3
+ 140647294504728 cmdbg.c:CM =CM=:>>CM callcmd 31 : 2 : sub -1 : id 255 : type -1
+ 141910014922517 cmcall_c.c:CM =CM=:callcmd 31, Invalid cmd_subs -1, use default sub0
+ 143043886288660 cmwcall_c.c:CM =CM=:cmd check 0
+ 143417548410647 cmcall.c:CM =CM=:START cmcall_client_cmd_err() call_cmd=31, cmd_err=0, client=2, sub -1
+ 145620866666260 cmwll.c:CM =CM=:Send cmd 0x0x200000a to SM
+ 144097529040523 smtask.c:1283 DS: SUB 1  Putting CMD in sm_cmd_q 
+ 144097529041234 smcm.c:614 DS: SUB 1 CM Command received for Connection Id:0 CMD_ID:0x200000A
+  15229954526998 cmipapp.c:CM =CM=:IP_APP: INFORM_STATUS: App 1 run_status 1, sub 1
+ 146153442607124 nr5g_rrc_failure_mgr.c:NR5GRRC :FAILURE_MGR : received NR5G_RRC_FAILURE_DBG_PERIODIC_TMRI period(ms) 60000
+ 162624642187290 nr5g_rrc_failure_mgr.c:NR5GRRC :FAILURE_MGR : smem_in_progress 0, smem_ptr 0x0xa2a3b570, smem_size 3072, valid_tag 0x0xdeadbeef, num_cells 0, num_bands 0, rtc valid 1
+ 134398117121814 cmss_c.c:CM =CM=:cmss_is_cs_srv_available srv_status 2 mode 12 roam 0
+ 251886947503897 qm_meas.c:CM =QMI=:hysteresis: sub 0, client 22, timer 0x0, prev 0x0x40, curr 0x0x40 timer act 0x0
+ 258896334130966 qmi_mmode_svc.c:CM =QMI=:qmi_mmode_qcsi_send_ind_raw err = 0 for msg_id = 81, clnt 22
+ 259076722757397 qm_meas.c:CM =QMI=:UPDATE_LAST_IND: update_cm_sig_info_measurements_to_client_last_ind_struct sub 0 client 22
+ 259308650991383 qm_meas.c:CM =QMI=:NR5G-SA: sub_id 0, rsrp -88, sinr 221, rsrq -11
+ 259394550337302 qm_meas.c:CM =QMI=:failed to start hysteresis timer for client 22 interval 0 msecs timer 0x0
+ 214177134616856 nr5g_ml1_asdiv_exec.c:NR5GML1 NR5GML1_QSH_EVENT_ASDIV:QEvent 0x0x10e053 | NR5GML1_QSH_EVENT_ASDIV | NR5G ASDIV idle switch ant switch end instance 1 Switch_success 1 denail reason 7 retry cnt 1

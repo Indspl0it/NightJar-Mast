@@ -1,0 +1,15 @@
+##################################################################
+# Qshrink 4.0 Hash Database File (golden subset, synthetic test data)
+##################################################################
+<GUID> 45a17203-b31e-55e2-bd71-c37dfaea651f <\GUID> 
+<Version> 00.10.00 <\Version> 
+<Baseline> QC_IMAGE_VERSION_STRING=GOLDEN-SUBSET <\Baseline> 
+<Content> 
+14336:28:8500:282:module_42.c:oem worker counter is %d
+14337:28:8500:285:module_42.c:willow4 PD xenon4 yarrow4: acorn4 basil4
+0:4:0:2038:module_43.c: cedar4() dune4 elm4 fern4 = %d grove4 =%d
+1:4:0:2323:module_43.c:hazel4-iris4 jade4 kelp4
+<\Content> 
+<MtraceContent> 
+4160905216:175|80f27feb:0:QSH:I module_44.c::LOTUS4: maple4(): nova4 == 0x%x
+<\MtraceContent> 

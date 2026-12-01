@@ -1,0 +1,3 @@
+# This capture is a scrubbed subset: log packet headers only, no payload, clock
+# timestamps rebased. It is not a device dump.
+!capture_a_subset.qmdl

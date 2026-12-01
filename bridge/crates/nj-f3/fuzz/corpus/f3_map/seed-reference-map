@@ -1,0 +1,3036 @@
+{
+  "schemaVersion": 1,
+  "map": "mpss-de-7.0",
+  "version": 3,
+  "qdb_match": {
+    "build_prefix": "MPSS.DE.7.0",
+    "qdb_sha256": ["5bedca35748ac8cc808aab2f1f7dff50d7aa05300eeca5fec75b17b93ed1473c"]
+  },
+  "rules": [
+    {
+      "id": "nr_page_dlm",
+      "file": "nr5g_rrc_paging.c",
+      "pattern": "Received NR5G_RRC_PAGING_DLM in state - %d ",
+      "emit": {
+        "type": "PagingObserved",
+        "fields": { "net_type": "NET_TYPE_NR_SA" }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "nr_page_ueid",
+      "file": "nr5g_rrc_paging.c",
+      "pattern": "RRC PAGING: UE ID (5G-S-TMSI), amf_pointer = %d, amf_set_id = %d, tmsi_5g = %d",
+      "emit": {
+        "type": "PagingObserved",
+        "fields": { "net_type": "NET_TYPE_NR_SA", "id_type": "IDENTITY_TYPE_FIVE_G_S_TMSI", "matched_self": true }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "nr_page_ueid_imsi",
+      "file": "nr5g_rrc_paging.c",
+      "pattern": "RRC PAGING: UE ID (*IMSI*",
+      "emit": {
+        "type": "PagingObserved",
+        "fields": { "net_type": "NET_TYPE_NR_SA", "id_type": "IDENTITY_TYPE_IMSI", "matched_self": true }
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_rrc_smc",
+      "file": "nr5g_rrc_sec.c",
+      "pattern": "RRC SEC: Received RRC Security Mode Command DLM",
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": { "layer": "LAYER_AS", "net_type": "NET_TYPE_NR_SA" }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "nr_conn_rel",
+      "file": "nr5g_rrc_crp.c",
+      "pattern": "CRP: Sent NR5G_RRC_CONN_REL_IND to NAS, rel_reason %d, redir_* %d",
+      "args": { "rel_reason": 0, "redir_type": 1 },
+      "when": "redir_type == -1",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {
+          "type": "rrc.conn_release",
+          "fields": { "net_type": "NET_TYPE_NR_SA" }
+        }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "nr_conn_rel_redirect",
+      "file": "nr5g_rrc_crp.c",
+      "pattern": "CRP: Sent NR5G_RRC_CONN_REL_IND to NAS, rel_reason %d, redir_* %d",
+      "args": { "rel_reason": 0, "redir_type": 1 },
+      "when": "redir_type != -1",
+      "emit": {
+        "type": "RedirectObserved",
+        "fields": {
+          "source_net_type": "NET_TYPE_NR_SA",
+          "kind": "KIND_CONNECTION_RELEASE",
+          "release_reason": { "arg": "rel_reason" }
+        }
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_conn_rel_mm",
+      "file": "mm5g_connection_handler.c",
+      "pattern": "DS: SUB %d =MM5G= NR5G_RRC_CONN_REL_IND: conn_state=%d, rel_reason=%d, redirected_*=%d, waitTime - %d",
+      "args": { "rel_reason": 2 },
+      "enrich": {
+        "of": "nr_conn_rel_redirect",
+        "within_ms": 50,
+        "fields": { "release_reason": { "arg": "rel_reason" } }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "mm5g_auth_req",
+      "file": "msg_lib_decode_mm5g.c",
+      "pattern": "DS: SUB %d =MM5G NAS_MSG_LIB= MM5G_AUTHENTICATION_REQUEST, decoding passed(1)/failed(0) %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {
+          "type": "nas.auth.request",
+          "fields": { "net_type": "NET_TYPE_NR_SA" }
+        }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "mm5g_smc",
+      "file": "mm5g_security.c",
+      "pattern": "DS: SUB %d =MM5G= Received SECURITY_MODE_CMD message. mo_deregistration_reason=%d, imeisv_req=%d, imeisv_req=%d, ksi-%d, eap_msg_present=%d, sec_ctxt_update_evt=%d",
+      "args": { "imeisv_req": 2 },
+      "values": { "imeisv_req": { "0": false, "1": true } },
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": {
+          "layer": "LAYER_NAS",
+          "net_type": "NET_TYPE_NR_SA",
+          "imeisv_requested": { "arg": "imeisv_req" }
+        }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "mm5g_smc_int",
+      "file": "mm5g_security.c",
+      "pattern": "DS: SUB %d =MM5G= SMC INTEGRITY CHECK (passed(1) /Failed(0)) = %d",
+      "args": { "passed": 1 },
+      "values": { "passed": { "0": false, "1": true } },
+      "enrich": {
+        "of": "mm5g_smc",
+        "within_ms": 200,
+        "fields": { "accepted": { "arg": "passed" } }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "mm5g_id_req",
+      "file": "mm5g_security.c",
+      "pattern": "DS: SUB %d =MM5G= Received IDENTITY_REQUEST message. type=%d, switching_off=%d",
+      "args": { "id_type": 1 },
+      "values": {
+        "id_type": {
+          "1": "IDENTITY_TYPE_SUCI",
+          "2": "IDENTITY_TYPE_FIVE_G_GUTI",
+          "3": "IDENTITY_TYPE_IMEI",
+          "4": "IDENTITY_TYPE_FIVE_G_S_TMSI",
+          "5": "IDENTITY_TYPE_IMEISV"
+        }
+      },
+      "emit": {
+        "type": "IdentityRequested",
+        "fields": {
+          "net_type": "NET_TYPE_NR_SA",
+          "layer": "LAYER_NAS",
+          "identity_type": { "arg": "id_type" }
+        }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "mm5g_id_rsp",
+      "file": "mm5g_security.c",
+      "pattern": "DS: SUB %d =MM5G= Sending IDENTITY RESPONSE*",
+      "enrich": {
+        "of": "mm5g_id_req",
+        "within_ms": 1000,
+        "fields": { "responded": true }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "mm5g_reg_acc",
+      "file": "mm5g_registration_handler.c",
+      "pattern": "DS: SUB %d =MM5G= Registration Accept",
+      "emit": {
+        "type": "RegistrationState",
+        "fields": { "net_type": "NET_TYPE_NR_SA", "data_registered": true }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "emm_id_req",
+      "file": "emm_security.c",
+      "pattern": "DS: SUB %d =EMM= Received IDENTITY_REQ message. identity_type=%d",
+      "args": { "id_type": 1 },
+      "values": {
+        "id_type": {
+          "1": "IDENTITY_TYPE_IMSI",
+          "2": "IDENTITY_TYPE_IMEI",
+          "3": "IDENTITY_TYPE_IMEISV",
+          "4": "IDENTITY_TYPE_TMSI"
+        }
+      },
+      "emit": {
+        "type": "IdentityRequested",
+        "fields": {
+          "net_type": "NET_TYPE_LTE",
+          "layer": "LAYER_NAS",
+          "identity_type": { "arg": "id_type" }
+        }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "emm_smc",
+      "file": "emm_security.c",
+      "pattern": "DS: SUB %d =EMM= Received SECURITY_MODE_CMD message. detach_reason=%d",
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": { "layer": "LAYER_NAS", "net_type": "NET_TYPE_LTE" }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "emm_smc_int",
+      "file": "emm_security.c",
+      "pattern": "DS: SUB %d =EMM= SMC INTEGRITY CHECK (passed(1) /Failed(0)) = %d",
+      "args": { "passed": 1 },
+      "values": { "passed": { "0": false, "1": true } },
+      "enrich": {
+        "of": "emm_smc",
+        "within_ms": 200,
+        "fields": { "accepted": { "arg": "passed" } }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "emm_smc_done",
+      "file": "emm_security.c",
+      "pattern": "DS: SUB %d =EMM= 'ongoing_sec_procedure' = SECURITY_MODE_COMPLETE",
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": { "layer": "LAYER_NAS", "net_type": "NET_TYPE_LTE", "accepted": true }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "lte_rrc_smc",
+      "file": "lte_rrc_sec.c",
+      "pattern": "RRC SEC: Received RRC Security Mode Command DLM",
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": { "layer": "LAYER_AS", "net_type": "NET_TYPE_LTE" }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "lte_rrc_enc",
+      "file": "lte_rrc_sec.c",
+      "pattern": "Initial Security Activation: copy comp K-RRC-enc. Ciphering Algo = %d",
+      "args": { "cipher_code": 0 },
+      "values": { "cipher_code": { "2": "CIPHER_ALG_EEA1", "3": "CIPHER_ALG_EEA2" } },
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": {
+          "layer": "LAYER_AS",
+          "net_type": "NET_TYPE_LTE",
+          "enc_alg": { "arg": "cipher_code" },
+          "accepted": true
+        }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "lte_rrc_up_enc",
+      "file": "lte_rrc_sec.c",
+      "pattern": "Initial Security Activation: Copy pre comp K-UP-enc. Ciphering Algo = %d",
+      "args": { "cipher_code": 0 },
+      "values": { "cipher_code": { "2": "CIPHER_ALG_EEA1", "3": "CIPHER_ALG_EEA2" } },
+      "enrich": {
+        "of": "lte_rrc_enc",
+        "within_ms": 200,
+        "fields": { "enc_alg": { "arg": "cipher_code" } }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "lte_rrc_int_chk",
+      "file": "lte_rrc_sec.c",
+      "pattern": "RRC SEC:EIA0 not valid: LTE rel = %d : Integrity algo = %d, Est cause = %d",
+      "args": { "int_alg": 1 },
+      "values": {
+        "int_alg": { "1": "INTEGRITY_ALG_EIA1", "2": "INTEGRITY_ALG_EIA2", "3": "INTEGRITY_ALG_EIA3" }
+      },
+      "enrich": {
+        "of": "lte_rrc_smc",
+        "within_ms": 200,
+        "fields": { "int_alg": { "arg": "int_alg" } }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "lte_rrc_null_chk",
+      "file": "lte_rrc_sec.c",
+      "pattern": "RRC SEC:Null integrity is not valid: Integrity algo = %d, Ciphering = %d",
+      "args": { "int_alg": 0, "cipher_alg": 1 },
+      "values": {
+        "int_alg": { "1": "INTEGRITY_ALG_EIA1", "2": "INTEGRITY_ALG_EIA2", "3": "INTEGRITY_ALG_EIA3" },
+        "cipher_alg": { "1": "CIPHER_ALG_EEA1", "2": "CIPHER_ALG_EEA2", "3": "CIPHER_ALG_EEA3" }
+      },
+      "enrich": {
+        "of": "lte_rrc_smc",
+        "within_ms": 200,
+        "fields": {
+          "int_alg": { "arg": "int_alg" },
+          "enc_alg": { "arg": "cipher_alg" }
+        }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "lte_conn_rel",
+      "file": "emm_connection_handler.c",
+      "pattern": "DS: SUB %d =EMM= LTE_RRC_CONN_REL_IND from LRRC: emm_connection_state=%d, rel_reason=%d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {
+          "type": "rrc.conn_release",
+          "fields": { "net_type": "NET_TYPE_LTE" }
+        }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "lte_unsec_redir",
+      "file": "lte_rrc_crp.c",
+      "pattern": "CRP: avoid I* redir to G due to un-secured redirection not allowed.",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {
+          "type": "rrc.unsecured_redirect_refused",
+          "fields": { "net_type": "NET_TYPE_LTE" }
+        }
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "gsm_l1_redirect",
+      "file": "rr_l1_send.c",
+      "pattern": "gs%d:Starting L1 (gsm_only: %d, x2g_resel: %d, x2g_cco: %d, x2g_ho: %d, x2g_redir: %d)",
+      "args": { "x2g_redir": 5 },
+      "when": "x2g_redir == 1",
+      "emit": {
+        "type": "NetTypeChanged",
+        "fields": { "to_net_type": "NET_TYPE_GSM", "reason": "REASON_REDIRECT" }
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "gsm_l1_reselect",
+      "file": "rr_l1_send.c",
+      "pattern": "gs%d:Starting L1 (gsm_only: %d, x2g_resel: %d, x2g_cco: %d, x2g_ho: %d, x2g_redir: %d)",
+      "args": { "x2g_resel": 2 },
+      "when": "x2g_resel == 1",
+      "emit": {
+        "type": "NetTypeChanged",
+        "fields": { "to_net_type": "NET_TYPE_GSM", "reason": "REASON_RESELECTION" }
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "gsm_l1_handover",
+      "file": "rr_l1_send.c",
+      "pattern": "gs%d:Starting L1 (gsm_only: %d, x2g_resel: %d, x2g_cco: %d, x2g_ho: %d, x2g_redir: %d)",
+      "args": { "x2g_ho": 4 },
+      "when": "x2g_ho == 1",
+      "emit": {
+        "type": "NetTypeChanged",
+        "fields": { "to_net_type": "NET_TYPE_GSM", "reason": "REASON_HANDOVER" }
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "gsm_l1_start",
+      "file": "rr_l1_send.c",
+      "pattern": "gs%d:Starting L1 (gsm_only: %d, x2g_resel: %d, x2g_cco: %d, x2g_ho: %d, x2g_redir: %d)",
+      "emit": {
+        "type": "NetTypeChanged",
+        "fields": { "to_net_type": "NET_TYPE_GSM" }
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm_auth_req",
+      "file": "mmmain.c",
+      "pattern": "DS: SUB %d =MM= MM Received AUTHENTICATION_REQUEST",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {
+          "type": "nas.auth.request",
+          "fields": { "net_type": "NET_TYPE_GSM" }
+        }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "mm_auth_fail",
+      "file": "mmsecurity.c",
+      "pattern": "DS: SUB %d =MM= MM sent AUTHENTICATION FAILURE",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {
+          "type": "nas.auth.failure_sent",
+          "fields": { "net_type": "NET_TYPE_GSM" }
+        }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "mm_id_req",
+      "file": "mmmain.c",
+      "pattern": "DS: SUB %d =MM= MM Received IDENTITY_REQUEST",
+      "emit": {
+        "type": "IdentityRequested",
+        "fields": { "net_type": "NET_TYPE_GSM", "layer": "LAYER_GSM_MM" }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "mm_id_rsp",
+      "file": "mmidentity.c",
+      "pattern": "DS: SUB %d =MM= MM sent IDENTITY RESPONSE",
+      "enrich": {
+        "of": "mm_id_req",
+        "within_ms": 1000,
+        "fields": { "responded": true }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "rr_cipher_done",
+      "file": "rr_cipher.c",
+      "pattern": "gs%d:OMsg(NW,CIPHERING_MODE_COMPLETE)",
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": { "layer": "LAYER_GSM_RR", "net_type": "NET_TYPE_GSM", "accepted": true }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "mm_cipher_ind",
+      "file": "mmsend.c",
+      "pattern": "DS: SUB %d =MM= MM sent CM_CIPHER_IND for domain %d status %d",
+      "args": { "domain": 1, "status": 2 },
+      "values": {
+        "domain": { "1": true, "2": false },
+        "status": { "1": true }
+      },
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": {
+          "layer": "LAYER_GSM_RR",
+          "net_type": "NET_TYPE_GSM",
+          "cs_domain": { "arg": "domain" },
+          "ciphering_on": { "arg": "status" }
+        }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "mm_lu_acc",
+      "file": "mmmain.c",
+      "pattern": "DS: SUB %d =MM= MM Received LOCATION_UPDATING_ACCEPT",
+      "emit": {
+        "type": "RegistrationState",
+        "fields": { "net_type": "NET_TYPE_GSM" }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "cm_reg_rej",
+      "file": "cmss_c.c",
+      "pattern": "REG_REJECT_IND: domain %d, cause %d, * %d, tac %d, stack2_oper %d, sub %d",
+      "args": { "cause": 1, "net_code": 2 },
+      "values": { "net_code": { "0": "NET_TYPE_GSM" } },
+      "emit": {
+        "type": "RejectReceived",
+        "fields": {
+          "cause": { "arg": "cause" },
+          "net_type": { "arg": "net_code" }
+        }
+      },
+      "verified": "proven"
+    },
+    {
+      "id": "null_sc0",
+      "file": "rr_cipher.c",
+      "pattern": "gs%d:Cipher mode command with SC=0 (no ciphering)",
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": {
+          "net_type": "NET_TYPE_GSM",
+          "layer": "LAYER_GSM_RR",
+          "ciphering_on": false,
+          "enc_alg": "CIPHER_ALG_A5_0",
+          "anomaly": "ANOMALY_SC_ZERO"
+        }
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "a5_2",
+      "file": "rr_cipher.c",
+      "pattern": "gs%d:WARNING: insecure A5_2 algorithm commanded(%1d)",
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": {
+          "net_type": "NET_TYPE_GSM",
+          "layer": "LAYER_GSM_RR",
+          "enc_alg": "CIPHER_ALG_A5_2",
+          "anomaly": "ANOMALY_INSECURE_A5_2"
+        }
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "null_int_ciph",
+      "file": "nr5g_rrc_sec.c",
+      "pattern": "NULL integrity and ciphering configuration with nia0_allowed set to supported! ",
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": {
+          "net_type": "NET_TYPE_NR_SA",
+          "layer": "LAYER_AS",
+          "enc_alg": "CIPHER_ALG_NEA0",
+          "int_alg": "INTEGRITY_ALG_NIA0",
+          "anomaly": "ANOMALY_NULL_INT_AND_CIPH"
+        }
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "eia0_used",
+      "file": "lte_rrc_sec.c",
+      "pattern": "RRC SEC:EIA0 valid:LTE rel = %d  : Integrity algo = %d, Est cause = %d",
+      "args": { "int_alg": 1 },
+      "when": "int_alg == 0",
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": {
+          "net_type": "NET_TYPE_LTE",
+          "layer": "LAYER_AS",
+          "int_alg": "INTEGRITY_ALG_EIA0"
+        }
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nitz_time_update",
+      "file": "reg_send.c",
+      "pattern": "DS: SUB %d =REG= Updating TIME Services with NITZ Info - year=%d , month=%d , day=%d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.nitz_time_update"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm_information",
+      "file": "mmmain.c",
+      "pattern": "DS: SUB %d =MM= MM Received MM_INFORMATION",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.mm_information", "fields": {"net_type": "NET_TYPE_GSM"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_information",
+      "file": "emm_security.c",
+      "pattern": "DS: SUB %d =EMM= Sent MMR_MM_INFORMATION_IND to REG",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.mm_information", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_information",
+      "file": "mm5g_registration_handler.c",
+      "pattern": "DS: SUB %d =MM5G= Sent MMR_MM_INFORMATION_IND to REG",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.mm_information", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "gstk_proactive",
+      "file": "gstk*.c",
+      "pattern": "Setting proactive_cmd_in_progress flag to 0x%x",
+      "args": {"flag": 0},
+      "when": "flag != 0",
+      "emit": {
+        "type": "StkCommand",
+        "fields": {"handled_by": "HANDLED_BY_MODEM"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "gstk_open_channel",
+      "file": "gstk_open_ch.c",
+      "pattern": "GSTK_%d: IN GSTK_OPEN_CH_REQ",
+      "emit": {
+        "type": "StkCommand",
+        "fields": {"command": "COMMAND_OPEN_CHANNEL", "handled_by": "HANDLED_BY_MODEM"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_dl_ota_event",
+      "file": "nr5g_rrc_qsh.c",
+      "pattern": "QEvent 0x%08X | NR5GRRC_QSH_EVENT_DL_OTA_MSG | %s ",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.dl_ota_event", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_dl_ota_event_data",
+      "file": "nr5g_rrc_qsh.c",
+      "pattern": "QEvent 0x%08X | NR5GRRC_QSH_EVENT_DL_OTA_MSG | event_data=0x%08X | %s ",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.dl_ota_event", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_dl_ota_event_wait",
+      "file": "nr5g_rrc_qsh.c",
+      "pattern": "QEvent 0x%08X | NR5GRRC_QSH_EVENT_DL_OTA_MSG | event_data=0x%08X | %s waitTime %d ",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.dl_ota_event", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mmgsdi_refresh",
+      "file": "mmgsdi.c",
+      "pattern": "Queue of MMGSDI command: MMGSDI_REFRESH_REQ type 0x%x Status 0x%x",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "uim.refresh"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_rrc_conn_request",
+      "file": "lte_rrc_cep.c",
+      "pattern": "RRC CEP: Building ConnectionRequest message",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.conn_request", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_rrc_conn_est_req",
+      "file": "lte_rrc_cep.c",
+      "pattern": "RRC CEP: Recvd Conn Est Req; Controller state = %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.conn_est_req", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_rrc_conn_setup",
+      "file": "lte_rrc_cep.c",
+      "pattern": "RRC CEP: Received RRC Connection Setup from  eNB. Reset the opt count to 0",
+      "emit": {
+        "type": "RrcEventObserved",
+        "fields": {"kind": "KIND_CONNECTION_SETUP", "net_type": "NET_TYPE_LTE"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_rrc_int_activation",
+      "file": "lte_rrc_sec.c",
+      "pattern": "Initial Security Activation: copy pre comp K-RRC-int. Intergrity Algo = %d",
+      "args": {"int_code": 0},
+      "values": {"int_code": {"2": "INTEGRITY_ALG_EIA2"}},
+      "enrich": {
+        "of": "lte_rrc_smc",
+        "within_ms": 200,
+        "fields": {"int_alg": {"arg": "int_code"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_rrc_smc_complete",
+      "file": "lte_rrc_sec.c",
+      "pattern": "RRC SEC: Sent RRC Security Mode Complete message",
+      "enrich": {
+        "of": "lte_rrc_smc",
+        "within_ms": 1000,
+        "fields": {"accepted": true}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_rrc_smc_failure",
+      "file": "lte_rrc_sec.c",
+      "pattern": "RRC SEC: Sent RRC Security Mode Failure message",
+      "enrich": {
+        "of": "lte_rrc_smc",
+        "within_ms": 1000,
+        "fields": {"accepted": false}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_rrc_cap_enquiry",
+      "file": "lte_rrc_cap_core.c",
+      "pattern": "CAP: Processing Capability Enquiry message",
+      "emit": {
+        "type": "RrcEventObserved",
+        "fields": {"kind": "KIND_UE_CAPABILITY_ENQUIRY", "net_type": "NET_TYPE_LTE"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_rrc_cap_information",
+      "file": "lte_rrc_cap_core.c",
+      "pattern": "CAP: Sent Capability Information ULM",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.cap_information", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_rrc_conn_release",
+      "file": "lte_rrc_crp.c",
+      "pattern": "CRP: Processing Connection Release message",
+      "emit": {
+        "type": "RrcEventObserved",
+        "fields": {"kind": "KIND_CONNECTION_RELEASE", "net_type": "NET_TYPE_LTE"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_rrc_conn_released",
+      "file": "lte_rrc_controller.c",
+      "pattern": "RRCC: Rcvd Conn_Released_indi, state:%d, suspend_resume_cause:%d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.conn_released", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_rrc_setup_request",
+      "file": "nr5g_rrc_cep.c",
+      "pattern": "Building RRCSetup Request message",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.conn_request", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_rrc_setup",
+      "file": "nr5g_rrc_cep.c",
+      "pattern": "Received RRCSetup from  gNB.",
+      "emit": {
+        "type": "RrcEventObserved",
+        "fields": {"kind": "KIND_CONNECTION_SETUP", "net_type": "NET_TYPE_NR_SA"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_rrc_setup_fallback",
+      "file": "nr5g_rrc_cep.c",
+      "pattern": "Received RRCSetup from  gNB for RRC conn fallback ",
+      "emit": {
+        "type": "RrcEventObserved",
+        "fields": {"kind": "KIND_CONNECTION_SETUP", "net_type": "NET_TYPE_NR_SA"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_rrc_smc_complete",
+      "file": "nr5g_rrc_sec.c",
+      "pattern": "SEC: Sending RRC Security Mode Complete message",
+      "enrich": {
+        "of": "nr_rrc_smc",
+        "within_ms": 1000,
+        "fields": {"accepted": true}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_rrc_cap_enquiry",
+      "file": "nr5g_rrc_capabilities.c",
+      "pattern": "RRCCAP: requested *_mask:%d",
+      "emit": {
+        "type": "RrcEventObserved",
+        "fields": {"kind": "KIND_UE_CAPABILITY_ENQUIRY", "net_type": "NET_TYPE_NR_SA"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_rrc_cap_enquiry_eutra",
+      "file": "lte_rrc_cap_core.c",
+      "pattern": "RRC CAP:Received CAP Enquiry from * NR with %d attch",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.cap_enquiry_eutra", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_rrc_cap_information_eutra",
+      "file": "lte_rrc_cap_core.c",
+      "pattern": "RRC CAP: Sent EUTRAN Capabilities Rsp 0x%08x to * %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.cap_information_eutra", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_rrc_cap_container",
+      "file": "nr5g_rrc_capabilities.c",
+      "pattern": "RRCCAP: Attaching NR container, length %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.cap_information", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_rrc_release",
+      "file": "nr5g_rrc_crp.c",
+      "pattern": "CRP: Processing NR5G_RRC_RRC_RELEASE_DLM",
+      "emit": {
+        "type": "RrcEventObserved",
+        "fields": {"kind": "KIND_CONNECTION_RELEASE", "net_type": "NET_TYPE_NR_SA"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_rrc_released",
+      "file": "nr5g_rrc_crp.c",
+      "pattern": "CRP: Sent NR5G_RRC_CONN_RELEASED_INDI conn_rel_reason=%d, redir=%d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.conn_released", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_conn_est_req",
+      "file": "mm5g_rrc_if.c",
+      "pattern": "DS: SUB %d =MM5G= Sending NR5G_RRC_CONN_EST_REQ. msg_id=%d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.conn_est_req", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_conn_est_cnf",
+      "file": "mm5g_connection_handler.c",
+      "pattern": "DS: SUB %d =MM5G= NR5G_RRC_CONN_EST_CNF: conn_state=%d, est_status=%d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.conn_est_cnf", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_conn_est_cnf",
+      "file": "emm_connection_handler.c",
+      "pattern": "DS: SUB %d =EMM= LTE_RRC_CONN_EST_CNF: emm_connection_state=%d, status=%d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.conn_est_cnf", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm_rr_est_req",
+      "file": "mmconn.c",
+      "pattern": "DS: SUB %d =MM= MM sent RR_EST_REQ, protocol_discriminator = %d, message_type = %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.conn_est_req", "fields": {"net_type": "NET_TYPE_GSM"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm_rr_est_cnf",
+      "file": "mmconn.c",
+      "pattern": "DS: SUB %d =MM= MM received RR_EST_CNF",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.conn_est_cnf", "fields": {"net_type": "NET_TYPE_GSM"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_id_req_decoded",
+      "file": "msg_lib_decode_mm5g.c",
+      "pattern": "DS: SUB %d =MM5G NAS_MSG_LIB= MM5G_IDENTITY_REQUEST, decoding passed(1)/failed(0) %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.identity_request_decoded", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_id_discard_no_suci",
+      "file": "mm5g_msg_lib_utility.c",
+      "pattern": "DS: SUB %d =MM5G NAS_MSG_LIB= Recvd identity type %d, IDENTITY REQUEST msg recvd without SUCI, discard msg",
+      "args": {"id_type": 1},
+      "values": {"id_type": {"1": "IDENTITY_TYPE_SUCI", "2": "IDENTITY_TYPE_FIVE_G_GUTI", "3": "IDENTITY_TYPE_IMEI", "4": "IDENTITY_TYPE_FIVE_G_S_TMSI", "5": "IDENTITY_TYPE_IMEISV"}},
+      "emit": {
+        "type": "IdentityRequested",
+        "fields": {"net_type": "NET_TYPE_NR_SA", "layer": "LAYER_NAS", "identity_type": {"arg": "id_type"}, "protected": false, "responded": false}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_id_discard_emergency",
+      "file": "mm5g_msg_lib_utility.c",
+      "pattern": "DS: SUB %d =MM5G NAS_MSG_LIB= Recvd identity type %d, IDENTITY REQUEST msg recvd without PEI during EMC, discard msg",
+      "args": {"id_type": 1},
+      "values": {"id_type": {"1": "IDENTITY_TYPE_SUCI", "2": "IDENTITY_TYPE_FIVE_G_GUTI", "3": "IDENTITY_TYPE_IMEI", "4": "IDENTITY_TYPE_FIVE_G_S_TMSI", "5": "IDENTITY_TYPE_IMEISV"}},
+      "emit": {
+        "type": "IdentityRequested",
+        "fields": {"net_type": "NET_TYPE_NR_SA", "layer": "LAYER_NAS", "identity_type": {"arg": "id_type"}, "responded": false}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_id_ignored_no_security",
+      "file": "lte_nas_msg_parse.c",
+      "pattern": "DS: SUB %d =NAS_MSG_LIB= Ignore Identity Request for IMEI/IMEISV as no security context exists in UE",
+      "emit": {
+        "type": "IdentityRequested",
+        "fields": {"identity_type": "IDENTITY_TYPE_IMEI", "security_state": "SECURITY_STATE_NONE", "net_type": "NET_TYPE_LTE", "layer": "LAYER_NAS", "protected": false, "responded": false}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_id_discarded_not_imsi",
+      "file": "lte_nas_msg_parse.c",
+      "pattern": "DS: SUB %d =NAS_MSG_LIB= Received IDENTITY_REQ without IMSI as identity parameter, discarding this message",
+      "emit": {
+        "type": "IdentityRequested",
+        "fields": {"net_type": "NET_TYPE_LTE", "layer": "LAYER_NAS", "responded": false}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_id_req_header",
+      "file": "lte_nas_msg_parse.c",
+      "pattern": "DS: SUB %d =NAS_MSG_LIB= IDENTITY REQUEST(SHDR = %d) decoding PASSED(1)/FAILED(0) = %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.identity_request_header", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "gmm_id_req",
+      "file": "gmmsecurity.c",
+      "pattern": "DS: SUB %d =MM= RECEIVED IDENTITY REQUEST MESSAGE",
+      "emit": {
+        "type": "IdentityRequested",
+        "fields": {"layer": "LAYER_GSM_MM"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "gmm_id_rsp",
+      "file": "gmmmsg.c",
+      "pattern": "DS: SUB %d =MM= Sending IDENTITY RESPONSE message",
+      "enrich": {
+        "of": "gmm_id_req",
+        "within_ms": 1000,
+        "fields": {"responded": true}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_reg_start",
+      "file": "mm5g_registration_handler.c",
+      "pattern": "DS: SUB %d =MM5G= Sending NAS_MM5G_REGISTRATION_START_IND reg_type = %d",
+      "emit": {
+        "type": "NasProcedureObserved",
+        "fields": {"procedure": "PROCEDURE_REGISTRATION_REQUEST", "net_type": "NET_TYPE_NR_SA", "layer": "LAYER_NAS"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_attach_request",
+      "file": "emm_update_lib.c",
+      "pattern": "DS: SUB %d =EMM= DRX param in Attach Request, Split Pg Cycle Code = 0x%x, Non DRX Tmr Code/CN_COEFF_S1 = 0x%x",
+      "emit": {
+        "type": "NasProcedureObserved",
+        "fields": {"procedure": "PROCEDURE_ATTACH_REQUEST", "net_type": "NET_TYPE_LTE", "layer": "LAYER_NAS"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_attach_request_codecs",
+      "file": "emm_update_lib.c",
+      "pattern": "DS: SUB %d =EMM= Attach Request supports codecs list ",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.attach_request_proxy", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "gmm_attach_request",
+      "file": "gmmmsg.c",
+      "pattern": "DS: SUB %d =MM= Sending ATTACH REQUEST message",
+      "emit": {
+        "type": "NasProcedureObserved",
+        "fields": {"procedure": "PROCEDURE_ATTACH_REQUEST", "layer": "LAYER_GSM_MM"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm_lu_request",
+      "file": "mmutils.c",
+      "pattern": "DS: SUB %d =MM= MM sent LOCATION_UPDATING_REQUEST to RRC",
+      "emit": {
+        "type": "NasProcedureObserved",
+        "fields": {"procedure": "PROCEDURE_LU_REQUEST", "layer": "LAYER_GSM_MM"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_attach_complete",
+      "file": "emm_esm_handler.c",
+      "pattern": "DS: SUB %d =EMM= Sending ATTACH_COMPLETE",
+      "emit": {
+        "type": "NasProcedureObserved",
+        "fields": {"procedure": "PROCEDURE_ATTACH_ACCEPT", "net_type": "NET_TYPE_LTE", "layer": "LAYER_NAS"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_auth_request",
+      "file": "mm5g_security.c",
+      "pattern": "DS: SUB %d =MM5G= Received AUTHENTICATION REQUEST message. switching_off=%d, sim_state=%d, rand_exists=%d, autn_exists=%d, eap_msg exists=%d",
+      "emit": {
+        "type": "NasProcedureObserved",
+        "fields": {"procedure": "PROCEDURE_AUTH_REQUEST", "net_type": "NET_TYPE_NR_SA", "layer": "LAYER_NAS"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_auth_request",
+      "file": "emm_security.c",
+      "pattern": "DS: SUB %d =EMM= Received AUTHENTICATION REQUEST message",
+      "emit": {
+        "type": "NasProcedureObserved",
+        "fields": {"procedure": "PROCEDURE_AUTH_REQUEST", "net_type": "NET_TYPE_LTE", "layer": "LAYER_NAS"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_auth_response",
+      "file": "mm5g_security.c",
+      "pattern": "DS: SUB %d =MM5G= Sending AUTHENTICATION RESPONSE",
+      "emit": {
+        "type": "NasProcedureObserved",
+        "fields": {"procedure": "PROCEDURE_AUTH_RESPONSE", "net_type": "NET_TYPE_NR_SA", "layer": "LAYER_NAS"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_auth_response_eap",
+      "file": "mm5g_security.c",
+      "pattern": "DS: SUB %d =MM5G= Sending AUTHENTICATION RESPONSE (EAP)",
+      "emit": {
+        "type": "NasProcedureObserved",
+        "fields": {"procedure": "PROCEDURE_AUTH_RESPONSE", "net_type": "NET_TYPE_NR_SA", "layer": "LAYER_NAS"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_auth_response",
+      "file": "emm_security.c",
+      "pattern": "DS: SUB %d =EMM= Sending AUTHENTICATION RESPONSE message",
+      "emit": {
+        "type": "NasProcedureObserved",
+        "fields": {"procedure": "PROCEDURE_AUTH_RESPONSE", "net_type": "NET_TYPE_LTE", "layer": "LAYER_NAS"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm_auth_response",
+      "file": "mmsecurity.c",
+      "pattern": "DS: SUB %d =MM= MM sent AUTHENTICATION RESPONSE",
+      "emit": {
+        "type": "NasProcedureObserved",
+        "fields": {"procedure": "PROCEDURE_AUTH_RESPONSE", "layer": "LAYER_GSM_MM"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_auth_failure_sent",
+      "file": "mm5g_security.c",
+      "pattern": "DS: SUB %d =MM5G= Sending AUTHENTICATION FAILURE",
+      "emit": {
+        "type": "NasProcedureObserved",
+        "fields": {"procedure": "PROCEDURE_AUTH_FAILURE", "net_type": "NET_TYPE_NR_SA", "layer": "LAYER_NAS"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_auth_failure_sent",
+      "file": "emm_security.c",
+      "pattern": "DS: SUB %d =EMM= Sending AUTHENTICATION FAILURE message",
+      "emit": {
+        "type": "NasProcedureObserved",
+        "fields": {"procedure": "PROCEDURE_AUTH_FAILURE", "net_type": "NET_TYPE_LTE", "layer": "LAYER_NAS"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "gmm_auth_failure_sent",
+      "file": "gmmsecurity.c",
+      "pattern": "DS: SUB %d =MM= Sending AUTHENTICATION AND CIPHERING FAILURE message",
+      "emit": {
+        "type": "NasProcedureObserved",
+        "fields": {"procedure": "PROCEDURE_AUTH_FAILURE", "layer": "LAYER_GSM_MM"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_deregistered",
+      "file": "mm_multimode_handler.c",
+      "pattern": "DS: SUB %d =EMM= Moving to DEREGISTERED STATE, Update EPS security_context...",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.deregistered", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_deregistered",
+      "file": "mm5g_multimode_handler.c",
+      "pattern": "DS: SUB %d =MM5G= Moving to DEREGISTERED STATE, Update 5G NAS security_context",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.deregistered", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_smc_imeisv",
+      "file": "emm_security.c",
+      "pattern": "DS: SUB %d =EMM= IMEISV is requested in SMC",
+      "enrich": {
+        "of": "emm_smc",
+        "within_ms": 200,
+        "fields": {"imeisv_requested": true}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_no_security_context",
+      "file": "lte_nas_msg_parse.c",
+      "pattern": "DS: SUB %d =NAS_MSG_LIB= No valid Security context present",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.security_context_absent", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_dl_security_header",
+      "file": "lte_nas_msg_parse.c",
+      "pattern": "DS: SUB %d =NAS_MSG_LIB= Rcved DL MSG w/ security head %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.dl_security_header", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_dl_plain_message",
+      "file": "mm5g_msg_lib_utility.c",
+      "pattern": "DS: SUB %d =MM5G NAS_MSG_LIB= MSG ID %d recvd as a PLAIN msg",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.dl_plain_message", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_security_context_present",
+      "file": "mm5g_msg_lib_utility.c",
+      "pattern": "DS: SUB %d =MM5G NAS_MSG_LIB= Valid security ctxt is present",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.security_context_present", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_no_security_context",
+      "file": "mm5g_multimode_handler.c",
+      "pattern": "DS: SUB %d =MM5G= No current 5G NAS security context",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.security_context_absent", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_reg_reject",
+      "file": "mm5g_registration_handler.c",
+      "pattern": "DS: SUB %d =MM5G= Received Registration Reject: OTA_Cause=%d",
+      "args": {"cause": 1},
+      "emit": {
+        "type": "RejectReceived",
+        "fields": {"procedure": "PROCEDURE_REGISTRATION", "cause": {"arg": "cause"}, "net_type": "NET_TYPE_NR_SA"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_srv_reject",
+      "file": "mm5g_service_request_handler.c",
+      "pattern": "DS: SUB %d =MM5G= Received MM5G_SERVICE_REJECT, cause = %d",
+      "args": {"cause": 1},
+      "emit": {
+        "type": "RejectReceived",
+        "fields": {"procedure": "PROCEDURE_SERVICE", "cause": {"arg": "cause"}, "net_type": "NET_TYPE_NR_SA"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_reg_reject_unprotected",
+      "file": "mm5g_registration_handler.c",
+      "pattern": "DS: SUB %d =MM5G= Discarding Non Integrity Registraion Reject Msg with cause=%u",
+      "args": {"cause": 1},
+      "emit": {
+        "type": "RejectReceived",
+        "fields": {"procedure": "PROCEDURE_REGISTRATION", "cause": {"arg": "cause"}, "net_type": "NET_TYPE_NR_SA", "protected": false}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_srv_reject_unprotected",
+      "file": "mm5g_service_request_handler.c",
+      "pattern": "DS: SUB %d =MM5G= Discarding Non Integrity Service Reject Msg with cause %u",
+      "args": {"cause": 1},
+      "emit": {
+        "type": "RejectReceived",
+        "fields": {"procedure": "PROCEDURE_SERVICE", "cause": {"arg": "cause"}, "net_type": "NET_TYPE_NR_SA", "protected": false}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_dereg_by_network",
+      "file": "mm5g_registration_handler.c",
+      "pattern": "DS: SUB %d =MM5G= MM5G_UE_TERM_DEREGISTRATION_REQUEST mm5g state %d mm5g sub-state %d dereg type %d",
+      "emit": {
+        "type": "RejectReceived",
+        "fields": {"procedure": "PROCEDURE_DEREGISTRATION_NW", "net_type": "NET_TYPE_NR_SA"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_attach_reject",
+      "file": "emm_update_lib.c",
+      "pattern": "DS: SUB %d =EMM= Received Attach Reject message, cause=%dsecurity hdr = %d",
+      "args": {"cause": 1, "sht": 2},
+      "values": {"sht": {"0": false, "1": true, "2": true, "3": true, "4": true}},
+      "emit": {
+        "type": "RejectReceived",
+        "fields": {"procedure": "PROCEDURE_ATTACH", "cause": {"arg": "cause"}, "net_type": "NET_TYPE_LTE", "protected": {"arg": "sht"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_tau_reject",
+      "file": "emm_update_lib.c",
+      "pattern": "DS: SUB %d =EMM= Received TAU Reject message: cause = %dsecurity hdr = %d",
+      "args": {"cause": 1, "sht": 2},
+      "values": {"sht": {"0": false, "1": true, "2": true, "3": true, "4": true}},
+      "emit": {
+        "type": "RejectReceived",
+        "fields": {"procedure": "PROCEDURE_TAU", "cause": {"arg": "cause"}, "net_type": "NET_TYPE_LTE", "protected": {"arg": "sht"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_srv_reject",
+      "file": "emm_procedure_reject_handler.c",
+      "pattern": "DS: SUB %d =EMM= Received service Reject message, cause =%d , security hdr = %d",
+      "args": {"cause": 1, "sht": 2},
+      "values": {"sht": {"0": false, "1": true, "2": true, "3": true, "4": true}},
+      "emit": {
+        "type": "RejectReceived",
+        "fields": {"procedure": "PROCEDURE_SERVICE", "cause": {"arg": "cause"}, "net_type": "NET_TYPE_LTE", "protected": {"arg": "sht"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_detach_no_reattach",
+      "file": "emm_update_lib.c",
+      "pattern": "DS: SUB %d =EMM= Received Detach Request - REATTACH_NOT_REQUIURED",
+      "emit": {
+        "type": "RejectReceived",
+        "fields": {"procedure": "PROCEDURE_DETACH_NW", "net_type": "NET_TYPE_LTE", "reattach_required": false}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_detach_reattach",
+      "file": "emm_update_lib.c",
+      "pattern": "DS: SUB %d =EMM= Received Detach Request - REATTACH_REQUIRED",
+      "emit": {
+        "type": "RejectReceived",
+        "fields": {"procedure": "PROCEDURE_DETACH_NW", "net_type": "NET_TYPE_LTE", "reattach_required": true}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_detach_imsi",
+      "file": "emm_update_lib.c",
+      "pattern": "DS: SUB %d =EMM=Received Detach Request - IMSI_DETACH_MT_DETACH",
+      "emit": {
+        "type": "RejectReceived",
+        "fields": {"procedure": "PROCEDURE_DETACH_NW", "net_type": "NET_TYPE_LTE"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm_attach_rejected_event",
+      "file": "mm_multimode_handler.c",
+      "pattern": "MM          | AS_ID=%d, ATTACH_REJECTED - cause=%d",
+      "args": {"cause": 1},
+      "emit": {
+        "type": "RejectReceived",
+        "fields": {"procedure": "PROCEDURE_ATTACH", "cause": {"arg": "cause"}, "net_type": "NET_TYPE_LTE"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm_tau_rejected_event",
+      "file": "mm_multimode_handler.c",
+      "pattern": "MM          | AS_ID=%d, TAU_REJECTED - cause=%d",
+      "args": {"cause": 1},
+      "emit": {
+        "type": "RejectReceived",
+        "fields": {"procedure": "PROCEDURE_TAU", "cause": {"arg": "cause"}, "net_type": "NET_TYPE_LTE"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm_auth_reject",
+      "file": "mmmain.c",
+      "pattern": "DS: SUB %d =MM= MM Received AUTHENTICATION_REJECT",
+      "emit": {
+        "type": "RejectReceived",
+        "fields": {"procedure": "PROCEDURE_AUTHENTICATION"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm_lu_reject",
+      "file": "mmlu.c",
+      "pattern": "DS: SUB %d =MM= LU Reject cause = %d",
+      "args": {"cause": 1},
+      "emit": {
+        "type": "RejectReceived",
+        "fields": {"procedure": "PROCEDURE_LAU", "cause": {"arg": "cause"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "gmm_attach_reject",
+      "file": "gmmreg.c",
+      "pattern": "DS: SUB %d =MM= Received ATTACH REJECT Cause = 0x%x",
+      "args": {"cause": 1},
+      "emit": {
+        "type": "RejectReceived",
+        "fields": {"procedure": "PROCEDURE_ATTACH", "cause": {"arg": "cause"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "gmm_rau_reject",
+      "file": "gmmreg.c",
+      "pattern": "DS: SUB %d =MM= Received ROUTING AREA UPDATE REJECT Cause = 0x%x",
+      "args": {"cause": 1},
+      "emit": {
+        "type": "RejectReceived",
+        "fields": {"procedure": "PROCEDURE_RAU", "cause": {"arg": "cause"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "reg_reject_ind",
+      "file": "reg_send.c",
+      "pattern": "DS: SUB %d =REG= CM_REG_REJECT_IND reject_domain=%d, reject_cause=%d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.reject_ind"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_ota_dl_reg_accept",
+      "file": "mm5g_utility.c",
+      "pattern": "QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G DL %s, EPD %d MSG ID %d",
+      "args": {"msg_id": 4},
+      "when": "msg_id == 66",
+      "emit": {
+        "type": "NasProcedureObserved",
+        "fields": {"procedure": "PROCEDURE_REGISTRATION_ACCEPT", "net_type": "NET_TYPE_NR_SA", "layer": "LAYER_NAS"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_ota_dl_config_update",
+      "file": "mm5g_utility.c",
+      "pattern": "QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G DL %s, EPD %d MSG ID %d",
+      "args": {"msg_id": 4},
+      "when": "msg_id == 84",
+      "emit": {
+        "type": "NasProcedureObserved",
+        "fields": {"procedure": "PROCEDURE_CONFIG_UPDATE", "net_type": "NET_TYPE_NR_SA", "layer": "LAYER_NAS"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_ota_dl",
+      "file": "mm5g_utility.c",
+      "pattern": "QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G DL %s, EPD %d MSG ID %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.ota_dl", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_ota_dl_cause",
+      "file": "mm5g_utility.c",
+      "pattern": "QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G DL %s, EPD %d MSG ID %d cause %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.ota_dl", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_ota_dl_dereg",
+      "file": "mm5g_utility.c",
+      "pattern": "QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G DL %s, EPD %d MSG ID %d dereg type %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.ota_dl", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_ota_dl_type",
+      "file": "mm5g_utility.c",
+      "pattern": "QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G DL %s, EPD %d MSG ID %d type %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.ota_dl", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_ota_ul_config_complete",
+      "file": "mm5g_utility.c",
+      "pattern": "QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G UL %s, EPD %d MSG ID %d",
+      "args": {"msg_id": 4},
+      "when": "msg_id == 85",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.config_update_complete", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_ota_ul_service_request",
+      "file": "mm5g_utility.c",
+      "pattern": "QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G UL %s, EPD %d MSG ID %d service type %d",
+      "emit": {
+        "type": "NasProcedureObserved",
+        "fields": {"procedure": "PROCEDURE_SERVICE_REQUEST", "net_type": "NET_TYPE_NR_SA", "layer": "LAYER_NAS"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_ota_dl",
+      "file": "emm_utility.c",
+      "pattern": "QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | LTE DL %s, PD %d MSG ID %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.ota_dl", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_ota_dl_cause",
+      "file": "emm_utility.c",
+      "pattern": "QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | LTE DL %s, PD %d MSG ID %d cause %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.ota_dl", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_ota_dl_type",
+      "file": "emm_utility.c",
+      "pattern": "QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | LTE DL %s, PD %d MSG ID %d type %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.ota_dl", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "usim_authenticate",
+      "file": "uimusim.c",
+      "pattern": "UIM_%d: Reporting Authenticate for command 0x%x",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "usim.authenticate"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "usim_auth_response",
+      "file": "mmgsdi_uicc_rsp.c",
+      "pattern": "Auth response first byte: 0x%x",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "usim.auth_response"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm_perform_auth",
+      "file": "mmsecurity.c",
+      "pattern": "DS: SUB %d =MM= Perform Authentication, stop MAK/SQN timers if running ",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.auth_started"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "gmm_auth_cipher_reject",
+      "file": "gmmsecurity.c",
+      "pattern": "DS: SUB %d =MM= RECEIVED AUTH. AND CIPHERING REJECT MESSAGE",
+      "emit": {
+        "type": "RejectReceived",
+        "fields": {"procedure": "PROCEDURE_AUTHENTICATION"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm_mmgsdi_cnf",
+      "file": "mmauth.c",
+      "pattern": "DS: SUB %d =MM= MMGSDI CNF %d Status %d ",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.auth_usim_confirm"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_auth_usim_status",
+      "file": "mm5g_security.c",
+      "pattern": "DS: SUB %d =MM5G= Auth response from USIM: status - %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.auth_usim_confirm", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_auth_max_failures",
+      "file": "mm5g_security.c",
+      "pattern": "DS: SUB %d =MM5G= Max consecutive auth failures",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.auth_max_failures", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_auth_reject",
+      "file": "mm5g_security.c",
+      "pattern": "DS: SUB %d =MM5G= Received AUTHENTICATION REJECT message",
+      "emit": {
+        "type": "RejectReceived",
+        "fields": {"procedure": "PROCEDURE_AUTHENTICATION", "net_type": "NET_TYPE_NR_SA"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_auth_reject_snpn",
+      "file": "mm5g_security.c",
+      "pattern": "DS: SUB %d =MM5G= Auth reject with unknown SNPN",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.auth_reject_detail", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_auth_reject_ftai",
+      "file": "mm5g_security.c",
+      "pattern": "DS: SUB %d =MM5G= Add TAI to FTAI list for roaming - Auth Rej",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.auth_reject_detail", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "reg_reg_reject_received",
+      "file": "reg_state.c",
+      "pattern": "DS: SUB %d =REG= Received MMR_REG_REJECT_IND",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.reject_ind"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm_reg_reject_sent",
+      "file": "mmsend.c",
+      "pattern": "DS: SUB %d =MM= MM sent MMR_REG_REJECT_IND  REG_DOMAIN : %d, REJ_CAUSE : %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.reject_ind"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "gmm_auth_rejected_cleanup",
+      "file": "gmmutils.c",
+      "pattern": "DS: SUB %d =MM= Authentication Rejected Deleting EPLMNs and .USIM GPRS Counter =-%d, non USIM GPRS Counter =-%d, attach attempt counter =-%d, rau attempt counter = -%d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.auth_reject_detail"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm_auth_debug_start",
+      "file": "mmauth.c",
+      "pattern": "DS: SUB %d =MM= Auth_Debug: Starting authentiction for auth_request_reference_num = %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.auth_started"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm_auth_debug_usim",
+      "file": "mmauth.c",
+      "pattern": "DS: SUB %d =MM= Auth_Debug: GSDI response for client_reference = %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.auth_usim_confirm"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm_auts_length",
+      "file": "mmauth.c",
+      "pattern": "DS: SUB %d =MM= Auts must be <= 16 bytes long",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.auts_error"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_auts_length",
+      "file": "emm_security.c",
+      "pattern": "DS: SUB %d =EMM= Error in AUTS data length %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.auts_error", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_auth_reject",
+      "file": "emm_security.c",
+      "pattern": "DS: SUB %d =EMM= Received Authentication Reject",
+      "emit": {
+        "type": "RejectReceived",
+        "fields": {"procedure": "PROCEDURE_AUTHENTICATION", "net_type": "NET_TYPE_LTE"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_auth_reject_ftai",
+      "file": "emm_security.c",
+      "pattern": "DS: SUB %d =EMM= Add TAI to FTAI list for roaming - Auth Rej",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.auth_reject_detail", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_auth_reject_decoded",
+      "file": "lte_nas_msg_parse.c",
+      "pattern": "DS: SUB %d =NAS_MSG_LIB= AUTHENTICATION REJECT(SHDR = %d) decoding passed",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.auth_reject_decoded", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_reg_reject_sent",
+      "file": "mm5g_reg_handler.c",
+      "pattern": "DS: SUB %d =MM5G= MM sent MMR_REG_REJECT_IND  REG_DOMAIN : %d, REJ_CAUSE : %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.reject_ind", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_auth_reject_plain_discarded",
+      "file": "mm5g_rrc_handler.c",
+      "pattern": "DS: SUB %d =MM5G= Auth Reject discarded as plain message received when T3516 and T3520 are not running.",
+      "emit": {
+        "type": "RejectReceived",
+        "fields": {"procedure": "PROCEDURE_AUTHENTICATION", "net_type": "NET_TYPE_NR_SA", "protected": false}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_auts_length",
+      "file": "mm5g_security.c",
+      "pattern": "DS: SUB %d =MM5G= Error in AUTS data length %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.auts_error", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_auth_reject_decoded",
+      "file": "msg_lib_decode_mm5g.c",
+      "pattern": "DS: SUB %d =MM5G NAS_MSG_LIB= Received AUTHENTICATION REJECT MSG",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.auth_reject_decoded", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm_auth_reject_invalid",
+      "file": "mmsecurity.c",
+      "pattern": "DS: SUB %d =MM= Invalid Authentication Reject message",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.auth_reject_detail"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm_network_auth_failed",
+      "file": "mmsecurity.c",
+      "pattern": "DS: SUB %d =MM= Network failed in MS Authentication",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.network_auth_failed"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "gmm_network_auth_failed",
+      "file": "gmmsecurity.c",
+      "pattern": "DS: SUB %d =MM= Authentication failed for Network in MS",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.network_auth_failed"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_network_auth_failed",
+      "file": "emm_security.c",
+      "pattern": "DS: SUB %d =EMM= Authentication failed for Network in MS, not sending AUTH FAILURE",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.network_auth_failed", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_auth_request_decoded",
+      "file": "lte_nas_msg_parse.c",
+      "pattern": "DS: SUB %d =NAS_MSG_LIB= AUTHENTICATION REQUEST(SHDR = %d) decoding PASSED(1)/FAILED(0) = %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.auth_request_decoded", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_auth_failure_reported",
+      "file": "mm_multimode_handler.c",
+      "pattern": "DS: SUB %d =MM= MM_QSH_EVENT_MM5G_AUTHENTICATION_FAILURE has been reported",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.auth_failure_reported", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_auth_reject_decode",
+      "file": "msg_lib_decode_mm5g.c",
+      "pattern": "DS: SUB %d =MM5G NAS_MSG_LIB= MM5G_AUTHENTICATION_REJECT, decoding passed(1)/failed(0) %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.auth_reject_decoded", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_imdt_location_info",
+      "file": "nr5g_rrc_meas.c",
+      "pattern": "iMDT : include loc_info is set to %d",
+      "args": {"loc": 0},
+      "values": {"loc": {"0": false, "1": true}},
+      "emit": {
+        "type": "RrcEventObserved",
+        "fields": {"kind": "KIND_MEASUREMENT_CONFIG", "net_type": "NET_TYPE_NR_SA", "include_location_info": {"arg": "loc"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_imdt_fix_started",
+      "file": "nr5g_rrc_meas.c",
+      "pattern": "iMDT : Starting Fix collection for the initial meas report sent by ML1 ",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.location_fix_started", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_location_info_r10",
+      "file": "lte_rrc_meas_conn.c",
+      "pattern": "LocationInfo R10 configured ",
+      "emit": {
+        "type": "RrcEventObserved",
+        "fields": {"kind": "KIND_MEASUREMENT_CONFIG", "net_type": "NET_TYPE_LTE", "include_location_info": true}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_logged_meas_cfg",
+      "file": "nr5g_rrc_mdt.c",
+      "pattern": "MDT:NR -- REL16_LOGGED_MEAS_CFG_REQUEST --> UE",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.logged_meas_cfg_request", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_mdt_t330_stop",
+      "file": "lte_rrc_mdt.c",
+      "pattern": "MDT : Stopping T-330 timer due to new log MDT cfg ",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.logged_meas_cfg_timer", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_mdt_validity_stop",
+      "file": "lte_rrc_mdt.c",
+      "pattern": "MDT : Stopping Validity timer due to new log MDT cfg ",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.logged_meas_cfg_timer", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_rrc_umid_ue_info",
+      "file": "lte_rrc_mh.c",
+      "pattern": "UMID of dlm to be sent = %d",
+      "args": {"umid": 0},
+      "when": "umid == 67962381",
+      "emit": {
+        "type": "RrcEventObserved",
+        "fields": {"kind": "KIND_UE_INFORMATION_REQUEST", "net_type": "NET_TYPE_LTE"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_rrc_umid_logged_mdt",
+      "file": "lte_rrc_mh.c",
+      "pattern": "UMID of dlm to be sent = %d",
+      "args": {"umid": 0},
+      "when": "umid == 67962382",
+      "emit": {
+        "type": "RrcEventObserved",
+        "fields": {"kind": "KIND_LOGGED_MDT_CONFIG", "net_type": "NET_TYPE_LTE"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_rrc_umid_ue_info",
+      "file": "nr5g_rrc_dispatcher.c",
+      "pattern": "MSGR_TYPE_DLM UMID 0x%x, sms# %d, curr_index %d",
+      "args": {"umid": 0},
+      "when": "umid == 487392779",
+      "emit": {
+        "type": "RrcEventObserved",
+        "fields": {"kind": "KIND_UE_INFORMATION_REQUEST", "net_type": "NET_TYPE_NR_SA"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_rrc_umid_logged_mdt",
+      "file": "nr5g_rrc_dispatcher.c",
+      "pattern": "MSGR_TYPE_DLM UMID 0x%x, sms# %d, curr_index %d",
+      "args": {"umid": 0},
+      "when": "umid == 487392780",
+      "emit": {
+        "type": "RrcEventObserved",
+        "fields": {"kind": "KIND_LOGGED_MDT_CONFIG", "net_type": "NET_TYPE_NR_SA"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_rrc_umid",
+      "file": "nr5g_rrc_dispatcher.c",
+      "pattern": "MSGR_TYPE_DLM UMID 0x%x, sms# %d, curr_index %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.umid", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_ueinfo_rlf",
+      "file": "lte_rrc_ueinfo.c",
+      "pattern": "UEINFO : RLF report is requested",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.ue_info_report_requested", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_ueinfo_logged_meas",
+      "file": "lte_rrc_ueinfo.c",
+      "pattern": "UEINFO : Log Meas report is requested",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.ue_info_report_requested", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_ueinfo_conn_failure",
+      "file": "lte_rrc_ueinfo.c",
+      "pattern": "UEINFO : Conn Failure report is requested",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.ue_info_report_requested", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_ueinfo_rach",
+      "file": "lte_rrc_ueinfo.c",
+      "pattern": "UEINFO : RACH report is requested",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.ue_info_report_requested", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_ueinfo_mask",
+      "file": "lte_rrc_ueinfo.c",
+      "pattern": "UEINFO : Request mask is: %x",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.ue_info_request_mask", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_ueinfo_fix_started",
+      "file": "nr5g_rrc_ueinfo.c",
+      "pattern": "UEINFO : Starting Fix collection",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.location_fix_started", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_null_integrity_valid",
+      "file": "lte_rrc_sec.c",
+      "pattern": "RRC SEC:Null integrity is valid: Integrity algo = %d, Ciphering algo = %d",
+      "args": {"int_alg": 0, "cipher_alg": 1},
+      "values": {"int_alg": {"0": "INTEGRITY_ALG_EIA0", "1": "INTEGRITY_ALG_EIA1", "2": "INTEGRITY_ALG_EIA2", "3": "INTEGRITY_ALG_EIA3"}, "cipher_alg": {"0": "CIPHER_ALG_EEA0", "1": "CIPHER_ALG_EEA1", "2": "CIPHER_ALG_EEA2", "3": "CIPHER_ALG_EEA3"}},
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": {"net_type": "NET_TYPE_LTE", "layer": "LAYER_AS", "int_alg": {"arg": "int_alg"}, "enc_alg": {"arg": "cipher_alg"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_eia0_configured",
+      "file": "lte_rrc_sec.c",
+      "pattern": "EIA0 configuration received: Int algo is EIA0-v920",
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": {"net_type": "NET_TYPE_LTE", "layer": "LAYER_AS", "int_alg": "INTEGRITY_ALG_EIA0"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_null_integrity_invalid_config",
+      "file": "lte_rrc_sec.c",
+      "pattern": "Invalid Config: Integrity algo = NULL and Ciphering Algo = %d",
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": {"net_type": "NET_TYPE_LTE", "layer": "LAYER_AS", "int_alg": "INTEGRITY_ALG_EIA0", "accepted": false}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_cipher_none",
+      "file": "lte_rrc_sec.c",
+      "pattern": "cipher_algo is LTE_CIPHER_ALGO_NONE",
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": {"net_type": "NET_TYPE_LTE", "layer": "LAYER_AS", "enc_alg": "CIPHER_ALG_EEA0"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_reest_null_integrity",
+      "file": "lte_rrc_sec.c",
+      "pattern": "Connection Re-establishment: LSTI/EIA0 (NULL integrity) with invalid NAS security context.",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.null_integrity_anomaly", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_ho_null_integrity",
+      "file": "lte_rrc_sec.c",
+      "pattern": "RRC SEC:LSTI/EIA0(NULL integrity) Handover Command Current NAS security context index is INVALID.",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.null_integrity_anomaly", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nas_cipher_per_message",
+      "file": "mutils_security.c",
+      "pattern": "MUTILS_SECURITY: cipher function Algo = %d Bearer = 0x%0x Count= 0x%0x",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.cipher_per_message"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nas_integrity_per_message",
+      "file": "mutils_security.c",
+      "pattern": "MUTILS_SECURITY: integrity_maci function Algo = %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.integrity_per_message"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_emc_null_allowed",
+      "file": "emm_security.c",
+      "pattern": "DS: SUB %d =EMM= Allow null algos for EMC %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.emergency_null_algorithms", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_emc_null_not_allowed",
+      "file": "emm_security.c",
+      "pattern": "DS: SUB %d =EMM= Null algos not allowed for EMC %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.emergency_null_algorithms", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_mm_emc_null_allowed",
+      "file": "mm5g_multimode_handler.c",
+      "pattern": "DS: SUB %d =MM5G= Allow null algos for EMC %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.emergency_null_algorithms", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_mm_emc_null_not_allowed",
+      "file": "mm5g_multimode_handler.c",
+      "pattern": "DS: SUB %d =MM5G= Null algos not allowed for EMC %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.emergency_null_algorithms", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_emc_null_allowed",
+      "file": "mm5g_security.c",
+      "pattern": "DS: SUB %d =MM5G= Allow null algos for EMC %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.emergency_null_algorithms", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_emc_null_not_allowed",
+      "file": "mm5g_security.c",
+      "pattern": "DS: SUB %d =MM5G= Null algos not allowed for EMC %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.emergency_null_algorithms", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_dummy_null_integrity",
+      "file": "mm5g_security.c",
+      "pattern": "DS: SUB %d =MM5G= Dummy sec ctxt created with NULL int prot algo",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.emergency_null_algorithms", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_null_cipher_algorithm",
+      "file": "nr5g_rrc_sec.c",
+      "pattern": "RRC SEC: NULL ciphering algorithm! No cipher keys generated",
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": {"net_type": "NET_TYPE_NR_SA", "layer": "LAYER_AS", "enc_alg": "CIPHER_ALG_NEA0"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_null_integrity_algorithm",
+      "file": "nr5g_rrc_sec.c",
+      "pattern": "RRC SEC: NULL integrity algorithm! No keys generated",
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": {"net_type": "NET_TYPE_NR_SA", "layer": "LAYER_AS", "int_alg": "INTEGRITY_ALG_NIA0"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_null_integrity_pdu",
+      "file": "nr5g_rrc_sec.c",
+      "pattern": "RRC SEC: NULL integrity. PDU integrity check skipped",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.null_integrity_pdu", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_null_algorithm_config",
+      "file": "nr5g_rrc_sec.c",
+      "pattern": "SEC: Null algorithm configuration. K_gNB and algo key computation skipped",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.null_algorithm_config", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_sn_nea0_lte_ho",
+      "file": "nr5g_rrc_sec.c",
+      "pattern": "RRC SEC:Current SN cipher Algo is NEA0. Not invalidating NR keys for LTE HO",
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": {"net_type": "NET_TYPE_NR_SA", "layer": "LAYER_AS", "enc_alg": "CIPHER_ALG_NEA0"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_sn_nea0_nr_keys",
+      "file": "nr5g_rrc_sec.c",
+      "pattern": "RRC SEC:Current SN cipher Algo is NEA0. Not invalidating NR keys for new sk-counter",
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": {"net_type": "NET_TYPE_NR_SA", "layer": "LAYER_AS", "enc_alg": "CIPHER_ALG_NEA0"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_sn_nea0_sn_keys",
+      "file": "nr5g_rrc_sec.c",
+      "pattern": "RRC SEC:Current SN cipher Algo is NEA0. Not invalidating SN keys for new sk-counter",
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": {"net_type": "NET_TYPE_NR_SA", "layer": "LAYER_AS", "enc_alg": "CIPHER_ALG_NEA0"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_sn_up_enc_algo",
+      "file": "lte_rrc_sec.c",
+      "pattern": "Computing SN K-UP-enc for algo %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.secondary_node_algorithm", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_sn_cipher_algo",
+      "file": "nr5g_rrc_sec.c",
+      "pattern": "SEC DEBUG: ciphering algo %d for NRDC SN",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.secondary_node_algorithm", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_sn_integrity_algo",
+      "file": "nr5g_rrc_sec.c",
+      "pattern": "SEC DEBUG: integrity algo %d for NRDC SN",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.secondary_node_algorithm", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "gsm_start_ciphering",
+      "file": "rr_cipher.c",
+      "pattern": "gs%d:Start ciphering with A5_%1d",
+      "args": {"a5": 1},
+      "values": {"a5": {"1": "CIPHER_ALG_A5_1", "2": "CIPHER_ALG_A5_2", "3": "CIPHER_ALG_A5_3", "4": "CIPHER_ALG_A5_4", "5": "CIPHER_ALG_A5_5", "6": "CIPHER_ALG_A5_6", "7": "CIPHER_ALG_A5_7"}},
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": {"net_type": "NET_TYPE_GSM", "layer": "LAYER_GSM_RR", "enc_alg": {"arg": "a5"}, "ciphering_on": true}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "gsm_cipher_unsupported",
+      "file": "rr_cipher.c",
+      "pattern": "gs%d:Cipher algorithm %d reserved or not supported",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "gsm.cipher_algorithm_unsupported", "fields": {"net_type": "NET_TYPE_GSM"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "gsm_cipher_logging_gated",
+      "file": "geran_nv.c",
+      "pattern": "Ciphering related logging is disabled at UIM Level.",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "gsm.cipher_logging_disabled", "fields": {"net_type": "NET_TYPE_GSM"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "gsm_l1_ciphering_enabled",
+      "file": "l1_ded.c",
+      "pattern": "gs%d:L1: Ciphering enabled",
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": {"net_type": "NET_TYPE_GSM", "layer": "LAYER_GSM_RR", "ciphering_on": true}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "gsm_l1_ciphering_disabled",
+      "file": "l1_ded.c",
+      "pattern": "gs%d:L1: Ciphering disabled",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "gsm.l1_ciphering_disabled", "fields": {"net_type": "NET_TYPE_GSM"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "gsm_rr_sync_ind",
+      "file": "rr_mm_send.c",
+      "pattern": "gs%d:RR_SYNC_IND(reason=%d,ciphering=%1d)",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "gsm.rr_sync_ind", "fields": {"net_type": "NET_TYPE_GSM"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm_rr_sync_ciphering",
+      "file": "mmconn.c",
+      "pattern": "DS: SUB %d =MM= MM rec'd RR_SYNC_IND reason %d, Ciphering enabled %d",
+      "args": {"ciph": 2},
+      "values": {"ciph": {"1": true}},
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": {"net_type": "NET_TYPE_GSM", "layer": "LAYER_GSM_RR", "ciphering_on": {"arg": "ciph"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm_rrc_sync_ciphering",
+      "file": "mmcoord.c",
+      "pattern": "DS: SUB %d =MM= MM rec'd RRC_SYNC_IND sync_reason %d, Ciphering enabled %d, cn_domain_id = %d",
+      "args": {"ciph": 2},
+      "values": {"ciph": {"1": true}},
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": {"net_type": "NET_TYPE_UMTS", "layer": "LAYER_AS", "ciphering_on": {"arg": "ciph"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "gprs_llc_gea",
+      "file": "gllcstate.c",
+      "pattern": "gs%d:GLC ME: Info GEA: %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "gprs.gea_algorithm", "fields": {"net_type": "NET_TYPE_GSM"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "gprs_llc_gea_info",
+      "file": "gllchdlr.c",
+      "pattern": "gs%d:GLC ME: GEA %d, IOV-UI 0x%08x",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "gprs.gea_algorithm", "fields": {"net_type": "NET_TYPE_GSM"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "gmm_attach_accept_unciphered",
+      "file": "gmmllcm.c",
+      "pattern": "DS: SUB %d =MM= Received Attach Accept unciphered when Ciphering Algorithm is = %d",
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": {"layer": "LAYER_GPRS_LLC", "ciphering_on": false}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_redirect_target",
+      "file": "lte_rrc_crp.c",
+      "pattern": "CRP: Redirection to *:%d (0-LTE, 1-GSM, 2,3-UTRA, 4,5-CDMA, 6-NR)",
+      "args": {"target": 0},
+      "values": {"target": {"0": "NET_TYPE_LTE", "1": "NET_TYPE_GSM", "2": "NET_TYPE_UMTS", "3": "NET_TYPE_UMTS", "6": "NET_TYPE_NR_SA"}},
+      "emit": {
+        "type": "RedirectObserved",
+        "fields": {"source_net_type": "NET_TYPE_LTE", "kind": "KIND_CONNECTION_RELEASE", "target_net_type": {"arg": "target"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_redirect_type",
+      "file": "lte_rrc_crp.c",
+      "pattern": "CRP: Connection Relese due to redir to * Type:(%d)",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.redirect_type", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_redirect_geran",
+      "file": "lte_rrc_crp.c",
+      "pattern": "CRP: LTE -> GERAN redirection",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.redirect_geran", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_redirect_utra",
+      "file": "lte_rrc_crp.c",
+      "pattern": "CRP: LTE -> UTRA_FDD redirection",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.redirect_utra", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_redirect_present",
+      "file": "lte_rrc_csp.c",
+      "pattern": "CSP: redir is present %d, fr preconds %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.redirect_present", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_unsecured_redirect_flag",
+      "file": "lte_rrc_csp_core.c",
+      "pattern": "CSP: un secured rediction not allowed flag: %d.",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.unsecured_redirect_policy", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_release_redirect_ie",
+      "file": "nr5g_rrc_crp.c",
+      "pattern": "CRP: RRCRelease has redirect IE",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.release_with_redirect", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_unsecured_redirect_policy",
+      "file": "emm_rrc_if.c",
+      "pattern": "DS: SUB %d =EMM= Sent LTE_RRC_SYSTEM_UPDATE_REQ: not_allow_unsecured_redir=%d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.unsecured_redirect_policy", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "rrlp_message",
+      "file": "tm_umts_cp_gsm_rrlp.c",
+      "pattern": "CP-GSM: Parsing RRLP",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "lcs.rrlp_message"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "rrlp_measure_position_request",
+      "file": "tm_umts_cp_gsm_rrlp.c",
+      "pattern": "CP-GSM: proc_msr_pos_req_qos",
+      "emit": {
+        "type": "LocationRequest",
+        "fields": {"protocol": "PROTOCOL_RRLP"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "rrlp_method_ms_assisted",
+      "file": "tm_umts_cp_gsm_rrlp.c",
+      "pattern": "CP-GSM: proc_msr_pos_req_qos_msa, trans delay = %d respTimeMsec %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "lcs.rrlp_method_ms_assisted"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "rrlp_method_ms_based",
+      "file": "tm_umts_cp_gsm_rrlp.c",
+      "pattern": "CP-GSM: proc_msr_pos_req_qos_mtmb",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "lcs.rrlp_method_ms_based"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lcs_session_ms_assisted",
+      "file": "tm_umts_cp_gsm.c",
+      "pattern": "CP-GSM: gsm_start_sess_req MTLR/NILR UE_ASSISTED",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "lcs.session_ms_assisted"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lcs_session_ms_based",
+      "file": "tm_umts_cp_gsm.c",
+      "pattern": "CP-GSM: gsm_start_sess_req MTLR/NILR UE_BASED",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "lcs.session_ms_based"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "rrlp_eotd_unsupported",
+      "file": "tm_umts_cp_gsm_rrlp.c",
+      "pattern": "CP-GSM: rrlp_eotd not supported",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "lcs.rrlp_eotd_unsupported"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "rrlp_session_type",
+      "file": "tm_umts_cp_gsm_rrlp.c",
+      "pattern": "Requested sess type %d,",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "lcs.rrlp_session_type"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lcs_network_induced_request",
+      "file": "tm_umts_cp_gsm.c",
+      "pattern": "CP-GSM: NI LR Received",
+      "emit": {
+        "type": "LocationRequest",
+        "fields": {"protocol": "PROTOCOL_CP_OTHER"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lcs_user_initiated_request",
+      "file": "tm_umts_cp_gsm.c",
+      "pattern": "CP-GSM: UI LR Received",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "lcs.user_initiated_request"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lcs_mt_lr_notification",
+      "file": "tm_umts_cp_gsm.c",
+      "pattern": "CP-GSM: CM delivers MTLR_NTFY_IND",
+      "emit": {
+        "type": "LocationRequest",
+        "fields": {"protocol": "PROTOCOL_CP_OTHER"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lcs_emergency_call_start",
+      "file": "tm_umts_cp_gsm.c",
+      "pattern": "CP-GSM: Handle E911_CALL_ORIG / E911_CALL_CONNECT",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "lcs.emergency_call_start"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lcs_emergency_call_end",
+      "file": "tm_umts_cp_gsm.c",
+      "pattern": "CP-GSM: Handle E911_CALL_END %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "lcs.emergency_call_end"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lcs_emergency_state",
+      "file": "tm_cm_iface.c",
+      "pattern": "E911 state updated to %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "lcs.emergency_state"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "rrlp_measurements_sent",
+      "file": "tm_umts_cp_gsm_rrlp.c",
+      "pattern": "CP-GSM: transmitting PRM data to SMLC",
+      "enrich": {
+        "of": "rrlp_measure_position_request",
+        "within_ms": 30000,
+        "fields": {"responded": true}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "rrlp_cached_position_sent",
+      "file": "tm_umts_cp_gsm_rrlp.c",
+      "pattern": "CP-GSM: Sending Cached Position to Network",
+      "enrich": {
+        "of": "rrlp_measure_position_request",
+        "within_ms": 30000,
+        "fields": {"responded": true}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "rrlp_protocol_error",
+      "file": "tm_umts_cp_gsm_rrlp.c",
+      "pattern": "Sending RRLP-protocolError: %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "lcs.rrlp_protocol_error"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_si_value_tag_changed",
+      "file": "lte_rrc_sib.c",
+      "pattern": "Value tags changed pre(%d), curr(%d)",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.si_value_tag_changed", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_si_value_tag_change_detected",
+      "file": "lte_rrc_sib.c",
+      "pattern": "Value tag change detected; SIB reading cause: %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.si_value_tag_change_detected", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_si_value_tag_match",
+      "file": "lte_rrc_sib.c",
+      "pattern": "Value tags match (%d)",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.si_value_tag_match", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_si_modification_paging",
+      "file": "lte_rrc_paging.c",
+      "pattern": "SI modification bit present in paging_dlm",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.si_modification_paging", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_si_modification_ignored",
+      "file": "lte_rrc_paging.c",
+      "pattern": "Reselection or scell mobility is in progress, so ignoring SI modification bit",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.si_modification_paging_ignored", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_etws_paging",
+      "file": "lte_rrc_paging.c",
+      "pattern": "ETWS indication bit present in paging_dlm",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.etws_paging", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_paging_dlm",
+      "file": "lte_rrc_paging.c",
+      "pattern": "Received Paging DLM",
+      "emit": {
+        "type": "PagingObserved",
+        "fields": {"net_type": "NET_TYPE_LTE"}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_short_message",
+      "file": "nr5g_rrc_sib.c",
+      "pattern": "NR5G_MAC_SHORT_MSG_IND received with payload - 0x%x, for phy_cell_id - %d, freq - %d, band - %d, scs %d,",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.short_message", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_short_message_ignored",
+      "file": "nr5g_rrc_sib.c",
+      "pattern": "Ignore NR5G_MAC_SHORT_MSG_IND because UE is not in camped state/in RLF or cell is not matched or N2L i* started or sib_read (%d) disabled in conn state (%d) or not SA",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.short_message_ignored", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_cell_barred_flags",
+      "file": "lte_rrc_csp.c",
+      "pattern": "CSP: cell_is_barred:%d, plmn_match_has_failed:%d,ta_is_forbidden:%d,ta_is_permanent_forbidden:%d ",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.cell_barred_flags", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_frequency_barred",
+      "file": "lte_rrc_csp_core.c",
+      "pattern": "CSP: Frequency is barred",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.frequency_barred", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_serving_cell_barred",
+      "file": "lte_rrc_csp.c",
+      "pattern": "CSP: Serving cell barred.",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.serving_cell_barred", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_cell_barred_mib",
+      "file": "nr5g_rrc_acq.c",
+      "pattern": "Barring cell on ARFCN %d, cell %d - MIB based barring",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.cell_barred_mib", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_cell_bar_request",
+      "file": "nr5g_rrc_acq.c",
+      "pattern": "send cell bar req. (NR)t_barred %d, freq_is_barred %d, cause %d band %d, freq %d, pci %d, scs %d duplex %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.cell_bar_request", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_cell_bar_list",
+      "file": "nr5g_rrc_acq.c",
+      "pattern": "ACQ: Send cell bar list to L1 with t_barred %d, freq_is_barred %d, cause %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.cell_bar_list", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_sib_updated",
+      "file": "nr5g_rrc_paging.c",
+      "pattern": "Received NR5G_RRC_SIB_UPDATED_INDI, sib_upd_comp_needed = %d, conn_mode - %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.camp_sib_acquired", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_sib_updated",
+      "file": "lte_rrc_sib.c",
+      "pattern": "Sib_updated_indi phy_cell_id = %d freq = %d sibs_changed = 0x%x sibs_scheduled = 0x%x, nr_freq_list_update_needed:%d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.camp_sib_acquired", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_smc_ksi",
+      "file": "emm_security.c",
+      "pattern": "DS: SUB %d =EMM= received SMC with KSI %d (ASMI)",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.smc_ksi", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_partial_native_context",
+      "file": "mm5g_security.c",
+      "pattern": "DS: SUB %d =MM5G= Partial native ctxt exists with KSI - %d, state - %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.smc_context_partial_native", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_full_native_context_reuse",
+      "file": "mm5g_security.c",
+      "pattern": "DS: SUB %d =MM5G= Matching full native context exists with KSI %d, state %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.smc_context_full_native_reuse", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_no_native_context",
+      "file": "mm5g_security.c",
+      "pattern": "DS: SUB %d =MM5G= No partial/full native ctxt exists for received KSI - %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.smc_context_absent", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_smc_reject_no_aka",
+      "file": "mm5g_security.c",
+      "pattern": "DS: SUB %d =MM5G= Sending security mode reject - SMC received without AKA",
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": {"net_type": "NET_TYPE_NR_SA", "layer": "LAYER_NAS", "accepted": false, "aka_completed": false}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_partial_native_context",
+      "file": "emm_security.c",
+      "pattern": "DS: SUB %d =EMM= KSI for the received CONTEXT_TYPE_PARTIAL_NATIVE_EPS matched with the one in the stored list",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.smc_context_partial_native", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_full_native_context_reuse",
+      "file": "emm_security.c",
+      "pattern": "DS: SUB %d =EMM= CONTEXT_TYPE_PARTIAL_NATIVE_EPS does not exist, but CONTEXT_TYPE_FULL_NATIVE_EPS with same KSI does, continue...",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.smc_context_full_native_reuse", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_smc_reject_no_context",
+      "file": "emm_security.c",
+      "pattern": "DS: SUB %d =EMM= No Partial/Full context exists for this KSI, send SMC Reject, need AKA ",
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": {"net_type": "NET_TYPE_LTE", "layer": "LAYER_NAS", "accepted": false, "aka_completed": false}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_smc_reject_no_partial",
+      "file": "emm_security.c",
+      "pattern": "DS: SUB %d =EMM= Partial Context does not exist for this KSI, Need AKA, sending Security Mode REJECT",
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": {"net_type": "NET_TYPE_LTE", "layer": "LAYER_NAS", "accepted": false, "aka_completed": false}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_smc_accepted_without_aka",
+      "file": "emm_security.c",
+      "pattern": "DS: SUB %d =EMM= AKA was not performed. This is a HACK to support SMC w/o AKA, EMM allocating a CONTEXT_TYPE_PARTIAL_NATIVE_EPS",
+      "emit": {
+        "type": "SecurityModeObserved",
+        "fields": {"net_type": "NET_TYPE_LTE", "layer": "LAYER_NAS", "accepted": true, "aka_completed": false}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_attach_invalidates_context",
+      "file": "emm_update_lib.c",
+      "pattern": "DS: SUB %d =EMM= Start Attach procedure on LTE, invalidate the security context",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.security_context_invalidated", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_sec_check_info",
+      "file": "mm5g_security.c",
+      "pattern": "DS: SUB %d =MM5G= Get sec chk info: cur sec ctxt KSI/type - %d/%d, msg hdr/last sqn/cur sqn - %d,%d/%d/, sec_ctxt_update_evt - %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.security_context_check", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_sec_prot_info",
+      "file": "mm5g_security.c",
+      "pattern": "DS: SUB %d =MM5G= Get sec prot info: cur sec ctxt KSI/type - %d/%d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.security_context_check", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_current_context",
+      "file": "mm5g_rrc_if.c",
+      "pattern": "DS: SUB %d =MM5G= Cur sec ctxt: type/KSI - %d/%d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.security_context_current", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_identity_update",
+      "file": "nr5g_rrc_paging.c",
+      "pattern": "Received NR5G_RRC_SIM_UPDATE_REQ ",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.identity_update", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_identity_update_unchanged",
+      "file": "nr5g_rrc_paging.c",
+      "pattern": "Received same 5G-S-TMSI in NR5G_RRC_SIM_UPDATE_REQ, skipped ",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.identity_update_unchanged", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_identity_push",
+      "file": "mm5g_rrc_if.c",
+      "pattern": "DS: SUB %d =MM5G= Sending NR5G_RRC_SIM_UPDATE_REQ, update keys - %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.identity_push", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_config_update_complete",
+      "file": "msg_lib_encode_mm5g.c",
+      "pattern": "DS: SUB %d =MM5G NAS_MSG_LIB= encoding Config update complete msg",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "nas.config_update_complete", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "mm5g_page_ind",
+      "file": "mm5g_rrc_handler.c",
+      "pattern": "DS: SUB %d =MM5G= Received NR5G_RRC_PAGE_IND mm5g_state=%d: mm5g_substate=%d  mm5g_update_status=%d mm5g_conn_state=%d T3346=%d",
+      "emit": {
+        "type": "PagingObserved",
+        "fields": {"net_type": "NET_TYPE_NR_SA", "matched_self": true}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "nr_page_ind_to_nas",
+      "file": "nr5g_rrc_paging.c",
+      "pattern": " NR5G_RRC_PAGE_IND sent to NAS ",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.page_ind_to_nas", "fields": {"net_type": "NET_TYPE_NR_SA"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "lte_identity_update",
+      "file": "lte_rrc_cep.c",
+      "pattern": "RRC CEP:Update UE Identity: S_TMSI-mmec %d. Update UE Identity: S_TMSI-M_TMSI %d",
+      "emit": {
+        "type": "GenericEvent",
+        "fields": {"type": "rrc.identity_update", "fields": {"net_type": "NET_TYPE_LTE"}}
+      },
+      "verified": "pending"
+    },
+    {
+      "id": "emm_page_ind",
+      "file": "emm_rrc_handler.c",
+      "pattern": "DS: SUB %d =EMM= RRC_PAGE_IND - UE ID type %d, EMM State %d, Substate %d Srv status %d, Update status %d, Sim state %d",
+      "emit": {
+        "type": "PagingObserved",
+        "fields": {"net_type": "NET_TYPE_LTE", "matched_self": true}
+      },
+      "verified": "pending"
+    }
+  ]
+}
+  )ú   )ú    (ô  (ô   )î  )î   (è  (è   )â  )â   (Ü  (Ü   )Ö  )Ö   (Ð  (Ð  

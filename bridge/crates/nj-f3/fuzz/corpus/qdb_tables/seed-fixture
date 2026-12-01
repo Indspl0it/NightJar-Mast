@@ -1,0 +1,37 @@
+##################################################################
+# Synthetic message database text for tests. Not from any device.
+# Hash File Format : <hash>:<ss_mask>:<ssid>:<line>:<file>:<string>
+# Qtrace Format : <hash>:<line>:<level>:<client>:<file>:<tag>:<string>
+##################################################################
+<GUID> 00000000-0000-4000-8000-000000000001 <\GUID>
+<Version> 00.10.00 <\Version>
+<Baseline> SYNTHETIC_TEST_BASELINE <\Baseline>
+<Content>
+1000:8:0:235:alpha.c:Alpha start: count %d
+4294967295:4:1:12:max_hash.c:largest hash value %u
+17:2:5:99:colons.c:value a:%d b:%d c:%s
+0042:1:1:7:leading_zero.c:leading zero hash
+2000:8:0:1:empty_format.c:
+2500:8:0:3::
+12a:1:2:3:4:hash with a letter
+6000:1:2:3:4
+4294967296:1:2:3:f.c:hash above u32
+<\Content>
+<MtraceContent>
+3000:|0a0b0c0d:::::
+3001:|0a0b0c0e:::::
+3100:1003|1a2b3c4d:2:NAS:I nas_demo.c:=NAS=:Registration state %d on sub %d
+3002:|0a0b0c0f:::::
+1000:77|00ff00ff:1:RF:I rf_demo.c:=RF=:same hash as a Content row: %x
+3200:5|1:2:3:only six fields
+<\MtraceContent>
+<QtraceStrContent>
+5000:short string
+5001:three:field
+5002:a:b:c:d:six field string row
+1000:string with the same hash
+5003
+<\QtraceStrContent>
+not a row at all
+:1:2:3:4:empty hash outside sections
+

@@ -1,0 +1,21 @@
+[package]
+name = "nj-meta"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Decoder for the 0x9E metadata log header"
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+nj-core = { path = "../nj-core" }
+nj-proto = { path = "../nj-proto" }
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

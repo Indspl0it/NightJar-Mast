@@ -1,0 +1,5 @@
+# The payloads that the reader must give for synthetic.qmdl.hex, in order, made by the same Python script.
+frame_log 10000c000c00d0110102030405060708
+frame_with_flag_and_escape 4b040e007e7d7e207d
+frame_one_byte 1c
+frame_ramp 606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f

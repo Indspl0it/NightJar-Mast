@@ -1,0 +1,41 @@
+# Fuzz targets of nj-f3. Run from this folder with a nightly toolchain:
+#   cargo +nightly fuzz run f3_decode -- -max_total_time=60
+#   cargo +nightly fuzz run qdb_tables -- -max_total_time=60
+#   cargo +nightly fuzz run f3_map -- -max_total_time=60
+# This crate is outside the bridge workspace (see the workspace exclude list).
+
+[package]
+name = "nj-f3-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4.13"
+nj-f3 = { path = ".." }
+
+[[bin]]
+name = "f3_decode"
+path = "fuzz_targets/f3_decode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "qdb_tables"
+path = "fuzz_targets/qdb_tables.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "f3_map"
+path = "fuzz_targets/f3_map.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

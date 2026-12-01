@@ -1,0 +1,22 @@
+[package]
+name = "nj-mdlog"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "diag_mdlog fallback transport"
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+nj-core = { path = "../nj-core" }
+nj-diag = { path = "../nj-diag" }
+nj-hdlc = { path = "../nj-hdlc" }
+nj-exec = { path = "../nj-exec" }
+thiserror.workspace = true
+log.workspace = true
+rustix = { workspace = true, features = ["fs", "event", "mount", "process"] }

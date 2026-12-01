@@ -1,0 +1,1038 @@
+################################################################## 
+# Qshrink 4.0 Hash Database File  
+################################################################## 
+# GENERAL DESCRIPTION             
+#                                 
+# Copyright (c) 2015 - 2020 by Qualcomm Technologies Inc. All Rights Reserved. 
+# Export of this technology or software is regulated by the U.S. Government.  
+# Diversion contrary to U.S. law prohibited.  
+#                                 
+# Hash File: /work/0003/workspace/Build_S_BP/34408/code/source/msm_amss/MPSS.DE.7.0/modem_proc/build/myps/qshrink/msg_hash_8832e367-ca1d-7400-0bd0-3e2fc76d6172.qsr4 
+# Hash File Format : <hash>:<ss_mask>:<ssid>:<line>:<file>:<string>     
+# Qtrace Format : <hash>:<line>:<level>:<client>:<file>:<tag>:<string>     
+#                                 
+################################################################## 
+<GUID> 8832e367-ca1d-7400-0bd0-3e2fc76d6172 <\GUID> 
+<Version> 00.10.00 <\Version> 
+<Baseline> QC_IMAGE_VERSION_STRING=MPSS.DE.7.0-02698-PAKALA_GEN_PACK-1.105244.225 <\Baseline> 
+<Content> 
+5291:4:0:978:qmi_vs_radio_service.c:EXTREME_COMMUNICATION: qmi_vs_set_extreme_comm_state_resp: %d
+31420:4:14:5152:rfgsm_core.c:[RFTECH_GSM] Debug_F3 rfgsm_core_qlnk_gear_switch_vote: rfm_device: %d, gear_switch_needed: %d, qlink_gear_speed: %d, gear_vote_type: %d, qlink_id: %d
+31494:4:14:864:rfgsm_core_rx.c:rfgsm_core_rx_wakeup_build enter with op_mode %d sub_id %d 
+31593:4:14:2106:rfgsm_cmd_processing.c:|tsk:%d|GRF PRx (dev,pll<<24|ant<<16|sig)=(%d,0x%X), DRx (dev,pll<<24|ant<<16|sig)=(%d,0x%X), (endc_act|NBJ_det|NBJ_tri|RxD)=0x%04x, Nbursts=%d, FN=%d, RFseqN=%d
+43015:24:14:2141:rfgsm_msm.c:rfgsm_msm_dtr_register_wmss: wmss clk/vol reg for sub id %d, lm_handle %d
+43016:24:14:2164:rfgsm_msm.c:rfgsm_msm_dtr_deregister_wmss: wmss clk/vol reg for sub id %d, lm_handle %d
+60531:1:21:6997:uim.c:UIM_%d: calling during task common uim_check_q_and_stop_clock 
+61715:2:21:5893:uim.c:UIM_%d: MEP timers init port_id 0x%x
+61716:2:21:5934:uim.c:UIM_%d: uim_check_is_poll_pending poll pedning is true for port_id=0x%x
+61763:2:21:519:uimdrv_hal_iso.c:UIM_%d: uimdrv_iso_update_op_param op_params->change_clk_freq = 0x%x op_params->clock_frequency = 0x%x
+61796:2:21:276:uimdrv_ldo_config.c:UIM_%d: Recovery in progress or ldo behavior not modified
+62507:4:21:5203:gstk.c:Queuing cmd: 0x%x 0x%x
+63352:4:21:88:gstk_wlan.c:gstk_ds_event_reg_wlan_ssid_change
+63353:4:21:163:gstk_wlan.c:gstk_ds_event_reg_wlan_ip_addr_change
+63354:4:21:238:gstk_wlan.c:gstk_ds_event_reg_wlan_mac_addr_change
+64960:4:21:1029:simlock_modem_lib.c:Queue of SIMLOCK command: SIMLOCK_GET_STATUS_MSG status 0x%x
+65054:4:21:3283:uim.c:UIM_%d: uim_reset_uim, port_index = 0x%x, port_state = 0x%x activity_status = 0x%x
+65076:4:21:5462:uim.c:UIM_%d: Setting POLL timer upon successfull completion of the command
+65077:4:21:5483:uim.c:UIM_%d: uim_telecom_process_card_response UIM_RESET_F port_index=0x%x port_state=0x%x
+65095:4:21:6983:uim.c:UIM_%d: Calling uim_process_pending_poll in task common
+65354:4:21:131:uimdrv_hal_iso.c:UIM_%d: uim power up @ 1.8 v
+65357:4:21:154:uimdrv_hal_iso.c:UIM_%d: not need rollback voltage by esim
+65485:4:21:507:uimdrv_clk.c:UIM_%d: setClockControl clock was already stopped
+65486:4:21:512:uimdrv_clk.c:UIM_%d: setClockControl clock was already started
+65487:4:21:632:uimdrv_clk.c:UIM_%d: FI and DI are supported
+65501:4:21:1253:uimdrv_gpio.c:GPIO settings, function_select: 0x%x, direction: 0x%x, pull_setting: 0x%x, drive_strength: 0x%x
+65548:4:21:627:uimdrv_enumeration.c:UIM_%d: uimHWConfig_copy_from_efs_type: Drive Strength values - Reset: 0x%x, Data: 0x%x, Clk: 0x%x, present_line: 0x%x
+65709:4:21:400:uimdrv_slot_mapping.c:UIM_%d: uim_slot_mapping_init.efs read failed SET DEFAULT
+65754:4:21:163:uimdrv_slot_mapping.c:logical_id-0x%x : Physical_id-0x%x. slot powered down-0x%x
+65830:4:21:25307:qmi_uim.c:Sending generic response for cmd : 0x%x
+65855:4:21:8617:qmi_uim.c:Updating PIN information for app: 0x%x
+66090:4:21:6145:qmi_cat.c:NTN not enabled
+66165:4:21:7086:qmi_cat_decoded.c:custom_tp not available, skip tlv
+68415:8:21:2764:gstkutil.c:GSTK_%d: Registration lookup mismatch error 0x%x
+71041:8:21:480:uimdrv_clk.c:UIM_%d: !!FAILED TO GET INT HCLK%d ID: %d!!
+184320:2:93:203:mplm.c: MPLM_Task: MPLM Log Mask Change Received! recvEventNotification reset to %u.
+184327:2:93:301:mplm.c:  MPLM_Task: MPLM Log Mask 0x%x does not change.
+228389:30:3007:3959:emm_security.c:DS: SUB %d =EMM= 'ongoing_sec_procedure' = SECURITY_MODE_COMPLETE
+242738:30:3011:614:smcm.c:DS: SUB %d CM Command received for Connection Id:%d CMD_ID:0x%X
+243714:31:3011:1283:smtask.c:DS: SUB %d  Putting CMD in sm_cmd_q 
+247839:2:4001:2968:gl1_hw_dtm.c:gs%d:gl1_hw_toggle_mdsp_tx_lmem: Switch Flag: %d Mode: %d
+247922:2:4001:2685:gl1_hw_sleep_ctl.c:gs%d:GL1_SLEEP_CTL:  Start Fail pend %d gcount %dqs time %d
+248329:2:4001:1177:l1_send.c:gs%d:Top Ncell %d pwr=%d RXLEV=%d
+248381:2:4001:4930:l1_sc_main.c:gs%d:SCE: Top-n Mode: SET BMASK: Mask: 0x%02x, Bef: 0x%02x, Aft: 0x%02x
+248500:2:4001:5100:l1_sc_pwr.c:gs%d: arfcn %u pwr %d filtered out from BA list 
+248501:2:4001:5129:l1_sc_pwr.c:gs%d: arfcn %u pwr %d filtered out from BA list 
+248502:2:4001:208:gl1_drdsds.c:gs%d:GL1_DRDS:grm_device_config_is_drdsds:%d GL1_EFS_DEBUG_DISABLE_HYBRID_FB_FRM_DR:%d
+248543:2:4001:1248:l1_sc_idle.c:gs%d:Paging block: next_cell_bcch: FN: %d, s-tick: %d, mfrms: %d
+248554:2:4001:1336:l1_ded.c:gs%d:L1: Ciphering enabled
+248874:2:4001:6852:gpl1_grm_intf.c:gs%d:MSIM: reserve_at_cnt[%d] %d fn %d
+249905:4:4001:6186:gl1_hw.c:gs%d:gl1_hw_set_gsm_rfm_context: grm_client_id %d force_set_rfm_device %d band_idx %d RF Context 0x%.8x
+249926:4:4001:10797:gl1_hw.c:gs%d:sleep_possible_precheck:%d is_asynch_int_possible:%d msg_is_asynch_poss:%d gl1_hw_tx_on:%d
+249946:4:4001:14067:gl1_hw.c:gs%d:gl1_hw_async_intf_enter_mode_cmd() GBTA state : %d,IDLE_GBTA state : %d,minimized wakeup : %d
+249947:4:4001:14119:gl1_hw.c:gs%d:GFW enter_mode_cmd: device %d rxlm idx %d, txlm idx %d, entermode=%d, QS=%d
+250026:4:4001:7630:gl1_hw.c:gs%d:GL1_SLEEP_CTL:  gl1_hw_rf_init time rf wakeup to gstmr %dus
+250090:4:4001:806:gl1_hw_clk_ctl.c:gs%d:GL1_SDR_INFO: rfm_get_mcpm_resources: trx_info: %d, trx_state = %d
+250269:4:4001:353:vtmrs.c:gs%d:VSTMR execute FN:%d start_qs:%d prev_fn_end_qs:%d gstmr_asynch_int_executing:%d
+250411:4:4001:2099:gtmrs.c:gs%d:GSTMR not possible to exec asynch int FN:%d %dqs asynch_int_exec:%d
+252546:4:4001:1010:gpl1_grm_intf.c:gs%d:grm_trace_freq_info: band %d
+252567:4:4001:3007:gpl1_grm_intf.c:gs%d:IDLE_GBTA_STATUS %d set to NONE, W RECONF %d
+253075:4:4001:633:mdsp_debug.c:gs%d:mDSP FN not incremented, SW_FN=%d FW_FN=%d count=%d
+274117:2:4009:4512:rr_g2w.c:gs%d:Reselection to lower priority layers permitted
+274236:2:4009:885:rr_shared_cell_selection.c:gs%d:PLMN matched against requested_PLMN_id
+274400:2:4009:427:rr_resel_calcs.c:gs%d:ncell ARFCN:%d, nC2:%d, scell ARFCN:%d, sc2:%d
+275483:4:4009:4662:rr_nv.c:gs%d:FR80004:Custom enabled is %d
+278241:4:4009:752:rr_cipher.c:gs%d:OMsg(NW,CIPHERING_MODE_COMPLETE)
+300097:2:4613:1847:coex_algos_v2.c:MCS_CXM: QMB: Sending saved potential_conflict_ind to WLAN, num=%d
+329745:4:5030:1484:ipa_ctl_clk.c:IPA_DBG: All UL producer pipes stopped and Tx suspend irq enabled
+329746:4:5030:1502:ipa_ctl_clk.c:IPA_DBG: DL producer pipe stopped and Tx suspend irq enabled
+3169995316:4:4609:489:lmtsmgr_task.c:SAR Mode is %d, RTPD Mode is %d
+3169995352:4:4609:502:lmtsmgr_task.c:TRM ANT update received
+3170057064:4:32:3034:tcxomgr_data.c:Retrieve RGS Temp: %d Rot: %d VCO Type: %d Uncertainty: %d system: %d
+3170062320:4:32:1921:tcxomgr_rot_client_handling.c:Client %d, AS_ID: %d, update RGS: rot=%d temp_xo=%d
+3170062976:4:32:2088:tcxomgr_rot_client_handling.c:Updating last RGS client %d, as_id %d
+3170480428:4:4001:3735:gl1_hw_gsm.c:gs%d:gain range rxd =%d,gain offset %d rssi %d rssi drx %d
+3170480456:4:4001:3736:gl1_hw_gsm.c:gs%d:gain range =%d,gain_drx offset %d pwr_dbm %d pwr_rxd_dbm %d
+3170715496:8:7:617:diag_test.c:Drop count LOG: %d
+3171058364:4:0:2007:hyper_ul_handler.c:hyper_uplink:hyper_ul_info_handler_message msgid %d
+3171064404:4:0:376:hyper_ul_handler.c:hyper_uplink:hyper_ul_handler_qos_score_status_changed msgid %d, score_state=%d
+3171077008:4:0:695:sido.c:sido_handler_message msgid %d
+3171192712:4:0:335:mdm_feature.c:feature_mdm_enabled = %d
+3171192880:4:0:371:mdm_feature.c:signal_report_disabled = %d
+3171214976:4:0:2073:oem_telestatus_sim.c:oem_module_sim_evt_process event %d
+3171258096:4:0:1015:qmi_vs_radio_service.c:qmi_vs_radio_service: qmi_vs_set_scene_state
+3171311624:4:0:3948:radio_service_network.c:radio_service_network_handler_message msgid %d
+3171313572:4:0:2218:radio_service_network.c:radio_service_handler_sig_event for subid = %d
+3171313588:4:0:1586:radio_service_network.c:radio_service_update_ss_sig_info for subid = %d
+3171314640:4:0:1700:radio_service_network.c:radio_service_update_ss_sig_info NR5G-SA: rsrp %d, sinr %d rsrq %d rssi %d
+3171314656:4:0:1551:radio_service_network.c:radio_service_network_ss_sig_info_changed sub(%d) new_sys_mode=%d
+3171314880:4:0:1715:radio_service_network.c:radio_service_network_update_signal_info_by_cmss sub%d stk_num=%d
+3171315012:4:0:1738:radio_service_network.c:radio_service_network_update_signal_info_by_cmss stack_idx=%d as_sys_mode=%d %d
+3171315144:4:0:1776:radio_service_network.c:NR5G rssi=%d rsrp=%d rsrq=%d sinr=%d
+3171652788:4:0:182:vonr_rollback.c:[VonrRB] nr5g serv cell subid:%d, band:%d, pci:%d, rsrp:%d, sinr:%d
+3171654480:4:0:382:vonr_rollback.c:[VonrRB] subid:%d, hdlr_msg id=%d
+3171667768:4:0:229:ims_sid_enhancement.c: [ims_sid_enhancement_serving_cell_listinfo]rsrp: %d,rsrq:%d,sinr:%d
+3171668524:4:0:1465:ds_qos.c:ds_qos_handler_message msgid[%d]
+3171688688:4:0:443:radio_call_metrics.c:[call automic] [radio_call_metrics_queue_serving_cell_info] net_type: %d,pci:%d,rsrp:%d
+3172008912:4:7:4063:diag.c:Handling DIAG_OPEN_DCI_CHANNEL_SIG:Open the DCI command channel
+3172008932:4:7:4068:diag.c:Handling DIAG_OPEN_DCI_CHANNEL_SIG: Open the DCI data channel
+3172330696:8:7:409:diagcomm_ctrl.c:diagcomm_ctrl_send_mult_pkt - No pkt to write 0x%x %d
+3173153256:4:0:740:hyper_ul_handler.c:hyper_uplink:mode %d band %d no need to save power data
+3173164828:4:0:1069:radio_network.c:radio_network_notify_serving_cell_changed sub%d change_fields=%d
+3173165124:4:0:1100:radio_network.c:radio_network_notify_serving_cell_changed net_type %d rsrp %d
+3173165280:4:0:1103:radio_network.c:radio_network_notify_serving_cell_changed new_signal_grid %d
+3173165320:4:0:1110:radio_network.c:radio_network_notify_serving_cell_changed old_signal_grid %d
+3173217948:4:0:2710:sys_oem.c:sys_is_exp_version foreign_sw_exp_flag=%d
+3173477280:4:0:1367:radio_service_network.c:radio_service_update_ss_cell_info for subid = %d, num_of_stacks=%d
+3173478664:4:0:2124:radio_service_network.c:radio_service_update_cell_info for subid = %d, num_of_stacks=%d
+3173478700:4:0:2027:radio_service_network.c:radio_service_set_current_active_mode:%d
+3625047964:4:14:428:rfgsm_msm.c:Updating QLink/TRx info to rflm_dm handle -> Trx id: %d
+3625051704:4:14:1837:rfgsm_msm.c:rfgsm_msm_enable_fbrx_jdet: updated FBRX static settings %d
+3625409572:4:14:8999:rfm.c:rfcom_rf_get_device_info: sub_id %d, tech %d , config state :%d 
+3625409600:4:14:9024:rfm.c:rfcom_rf_get_device_info: power db10 %d 
+3625568660:4:14:1361:rfgsm_core.c:GRF Hal Bus En/Dis %u, sub %u, voted %u, voteCnt %u
+3625575596:8:14:4948:rfgsm_core.c:rfdevice_trx_cmn_is_jdet_supported failed for rfm_dev %d sig_path %d band %d
+3625575616:4:14:4955:rfgsm_core.c:sawless support %d
+3625598848:8:14:4712:rfgsm_core_tx.c:rfgsm_core_get_tx_pow_dB10: Tx sleep is done for sub %d, rfm_dev %d. Returning 0.
+3625602312:4:14:1178:rfgsm_core_rx.c:rfgsm_core_sigpath_wakeup(): Sigpath %d wakeup for sub  %d rfm_dev %d
+3625611844:4:14:4670:rfgsm_core_rx.c:rfgsm_core_set_skip_sleep_flag, PRx skip = %d, DRx skip =%d
+3625634140:4:14:3566:rfgsm_mc.c:rfgsm_mc_rx_check_sqp_state(): Required SDRs are up. data_trx_id: %d on ctrl_trx_id: %d and is_device_controlled_by_other_sdr: %d
+3625640768:4:14:527:rfgsm_mc_rx.c:rfgsm_mc_rx_wakeup(): PRx ctrl path qlink ID duration: sub %d rfgsm_wakeup_ctrl_qlnk_prx_duration %d uSec
+3625640948:4:14:557:rfgsm_mc_rx.c:rfgsm_mc_rx_wakeup(): DRx ctrl path qlink ID duration: sub %d rfgsm_wakeup_ctrl_qlnk_drx_duration %d uSec
+3625641644:4:14:702:rfgsm_mc_rx.c:rfgsm device wakeup  done for sub %d, op_mode %d duration %d 
+3625642108:4:14:785:rfgsm_mc_rx.c:rfgsm sipath wakeup  done for sub %d, op_mode %d duration %d 
+3625642512:4:14:826:rfgsm_mc_rx.c:rfgsm_wakeup_ccs_event_duration done for sub %d, op_mode %d duration %d 
+3625654844:4:14:2733:rfc_gsm.cpp:ant_switch_device_wakeup configure Ant XSW for Rx wakeup! rfm_dev=%u, sig_path=%u, band=%u, ant_sw=%u, index=%u
+3626767524:4:14:2438:rfcommon_mc.c:[MSIM_MX_RET]rf_nr5g_msim_retention_resource_update: trx page id / rfm device [%d] already tagged to sub [%d] as [%d]
+3626767556:4:14:2448:rfcommon_mc.c:[MSIM_MX_RET]rfcommon_msim_retention_resource_metric_update: called with is_tech_lte [%d] rfm device/trx_page_id [%d], sub id [%d] returning status [%d]
+3630559444:4:14:496:rf_bus_ccs_common.c:FW RFCMD App disabled from RF HAL
+3633635024:4:14:1458:rfgsm_cmd_processing.c:GRF Rx Wakeup, PRx (dev,sig,ant)=(%d,%x,%x), DRx (dev,sig,ant)=(%d,%x,%x), PRx and DRx RxLM idx =%d, op_mode=%d
+3633635104:4:14:1470:rfgsm_cmd_processing.c:|tsk:%d|GRF Rx Wakeup PRx PLL ID = 0x%X, DRx PLL ID = 0x%X, op_mode = %d, FN=%d
+3633635248:4:14:1490:rfgsm_cmd_processing.c:|tsk:%d|GRF Rx Wakeup PRx nb_id = 0x%X nb_lane_id = 0x%X, DRx nb_id = 0x%X nb_lane_id = 0x%X, op_mode = %d
+3633635676:4:14:1596:rfgsm_cmd_processing.c:Synchronize SW port tasks here for Rx wakeup on sub id %d
+3633635976:4:14:1621:rfgsm_cmd_processing.c:|tsk:%d|GRF Rx Wakeup start time USTMR 0x%08x, start time qs=%d, Q6 clock =%d MHz, duration us=%d, mutex duration=%d
+3633636872:4:14:1770:rfgsm_cmd_processing.c:GRF Rx Sleep, PRx (dev,sig,ant)=(%d,%x,%x), DRx (dev,sig,ant)=(%d,%x,%x), op_mode=%d, cnf = %d
+3633636928:4:14:1787:rfgsm_cmd_processing.c:Synchronize SW port tasks here for Rx sleep on sub id %d
+3633637208:4:14:1800:rfgsm_cmd_processing.c:|tsk:%d|GRF Rx Sleep start time USTMR 0x%08x, start time qs=%d, Q6 clock =%d MHz, FN=%d, duration us=%d
+3633638872:4:14:2079:rfgsm_cmd_processing.c:|tsk:%d|GRF Mon PRx (dev,pll<<24|ant<<16|sig)=(%d,0x%X), DRx (dev,pll<<24|ant<<16|sig)=(%d,0x%X), (endc_act|NBJ_det| NBJ_tri| RxD enabled)=0x%04x, Nbursts=%d, FN=%d, RFseqN=%d
+3636330112:8:8500:3232:DalUartCxm.c:[DevId: 0x%x] +Uart_CxmTxDirectChar(0x%08p, 0x%02X)
+3636330268:8:8500:3252:DalUartCxm.c:[DevId: 0x%x] -Uart_CxmTxDirectChar(%d)
+3636334372:8:8500:3557:DalUartCxm.c:[DevId: 0x%x] +Uart_PowerSet(0x%08p, 0x%08X)
+3636335004:8:8500:3578:DalUartCxm.c:[DevId: 0x%x] -Uart_PowerSet(%d)
+3636335412:8:8500:3665:DalUartCxm.c:[DevId: 0x%x] +Uart_Read(0x%08p, 0x%08p, 0x%08X, 0x%08p, 0x%08p)
+3636335716:8:8500:3711:DalUartCxm.c:[DevId: 0x%x] -Uart_Read(UART_SUCCESS)
+3636336196:8:8500:3791:DalUartCxm.c:[DevId: 0x%x] +Uart_SetCtsControl(0x%08p, 0x%08X)
+3636336268:8:8500:3797:DalUartCxm.c:[DevId: 0x%x] -Uart_SetCtsControl(UART_SUCCESS)
+3636337440:8:8500:3833:DalUartCxm.c:[DevId: 0x%x] +Uart_SetRtsControl(0x%08p, %d)
+3636337572:8:8500:3839:DalUartCxm.c:[DevId: 0x%x] -Uart_SetRtsControl(UART_SUCCESS)
+3636337632:8:8500:4047:DalUartCxm.c:[DevId: 0x%x] +Uart_TxComplete(0x%08p, 0x%08p)
+3636337692:8:8500:4051:DalUartCxm.c:[DevId: 0x%x] -Uart_TxComplete(UART_SUCCESS)
+3636337984:8:8500:4114:DalUartCxm.c:[DevId: 0x%x] +Uart_Write(0x%08p, 0x%08p, 0x%08X, 0x%08p)
+3636338368:8:8500:4172:DalUartCxm.c:[DevId: 0x%x] -Uart_Write(%d)
+3636338648:8:8500:3070:DalUartCxm.c:[DevId: 0x%x] +uart_isr
+3636338760:8:8500:3076:DalUartCxm.c:[DevId: 0x%x] isr=0x%08X, misr=0x%08X, sr=0x%04X
+3636338888:8:8500:3090:DalUartCxm.c:[DevId: 0x%x] -uart_isr
+3636338948:8:8500:3007:DalUartCxm.c:[DevId: 0x%x] +uart_dpc
+3636339080:8:8500:2572:DalUartCxm.c:[DevId: 0x%x] +service_rx_stale
+3636339160:8:8500:2578:DalUartCxm.c:[DevId: 0x%x] SNAP = 0x%08X
+3636339360:8:8500:2601:DalUartCxm.c:[DevId: 0x%x] -service_rx_stale
+3636339768:8:8500:2700:DalUartCxm.c:[DevId: 0x%x] +service_tx_ready
+3636339844:8:8500:1583:DalUartCxm.c:[DevId: 0x%x] +notify_transmit_complete
+3636339900:8:8500:1589:DalUartCxm.c:[DevId: 0x%x] -notify_transmit_complete
+3636339928:8:8500:2713:DalUartCxm.c:[DevId: 0x%x] -service_tx_ready
+3636340424:8:8500:3042:DalUartCxm.c:[DevId: 0x%x] -uart_dpc
+3636340724:8:8500:760:DalUartCxm.c:[DevId: 0x%x] +cxm_msg_isr
+3636340880:8:8500:778:DalUartCxm.c:[DevId: 0x%x] -cxm_msg_isr
+3636340932:8:8500:732:DalUartCxm.c:[DevId: 0x%x] +cxm_msg_dpc
+3636341040:8:8500:743:DalUartCxm.c:[DevId: 0x%x] -cxm_msg_dpc
+3636341092:8:8500:823:DalUartCxm.c:[DevId: 0x%x] +cxm_net_type_isr
+3636341156:8:8500:829:DalUartCxm.c:[DevId: 0x%x] -cxm_net_type_isr
+3636341204:8:8500:798:DalUartCxm.c:[DevId: 0x%x] +cxm_net_type_dpc
+3636341280:8:8500:806:DalUartCxm.c:[DevId: 0x%x] -cxm_net_type_dpc
+3636794280:4:21:2066:qmi_uim.c:Incoming Client allocation for instance:0x%x
+3636794672:4:21:25434:qmi_uim.c:Got response from MMGSDI for cnf_type: 0x%x
+3636800948:4:21:13486:qmi_uim_parsing.c:NTN not enabled
+3637582824:8:8500:2355:DalUartCxm.c:[DevId: 0x%x] +rx_transfer_start
+3637583280:8:8500:2444:DalUartCxm.c:[DevId: 0x%x] -rx_transfer_start
+3637583756:8:8500:2303:DalUartCxm.c:[DevId: 0x%x] +rx_transfer_complete
+3637584100:8:8500:2336:DalUartCxm.c:[DevId: 0x%x] -rx_transfer_complete
+3637584156:8:8500:1539:DalUartCxm.c:[DevId: 0x%x] +notify_events
+3637584204:8:8500:1543:DalUartCxm.c:[DevId: 0x%x] -notify_events
+3637584252:8:8500:1561:DalUartCxm.c:[DevId: 0x%x] +notify_rxdata_available
+3637584296:8:8500:1565:DalUartCxm.c:[DevId: 0x%x] -notify_rxdata_available
+3637584340:8:8500:1831:DalUartCxm.c:[DevId: 0x%x] +receive_chunk
+3637584472:8:8500:1848:DalUartCxm.c:[DevId: 0x%x] -receive_chunk
+3637584528:8:8500:2926:DalUartCxm.c:[DevId: 0x%x] +transmit_chunk
+3637584688:8:8500:2951:DalUartCxm.c:[DevId: 0x%x] -transmit_chunk
+3638515376:4:0:1414:hwio_cap.c:Modem Option Register 0x%x; Capability Requested %d, Chip %d
+3638640428:8:21:217:lpa_mmgsdi.c:Index 0x%x >= 0x%x or not populated in cmd info table
+3638814784:4:21:8500:uim.c:UIM_%d: is_uim_drivers_busy Logical slot ID: 0x%x  Physical slot ID: 0x%x
+3638814804:4:21:8503:uim.c:UIM_%d: is_uim_drivers_busy stateptr 0x%x
+3638815332:8:21:7455:uim.c:UIM_%d: Invalid command type enum 0x%x
+3638815740:4:21:8632:uim.c:UIM_%d: uim_cmd, slot: 0x%x, port_id: 0x%x, command: 0x%x, cmd_ptr:: 0x%x
+3638815852:8:21:7325:uim.c:UIM_%d: Invalid command type enum 0x%x
+3638816600:4:21:866:uimdrv_enumeration.c:UIM_COMMON_EFS_UIMDRV_HW_CONFIG reading successful
+3638816644:4:21:868:uimdrv_enumeration.c:uim_current_sim_type[0] = 0x%x uim_current_sim_type[1]= 0x%x uim_supported_sim_types[0] = 0x%x uim_supported_sim_types[1] = 0x%x
+3638816964:4:21:933:uimdrv_enumeration.c:uim_current_sim_type[0] = 0x%x uim_current_sim_type[1]= 0x%x uim_supported_sim_types[0] = 0x%x uim_supported_sim_types[1] = 0x%x
+3638820204:4:21:859:uimdrv_slot_mapping.c:UIM_%d: uim_convert_physical_to_logical_slot_id logical id=0x%x port_id=0x%x
+3638820320:4:21:903:uimdrv_slot_mapping.c:UIM_%d: uim_convert_logical_to_physical_slot_id slot_id:0x%x return_id=0x%x
+3638821568:4:21:18739:qmi_uim.c:qmi_uim_process_perso_evt, status 0x%x, feature 0x%x
+3638821972:4:21:18016:qmi_uim.c:qmi_uim_process_card_inserted_evt, slot 0x%x
+3638822468:4:21:18494:qmi_uim.c:qmi_uim_process_pin_evts, pin_evt: 0x%x
+3638826064:4:21:8869:qmi_uim.c:Unhandled Event 0x%x\n
+3638826332:4:21:26700:qmi_uim.c:card_index: %d ,interrupt_flag  : %d
+3638826384:4:21:26719:qmi_uim.c:slot_id: %d
+3638826484:4:21:26786:qmi_uim.c:Process clid allocation for clid:0x%x
+3638826628:4:21:26818:qmi_uim.c:QMI UIM clid successful for clid:0x%x
+3638827480:4:21:2319:qmi_uim.c:qmi_uim_init_post_startup
+3638827692:8:21:1893:qmi_uim.c:QMI-UIM:Unable to register with GSTK for OTASP: 0x%x
+3638827924:8:21:1269:qmi_uim.c:Error in efs_get for APDU security AID list
+3638828640:4:21:1658:qmi_uim.c:Silent PIN1 verification configuration: 0x%x,APDU security restrictions configuration: 0x%x,Close channel sync preference: 0x%x,AUTHENTICATE security restrictions configuration: 0x%x,SAP security restrictions configuration: 0x%xSIMLOCK display for valid card: 0x%xSynchronization required: 0x%x
+3638853128:4:21:8525:qmi_uim.c:Retrieving other apps to update PIN retries
+3638854412:4:21:18198:qmi_uim.c:qmi_uim_process_session_changed_evt, slot 0x%x, app_type 0x%x, activated 0x%x, ntn_supported 0x%x
+3638870056:4:21:398:qmi_uim_cat_common.c:Sending QMI Indication to QMI Framework: clid:0x%x, ind_id:0x%x
+3638870568:4:21:579:qmi_uim_cat_common.c:Handling cmd:0x%x Response ptr = 0x%x
+3638870644:4:21:595:qmi_uim_cat_common.c:No response pending - execute send_response
+3638883712:8:21:773:qmi_uim_sub_mgr_parsing.c:qmi_uim_sub_mgr_response_port_information, num_of_mep_cards:0x%x
+3642316924:4:4001:13716:gl1_hw.c:gs%d:GFW App mode %d useSub0Lmem %d, chain id %d
+3642317900:2:4001:10216:gl1_hw.c:gs%d:AFC update to GFW %d XO, %d Hz
+3642318504:4:4001:3644:gl1_hw.c:gs%d:gl1_hw_multi_sim_deact START exit_mode
+3642318616:4:4001:3683:gl1_hw.c:gs%d:RF to Sleep
+3642318680:4:4001:3706:gl1_hw.c:gs%d:gl1_hw_multi_sim_deact END duration_us %d
+3642318748:4:4001:8597:gl1_hw.c:gs%d:GL1_XO: Releasing TCXO
+3642318808:2:4001:7845:gl1_hw.c:gs%d:Request to turn Tx off when HW Tx Off already
+3642320908:4:4001:4298:gl1_hw.c:gs%d:gl1_hw_multi_sim_parallel_rf_init END duration_us %d
+3642320920:4:4001:4303:gl1_hw.c:gs%d:GL1 HW Init type %d, RxLM buffer %d
+3642321336:4:4001:4460:gl1_hw.c:gs%d:gl1_hw_multi_sim_fw_rf_init part 2 END duration_us %d
+3642332148:4:4001:18002:gl1_hw.c:gs%d:rf_gsm_rx_sleep_req prx_device=%i drx_device=%i sleep_mode=%i prx_idx=%d drx_idx=%d
+3642332552:4:4001:18027:gl1_hw.c:gs%d:PRx Sleep RF_Context Band_Idx 0-3: 0x%.8x 0x%.8x 0x%.8x 0x%.8x
+3642332744:4:4001:18034:gl1_hw.c:gs%d:DivRx Sleep RF_Context Band_Idx 0-3: 0x%.8x 0x%.8x 0x%.8x 0x%.8x drx_id=%d
+3642333176:2:4001:21870:gl1_hw.c:gs%d:FR63427: Call DTR vote off with num_handles:%d handles[0]:%d handles[1]:%d prx_drx_sleep:%d
+3642336476:4:4001:10643:gl1_hw.c:gs%d:gl1_hw_sleep_reset_mdsp_intf FN:%d Mdsp_asynch_int:%d
+3642336892:4:4001:10786:gl1_hw.c:gs%d:GSTMR_is_asynch_int_poss qs_cnt:%d gstmr_asynch_int_executing:%d
+3642338272:4:4001:16994:gl1_hw.c:gs%d:rf_gsm_rx_wakeup_req prx_idx=%i drx_idx=%i wakeup_mode=%i
+3642338508:4:4001:17155:gl1_hw.c:gs%d:PRx RF_Context Band_Idx 0-3: 0x%.8x 0x%.8x 0x%.8x 0x%.8x
+3642338644:4:4001:17161:gl1_hw.c:gs%d:DivRx RF_Context Band_Idx 0-3: 0x%.8x 0x%.8x 0x%.8x 0x%.8x
+3642338752:2:4001:16818:gl1_hw.c:gs%d:parallel_wakeup flag %d, no of wakeups %d
+3642342180:4:4001:12000:gl1_hw.c:gs%d:dr_mode 0x%x, is_dds_sub %d 
+3642354564:4:4001:21297:gl1_hw.c:gs%d:GL1_SDR_INFO: gl1_rfmgr_query_rf_sdr_info tx_request %d div_request %d gl1_mcpm_sdr_info %d gl1_mcpm_sdr_info_irat %d gl1_mcpm_sdr_info_asdiv %d
+3642354784:4:4001:21308:gl1_hw.c:gs%d:GL1_SDR_INFO: gl1_rfmgr_query_rf_sdr_info rx_dev =%d  rx_sig %d rx_ant_path %d band idx %d
+3642355204:4:4001:21337:gl1_hw.c:gs%d:GL1_SDR_INFO: gl1_rfmgr_query_rf_sdr_info drx_dev =%d  drx_sig %d drx_ant_path %d band idx %d
+3642357184:4:4001:21625:gl1_hw.c:gs%d:GL1_SDR_INFO: gl1_rfmgr_query_rf_sdr_info gl1_mcpm_sdr_info %d gl1_mcpm_sdr_info_irat %d num_elements %d
+3642358268:2:4001:21816:gl1_hw.c:gs%d:FR63427: Call dtr_vote_on on Rx_Wakeup_cnf with op_mode:%d num_handles:%d handles[0]:%d handles[1]:%d
+3642368708:4:4001:2024:gl1_hw_clk_ctl.c:gs%d:MCVS request status %d, state 0x%x current_state 0x%x, Scenario ID %d Scenario sent %d
+3642368964:4:4001:2150:gl1_hw_clk_ctl.c:gs%d:MCPM Change: MCVS dpc request %d, state %d, for %d kHz
+3642389016:2:4001:6050:gl1_hw_gsm.c:gs%d:gl1_hw_configure_skip_gfw_cxm_reg: %d
+3642407672:4:4001:759:vtmrs.c:gs%d:GERAN VSTMR tbl register vstmr_wake_up  GAS_ID: %d 
+3642407856:4:4001:803:vtmrs.c:gs%d: VSTMR wake up FN %d fn adjust %d
+3642408100:4:4001:1117:vtmrs.c:gs%d:GSTMR: de-registering VSTMR from ISR, qs=%d
+3642410104:4:4001:2597:gl1_hw_sleep_ctl.c:gs%d:GL1_SLEEP_CTL:  GSM start sleep FTS %d FA %d check %d wakeup_fn %d
+3642410572:4:4001:2677:gl1_hw_sleep_ctl.c:gs%d:GL1_SLEEP_CTL:  Start Sleep MS_Mode %d gstmr:%dqs Threshold:%dqs FarFrmEof: %d
+3642411300:4:4001:2840:gl1_hw_sleep_ctl.c:gs%d:GL1_SLEEP_CTL:  VSTMR OFF @ GTS VSTMR FN %d, OLS VSTMR FN %d, count_at_GTS=%d, slpc start time [15,0] %d
+3642412236:4:4001:1763:gl1_hw_sleep_ctl.c:gs%d:TMLN: LMM=%d, wcdma_reconf_in_progress=%d, next_wakeup_ccch=%d, other_g_sub_warmup_time_can_be_used=%d, warm up time=%d
+3642413092:4:4001:3045:gl1_hw_sleep_ctl.c:gs%d:GL1_RXD: ANT_SHARING: Enter sleep check to release rxd for IDLE RxD.(Saic, MSIM, forced Ret, IdleRxd NV) = (%d, %d, %d, %d)
+3642418084:4:4001:1932:gl1_hw_sleep_ctl.c:gs%d:GL1_TMLN: gap_to_ols=%dus thresh=%dus samp[%d]=%dus  max=%dus
+3642418180:4:4001:4096:gl1_hw_sleep_ctl.c:gs%d:GL1_SLEEP_CTL: COMMIT SUCCESS! to ols %d thresh %d (forced %d enter_mode to ols %dus ccs_write %dus)
+3642420564:4:4001:4297:gl1_hw_sleep_ctl.c:gs%d:GL1_SLEEP_CTL:  GERAN Warm up interrupt ts NW %u, Rude Wake - 0, FN: %d, trm_when: %u, trm_diff: %d, trm_pri: %d
+3642421080:2:4001:4423:gl1_hw_sleep_ctl.c:gs%d:WMGR_SLEEP: warmup_cb: after_prog: %d, cancel_in_prog: %d
+3642421512:4:4001:4492:gl1_hw_sleep_ctl.c:gs%d:MCPM change for GERAN Wakeup GOnly %d  MSM %d
+3642422660:4:4001:4772:gl1_hw_sleep_ctl.c:gs%d:GL1_SLEEP_CTL:  delay=%dus pre_mcpm=%dus mcpm=%dus total=%dus warmup_to_vstmr=%dus
+3642423748:4:4001:718:gl1_msg.c:gs%d:FT handler remove 0x%08x num_ft_handlers %d num %d
+3642424196:2:4001:957:gl1_msg.c:gs%d:FT handler add 0x%08x num_ft_handlers %d type:%d
+3642429576:2:4001:2184:gl1_hw_rxdiversity.c:gs%d:GL1_RXD: gl1_hw_is_rxd_allowed sim_config %d rxdiv_dev_mode %d sim_type %d state %d 
+3642430800:2:4001:3669:gl1_hw_rxdiversity.c:gs%d:GL1_RXD: RxD State updated from %d to %d,
+3642433548:4:4001:3171:gl1_hw_rxdiversity.c:gs%d:GL1_RXD: RxD NOT enabled: Ch Type %d rf_sleep_wakeup_mode %d gfw_enter_status %d saic %d Fn %d
+3642436500:4:4001:722:gtmrs.c:gs%d:Add gstmrs_handler 0x%08x, as_id %d, num_handlers %d
+3642436792:4:4001:836:gtmrs.c:gs%d:Remove gstmrs_handler 0x%08x, index %d, as_id %d
+3642438904:4:4001:2049:gtmrs.c:gs%d:GSTMR start asynch int FN:%d %dqs
+3642444952:4:4001:1119:gl1_msg_algs.c:gs%d:GL1_RF_FILTER: Jammer thresholds are initialized per band from RF confirmation API
+3642448392:4:4001:2629:gl1_msg_algs.c:gs%d:GL1_RF_FILTER: Set DC flag TRUE in RF interface at fn = %d
+3642449936:4:4001:3397:gl1_msg_algs.c:gs%d:GL1_XO: Adjust %dHz error before %dXO after %dXO
+3642450824:2:4001:3884:gl1_msg_algs.c:gs%d:firmware_loaded %d,trm_status %d
+3642499028:4:0:323:gl1_msgrif_rfmsg.c:gs%d:RFAGC=%d,GS=%d,FN=%d
+3642502180:4:0:884:gl1_msgrif_rfmsg.c:gs%d:RFA_RF_GSM_WAKEUP_CNF: prx_device_req_result=%i, drx_device_req_result=%i, req_result=%i
+3642502244:4:0:898:gl1_msgrif_rfmsg.c:gs%d:GSM L1 <- RF Task RFA_RF_GSM_WAKEUP_CNF; QS=%d; vreg/wakeup=%dus; HW tran exec %dusecs
+3642678120:4:4004:1551:geran_eng_mode_info.c:gs%d:Eng mode read type %d, req mask %d, updated mask %d
+3642691520:4:4004:1239:geran_nv.c:Ciphering related logging is disabled at UIM Level.
+3642717640:4:4001:4704:mdsp_intf.c:gs%d:ASYNC CMD: VSTMR FN %d, SW FN=%d, QS count=%d
+3642723668:2:4001:542:mdsp_intf_async.c:gs%d:Sleep cmd %d
+3642726780:2:4001:761:mdsp_sleep.c:gs%d:GL1_SLEEP_CTL:  GFW Suspend %d
+3642726956:4:4001:823:mdsp_sleep.c:gs%d:GL1_SLEEP_CTL:  SleepCmd sent %d times, RSP from FW is good
+3642781748:2:4001:4000:l1_utils.c:gs%d:SNRs (dB, %d bursts): %d %d %d %d
+3642782876:2:4001:4692:l1_utils.c:gs%d:GTS_DBG: Sending GTS after wkup
+3642797480:2:4001:1130:l1_fm.c:gs%d:Frame Manager:suspend_trm_release %d suspend_trm_release_pri %d
+3642798404:4:4001:1398:l1_fm.c:gs%d:Activity %d requests %d frames at FN=%d
+3642800332:2:4001:2483:l1_fm.c:gs%d:l1_fm_grm_request reason %d pri %d frames_req %d band %d
+3642802260:2:4001:1806:l1_fm.c:gs%d:Frame Manager:Activity %d will run now!(FN:%d)
+3642803188:4:4001:1944:l1_fm.c:gs%d:Activity %d requires %d frames at FN=%d
+3642805756:2:4001:3391:l1_fm.c:gs%d:TRM - grm_reserve_at-new reason:%d trm_booked_reason %d trm_status:%d
+3642805908:4:4001:3408:l1_fm.c:gs%d:FN:%d TRM - grm_reserve_at() - %d frames at FN:%d, pri:%d
+3642807496:2:4001:3765:l1_fm.c:gs%d:l1_multi_sim_trm_manager trm_status %d main_command %d rsv_rqd=%d, release_required %d
+3642828696:4:4001:648:gl1_arbitrator_cxm.c:gs%d:GARB -> CXM : MCS_CXM_COEX_POWER_IND Band %d DL =%ddBm10 linksets=%d
+3642884884:2:4001:270:l1_cnf1.c:gs%d:GSM Serving Cell Measure: prx_rxlev=%d, divrx_rxlev=%d RXLEV_average=%d, rx_power=%d, divrx_power=%d
+3642884968:2:4001:295:l1_cnf1.c:gs%d:GSM Serving Cell Measure: avg=%d, now=%d, bad_snr=%d
+3642888988:4:4001:1164:l1_sc_main.c:gs%d:l1_sc_get_ba_list_band: curr_bands %x new_bands %x
+3642894144:2:4001:2636:l1_sc_main.c:gs%d:SCE: Top %d mode
+3642897984:2:4001:4737:l1_sc_main.c:gs%d:SCE: L1_Sce status: L1view: %d, L1Mode: %d, Allowed: %d
+3642910224:4:4001:1403:l1_sc_pwr.c:gs%d:monscan_do_idle num_meas %d meas_per_frame %d max_num_frames %d
+3642938080:4:4001:1312:l1_sc_idle.c:gs%d:l1_sci_paging_block_tick: gl1_msg_get_multi_sim_sys_mode:%d geran_get_sys_multi_sim_pref:%d 
+3642938108:4:4001:1316:l1_sc_idle.c:gs%d:OTHER_GSM_CLIENT_IN_TRANSFER %d, drdsds %d
+3642997732:2:4001:3187:l1_drx.c:gs%d:GL1_DRX_MGR:  L1 on TCXO FN:%d
+3642998980:4:4001:2031:l1_drx.c:gs%d:GL1_DRX_MGR:  Post tick task current:%dqs called_from_asynch_dpc:%d threshold:%dqs
+3642999324:4:4001:1820:l1_drx.c:gs%d:GL1_DRX_MGR:  drx_post_tick active gap:%d
+3642999768:4:4001:2775:l1_drx.c:gs%d:GL1_DRX_MGR:  Get pch_offset:%d FN:%d
+3643059876:4:4001:2663:gl1_asdiv.c:gs%d:QTUNER_DEBUG : ASDIV_ENABLE_NV: %d Qtuner enabled :%d , asdiv_enable = %d, band_mask = %d
+3643066256:4:4001:3059:gpl1_dual_sim.c:gs%d:ISR CALL to call_in_task_grm_reserve_at for GAS ID 0x%02X client_id %d gbta_trm_grant %d
+3643070328:4:4001:3714:gpl1_dual_sim.c:gs%d:VALID RFM device for DRX
+3643077056:2:4001:6625:gpl1_dual_sim.c:gs%d:GBTA notify_event event %d leaving_idle %d gas_id %d
+3643079224:2:4001:7242:gpl1_dual_sim.c:gs%d:MS Calc GRM Res Time Gframes:%d qsym_cnt:%d sclk_duration:%d
+3643102684:4:4001:1383:l1_sc_irat_sm.c:gs%d:receive tick: -early return srch_state %d state %d mm_non_drx_mode %d
+3643104084:4:4001:2329:l1_sc_irat_sm.c:gs%d:l1_sc_g2x_idle_irat_tick: srch state %d
+3643104952:4:4001:2439:l1_sc_irat_sm.c:gs%d:l1_sc_g2x_post_idle_irat_tick: srch state %d 
+3643105292:2:4001:2779:l1_sc_irat_sm.c:gs%d:Reconf params: priority_resel_alg %d, gsm_only %d priority_srch_th %d page_cycle_tick %d
+3643119716:4:4001:1007:gpl1_grm_intf.c:gs%d:grm_trace_freq_info: client %d num_bands %d
+3643130344:4:4001:4038:gpl1_grm_intf.c:gs%d:grm_inform_grant_1  client:%d, resource:%d, dur:%d, reason:%d, wkup:%d 
+3643130396:4:4001:4043:gpl1_grm_intf.c:gs%d:grm_inform_grant_request_return req_grant=%d req_tag=%d ret_grant=%d, ret_tag=%d
+3643133544:4:4001:3161:gpl1_grm_intf.c:gs%d:MS: reserve_at_count:%d granted chain:%d rf_device:%d
+3643134216:4:4001:8842:gpl1_grm_intf.c:gs%d:GL1_DRDS:grm_add_trm_band_to_freq_input_type: Add TRM band to freq_info_store for client:%d new_band:%d num_bands:%d, channel %d
+3643135676:4:4001:7474:gpl1_grm_intf.c:gs%d:grm_check_additional_idle_bands: qta_gap %d scell_band_bitmap %x ncell_bands_bitmap %x granted_band_bitmap %x ifs_reg_bands_bitmap %x
+3643135688:4:4001:7477:gpl1_grm_intf.c:gs%d:grm_check_additional_idle_bands of other SUB: scell_band_bitmap %x ncell_bands_bitmap %x
+3643138576:4:4001:3740:gpl1_grm_intf.c:gs%d:GL1_RXD: grm_validate_diversity_chain_request valid %d next_pri %d req_type %d
+3643143168:4:4001:14259:gpl1_grm_intf.c:gs%d:GL1_RXD: GL1 call to trm_release_chain client_id:%d curr sclk:%d dta_done %d
+3643143496:4:4001:20947:gpl1_grm_intf.c:gs%d:GL1_ASDIV:grm_grouped_reserve_chain_at: reason %d switch_at_wakeup %d
+3643143816:4:4001:21057:gpl1_grm_intf.c:gs%d:GL1_ASDIV:gl1_trm_switch_granted %d during change states : Current_config %d
+3643145012:4:4001:21263:gpl1_grm_intf.c:gs%d:L1 call to grm_grouped_reserve_at client:%d
+3643145300:4:4001:6703:gpl1_grm_intf.c:gs%d:qta_running %d paging_mode %d paging_block_index %d, BS_CCCH_SDCCH_COMB:%d
+3643145412:2:4001:6737:gpl1_grm_intf.c:gs%d:GSM booking. client_id %d dur %d @ %u
+3643145440:2:4001:6742:gpl1_grm_intf.c:gs%d:GSM booking. ts %u start FN %d end FN %d
+3643148316:2:4001:7760:gpl1_grm_intf.c:gs%d:GL1_SLEEP_CTL:  GERAN Warm up request TRM lock %d grant_fn:%d grant_frames:%d
+3643158356:2:4001:14331:gpl1_grm_intf.c:gs%d:GL1_DRDS:Clear grm freq_store
+3643160484:4:4001:19902:gpl1_grm_intf.c:gs%d:per_config_debug: Querying current config on band %d
+3643160652:4:4001:19939:gpl1_grm_intf.c:gs%d:GL1_ASDIV:current ant config: %d current antenna:%d
+3643163620:4:4001:16129:gpl1_grm_intf.c:gs%d:GL1_ASDIV:gl1_trm_switch_granted %d during change states : Current_config %d
+3643164632:4:4001:16322:gpl1_grm_intf.c:gs%d:RXD_Debug: Diversty Granted
+3643164660:4:4001:16332:gpl1_grm_intf.c:gs%d:RXD_Debug: Diversty Granted %d
+3643164740:4:4001:16339:gpl1_grm_intf.c:gs%d:RXD_Debug: Diversty Granted
+3643165064:2:4001:16377:gpl1_grm_intf.c:gs%d:GL1_DRDS:grm_grouped_trm_request num %d RX Client %d DivRx Client %d Rx Grant %d 
+3643196812:4:4001:4223:l1_idle.c:gs%d:start_rx %d own_paging_block %d chan_type %d
+3643200944:4:4001:5970:l1_idle.c:gs%d:Storing prev paging mode = %d
+3643202736:4:4001:8313:l1_idle.c:gs%d:irat_srch_active:%d l1_asynch_int_possible:%d GBTA:%d
+3648899112:2:4001:2910:l1_task.c:gs%d:WMGR_SLEEP: MU GRM_RSV
+3648899324:4:4001:3011:l1_task.c:gs%d:L1 call to grm_reserve_at reason:%d client:%d pri:%d curr sclk:%d
+3649094336:2:5000:1090:pstimer.c:ps_timeri_dispatch_client_cb() Timer level %d Timer cb level %d Timer cb 0x%x
+3649330088:4:4001:776:gl1_hw_clk_ctl.c:gs%d:GL1_SDR_INFO:  MCPM req %d GL1 state %d gl1_mcpm_sdr_info %d gl1_mcpm_sdr_info_irat %d
+3649330840:2:4001:1023:gl1_hw_clk_ctl.c:gs%d:MCPM Change %d complete gl1_mcpm_idle[%d]:%d
+3649332260:4:4001:1756:gl1_hw_clk_ctl.c:gs%d:MCPM Change - MCVS request %d, for %d kHz
+3649332300:4:4001:1762:gl1_hw_clk_ctl.c:gs%d:GL1_SDR_INFO: MCPM SDR INFO IRAT:gl1_mcpm_sdr_info_irat %d gl1_mcpm_sdr_info %d
+3649337820:4:4001:246:gl1_hw_tcxo_mgr3.c:GL1_XO: Rotator Push OFF
+3649373028:4:4001:1120:gl1_msg_ccch.c:gs%d:ccch_rx_handler own_paging_block:%d sbd_allowed:%d epd_allowed:%d
+3649374800:2:4001:919:gl1_msg_ccch.c:gs%d:SBD:replace burst data with a NULL Page pattern %d sm->metrics_num %d sm->missed_frames %d valid[0] %d
+3649472220:4:4001:1383:gpl1_dual_sim_idle_if.c:gs%d:GL1_DRDS:MPH_DSC_THRESHOLD_IND dsc %d rssi %d snr %d DR enabled %d
+3649593216:4:4001:7174:l1_idle.c:gs%d:update running average normal: pwr %d
+3649594556:4:4001:6308:l1_idle.c:gs%d:PCH decoded (Arfcn=%d PgBlk=%d fn=%d)
+3654665316:4:5012:1837:dsatcmif_ex.c:In cmif_ss_event_msim_cb_func: event  %d CM Subs ID  %d number of stack %d 
+3655392576:2:5000:8688:ds_rmnet_meta_sm.c:ss event for subs_id: %d, non default subscription.Ignore
+3665884428:2:5012:4221:dsatcmif_ex.c:stack_id = %d, rssi = %d, rssi2 = %d, rscp = %d, bit_err_rate = %d, ecio = %d, pathloss = %d, sir = %d
+3665919524:2:5012:407:dsatetsime_ex.c:RSSI outside signal range: %d
+3691010312:4:4609:1956:lmtsmgr_cmd.c:Power update contd tech:%u freq_id:%u tx_power:%d rx_power:%d rx_power_rsrp:%d
+3691032072:2:21:6434:uim.c:UIM_%d: uim_check_is_command_in_queue, command present in queue port_id=0x%x
+3691032132:2:21:6447:uim.c:UIM_%d: Clock stopped
+3691032176:4:21:2704:uimdrv.c:UIM_%d: uim_check_is_command_in_queue, port_index:0x%x
+3691710100:2:4604:136:fws_sleep.c:FWS suspend command: mask=0x%08x, apps=0x%08x, susp=0x%08x
+3691723920:2:4604:190:fws_sleep.c:FWS resume command: mask=0x%08x, apps=0x%08x, susp=0x%08x
+3691763932:4:0:1377:dcvsq_voter_cmn.c:DCVSf4.0 STATS for Resrc %d: (utilization: %u) (currDCVSlevel: %u currFreq: %u) (maxDCVSplanLevel: %u maxFreq: %u) 
+3692121232:4:21:9433:uim.c:UIM_%d: SWP %d 
+3692126984:2:21:6403:uim.c:UIM_%d: uim_check_q_and_stop_clock uim_ptr->command.static_cmd_buf.hdr.command=0x%x uim_ptr->state.status=0x%x uim_ptr->flag.command_in_progress=0x%x uim_ptr->flag.powering_down_task=0x%x
+3693050440:4:4613:2061:coex_algos.c:MCS_CXM: update RF mode: %d DA_mask: %d ret: %d action: 0x%x%0x
+3693061788:2:4613:5772:coex_algos.c:MCS_CXM: coex npa - vote %d, policies 0x%x, LTE bler %d, LTE2 bler %d,NR5G bler %d, NR5G2 bler %d,sinrs 0x%x, techs_active 0x%x, techs_conn 0x%x
+3693069096:4:4613:10049:coex_algos.c:MCS_CXM: Handling incoming wci2 type3 message. new_msg: 0x%x, prev_msg: 0x%x
+3693070736:4:4613:22979:coex_algos.c:MCS_CXM: update switchable extractor bypass mode gui_bt_enabled: %d bt_vote_bypass: %d gui_wlan_enabled: %d wlan_vote_bypass: %d active tech: 0x%x new_mode: %d toggle_allow %d
+3693090436:4:4613:14469:coex_algos.c:MCS_CXM: Sleep duration rcvd, tech: %d is_going_to_sleep: %d, duration: %d, cflt with WCN: %d
+3693090948:4:4613:14578:coex_algos.c:MCS_CXM: NR Sleep duration rcvd, sub %d reason 0x%x page status %d, hyst cnt %d, rssi: %d, rsrp: %d
+3693093828:4:4613:15333:coex_algos.c:MCS_CXM: Received WWAN state update, tech: %d, len: %d, filter_len: %d, Entry 1: freq: %d, bandwidth: %d, dir: %d Entry 2: freq: %d, bandwidth: %d, dir: %d
+3693107668:4:4613:20424:coex_algos.c:MCS_CXM: Handle WLAN channel map: timer_running=%d,prev_wifi_in_high_range=%d, new_wifi_in_high_range=%d
+3693114316:2:4613:477:coex_algos_v2.c:MCS_CXM: coex_v2 npa - vote %d, techs_awake 0x%x, nv_exchange %d
+3693114576:2:4613:595:coex_algos_v2.c:MCS_CXM: QMB: Sending sync req, tech len=%d volte/cdrx token=%d sync_req_no_resp_cnt[WIFI]=%d sync_req_no_resp_cnt[UWB]=%d  wlan_token %d
+3693114704:2:4613:787:coex_algos_v2.c:MCS_CXM: QMB: Sending GSM state info (sync=%x)
+3693121368:2:4613:2848:coex_algos_v2.c:MCS_CXM: QMB: Process Sync Req
+3693121572:2:4613:2892:coex_algos_v2.c:MCS_CXM: WIFI sync RX, old=0x%x new=0x%x
+3693121596:2:4613:500:coex_algos_v2.c:MCS_CXM: QMB: WLAN timer state resetted
+3693121964:2:4613:3002:coex_algos_v2.c:MCS_CXM: QMB: Sending sync resp, wlan_token %d
+3693122688:1:4613:1371:coex_algos_v2.c:MCS_CXM: DBG: ex_len=%d, ex_freq=%d
+3693122876:2:4613:3162:coex_algos_v2.c:MCS_CXM: QMB: Handle Sync Resp
+3693123264:2:4613:3217:coex_algos_v2.c:MCS_CXM: WIFI sync RX, old=0x%x new=0x%x
+3693123284:2:4613:500:coex_algos_v2.c:MCS_CXM: QMB: WLAN timer state resetted
+3693130904:4:4613:5926:coex_algos_v2.c:MCS_CXM: QMB: Received WLAN mode channel map: valid=%d, len=%d
+3693132136:4:4613:6190:coex_algos_v2.c:MCS_CXM: wlan vote bypass: valid=%d, vote=%d
+3693144336:1:4613:473:coex_qmb.c:MCS_CXM: QMB: Sending msg id=0x%x
+3693144884:1:4613:660:coex_qmb.c:MCS_CXM: QMB: received MSG ID 0x%x len=%d
+3693235120:4:4609:3446:lmtsmgr_core.c:ENDC desense - NR UL: %d, LTE UL: %d, LTE DL: %d, LTE State: %d, Mode: %d
+3693235624:4:4609:3533:lmtsmgr_core.c:ENDC desense - Total conflicts found: %d  Curr mitigation: %d, Prev mitigation: %d
+3693253880:2:4609:7166:lmtsmgr_core.c:Process DSDS info: No desense found. Aggr: %d, Vict: %d
+3693255116:2:4609:7508:lmtsmgr_core.c:Process IM DSDS info: Single transmitter. No IM detected. Tech %d
+3693266648:4:4609:11089:lmtsmgr_core.c:Processing ant state update from TRM
+3693584164:4:25:1772:slpc.c:[tstmr_to_ustmr] id: %u, err: %d, slew_err_accum: %d, rot_err: %d global_sleep_mode_last:%u
+3693585760:4:25:880:slpc.c:last_sleep_stats prev_idx %u cx_dur %u cx_cnt %u cxo_dur_pmic %u, idx %u cx_dur %u cx_cnt %u cxo_dur_pmic %u tstamp %u
+3693586304:4:25:958:slpc.c:Pmic cxo shutdown dur less than threshold value setting shutdown dur to 0
+3693586420:4:25:987:slpc.c:last_sleep_stats client %u idx %u prev_idx mode %u deltas cx_collapse_dur %u cx_collapse_cnt %u cxo_dur_pmic %u
+3693589556:4:25:2565:slpc.c:Set duration id %d, sc->ending.tick %d, sc->tstmr_dur %d, sc->ustmr_dur %d
+3693589680:4:25:2579:slpc.c:client:%u SET_DURATION (rtc_dur, xo_dur):(0x%x%08x, 0x%x%08x) wakeup_xo:0x%x%08x ending_xo:0x%x%08x
+3693590448:4:25:2839:slpc.c:client:%u WAKEUP_START cb_wakeup_xo %u xo_temp %d
+3693590808:4:25:2888:slpc.c:last_sleep_stats wakeup (XO units) client %u normal_dur %u high_dur %u total_dur %u tech_sleep_ustmr_dur %u entries_parsed %u
+3693590932:4:25:2908:slpc.c:client:%u WAKEUP_END cb_end_xo %u
+3693592160:4:25:1134:slpc.c:slpc_evaluate_mode_change curr_mode %u new_mode %u votecnt (normal %u high %u ext_tcxo %u) sleeping_techs %u
+3693592464:4:25:2315:slpc.c:client:%u VSTMR_READ (RTC)-> before:(0x%x:%08x) after:(0x%x:%08x)
+3693655136:4:32:966:tcxomgr_rot_client_handling.c:tcxomgr_get_client_rgs: Temp: %d Rot: %d VCO Type: %d Uncertainty: %d system: %d AS_ID: %d
+3693656352:4:32:2401:tcxomgr_rot_client_handling.c:tcxomgr_register_rpush_mode_cb: Client Id: %d, AS_ID: %d
+3693738236:4:9500:186:mutils_security.c:MUTILS_SECURITY: integrity_maci function Algo = %d
+3693739308:4:9500:718:mutils_security.c:MUTILS_SECURITY: cipher function Algo = %d Bearer = 0x%0x Count= 0x%0x
+3693786132:8:7:486:overlaymanager.c:****OVERLAYMANAGER EFS ITEM NOT FOUND
+3693801940:2:21:2918:gba_http.c:gba_http_cleanup
+3693825900:4:21:3319:gstk.c:Setting proactive_cmd_in_progress flag to 0x%x
+3693826808:4:21:8606:gstk.c:GSTK_%d: slot id is auto. switch to instance 0x%x slot_pri 0x%x
+3693830400:4:21:8658:gstk.c:GSTK_%d: gstk_process_mmgsdi_evt(): evt 0x%x
+3693832032:4:21:9516:gstk.c:In gstk_process_ds_evt_cmd, event: 0x%x
+3693832704:4:21:9097:gstk.c:GSTK_%d: GSTK_DS_SYSTEM_STATUS_EX_IND, Cellular Status 0x%x
+3693833232:4:21:4045:gstk.c:gstk_ds_pco_reg, sub_id: 0x%x, slot: 0x%x
+3693865152:4:21:134:gstk_state.c:GSTK_%d: gstk_process_state, State: 0x%x, Slot: 0x%x
+3693865572:4:21:676:gstk_term_profile.c:GSTK_%d: gstk_update_default_app_specific_tp(0x%x)
+3693865664:4:21:705:gstk_term_profile.c:GSTK_%d: Number of TPs: GSTK, ESTK, QMI_CAT=0x%x, 0x%x, 0x%x
+3693866740:4:21:526:gstk_term_profile.c:GSTK_%d: gstk_update_base_tp, slot_id: 0x%x, cat_version: 0x%x, mod_cap 0x%x
+3693866912:4:21:1116:gstk_term_profile.c:Failed to read UIMDRV_MEP_DISABLE from EFS, default enable MEP
+3693869048:4:21:1678:gstk_term_profile.c:GSTK_%d: Sending card specific terminal profile
+3693869964:4:21:389:gstk_terminal_rsp.c:GSTK_%d: Terminal Reponse 0x%x, Result 0x%x, Additional Info Length 0x%x,Other_info is 0x%x
+3693875516:4:21:567:gstklib.c:GSTK Slot client init ext
+3693876036:4:21:863:gstklib.c:Client send terminal rsp, ref_id:0x%x, command #:0x%x, enum:0x%x
+3693876264:4:21:934:gstklib.c:Other_info is 0x%x
+3693876816:4:21:1143:gstklib.c:Other_info is 0x%x
+3693878120:4:21:2159:gstklib.c:GSTK_%d: In gstk_uim_send_fetch_cmd_report, SW1:0x%x, SW2:0x%x
+3693878248:4:21:2184:gstklib.c:GSTK_%d: UI or NW proactive session in progress 0x%x
+3693879908:4:21:3000:gstklib.c:GSTK_%d: is_lsi_cmd is 0x%x
+3693880016:4:21:3037:gstklib.c:GSTK_%d: All GSTK clients are not up yet! ready tasks:0x%x fetch command and process when tasks ready
+3693880108:4:21:3058:gstklib.c:GSTK_%d: MMGSDI FETCH allow Status is 0x%x
+3693880124:4:21:3061:gstklib.c:Setting proactive_cmd_in_progress flag to 0x%x
+3693881968:8:21:3934:gstklib.c:GSTK_%d: Could not translate as_id 0x%x to slot_id
+3693882936:8:21:3832:gstklib.c:invalid as_id 0x%x!, num_of_slots 0x%x
+3693883220:4:21:3940:gstklib.c:GSTK_%d: found slot 0x%x for as_id 0x%x!
+3693884516:4:21:4599:gstklib.c:GSTK_%d: gstk_gsdi_set_fetch_status: Slot = 0x%x, status = 0x%x
+3693884728:4:21:4830:gstklib.c:GSTK_%d: gstk_slot_send_terminal_profile_dl_command for slot 0x%x
+3693885896:4:21:368:gstkpacker.c:** Packing Cmd Details
+3693886088:4:21:453:gstkpacker.c:** Packing device ID
+3693886240:4:21:556:gstkpacker.c:GSTK_%d: ** Packing result, 0x%x
+3693898156:4:21:2370:gstkparser.c:** Parsing Duration
+3693898416:4:21:2445:gstkparser.c:  %d units
+3693898436:4:21:2451:gstkparser.c:Duration units = 0x%x 
+3693924660:4:21:13487:gstkutil.c:In gstk_uim_cmd_wrapper
+3693924688:4:21:13499:gstkutil.c:gstk come out of sleep send cmd to driver
+3693926664:4:21:2841:gstkutil.c:GSTK_%d: Send 0x%x msg ID to client
+3693927088:8:21:8365:gstkutil.c:gstk_shared_data.gstk_client_table[%d].client_cb == NULL!
+3693943344:4:21:11142:gstkutil.c:sw1_sw2_ptr 0x%x
+3693943592:8:21:11193:gstkutil.c:Error finding client for cmd_type 0x%x, GSTK_RAW_FORMAT, GSTK_HANDLE_ALL_FUNC
+3693948396:4:21:3366:gstk_nv.c:gstk_nv_init_slot_cache, category: 0x%x, slot_id: 0x%x
+3693948596:4:21:3469:gstk_nv.c:gstk_nv_init_sub_cache, category: 0x%x, slot_id: 0x%x, sub_id: 0x%x
+3693949124:4:21:3806:gstk_nv.c:MCFG Registration status: 0x%x
+3693950176:4:21:4080:gstk_nv.c:gstk_nv_get_me_feature_status, mask: 0x%x is enabled
+3693951820:8:21:2091:gstk_nv.c:GSTK_%d: NV item: 0x%x access not supported
+3693952824:4:21:1162:gstk_nv.c:GSTK NV me_spec_feature_bmask, value: 0x%x, state: 0x%x
+3693954132:4:21:1016:gstk_nv.c:GSTK NV feature_bmask, raw value: 0x%x, gstk_num_of_instances: 0x%x
+3693956076:4:21:3210:gstk_nv.c:gstk_nv_access_int, item_type: 0x%x, op_categ: 0x%x, slot_id: 0x%x, sub_id: 0x%x, data_ptr: 0x%x, status: 0x%x
+3693956872:8:21:894:gstk_nv.c:In gstk_nv_item_read_write, NV Status: 0x%x
+3693959812:4:21:1115:gstk_run_at_cmd.c:AT Command registration status 0x%x, client_id 0x%x
+3693962588:4:21:640:gstk_wlan.c:In gstk_process_ds_system_status_ex_ind_wlan_status, DS sub ID: 0x%xWLAN Status 0x%x
+3693968532:4:21:967:gstk_proactive_cmd.c:GSTK_%d:  COMMAND DETAILS CMD NUM: 0x%x, TYPE OF CMD: 0x%x, QUALIFIER: 0x%x
+3693969244:4:21:1260:gstk_proactive_cmd.c:GSTK_%d: In gstk_process_proactive_command() ui_nw_slot_in_progress = 0x%x, cmd slot_id 0x%x
+3693970324:4:21:1320:gstk_proactive_cmd.c:GSTK_%d: Cache the proactive cmd
+3693970696:4:21:1424:gstk_proactive_cmd.c:Client 0x%x has registered for raw bytes for cmd_ptr 0x%x
+3693972848:4:21:1296:gstk_setup_evt_list.c:GSTK_%d: IN GSTK gstk_consolidate_setup_evt_list_cnf 
+3693973148:4:21:913:gstk_setup_evt_list.c:GSTK_%d: Send setup evt list cnf.
+3693975056:4:21:570:lpa.c:QMI Modem task is ready
+3693986368:4:21:1205:lpa_mmgsdi.c:In lpa_process_mmgsdi_cmd_rsp, rsp_data_ptr->cnf=0x%x
+3694332176:4:21:1282:simlock_modem_lib.c:Queue of SIMLOCK command: SIMLOCK_RUN_ALGORITHM_MSG status 0x%x
+3694332264:4:21:1350:simlock_modem_lib.c:Queue of SIMLOCK command: Internal SIM Lock event registration status 0x%x
+3694333212:2:21:446:simlock_modem.c:simlock_process_registration, operation: 0x%x, req: 0x%x
+3694334660:4:21:295:simlocklib.c:simlock process message, status: 0x%x
+3694337216:2:21:2238:simlock_config.c:simlock_config_update_sfs_type
+3694339796:2:21:326:simlock_config.c:simlock_config_update_imei
+3694340528:8:21:260:simlock_file.c:file check failed, status: 0x%x, len: 0x%x
+3694341444:8:21:196:simlock_sfs.c:sfs_open error
+3694350620:8:21:3500:simlock_util.c:invalid imei len, 0x%x
+3694350916:2:21:3427:simlock_util.c:Get NV Status = 0x%x for item: 0x%x
+3694354972:4:21:127:simlock_time.c:PMIC status: 0x%x time: 0x%x
+3694356716:2:21:144:simlock_time_gps.c:SIMLOCK TIME QMI LOC INIT : SUCCESSFUL
+3694357136:2:21:705:simlock_time_gps.c:SIMLOCK TIME handle QMI LOC Sig
+3694357292:4:21:771:simlock_time_gps.c:Status of QMI LOC send time request is 0x%x
+3694376228:2:21:778:simlock_policy.c:simlock_apply_config_policy: slot_policy=0x%x, sub_policy=0x%x
+3694381492:4:21:434:simlock_fuse.c:Simlock fuse not blown!,qfpromApiStatus = 0x%x, fuseStatus[0] = 0x%x, fuseStatus[1] = 0x%x, ROW_ADDRESS_PHYS = 0x%x
+3694381772:8:21:278:simlock.c:simlock_init firstly read secure_boot: 0x%x
+3694425628:4:21:1671:uim.c:UIM_%d: uim_set_poll_timer UIM_POLL_TIMER_SIG poll timer signal =0x%x port_id=0x%x
+3694425696:2:21:1629:uim.c:UIM_%d: Poll disabled when RF is inactive don't start timer
+3694425756:4:21:1702:uim.c:UIM_%d: in uim_clear_poll_timer of port 0x%x
+3694426364:4:21:9099:uim.c:UIM_%d: uim_busy_ind_timer_state_handler: uim_ptr->card_cmd.uim_busy_ind_timer_state: 0x%x
+3694426792:4:21:9225:uim.c:UIM_%d: uim_trans_timer_state_handler uim_trans_timer_state =0x%x uim_powerdown_upon_trans_timer_expiry
+3694427608:4:21:1929:uim.c:UIM_%d: uim_send_err_rpt, port_id:0x%x cmd_mode:0x%x
+3694428692:2:21:2357:uim.c:UIM_%d: uim_process_command port_id=0x%x uim_ptr->card_mode=0x%x command_in_progress=0x%x
+3694428872:2:21:2415:uim.c:UIM_%d:  uim_telecom_process_command Logical_id-0x%x, card_mode-0x%x, activity_status-0x%x, port_in_cmd-0x%x, port_id-0x%x
+3694428928:2:21:2420:uim.c:UIM_%d: Logical_id-0x%x, card_mode-0x%x, activity_status-0x%x, port_in_cmd-0x%x, port_id-0x%x
+3694429372:2:21:2502:uim.c:UIM_%d: uim_telecom_process_command: uim_ptr->state.cmd_mode=0x%x uim_ptr->flag.command_in_progress=0x%x
+3694430480:4:21:2857:uim.c:UIM_%d: uim power control ds return with call type mask 0x%x state.ctl 0x%x uim_send_poll_signal 0x%x
+3694430592:4:21:8886:uim.c:UIM_%d: uim_put_poll_cmd_in_queue port_id=0x%x port_state=0x%x num_ports=0x%x
+3694430740:4:21:8928:uim.c:UIM_%d: uim_put_poll_cmd_in_queue set UIM_POLL_TIMER_SIG for port_id 0x%x
+3694431084:4:21:3151:uim.c:UIM_%d: Internal command to Reset the UIM
+3694431384:4:21:3268:uim.c:UIM_%d: uim_reset_uim me_powerup=0x%x m_simClkFreq = 0x%x
+3694433240:8:21:9618:uim.c:Invalid input pointer
+3694433304:4:21:3700:uim.c:UIM_%d: UIM link established with card, card_type 0x%x
+3694433364:4:21:3715:uim.c:UIM_%d: link established with card uim_ptr->flag.is_lsi_supported: 0x%x uim_ptr->mep_mode =0x%x port_id=0x%x
+3694433480:4:21:9500:uim.c:UIM_%d: uim_extended_recovery_event_handler. evt 0x%x
+3694434796:4:21:4336:uim.c:In uim_telecom_process_cmd_err, SW1: 0x%x, SW2: 0x%x, static_buffer_used: 0x%x, command type: 0x%x, internal_command_used: 0x%x
+3694434860:4:21:4380:uim.c:UIM_%d: Process cmd error in external command
+3694435036:4:21:4408:uim.c:UIM_%d: cmd count maxed out
+3694436696:4:21:5054:uim.c:UIM_%d: queue an internal open channel command to the head of the queue
+3694436872:1:21:5203:uim.c:UIM_%d: uim_process_card_response, port_id: 0x%x
+3694438724:4:21:2294:uim.c:UIM_%d: cmd status 0x%X SW1 0x%x,SW2 0x%x, Response data length 0x%x 
+3694440412:4:21:5984:uim.c:UIM_%d: uim_process_pending_poll timer port_id 0x%x count 0x%x
+3694440560:4:21:6017:uim.c:UIM_%d: Processing the pending poll for port_id:0x%x port_state:0x%x, mode:0x%x, state.ctl:0x%x, count:0x%x
+3694441020:2:21:6064:uim.c:UIM_%d: Clock started
+3694441868:4:21:6645:uim.c:Reg for CM signal
+3694445540:1:21:4590:uimgen.c:UIM_%d: UIM generic state in uim_command %ld port_id: 0x%x current_selected_port_id: 0x%x
+3694445660:4:21:3443:uimgen.c:UIM_%d: Reporting UIM generic command 0x%x port_id: 0x%x current_selected_port_id: 0x%x
+3694448260:4:21:4139:uimgen.c:uim_process_generic_response, static_buffer_used: 0x%x
+3694464340:2:21:981:uimutil.c:UIM_%d: uim_start_power_save
+3694464564:2:21:1032:uimutil.c:UIM_%d: uim_start_power_save uim_ptr->state.clock_stop_cntrl 0x%x
+3694464664:2:21:1111:uimutil.c:UIM_%d: uim_stop_power_save uim_ptr->state.clock_stop_cntrlx%x
+3694464884:4:21:1192:uimutil.c:UIM_%d: Path length is 0x%x Path 0x%X 0x%X 0x%X 0x%X 0x%X
+3694465044:4:21:1241:uimutil.c:UIM_%d: Path length is 0x%x Path 0x%X 0x%X 0x%X 0x%X 0x%X
+3694471256:2:21:346:uimusim.c:UIM_%d: Reporting Authenticate for command 0x%x
+3694495780:4:21:1810:uimgen_hal_iso.c:uim_retrieve_terminal_capability, Slot 0x%x phy_slot 0x%x  port_index 0x%x
+3694497688:4:21:9780:uimgen_hal_iso.c:UIM_%d: Path after on channel 0x%x:
+3694498324:4:21:10807:uimgen_hal_iso.c:UIM_%d: Saving the actual path received in external cmd
+3694501364:4:21:383:uimdrv_clk.c:UIM_%d: Clock_SetClockFrequency-300MHz, requestedUartFreq: %d, ActualUartFreq: %d, eRes:%d
+3694502720:4:21:853:uimdrv_clk.c:UIM_%d: Clock_SetClockFrequency, CSR:%d
+3694502860:2:21:993:uimdrv_clk.c:UIM_%d: FI value is %d
+3694505544:4:21:1262:uimdrv_uartdm.c:UIM_%d: UART HW version: 0x%x
+3694508256:4:21:208:uimdrv_pmic.c:UIM_%d: BU_DBG: initialize_pmic() -- Acquiring new PMICHandle -- UIM pmicNpaHandle: 0x%x  pmicActivityHandle: 0x%x m_pmicVoltageHandle: 0x%x for pmic instance
+3694508340:4:21:243:uimdrv_pmic.c:UIM_%d: UIM esim_pmicNpaHandle: 0x%x  eim_pmicActivityHandle: 0x%x esim_pmicVoltageHandle: 0x%x for eSIM pmic instance
+3694508476:4:21:280:uimdrv_pmic.c:UIM_%d: BU_DBG: uimPowerOn
+3694508604:4:21:344:uimdrv_pmic.c:UIM_%d: BU_DBG: Set LDO voltage, m_pmicNpaHandle=0x%x, m_classC_voltageRegulator=0x%x 
+3694508636:4:21:350:uimdrv_pmic.c:UIM_%d: BU_DBG: uimPowerOn -- Enabling UIM pmicNpaHandle with PM_PRM_DEV_ENABLE
+3694508816:4:21:414:uimdrv_pmic.c:UIM_%d: UIM Level Shifter EN Pin GPIO number from Enumeration table 0x%x
+3694508932:4:21:475:uimdrv_pmic.c:UIM_%d: UIM Level Shifter:0x%x is enabled, pm_err:0x%x
+3694509228:4:21:657:uimdrv_pmic.c:UIM_%d: BU_DBG: uimdrv_pmic_set_ldo_voltage npa_handle=0x%x, ldo_behaviour_modification_allowed=0x%x
+3694509244:4:21:661:uimdrv_pmic.c:UIM_%d: BU_DBG: uimdrv_pmic_set_ldo_voltage, pm_uim_mV_handle=0x%x, req=0x%x
+3694509688:4:21:617:uimdrv_pmic.c:UIM_%d: BU_DBG: uimdrv_pmic_vote_for_ldo_powermode, powermode=0x%x
+3694510372:4:21:175:uimdrv_intctrl.c:UIM_%d: Registered ISR for IRQ : %d, Status : %d
+3694517712:4:21:180:uimdrv_ldo_config.c:UIM_%d: No customized voltage regulator settings
+3694524696:4:21:1419:uimsam.c:UIM_%d: uim_telecom_modify_imask
+3694525208:4:21:1659:uimsam.c:UIM_%d: Updated card mode:0x%x
+3694525248:8:21:1559:uimsam.c:Invalid Slot Reference or instance global null
+3694525360:4:21:1574:uimsam.c:UIM_%d: Physical instance id: 0x%x, Logical slot id: 0x%x, Logical pass through mode setting: 0x%x
+3694529200:4:21:330:uimdrv_slot_mapping.c:UIM_%d: uim_slot_mapping_init. no_of_slots_sup:0x%x
+3694529576:4:21:475:uimdrv_slot_mapping.c:UIM_%d: uim_slot_mapping_init. uim_ptr->num_of_ports = 0x%x
+3694529872:4:21:156:uimdrv_slot_mapping.c:current_slot_mapping_state-0x%x. new slot mapping:
+3694530020:4:21:201:uimdrv_slot_mapping.c:update_slot_mapping_state. state changed to -0x%x
+3694531328:4:21:1583:uimdrv_slot_mapping.c:in uim_get_ntn_config ntn_slot = 0x%x, ntn_type = 0x%x
+3694531340:8:21:1587:uimdrv_slot_mapping.c:Invalid Slot Reference 0x%x
+3694531756:4:21:1709:uimdrv_slot_mapping.c:in uim_is_port_mapping_valid
+3694531960:4:21:1757:uimdrv_slot_mapping.c:port mapping is valid 0x%x
+3694559620:2:21:6626:qmi_cat.c:Proactive Cmd in process - 0x%x, qmi_cat card state - 0x%x
+3694559716:4:21:6649:qmi_cat.c:sending CAT indication
+3694559764:4:21:6656:qmi_cat.c:ind_sent:0x%x ,qmi_cati_global_ptr->ref_command_id:0x%x, cat_msg_ptr->data.raw_proactive_cmd.cmd_ref_id:0x%x
+3694561100:4:21:7939:qmi_cat.c:Process clid allocation for clid:0x%x
+3694561244:4:21:7971:qmi_cat.c:QMI CAT clid successful for clid:0x%x
+3694562356:2:21:3407:qmi_cat.c:QMI CAT qmi_cat_init_pre_startup
+3694562760:4:21:2631:qmi_cat.c:QMI CAT display alpha file status: 0x%x value: 0x%x
+3694562852:4:21:2710:qmi_cat.c:SMS PP DL envelope is blocked due to security
+3694563148:4:21:2442:qmi_cat.c:QMI CAT configuration: status: 0x%x value: 0x%x
+3694563300:2:21:3508:qmi_cat.c:QMI CAT qmi_cat_init_post_startup
+3694563396:2:21:3540:qmi_cat.c:CAT Services registered with QMI Framework
+3694570580:4:21:5997:qmi_cat.c:qmi_cat_cache_raw_proactive_command: command_id=0x%x, slot_index=0x%x, is_recovery_cache=0x%x
+3694581060:4:21:6752:qmi_cat_decoded.c:Include qmi_cati_response_tlv, 0x%x
+3694591356:4:21:367:qmi_uim_supply_voltage.c:Received supply voltage indication, slot: 0x%x, ldo_state: 0x%x
+3694594932:4:21:207:qmi_uim_remote.c:QMI UIM remote service enabled 0x%x
+3694594944:4:21:213:qmi_uim_remote.c:QMI UIM remote service encryption_mandatory 0x%x
+3694595016:4:21:543:qmi_uim_remote.c:qmi_uim_remote_service_init
+3694596724:4:21:2669:qmi_uim_remote.c:Successfully queued qmi uim remote cmd 0x%x
+3694597508:4:21:474:qmi_uim_http.c:qmi_uim_http_service_init
+3694604416:4:21:421:estk.c:ESTK_%d: switch to ESTK instance 0x%x.
+3694605988:4:21:869:estk.c:In estk_gstk_init(), num_of_instances: 0x%x
+3694611604:4:21:2959:estk.c:ESTK_%d: In estk_save_gstk_cmd_details() command_id 0x%x
+3694635792:4:21:10356:estk_bip.c:estk_process_setup_evt_list_req: command_id=0x%x
+3694636964:4:21:11507:estk_bip.c:ESTK_%d: estk_notify_proactive_command, command=0x%x, slot_id=0x%x
+3694645464:4:21:1087:estk_sms.c:In estk_sms_reg()
+3694650420:4:21:426:estk_gps.c:estk_qmi_loc_client_init()
+3694650472:4:21:444:estk_gps.c:Get loc service object success
+3694650540:4:21:467:estk_gps.c:estk_qmi_loc_client_init(): Initialization successful
+3694650600:4:21:645:estk_gps.c:estk_qmi_loc_client_register_event()
+3694650792:4:21:731:estk_gps.c:Send loc start request successful
+3694650860:4:21:2170:estk_gps.c:estk_get_engine_lock_req()
+3694651384:4:21:977:estk_gps.c:estk_qmi_loc_client_process_signal()
+3694651444:4:21:1013:estk_gps.c:QMI-loc Service up
+3694651528:4:21:1052:estk_gps.c:QMI loc client init successful
+3694651556:4:21:1063:estk_gps.c:QMI loc register error callback successful
+3694737056:4:5030:1537:ipa_ctl_clk.c:IPA_DBG: All UL producer pipes started and Tx suspend irq disabled
+3694737132:4:5030:1575:ipa_ctl_clk.c:IPA_DBG: DL producer pipe started and Tx suspend irq disabled
+3695242048:4:5030:3386:ipa_log.c:log_size = %u, s1=%d,s2=%d,s3=%d,s4=%d
+3695242064:4:5030:3387:ipa_log.c:num_dl_fltr=%d, num_dl_rtng=%d,num_ul_fltr=%d,num_ul_rtng=%d
+3699505500:4:4009:1603:rr_general.c:gs%d:band_allowed = 0x%08x
+3699507212:4:4009:2514:rr_general.c:gs%d:band_cap = 0x%08x
+3699597940:4:4009:1770:rr_mm_send.c:gs%d:RR_SYNC_IND(reason=%d,ciphering=%1d)
+3699655548:4:4009:1595:rr_l1_send.c:gs%d:Starting L1 (gsm_only: %d, x2g_resel: %d, x2g_cco: %d, x2g_ho: %d, x2g_redir: %d)
+3699668728:4:4009:4470:rr_g2w.c:gs%d:t_reselection_ms : %d
+3699668784:2:4009:4492:rr_g2w.c:gs%d:GERAN Priority: %d
+3699668820:4:4009:2864:rr_g2w.c:gs%d:Priority List Length: %d
+3699671724:2:4009:4781:rr_g2w.c:gs%d:Immediate reselection field set %d and target valid set to %d)
+3699702972:4:4009:3847:rr_resel.c:gs%d:THRESH_gsm_low = %d
+3699702984:4:4009:3852:rr_resel.c:gs%d:THRESH_gsm_low == 15, reselection to lower priority layers permitted
+3699769504:4:4009:396:rr_resel_calcs.c:gs%d:Reduced ncell list test: %ddB check
+3699769608:4:4009:439:rr_resel_calcs.c:gs%d:reduced_ncell_list: %d
+3699772512:2:4009:4141:rr_resel_calcs.c:gs%d:Same LA/RA, no CRH used
+3699772588:4:4009:4190:rr_resel_calcs.c:gs%d:Additional CRH adjustment enabled
+3699772664:4:4009:4066:rr_resel_calcs.c:gs%d:scell_threshold_db=%d scell_threshold_rxlev=%d scell rxlev=%d (greater than threshold)
+3699772688:4:4009:4199:rr_resel_calcs.c:gs%d:C2 hysteresis adjusted from %d to %d
+3699772704:2:4009:4204:rr_resel_calcs.c:gs%d:sur C2:%d srv C2:%d CRH:%d
+3700811988:4:4613:452:cxm_task.c:MCS_CXM: Timer expiry for WLAN power report req.
+3701252700:2:4613:4849:coex_algos.c:MCS_CXM: SLPC cb: id=%d, wake_tick=%u, ts=%u, update=%d
+3701252832:1:4613:4902:coex_algos.c:MCS_CXM: SLPC wakeup event cb: id=%d
+3701271712:4:4609:1602:lmtsmgr_core.c:Received DSDS callback. Idle tech: %d, idle reason: %d,idle num bands(sub1): %d, idle num bands(sub2): %d.
+3701271740:4:4609:1607:lmtsmgr_core.c:data tech sub1: (size: %d, num_band: %d) (size: %d, num_band: %d)
+3701271772:4:4609:1612:lmtsmgr_core.c:data tech sub2: (size: %d, num_band: %d) (size: %d, num_band: %d)
+3701342028:4:21:2389:gstk.c:GSTK_%d: is_mep: 0x%x mep_mode: 0x%x
+3701342740:4:21:2838:gstk.c:In gstk_ds_sys_evt_cb Tech Type: 0x%x Event:0x%x DS_SUB:0x%x
+3701343032:4:21:2899:gstk.c:Number of available systems 0x%x
+3701343204:2:21:2988:gstk.c: gstk_init
+3701344356:4:21:4622:gstk.c:GSTK - QMI modem task is ready
+3701344432:4:21:4652:gstk.c:GSTK - CM task is ready
+3701344888:4:21:4687:gstk.c:GSTK - DS task is ready
+3701345044:4:21:3898:gstk.c:In gstk_ds_event_reg_get_slicing_info 0x%x
+3701345300:4:21:4714:gstk.c:GSTK - RRC task is ready
+3701346008:4:21:4965:gstk.c:GSTK_%d: Skip proactive command processing until CM, QMI and DS tasks ready : 0x%x!
+3701368528:4:21:276:gstk_term_profile.c:GSTK_%d: GSTK recv terminal profile uim report, 0x%x, 0x%x
+3701368744:4:21:1389:gstk_terminal_rsp.c:Setting proactive_cmd_in_progress flag to 0x%x
+3701368780:4:21:1392:gstk_terminal_rsp.c:GSTK_%d: GSTK rec'd Term Rsp from UIM, 0x%x, 0x%x
+3701375488:4:21:1766:gstkutil.c:In gstk_send_cmd_to_uim_server()
+3701418000:4:21:364:gstk_polling.c: IN GSTK_polling_REQ 
+3701422864:4:21:527:gstk_s_idle.c:GSTK_%d: Received GSTK_TR_REPORT cmd
+3701423812:4:21:786:gstk_s_idle.c:GSTK_%d: Received Proactive cmd
+3701423980:4:21:815:gstk_s_idle.c:GSTK_%d: Received Term rsp
+3701429408:4:21:181:gstk_s_start.c:GSTK_%d: Command group=%x
+3701429692:4:21:232:gstk_s_start.c:GSTK_%d: Received MMGSDI, %x
+3701430080:4:21:210:gstk_s_term_profile_rsp_wait.c:GSTK_%d: Command group=%x
+3701430520:4:21:297:gstk_s_term_profile_rsp_wait.c:GSTK_%d: Received UIM TP Rsp
+3701433492:4:21:477:gstk_setup_evt_list.c:GSTK_%d:  IN GSTK_SETUP_EVT_LIST_REQ 
+3701434668:4:21:822:gstk_setup_evt_list.c:GSTK_%d: Setup Evt List Success
+3701439172:4:21:551:lpa_mmgsdi.c:lpa_mmgsdi_evt_cb - lpa_modem_solution = 0x%x close_channel_after_cmd = 0x%x lpa_disable_fetch_notifications = 0x%x
+3701439212:8:21:556:lpa_mmgsdi.c:Lpa Modem solution, close channel after cmd and lpa_disable_fetch_notifications all are not set
+3701439476:4:21:1681:lpa_mmgsdi.c:LPA_MMGSDI_CMD_SIG received, cmd_type 0x%x
+3701584028:4:21:1107:simlock_modem.c:SIMLOCK_CMD_Q_SIG received
+3701584804:4:21:1048:simlock_modem.c:CM task is up...
+3701595252:2:21:2001:simlock_3gpp.c:simlock_3gpp_run_algorithm
+3701626764:4:21:8970:uim.c:UIM_%d: uim_no_wake_up_poll_timer_expiry_cb port_id=0x%x port_state=0x%x num_ports=0x%x
+3701628028:4:21:8136:uim.c:UIM_%d: Explicit SELECT command for path:
+3701629200:4:21:1222:uimgen.c:UIM_%d: Resetting current_overallstate_ptr to NULL in cmd fail sequence port_id=0x%x
+3701629248:4:21:1227:uimgen.c:UIM_%d: Reporting an error for generic command 0x%x port_id: 0x%x current_selected_port_id: 0x%x
+3701630632:4:21:1926:uimgen.c:UIM_%d: Received generic command 0x%x on port_in_cmd 0x%x  port_id: 0x%x current_selected_port_id: 0x%x
+3701636332:4:21:4758:uimgen.c:UIM_%d: Processsing uim_generic_command_response for state 0x%x port_id: 0x%x current_selected_port_id: 0x%x
+3701636784:4:21:2196:uimdrv.c:UIMDRV Phone operating mode changed to 0x%x mode
+3701642784:4:21:122:uimdrv_hal_iso.c:UIM_%d: not need to change pup voltage
+3701644668:4:21:817:uimdrv_hal_iso.c:UIM_%d: uim_send_command uim_ptr->state.current_protocol = 0x%x
+3701644824:4:21:1507:uimdrv_hal_iso.c:UIM_%d: uimdrv_iso_send_apdu instrn case 0x%x
+3701646032:4:21:749:uimgen_hal_iso.c:UIM_%d: Sending Default PPS
+3701649996:4:21:2097:uimgen_hal_iso.c:UIM_%d: terminal capability, port_id:0x%x, logical_slot:0x%x, logical_id:0x%x
+3701650672:4:21:2312:uimgen_hal_iso.c:UIM_%d: UIM_READ_BIN_MEM_ST - SFI used - 0x%x
+3701654660:4:21:3857:uimgen_hal_iso.c:UIM_%d: uimgen_iso_handle_done_st resetting current_overallstate_ptr to NULL port_id = 0x%x
+3701659076:2:21:4905:uimgen_hal_iso.c:UIM_%d: Do not send the command to card. Channel 0x%x already opened internally.
+3701660540:2:21:5468:uimgen_hal_iso.c:UIM_%d: atr bytes: %x %x %x %x %x %x %x %x
+3701661108:4:21:5598:uimgen_hal_iso.c:UIM_%d: This is non MEP card uim_ptr->num_of_ports: 0x%x
+3701661192:4:21:5631:uimgen_hal_iso.c:UIM_%d: OEM_SIM_EVENT_TYPE_ATR_NORMAL
+3701667176:4:21:7334:uimgen_hal_iso.c:UIM_%d: Check Card Problem MCC/MNC match 0x%x
+3701667252:2:21:7361:uimgen_hal_iso.c:UIM_%d: UIM_READ_BIN_MEM_ST - SFI used successfully
+3701668620:4:21:8036:uimgen_hal_iso.c:UIM_%d: Cache Terminal Profile
+3701725232:4:21:1979:qmi_cat.c:Incoming Client allocation for instance:0x%x
+3701725512:4:21:4069:qmi_cat.c:qmi_cati_gstk_init_cb(): gstk_reg_status=0x%x, user_data=0x%x
+3701726000:4:21:4880:qmi_cat.c:qmi_cat_mmgsdi_evt_cb: evt=0x%x
+3701726432:4:21:4446:qmi_cat.c:qmi_cati_gstk_evt_cb : Command Id 0x%x
+3701727512:4:21:8578:qmi_cat.c:qmi_cati_set_event_report
+3701749204:4:21:371:uimqmi_task.c:QMI Framewor is ready
+3701751664:4:21:304:qmi_uim_http.c:qmi_uim_http_connect_cb
+3701751844:4:21:423:qmi_uim_http.c:qmi_uim_http_handle_req_cb with msg_id 0x%x
+3701752004:4:21:648:qmi_uim_http.c:qmi_uim_http_reset_req_handler
+3701754268:4:21:1403:estk.c:ESTK_%d: estk_gstk_evt_cb(): command_id=0x%x, slot_id=0x%x, data_format_type=0x%x
+3701755088:4:21:1493:estk.c:ESTK_%d: estk_gstk_evt_cb_process_session_evt: command_id = 0x%x
+3703740840:2:4009:5327:rr_resel.c:gs%d:ncells %d
+<\Content> 
+<MtraceContent> 
+3161969624:1176|e93f8141:2:OTHER:I dstask.c:DS_3GMGR|:DBG: cmd_id:%d processed
+3169129828:3703:2:NR5GML1:nr5g_ml1_mclk.c::CP2X_DBG: inside apply clock bump func, setting update info for mcvs req update_info=0x%x
+3169134200:1661:2:NR5GML1:nr5g_ml1_srch_ubs_cdpt.c::UBS: -> FW: Populate Curr gnb tx tci=invalid, Autonomous beam switch SSB=%d 
+3169273852:15264:2:NR5GML1:nr5g_ml1_mclk.c::MCVSConfig update_info [0x%x]Floor/Curr Vector non-shared [%d], shared [%d, %d, %d, %d, %d], Q6_khz [%d]
+3169273928:15279:2:NR5GML1:nr5g_ml1_mclk.c::MCVSConfig Active index [%d], Active vector [%d] [0 - Floor 1 - Ceil]Ceil Vector non-shared [%d], shared [%d, %d, %d, %d, %d]
+3169277684:9771:2:NR5GML1:nr5g_ml1_mclk.c::CP2X_DBG: Setting MCVS commit required flag as TRUE for scenario Update.
+3169278308:9562:2:NR5GML1:nr5g_ml1_mclk.c::[FW_QUERY]: curr_request_feature_bmask= 0x%x%08x, curr_feature_bmask= 0x%x%08x FW App status = %d, MCPM State = %d, query_mode = %d, force query = %d, Skip query in sleep = %d, query reqd = %d, SQP debug buff idx = %d
+3169287644:1126:2:NR5GML1:nr5g_ml1_srch_ubs_cdpt.c::UBS:autonomous beam switch invalid TCI at code pt index %d
+3169290828:256:1:RF:rf_nr5g_msg_proc.c:MC:|tid %03x| rf_nr5g_async_send_rsp: msgr_send(%s) (0x%x), Variant ID %d [status 1]
+3169292788:1478:2:NR5GML1:nr5g_ml1_schdlr_obj.c::Add ASAP request to the ASAP event list: obj_id=%d Timeout=%d, run_arb_now=%d, start_state=%d
+3169294680:2418:2:NR5GML1:nr5g_ml1_schdlr_cell.c::Schdlr VSTMR and dog timer is set to sysframe: %d, subframe: %d, slots: %d at slot %d, sched_tick_slot %d, last slot %d, real slot %d
+3169296696:407:2:RF:rf_nr5g_mc_state_machine.c:MC:|tid %03x| [mcsm 0x%x %d evt %02d 0x%x %s] event triggered
+3169296876:496:2:RF:rf_nr5g_mc_state_machine.c:MC:|tid %03x| Event %u started from state %u
+3169986820:426:2:CFCM:cfcm_cpu_monitor.c::CFCM using CLM: CPU percentage utilization is %d, dne_attempts %d, Current Q6 Clock : %d KHz, CPU current mov_avg %d 
+3623891900:509:0:RF:rfm_mcpm.c:CMN_RF:|tid %03x| rfm_get_mcpm_resources_v2: NR Specific, For trx_id=%d sublink_id=%d Updating set_qlnk_gear=%d
+3624530188:701:0:RF:rfm_mcpm.c:CMN_RF:|tid %03x| DEFAULT: DYNAMIC BOOT set, will not force boot
+3627235024:13255:3:RF:rf_nr5g_mc_config.c:MC:|tid %03x| Populate SBE Params Wakeup/Sleep: is_msim_mx_retention [%d] is_ssim_mx_retention [%d] is_sleep_call [%d]
+3627236476:13531:3:RF:rf_nr5g_mc_config.c:MC:|tid %03x| rf_nr5g_mcc_private_link_wakeup_cfg:Rebuild RFFE fixup table: rffe_page_id %d, sig path %d
+3627236912:13606:2:RF:rf_nr5g_mc_config.c:MC:|tid %03x| rf_nr5g_mcc_private_link_wakeup_cfg: rebuild dmac sequence at wakeup for CC[%d], VCC[%d]
+3627236988:13618:3:RF:rf_nr5g_mc_config.c:SBE:|tid %03x| rf_nr5g_mcc_private_populate_sbe_cmn_input_per_path_params_DTA_cur: dmac rebuild as msim retetion [%d] and no resource impact [0x%x] enable_dmac_push_in_retention [%d]
+3627298172:29419:3:RF:rf_nr5g_mc_config.c:MC:|tid %03x| rf_nr5g_mcc_private_link_generate_token_in_wakeup: impacted_cg_bmsk: %d pp_idx: %d lm_hdl: %d
+3627298532:29503:3:RF:rf_nr5g_mc_config.c:MC:|tid %03x| rf_nr5g_mcc_private_link_generate_token_in_wakeup: rxlm_preload impacted_cc_bmsk: %d num_rx_hdl: %d
+3627301904:31982:2:RF:rf_nr5g_mc_config.c:MC:|tid %03x| rf_nr5g_mcc_log_sleep_wakeup_cfg: sleep_wakeup_log.index %d, msg_ptr:0x%x
+3627380804:5759:2:RF:rf_nr5g_pwr_mgr.c:PWR_MGR:|tid %03x| rf_nr5g_pwr_mgr_iu_wmss_vote : VoteType %d, Status %d cx_clk_bitmask:%d
+3627389340:2502:2:RF:rf_nr5g_resource_mgr.c:RESOURCE_MGR:|tid %03x| rf_nr5g_resource_mgr_id_allocate:id: %d id_alloc_type: %d, cc_id: %d, path_id: %d, sub_id: %d
+3627390104:2559:2:RF:rf_nr5g_resource_mgr.c:RXTXCTRL:|tid %03x| rf_nr5g_resource_mgr_id_allocate: non irat rffe page id allocated %d 
+3627390204:2601:3:RF:rf_nr5g_resource_mgr.c:RESOURCE_MGR:|tid %03x| rf_nr5g_resource_mgr_id_allocate: RFFE - Allocated id %d,  sub %d, cc %d, path %d, is_irat %d, is_qdta: %d, sdr_id %d
+3627392384:2621:3:RF:rf_nr5g_resource_mgr.c:RESOURCE_MGR:|tid %03x| rf_nr5g_resource_mgr_id_allocate: Found existing DMAC ID %d for Sub %d, CC %d, Path %d, vcc_id %d Active Path count %d
+3627392516:5921:2:RF:rf_nr5g_resource_mgr.c:RESOURCE_MGR:|tid %03x| [MSIM_MX_RET]rf_nr5g_msim_retention_resource_update: resource type [%d] resource id [%d] variant id [%d], sdr id [%d] rfm device [%d] sub id [%d] is alloc [%d] is_irat [%d] is_qdta [%d] is_cgi [%d]
+3627392600:5936:2:RF:rf_nr5g_resource_mgr.c:RESOURCE_MGR:|tid %03x| [MSIM_MX_RET]rf_nr5g_msim_retention_resource_update: rffe page id [%d] already tagged to sub [%d] as [%d] 
+3627392708:5954:2:RF:rf_nr5g_resource_mgr.c:RESOURCE_MGR:|tid %03x| [MSIM_MX_RET]rf_nr5g_msim_retention_resource_update: dmac page id [%d] already tagged to sub [%d] as [%d] 
+3627392844:5974:2:RF:rf_nr5g_resource_mgr.c:RESOURCE_MGR:|tid %03x| [MSIM_MX_RET]rf_nr5g_msim_retention_resource_update: RF CCID  [%d] already tagged to sub [%d] as [%d] 
+3627392928:5990:2:RF:rf_nr5g_resource_mgr.c:RESOURCE_MGR:|tid %03x| [MSIM_MX_RET]rf_nr5g_msim_retention_resource_update: RF spur lic id [%d] already tagged to sub [%d] as [%d] 
+3627393012:6006:2:RF:rf_nr5g_resource_mgr.c:RESOURCE_MGR:|tid %03x| [MSIM_MX_RET]rf_nr5g_msim_retention_resource_update: RF group id [%d] already tagged to sub [%d] as [%d] 
+3627393088:6022:2:RF:rf_nr5g_resource_mgr.c:RESOURCE_MGR:|tid %03x| [MSIM_MX_RET]rf_nr5g_msim_retention_resource_update: RF digital group id [%d] already tagged to sub [%d] as [%d] 
+3627393296:3293:3:RF:rf_nr5g_resource_mgr.c:RESOURCE_MGR:|tid %03x| rf_nr5g_resource_mgr_manage_sdriu_resources: alloc_dealloc_action_bitmask %d is_sleep_wakeup_call:%d
+3627396100:3853:3:RF:rf_nr5g_resource_mgr.c:RESOURCE_MGR:|tid %03x| rf_nr5g_resource_mgr_manage_sdriu_resources:  trx page id [%d] and rfm dev [%d] updated as [%d] for non retention wakeup
+3627398440:4407:2:RF:rf_nr5g_resource_mgr.c:RESOURCE_MGR:|tid %03x| rf_nr5g_resource_mgr_manage_sdriu_resources: Wakeup - reallocating RF_CC:%d, SW_CC:%d, LM:%d, SUB_TECH:%d 
+3627398784:4469:2:RF:rf_nr5g_resource_mgr.c:RESOURCE_MGR:|tid %03x| rf_nr5g_resource_mgr_manage_sdriu_resources: Wakeup - reallocating RF_CC:%d, SLIC_CC:%d SW_CC:%d, LM:%d, SUB_TECH:%d 
+3627399604:4626:2:RF:rf_nr5g_resource_mgr.c:RESOURCE_MGR:|tid %03x| rf_nr5g_resource_mgr_manage_sdriu_resources: Wakeup - reallocating RF_GRP:%d, DRF_GRP:%d, LM:%d, SUB_TECH:%d 
+3627409176:1988:2:RF:rf_nr5g_rfiu_tx.c:TX:|tid %03x| send RFI_NR5G_MSG_ID_RFIU_STATE_CHANGE to RF HIGH Thread res %d
+3627427352:2110:2:RF:rf_nr5g_sleep.c:MC:|tid %03x| rf_nr5g_mcc_private_link_wakeup_cfg: Token generation took %d us
+3627429648:2480:3:RF:rf_nr5g_sleep.c:MC:|tid %03x| private_link_wakeup_cfg:  num_rx_hdl: %d, handle id 0 %d, handle id 1 %d
+3627431404:2638:2:RF:rf_nr5g_sleep.c:MC:|tid %03x| rf_nr5g_mcc_private_link_wakeup_cfg: is_partial_sleep %d is_partial_wakeup %d, num_handles from ML1 %d, rel_arr[RF_REQ].num %d
+3627438908:940:3:RF:rf_nr5g_sleep_sub6.c:MC:|tid %03x| rf_nr5g_sub6_execute_offload_wakeup_activities: Timer task exec started!
+3627439012:966:2:RF:rf_nr5g_sleep_sub6.c:MC:|tid %03x| rf_nr5g_sub6_execute_offload_wakeup_activities :rfcommon_sbe_sub6_execute_tuner_imm_write_scripts execute time %u
+3627440480:1184:2:RF:rf_nr5g_sleep_sub6.c:MC:|tid %03x| rf_nr5g_sub6_execute_offload_wakeup_activities :Total api time: %u
+3627575612:14568:2:RF:rf_nr5g_sub6_tx.c:TX:|tid %03x| rf_nr5g_sub6_tx_register_deregister_extractor: tech_id %d(sub6 is %d), num_tx: ON %d, OFF %d, final %d
+3627700364:13490:2:RF:rfcommon_sbe_interface.c:SBE:|tid %03x| sbe_private_determine_on_off_final_paths:  on lm_hdls  %2u-rx: %2u %2u %2u %2u %2u %2u %2u  %2u-tx: %2u %2u
+3627700456:13508:2:RF:rfcommon_sbe_interface.c:SBE:|tid %03x| sbe_private_determine_on_off_final_paths: off lm_hdls  %2u-rx: %2u %2u %2u %2u %2u %2u %2u  %2u-tx: %2u %2u
+3627700548:13526:2:RF:rfcommon_sbe_interface.c:SBE:|tid %03x| sbe_private_determine_on_off_final_paths: fnl lm_hdls  %2u-rx: %2u %2u %2u %2u %2u %2u %2u  %2u-tx: %2u %2u
+3627700984:13688:2:RF:rfcommon_sbe_interface.c:SBE:|tid %03x| sbe_private_get_carr_from_seq_type_idx: seq_type_idx: %d
+3627711720:16455:2:RF:rfcommon_sbe_interface.c:SBE:|tid %03x| sbe_private_populate_scripts_for_execution:is_scc_only_sleep_wakeup:%d, is_pcc_tx1_only_sleep_wakeup:%d, is_pcc_dta_and_scc_cta_sleep_wakeup:%d
+3627720128:17880:2:RF:rfcommon_sbe_interface.c:SBE:|tid %03x| sbe_private_populate_scripts_for_execution: load_iu_dmac_per_cc_bfld status 0x%x for event type : %d
+3627722500:18477:2:RF:rfcommon_sbe_interface.c:SBE:|tid %03x| sbe_private_populate_scripts_for_execution: EventType %d, Sub6 bmsk OFF[Rx,Tx] [0x%x,0x%x], ON[Rx,Tx] [0x%x,0x%x] api_status %d
+3627722556:18489:2:RF:rfcommon_sbe_interface.c:SBE:|tid %03x| sbe_private_populate_scripts_for_execution: is_endc_retune %d, is_endc %d hw_write_dur_us[off %d, on %d], dsda_mode[curr %d, req %d]
+3627722868:18561:2:RF:rfcommon_sbe_interface.c:SBE:|tid %03x| sbe_private_dmmy_prx_populate_scripts_for_execution: checking for  rfm_dev_bmsk : 0x%x
+3627736408:24830:2:RF:rfcommon_sbe_interface.c:SBE:|tid %03x| rfcommon_sbe_sub6_rebuild_dmac_seq_with_new_buffer_id: Status: [%d]
+3627740228:25881:2:RF:rfcommon_sbe_interface.c:SBE:|tid %03x| rfcommon_sbe_populate_scripts_for_execution: Completed tech: %d, comp_event: %d, is_cur_nr_nr_dsda %d, is_req_nr_nr_dsda %d, profile: [%d pc, %d us ], status: %d
+3627771860:3391:3:RF:rfcommon_sbe_tech_sub6.cpp:SBE:|tid %03x| rfcommon_sbe_sub6_pre_post_exec_vote_sdr_device: wait for active state, wait_time: [%u] ml1_ota_ustmr [0x%x] ml1 qink ready wait margin [%d] total_wait_threshold_qlink_ready_us [%d] is_parallel [%d] wait_mcpm_vote_us [%d]
+3627774732:4093:2:RF:rfcommon_sbe_tech_sub6.cpp:SBE:|tid %03x| rfcommon_sbe_sub6_pre_post_exec_vote_wmss: num_rx = %d, num_tx = %d, event type = %d
+3627776368:4544:2:RF:rfcommon_sbe_tech_sub6.cpp:SBE:|tid %03x| rfcommon_sbe_sub6_pre_post_exec_vote_sdriu_wmss: Event type = %d, num tx paths %d,action: %d; For Qlink0 -> NumTx %d, NumCC %d, NumRx %d; cx_clk_bmask %d , qlink_bmask %d
+3627780384:5977:2:RF:rfcommon_sbe_tech_sub6.cpp:SBE:|tid %03x| rfcommon_sbe_sub6_rffe_sleep_manager_wakeup_evt: rfdevice_sleep_manager_wakeup_rf_paths called with status %d  wake up api called with number of rfm paths %d 
+3627786460:6817:2:RF:rfcommon_sbe_tech_sub6.cpp:SBE:|tid %03x| rfcommon_sbe_sub6_pre_post_exec:[EDR][OPT_WKP]Calling SFW CB for TXLM config ready for variant id %d 
+3627786512:6823:2:RF:rfcommon_sbe_tech_sub6.cpp:SBE:|tid %03x| rfcommon_sbe_sub6_pre_post_exec: is_lta %d, async wakeup %d Setting RF_FW sync point flag
+3627786608:6884:2:RF:rfcommon_sbe_tech_sub6.cpp:SBE:|tid %03x| rfcommon_sbe_sub6_pre_post_exec: action %d, event type: %d 
+3627786968:6972:2:RF:rfcommon_sbe_tech_sub6.cpp:MEAS_BS_TIMELINE:|tid %03x| rfcommon_sbe_sub6_pre_post_exec: action %u [0-off 1-on] dur_usec { vote0 %u vote1 %u vote2 %u vote3 %u vote4 %u vote5 %u vote6 %u vote7 %u vote8 %u tot %u}
+3627787276:7032:2:RF:rfcommon_sbe_tech_sub6.cpp:SBE:|tid %03x| [DTR_HM]rfcommon_sbe_sub6_vote_dtr_resource: action: %d, no of handles are %d
+3627844312:21163:2:RF:rfcommon_sbe_tech_sub6.cpp:SBE:|tid %03x| rfcommon_sbe_sub6_execute_events_for_wakeup:  Loading  DTR wmss preload  num_rx_handles [%d]
+3627845324:21528:2:RF:rfcommon_sbe_tech_sub6.cpp:SBE:|tid %03x| [EDR][Rx]rfcommon_sbe_sub6_execute_events_for_wakeup before execute enable events: Hdl id[0]: %d , hdl id[1] %d , hdl id[2] %d , hdl id[3] %d 
+3627848384:44367:2:RF:rfcommon_sbe_tech_sub6.cpp:SBE:|tid %03x| rfcommon_sbe_sub6_push_dmac_sequence:DBG1: Remapped scenario, remap ID %d, DMAC buff ID used for template push %d
+3627849112:22143:3:RF:rfcommon_sbe_tech_sub6.cpp:SBE:|tid %03x| rfcommon_sbe_tech_wakeup_vstmr_registartion: [Debug_prints]sleep_wakeup_mode [%d] is mmw[%d] vstmr_int_registered [%d]
+3627989224:1043:3:RF:rf_nr5g_sub6_merge_events.c:RX:|tid %03x| [EDR]rf_nr5g_sub6_merge_execute_enable_events  [CCS event] is_wakeup [%d] is_imm_exec [%d] enquing ccs callback is_token_push_triggered ->[%d]
+3633510732:2019:2:RF:rfdevice_sleep_manager.cpp:FRONT_END_DEVICE:|tid %03x| [rfdevice_sleep_manager] rfdevice_sleep_manager_wakeup_rf_paths(): %d paths completed successfully in %d us, sig path %d, rfm device %d, sub_id %d
+3634037780:32704:2:RF:rf_nr5g_mc_config.c:MC:|tid %03x| rf_nr5g_mcc_private_link_wakeup_cfg: Enter!!!! For Variant_id: %d, Passed values async op [%d] ,Exec_flag[%d], Wakeup_type[%d], skip_IF_pwrup[%d], OTA[0x%x], q6_rate[%u], rf_wakeup_margin by ML1[%u]
+3634070944:4801:2:RF:rf_nr5g_pwr_mgr.c:MC:|tid %03x| rf_nr5g_pwr_mgr_gear_switch_done: NULL CB
+3634074184:2282:2:RF:rf_nr5g_rfiu_tx.c:TX:|tid %03x| Process RFIU state change request (%d -> %d) retention_bmsk 0x%x
+3634080804:695:3:RF:rf_nr5g_sleep_sub6.c:MC:|tid %03x| rf_nr5g_sleep_wakeup_offload_req_dispatcher:req ptr 0x%x, src_ptr 0x%x, cpy src 0x%x, cpy_dest 0x%x
+3634080852:704:3:RF:rf_nr5g_sleep_sub6.c:MC:|tid %03x| rf_nr5g_sleep_wakeup_offload_req_dispatcher: payload cpy src 0x%x, cpy_dest 0x%x
+3634081676:2206:2:RF:rf_nr5g_sleep_sub6.c:SBE:|tid %03x| rf_nr5g_sleep_process_mce_wakeup_sub6: vote sdr power up done with status: %d, start_time: %u, end_time: %u, time_taken: %u
+3634081748:2226:2:RF:rf_nr5g_sleep_sub6.c:MC:|tid %03x|  rf_nr5g_sleep_process_mce_wakeup_sub6: reload tx dpd data status %d time taken %d
+3634082056:2272:2:RF:rf_nr5g_sleep_sub6.c:SBE:|tid %03x| rf_nr5g_sleep_process_mce_wakeup_sub6: Tx nb association done, time_taken: %u
+3634082580:2359:2:RF:rf_nr5g_sleep_sub6.c:MC:|tid %03x| rf_nr5g_sleep_process_mce_wakeup_sub6: Offloading Success!!
+3638526568:20224:2:CM:cmcall_c.c:=CM=:Check for existing calls on sub %d
+3639341196:2475:2:NR5GML1:nr5g_ml1_srch_ubs_cdpt.c::UBS: codepoint tlv update ptr 0x%x
+3639352160:1255:2:NR5GML1:nr5g_ml1_mclk.c::CP2X_DBG: resetting scenario count and update required flag: Q6 clk %d, scenario count %d, update reqd %d mcvs_seq_id=%d
+3639355496:1670:2:NR5GML1:nr5g_ml1_mclk.c::CP2X_DBG: before dB update with raise clock request: num_scenario %d, new_scenario %s, client %s, db_scenario %s, feature %s, ard_bump_up %d, count %d, deact_searc count %d
+3639710228:2464:2:NR5GML1:nr5g_ml1_srch_ubs_cdpt.c::UBS: DL CDPT TLV num_cc %d
+3639730604:5923:2:NR5GRRC:nr5g_rrc_dispatcher.c::MSGR_TYPE_DLM UMID 0x%x, sms# %d, curr_index %d
+3639730656:5941:2:NR5GRRC:nr5g_rrc_dispatcher.c::MSGR_TYPE_DLM free DLM!!!
+3639784376:1652:2:NR5GML1:nr5g_ml1_mclk.c::CP2X_DBG: stored scenario_count %d
+3639784656:1802:2:NR5GML1:nr5g_ml1_mclk.c::CP2X_DBG: stored scenario_count %d
+3639785240:1716:2:NR5GML1:nr5g_ml1_mclk.c::CP2X_DBG: after dB update with raise clock request: scenario %s, client %s, req_typ %s, index %d
+3639791508:1577:2:NR5GML1:nr5g_ml1_mclk.c::CP2X_DBG: stored scenario_count %d
+3639791644:1611:2:NR5GML1:nr5g_ml1_mclk.c::CP2X_DBG: stored scenario_count %d
+3639791888:1591:2:NR5GML1:nr5g_ml1_mclk.c::CP2X_DBG: before dB update raise clock request: num_scenario %d, new_scenario %s, client %s, db_scenario %s
+3639792024:1606:2:NR5GML1:nr5g_ml1_mclk.c::CP2X_DBG: after dB update with raise clock request: scenario %s, client %s, req_typ %s, index %d
+3639853916:3818:2:NR5GML1:nr5g_ml1_common_qsh.c:NR5GML1_QSH_EVENT_6RX_STATUS:QEvent 0x%08X | NR5GML1_QSH_EVENT_6RX_STATUS | event_data=0x%08X | 6RX Status is %u ( 0: Inactive, 1: Active)
+3646551724:1588:2:LRRC:lte_rrc_sib.c:=LRRC=:Sib_updated_indi phy_cell_id = %d freq = %d sibs_changed = 0x%x sibs_scheduled = 0x%x, nr_freq_list_update_needed:%d
+3646731956:37496:2:LRRC:lte_rrc_csp_core.c:=LRRC=:CSP: un secured rediction not allowed flag: %d.
+3646942260:6837:2:LRRC:lte_rrc_cep.c:=LRRC=:RRC CEP: Recvd Conn Est Req; Controller state = %d
+3646948016:5853:2:LRRC:lte_rrc_cep.c:=LRRC=:RRC CEP: Building ConnectionRequest message
+3646948676:5727:2:LRRC:lte_rrc_cep.c:=LRRC=:RRC CEP:Update UE Identity: S_TMSI-mmec %d. Update UE Identity: S_TMSI-M_TMSI %d
+3647019056:15462:2:LRRC:lte_rrc_cap_core.c:=LRRC=:CAP: Sent Capability Information ULM
+3647027288:13997:2:LRRC:lte_rrc_cap_core.c:=LRRC=:RRC CAP: Sent EUTRAN Capabilities Rsp 0x%08x to net_type %d
+3647368568:3119:2:LRRC:lte_rrc_ueinfo.c:=LRRC=:UEINFO : RACH report is requested
+3647368760:3146:2:LRRC:lte_rrc_ueinfo.c:=LRRC=:UEINFO : Request mask is: %x
+3650422820:22364:2:LRRC:lte_rrc_sib.c:=LRRC=:Value tags match (%d)
+3650463504:1471:2:LRRC:lte_rrc_paging.c:=LRRC=:Received Paging DLM
+3650493180:5524:2:LRRC:lte_rrc_sec.c:=LRRC=:RRC SEC: Received RRC Security Mode Command DLM
+3650493748:4150:3:LRRC:lte_rrc_sec.c:=LRRC=:RRC SEC:Null integrity is not valid: Integrity algo = %d, Ciphering = %d
+3650494480:5691:2:LRRC:lte_rrc_sec.c:=LRRC=:Initial Security Activation: copy pre comp K-RRC-int. Intergrity Algo = %d
+3650494956:5769:2:LRRC:lte_rrc_sec.c:=LRRC=:Initial Security Activation: copy comp K-RRC-enc. Ciphering Algo = %d
+3650495192:5802:2:LRRC:lte_rrc_sec.c:=LRRC=:Initial Security Activation: Copy pre comp K-UP-enc. Ciphering Algo = %d
+3650498564:5165:2:LRRC:lte_rrc_sec.c:=LRRC=:RRC SEC: Sent RRC Security Mode Complete message
+3650569532:10176:2:LRRC:lte_rrc_controller.c:=LRRC=:RRCC: Rcvd Conn_Released_indi, state:%d, suspend_resume_cause:%d
+3650608156:2986:2:LRRC:lte_rrc_crp.c:=LRRC=:CRP: Processing Connection Release message
+3650638560:11121:2:LRRC:lte_rrc_cep.c:=LRRC=:RRC CEP: Received RRC Connection Setup from  eNB. Reset the opt count to 0
+3650681440:19652:2:LRRC:lte_rrc_cap_core.c:=LRRC=:CAP: Processing Capability Enquiry message
+3650691896:13573:2:LRRC:lte_rrc_cap_core.c:=LRRC=:RRC CAP:Received CAP Enquiry from net_type NR with %d attch
+3650765124:4359:2:LRRC:lte_rrc_mh.c:=LRRC=:UMID of dlm to be sent = %d
+3650892892:11462:2:LRRC:lte_rrc_csp.c:=LRRC=:CSP: redir is present %d, fr preconds %d
+3650899668:12736:2:LRRC:lte_rrc_csp.c:=LRRC=:CSP: cell_is_barred:%d, plmn_match_has_failed:%d,ta_is_forbidden:%d,ta_is_permanent_forbidden:%d 
+3651995004:10187:2:NR5GML1:nr5g_ml1_irat_nr2l_stm.c:NR5GML1_QSH_EVENT_NR2L_SRCH_MEAS:QEvent 0x%08X | NR5GML1_QSH_EVENT_NR2L_SRCH_MEAS_START | NR2L activity %d [1-SRCH,2-MEAS,3-SRCH_MEAS] started, freq: %d
+3652692332:3909:2:NR5GRRC:nr5g_rrc_crp.c::CRP: Processing NR5G_RRC_RRC_RELEASE_DLM
+3652700792:2685:2:NR5GRRC:nr5g_rrc_crp.c::CRP: Sent NR5G_RRC_CONN_RELEASED_INDI conn_rel_reason=%d, redir=%d
+3652701104:2741:2:NR5GRRC:nr5g_rrc_crp.c::CRP: Sent NR5G_RRC_CONN_REL_IND to NAS, rel_reason %d, redir_net_type %d
+3652772960:9383:2:NR5GRRC:nr5g_rrc_failure_mgr.c::FAILURE_MGR : received NR5G_RRC_FAILURE_DBG_PERIODIC_TMRI period(ms) %d
+3652773044:9395:2:NR5GRRC:nr5g_rrc_failure_mgr.c::FAILURE_MGR : smem_in_progress %d, smem_ptr 0x%x, smem_size %d, valid_tag 0x%x, num_cells %d, num_bands %d, rtc valid %d
+3652803880:6039:2:NR5GRRC:nr5g_rrc_sec.c::RRC SEC: Received RRC Security Mode Command DLM
+3652806840:3873:2:NR5GRRC:nr5g_rrc_sec.c::SEC: Sending RRC Security Mode Complete message
+3652825372:8180:2:NR5GRRC:nr5g_rrc_cep.c::Received RRCSetup from  gNB.
+3652939948:13936:2:NR5GRRC:nr5g_rrc_capabilities.c::RRCCAP: requested net_type_mask:%d
+3653042344:2331:2:NR5GRRC:nr5g_rrc_paging.c::Received NR5G_RRC_SIM_UPDATE_REQ 
+3653042644:2374:2:NR5GRRC:nr5g_rrc_paging.c::Received same 5G-S-TMSI in NR5G_RRC_SIM_UPDATE_REQ, skipped 
+3653044244:2749:2:NR5GRRC:nr5g_rrc_paging.c::Received NR5G_RRC_PAGING_DLM in state - %d 
+3653046252:3076:2:NR5GRRC:nr5g_rrc_paging.c::Received NR5G_RRC_SIB_UPDATED_INDI, sib_upd_comp_needed = %d, conn_mode - %d
+3656348592:50592:2:NR5GML1:nr5g_ml1_mdb.c::UBS query for FO: SNR %d SNR thresh %d current_time %d collapsed time %d side_info_valid_time_in_ms %d FO %d
+3656847132:11444:2:NR5GML1:nr5g_ml1_sm_irat_meas_stm.c:NR5GML1_QSH_EVENT_NR2NR_SRCH_MEA:QEvent 0x%08X | NR5GML1_QSH_EVENT_NR2NR_SRCH_MEAS_START | STM %d: NR2NR activity %d [1:SRCH|2:MEAS|3:S+M|4:S+T|5:M+T|6:S+M+T|7:Tracking] started, freq: %d
+3656847172:11433:2:NR5GML1:nr5g_ml1_sm_irat_meas_stm.c:NR5GML1_QSH_EVENT_NR2NR_SRCH_MEA:QEvent 0x%08X | NR5GML1_QSH_EVENT_NR2NR_SRCH_MEAS_START | STM %d: NR2NR activity %d [1:SRCH|2:MEAS|3:S+M|4:S+T|5:M+T|6:S+M+T|7:Tracking] started, freq: %d
+3657189824:3376:2:NR5GML1:nr5g_ml1_asdiv_exec.c:NR5GML1_QSH_EVENT_ASDIV:QEvent 0x%08X | NR5GML1_QSH_EVENT_ASDIV | NR5G ASDIV idle switch ant switch end instance %d Switch_success %d denail reason %d retry cnt %d
+3657203704:4170:2:NR5GML1:nr5g_ml1_asdiv_if.c:NR5GML1_QSH_EVENT_ASDIV:QEvent 0x%08X | NR5GML1_QSH_EVENT_ASDIV | NR5G ASDIV non active chain meas info instance %d is granted %d denail reason %d retry cnt %d
+3658907672:357:2:NR5GRRC:nr5g_rrc_utils.c::Instance ID change detected [ Old = %d | New = %d ]
+3659009656:857:2:NR5GRRC:nr5g_rrc_qsh.c:NR5GRRC_QSH_EVENT_DL_OTA_MSG:QEvent 0x%08X | NR5GRRC_QSH_EVENT_DL_OTA_MSG | %s 
+3659009872:929:2:NR5GRRC:nr5g_rrc_qsh.c:NR5GRRC_QSH_EVENT_DL_OTA_MSG:QEvent 0x%08X | NR5GRRC_QSH_EVENT_DL_OTA_MSG | event_data=0x%08X | %s 
+3659127872:3431:2:NR5GRRC:nr5g_rrc_failure_mgr.c::FAILURE_MGR: remove cell from cand list freq %d, pci %d, total count %d
+3659196976:2841:2:NR5GRRC:nr5g_rrc_cep.c::Building RRCSetup Request message
+3659506292:14530:2:NR5GRRC:nr5g_rrc_capabilities.c::RRCCAP: Attaching NR container, length %d
+3659792652:7124:2:NR5GRRC:nr5g_rrc_meas.c::iMDT : include loc_info is set to %d
+3659924164:800:2:NR5GRRC:nr5g_rrc_paging.c:: NR5G_RRC_PAGE_IND sent to NAS 
+3659926648:1910:2:NR5GRRC:nr5g_rrc_paging.c::RRC PAGING: UE ID (5G-S-TMSI), amf_pointer = %d, amf_set_id = %d, tmsi_5g = %d
+3662193636:9623:2:NR5GMAC:nr5g_mac_cfg.c::MAC MAIN CONFIG log enabled!
+3662193676:9628:2:NR5GMAC:nr5g_mac_cfg.c::MAC UL COMMON CONFIG log enabled!
+3662193716:9633:2:NR5GMAC:nr5g_mac_cfg.c::MAC UL DEDICATED CONFIG log enabled!
+3662549788:843:2:ENL2UL:nr5g_l2ul_pb_int_if.c::PB_LOG: mask = 0x%x, PwrCollState = %s
+3663794180:2204:2:TRM:trm_ant_switch.cpp::TRM AntSwitch: update exp_asdiv_info id 0x%06x, lock_state_info 0x%x, exp_cfg %d, exp_tx_mimo_cfg %d, band %d, config mask 0x%x, is_ant_blocking_enabled: %d
+3666155788:550:1:OTHER:ds_profile.c::ds_profile_begin_transaction: ended with trn %d, tech %d, num %d , subs_id %d, and err %d
+3666156836:859:1:OTHER:ds_profile.c::ds_profile_end_transaction: ended with hndl %d, act %d, error %d
+3666907088:969:1:OTHER:ps_logging_diag.c::dpl_diag_sig_handler() : Update DPL state %d
+3666907192:978:1:OTHER:ps_logging_diag.c::dpl_diag_sig_handler() : PDPL state %d update len %d
+3691894368:400:0:OTHER:mutils_timer.c::Timer pool 0x%08X | Timer expired: timer=0x%08X, period_ms=%u, sync=%u, expiry_count=%u
+3691910480:1120:0:OTHER:mutils_timer.c::Timer pool 0x%08X | Setting timer: timetick_set=0x%08X%08X, timetick_next=0x%08X%08X, duration=%u ms/0x%08X%08X ticks
+3692158620:2203:1:CM:cmss.c:=CM=:cmss_report_rssi(), report_rssi=%d, ignore_updates=%d sys_mode=%d
+3695327276:1269:1:OTHER:ims_task.cpp:SCEN_BOOTUP: imstask_process_diag_event | Dynamic Ind for IMSDiagLogMaskEnabledCheck
+3697133672:2267:1:OTHER:qpdpl.c:IMS_DPL:qpDplGetJulianTime:Date-iMonth-iYear :: %d-%d-%d; Hour:Minute:Seconds :: %d::%d::%d
+3697170844:11208:1:OTHER:qpdpl.c:IMS_DPL:qpDplPostEventToEventQueueEx - Event --> %d | GlobalData --> 0x%x
+3697189248:13429:1:OTHER:qpdpl.c:IMS_DPL:qpDplQueryPLANIAccessType net_type is %d and Access type is %d
+3697193876:19219:1:OTHER:qpdpl.c:IMS_DPL:isInternalDplTimer handle to check is %x
+3697193936:19225:1:OTHER:qpdpl.c:IMS_DPL:isInternalDplTimer found hdl %x in index %d
+3697218040:17478:1:OTHER:qpdpl.c:IMS_DPL:imsSignalHandlerEx - Event:%d, Valid:%d
+3697263656:2965:1:OTHER:qplog.c:SCEN_PDN:qpDplIsIMSDiagLogMaskEnabledCheck : Entering the qpDplIsIMSDiagLogMaskEnabledCheck for instance(%d)
+3697338608:11527:1:OTHER:qpDcm.c:DCM|SCEN_PDN:qpDcmGetServingSystem:isimrReadBitMask: %x  usimrReadBitMask: %x
+3697338948:11570:1:OTHER:qpDcm.c:DCM|SCEN_PDN:qpDcmGetServingSystem: DS Sys Info pref_tech=%d, so_mask=%0x, pref_net_type_value=%0x, Avail Sys:%x
+3697344500:13258:1:OTHER:qpDcm.c:SCEN_PDN:qpDplUpdatePLANIDataInCache Cell-Identity : %u, LAC : %u, TAC : %u,  SID : %u, NID : %u, PZID : %u, SubnetLength : %u
+3700877512:5434:1:OTHER:ims_task.cpp:SCEN_BOOTUP:sigs=%X, sigs_wait=%X
+3702486760:14840:1:OTHER:qpdpl.c:IMS_DPL:TimerCallBackhandle=%x
+3702488616:14713:1:OTHER:qpdpl.c:IMS_DPL:qpDcmProcessTimerEvent QPCMSG_TIMER_FIRED: TimerCallBackhandle=%x, Interval=%d, PendingInterval=%d, iPrevInterval=%d
+3702645592:1522:1:OTHER:FrameworkHO_5G.c:SCEN_PDN:Fw5G_MeasureCallback: bCurrStaleState %d, bPrevStaleState %d, is_5g_meas_req_for_cross_sub %d
+3705417648:6940:2:CM:qmi_nas.c:=QMI=:QMI_NAS_EVT: sub %d, cm ss evt %d, sys_mode %d, srv_status %d
+3705458020:24815:2:CM:qmi_nas.c:=QMI=:sub %d, NR5G SA: is_svc_avail %d cmapi_sys_mode %d ngbr info valid %d arfcn %d
+3705458248:24866:2:CM:qmi_nas.c:=QMI=:NR5G SA: PLMN = 0x%x 0x%x 0x%x, TAC = 0x%x 0x%x 0x%x
+3705458288:24873:2:CM:qmi_nas.c:=QMI=:NR5G SA: gci %d pci %d rsrp %d rsrq %d snr %d
+3705876568:550:2:MM:mmauth.c:MM:DS: SUB %d =MM= MMGSDI CNF %d Status %d 
+3705879492:2129:2:MM:emm_connection_handler.c:MM:DS: SUB %d =EMM= LTE_RRC_CONN_EST_CNF: emm_connection_state=%d, status=%d
+3705921516:1314:2:MM:emm_security.c:MM:DS: SUB %d =EMM= Received AUTHENTICATION REQUEST message
+3705922272:1773:2:MM:emm_security.c:MM:DS: SUB %d =EMM= Sending AUTHENTICATION RESPONSE message
+3705922740:5517:2:MM:emm_security.c:MM:DS: SUB %d =EMM= Received IDENTITY_REQ message. identity_type=%d
+3705924288:6343:2:MM:emm_security.c:MM:DS: SUB %d =EMM= Sent MMR_MM_INFORMATION_IND to REG
+3706078600:1303:2:MM:mm5g_connection_handler.c:MM:DS: SUB %d =MM5G= NR5G_RRC_CONN_EST_CNF: conn_state=%d, est_status=%d
+3706079484:1740:2:MM:mm5g_connection_handler.c:MM:DS: SUB %d =MM5G= NR5G_RRC_CONN_REL_IND: conn_state=%d, rel_reason=%d, redirected_net_type=%d, waitTime - %d
+3706096920:4433:2:MM:mm5g_registration_handler.c:MM:DS: SUB %d =MM5G= Registration Accept
+3706111184:5740:2:MM:mm5g_security.c:MM:DS: SUB %d =MM5G= Received AUTHENTICATION REQUEST message. switching_off=%d, sim_state=%d, rand_exists=%d, autn_exists=%d, eap_msg exists=%d
+3706112524:5834:2:MM:mm5g_security.c:MM:DS: SUB %d =MM5G= Auth response from USIM: status - %d
+3706113800:5380:2:MM:mm5g_security.c:MM:DS: SUB %d =MM5G= Sending AUTHENTICATION RESPONSE
+3706115808:6919:2:MM:mm5g_security.c:MM:DS: SUB %d =MM5G= Received SECURITY_MODE_CMD message. mo_deregistration_reason=%d, imeisv_req=%d, imeisv_req=%d, ksi-%d, eap_msg_present=%d, sec_ctxt_update_evt=%d
+3706116980:7139:2:MM:mm5g_security.c:MM:DS: SUB %d =MM5G= Partial native ctxt exists with KSI - %d, state - %d
+3706117568:7287:2:MM:mm5g_security.c:MM:DS: SUB %d =MM5G= Matching full native context exists with KSI %d, state %d
+3706118980:6573:2:MM:mm5g_security.c:MM:DS: SUB %d =MM5G= SMC INTEGRITY CHECK (passed(1) /Failed(0)) = %d
+3706119772:8213:2:MM:mm5g_security.c:MM:DS: SUB %d =MM5G= Received IDENTITY_REQUEST message. type=%d, switching_off=%d
+3709917492:751:1:CM:cmss_nr5g.c:=CM=:sub %d, NR5G_RSSI: cmss_report_rssi(), rsrp %d, current_rsrp %d, rsrp_delta %d, report_rssi %d, mode %d
+3709917564:799:1:CM:cmss_nr5g.c:=CM=:sub %d, NR5G_RSSI: cmss_report_rssi(), sinr_valid %d, sinr=%d, current_sinr=%d, report_rssi %d, mode %d
+3709917680:856:1:CM:cmss_nr5g.c:=CM=:sub %d, NR5G_RSSI: current_rsrp %d, current_rsrq %d, sinr_valid %d, sinr %d, report_rssi 0, mode %d
+3710143208:1652:2:CM:cmipapp.c:=CM=:IP_APP: INFORM_STATUS: App %d run_status %d, sub %d
+3710235268:17291:2:CM:cmcall_c.c:=CM=:callcmd %d, Invalid cmd_subs %d, use default sub0
+3710320268:3363:1:CM:cmss_c.c:=CM=:last_system OPER sub %d stack %d mode %d, status %d
+3710327592:5389:2:CM:cmss_c.c:=CM=:received neg_ciot_cap cp_iot %d up_ciot_supported %d 
+3710327616:5394:2:CM:cmss_c.c:=CM=:received neg_ciot_cap hc_cp_ciot_supported %d s1_u_data_supported %d esr_without_pdn_supported %d
+3710332228:3648:2:CM:cmss_c.c:=CM=:After calc sig_str_chged_fields sub %d: changed fields : = %d ,main = %d , subs= %d
+3710332276:3659:2:CM:cmss_c.c:=CM=:CMSS Signal Strength Changed for sub %d: 0x%x 0x%x 
+3710353584:20418:2:CM:cmss_c.c:=CM=:cmss_is_cs_srv_available srv_status %d mode %d roam %d
+3710469216:5276:2:CM:cmwcall_c.c:=CM=:cmd check %d
+3710543324:655:2:CM:cmwll.c:=CM=:Send cmd 0x%x to SM
+3710653876:36264:2:CM:qmi_nas.c:=QMI=:Names found: SPN len=%d, short len=%d, long len=%d, Encoding: SPN = %d, short = %d, long = %d
+3710654160:36320:2:CM:qmi_nas.c:=QMI=:eons_plmn_name_3gpp_valid=%d, spn_enc=%d, spn_len=%d, spn_ext_valid=%d, spn_ext_len=%d
+3710687780:34333:2:CM:qmi_nas.c:=QMI=:nr5g_rssi_ind mode %d, mode_info %d
+3710750756:3777:2:CM:qmi_nas_utils.c:=QMI=:Translating nw name source %d, QMI nw name source %d
+3710853048:847:2:CM:qmi_mmode_svc.c:=QMI=:qmi_mmode_qcsi_send_ind_raw err = %d for msg_id = %d, clnt %d
+3710861808:1705:2:CM:qm_nas_clnt.c:=QMI=:qm_nas_clnt_crossed_threshold_ex new_value %d old_value %d 
+3710861976:1728:2:CM:qm_nas_clnt.c:=QMI=:qm_nas_clnt_crossed_threshold_ex ret_val %d
+3710871992:1862:2:CM:qm_meas.c:=QMI=:UPDATE_MEAS: sub %d, NR5G-SA: rsrp %d, sinr %d rsrq %d
+3710872224:525:2:CM:qm_meas.c:=QMI=:hysteresis: sub %d, client %d, timer %x, prev 0x%x, curr 0x%x timer act %x
+3710874048:3383:2:CM:qm_meas.c:=QMI=:UPDATE_LAST_IND: update_cm_sig_info_measurements_to_client_last_ind_struct sub %d client %d
+3710874756:3487:2:CM:qm_meas.c:=QMI=:NR5G-SA: sub_id %d, rsrp %d, sinr %d, rsrq %d
+3710878512:3218:2:CM:qm_meas.c:=QMI=:failed to start hysteresis timer for client %d interval %d msecs timer %x
+3710880916:1124:0:CM:qm_util.c:=QMI=:Get Cell Info: Camped_PLMN: 0x%x 0x%x 0x%x for the mode %d
+3711389688:3656:2:MM:mmsend.c:MM:DS: SUB %d =MM= MM sent CM_CIPHER_IND for domain %d status %d
+3711551724:1141:2:MM:mmauth.c:MM:DS: SUB %d =MM= Auth_Debug: Starting authentiction for auth_request_reference_num = %d
+3711553552:1877:2:MM:mmauth.c:MM:DS: SUB %d =MM= Auth_Debug: GSDI response for client_reference = %d
+3711582496:1023:2:MM:emm_esm_handler.c:MM:DS: SUB %d =EMM= Sending ATTACH_COMPLETE
+3711631028:2987:2:MM:emm_rrc_if.c:MM:DS: SUB %d =EMM= Sent LTE_RRC_SYSTEM_UPDATE_REQ: not_allow_unsecured_redir=%d
+3711645688:3187:2:MM:emm_security.c:MM:DS: SUB %d =EMM= Received SECURITY_MODE_CMD message. detach_reason=%d
+3711646484:3274:2:MM:emm_security.c:MM:DS: SUB %d =EMM= IMEISV is requested in SMC
+3711646604:3304:2:MM:emm_security.c:MM:DS: SUB %d =EMM= received SMC with KSI %d (ASMI)
+3711646992:3374:2:MM:emm_security.c:MM:DS: SUB %d =EMM= KSI for the received CONTEXT_TYPE_PARTIAL_NATIVE_EPS matched with the one in the stored list
+3711650608:4153:2:MM:emm_security.c:MM:DS: SUB %d =EMM= SMC INTEGRITY CHECK (passed(1) /Failed(0)) = %d
+3711709604:905:2:MM:emm_utility.c:MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | LTE DL %s, PD %d MSG ID %d type %d
+3711710752:1163:2:MM:emm_utility.c:MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | LTE DL %s, PD %d MSG ID %d
+3711773304:271:2:MM:lte_nas_msg_parse.c:MM:DS: SUB %d =NAS_MSG_LIB= No valid Security context present
+3711840340:7288:2:MM:mm_multimode_handler.c:MM:DS: SUB %d =EMM= Moving to DEREGISTERED STATE, Update EPS security_context...
+3711874764:3717:2:MM:mmconn.c:MM:DS: SUB %d =MM= MM received RR_EST_CNF
+3711875272:3878:2:MM:mmconn.c:MM:DS: SUB %d =MM= MM rec'd RR_SYNC_IND reason %d, Ciphering enabled %d
+3711878880:1534:2:MM:mmconn.c:MM:DS: SUB %d =MM= MM sent RR_EST_REQ, protocol_discriminator = %d, message_type = %d
+3712029972:10008:2:MM:mm5g_registration_handler.c:MM:DS: SUB %d =MM5G= Sent MMR_MM_INFORMATION_IND to REG
+3712042268:3632:2:MM:mm5g_rrc_handler.c:MM:DS: SUB %d =MM5G= Received NR5G_RRC_PAGE_IND mm5g_state=%d: mm5g_substate=%d  mm5g_update_status=%d mm5g_conn_state=%d T3346=%d
+3712046916:1088:2:MM:mm5g_rrc_if.c:MM:DS: SUB %d =MM5G= Cur sec ctxt: type/KSI - %d/%d
+3712047276:1143:2:MM:mm5g_rrc_if.c:MM:DS: SUB %d =MM5G= Sending NR5G_RRC_SIM_UPDATE_REQ, update keys - %d
+3712048096:1337:2:MM:mm5g_rrc_if.c:MM:DS: SUB %d =MM5G= Sending NR5G_RRC_CONN_EST_REQ. msg_id=%d
+3712060432:4627:2:MM:mm5g_security.c:MM:DS: SUB %d =MM5G= Get sec prot info: cur sec ctxt KSI/type - %d/%d
+3712060864:4742:2:MM:mm5g_security.c:MM:DS: SUB %d =MM5G= Get sec chk info: cur sec ctxt KSI/type - %d/%d, msg hdr/last sqn/cur sqn - %d,%d/%d/, sec_ctxt_update_evt - %d
+3712067436:7569:2:MM:mm5g_security.c:MM:DS: SUB %d =MM5G= Sending IDENTITY RESPONSE
+3712086716:591:2:MM:mm5g_utility.c:MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G UL %s, EPD %d MSG ID %d service type %d
+3712087380:677:2:MM:mm5g_utility.c:MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G UL %s, EPD %d MSG ID %d
+3712088188:836:2:MM:mm5g_utility.c:MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G DL %s, EPD %d MSG ID %d type %d
+3712088328:875:2:MM:mm5g_utility.c:MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G DL %s, EPD %d MSG ID %d
+3712169056:2261:2:MM:mm5g_multimode_handler.c:MM:DS: SUB %d =MM5G= Moving to DEREGISTERED STATE, Update 5G NAS security_context
+3712243432:1468:2:MM:mm5g_msg_lib_utility.c:MM:DS: SUB %d =MM5G NAS_MSG_LIB= MSG ID %d recvd as a PLAIN msg
+3712243600:1522:2:MM:mm5g_msg_lib_utility.c:MM:DS: SUB %d =MM5G NAS_MSG_LIB= Valid security ctxt is present
+3712423580:253:2:REG:reg_send.c:REG:DS: SUB %d =REG= Updating TIME Services with NITZ Info - year=%d , month=%d , day=%d
+3712996772:4882:0:CM:cmcall.c:=CM=:START cmcall_client_cmd_err() call_cmd=%d, cmd_err=%d, client=%d, sub %d
+3713012824:1932:2:CM:cmdbg.c:=CM=:<<CM%d ssevt=%d
+3713013252:2091:0:CM:cmdbg.c:=CM=:>>CM callcmd %d : %d : sub %d : id %d : type %d
+3713091848:988:2:CM:cmtask.c:=CM=:MSGR RXD: Unexpected msg id comes to cm_lterpt_handle
+4185929086:1275:1:OTHER:ims_task.cpp:SCEN_BOOTUP: imstask_process_diag_event | Both Instances are Up 
+4186067688:1087:1:OTHER:qvp_rtp_task.c:SCEN_VOLTE:QVP_RTP_DIAG_MASK_CHANGE received
+4187832330:395:1:OTHER:ds_profilei.c::_alloc_hndl exiting: Trn %d, tech %d,num %d, subs %d, result %d 
+4189089718:4113:3:LRRC:lte_rrc_sec.c:=LRRC=:RRC SEC:EIA0 not valid: LTE rel = %d : Integrity algo = %d, Est cause = %d
+4190456048:6095:2:CM:cmss_c.c:=CM=:CMSS Change2 0x%x 0x%x, chgd: sys_mode %d, srv_status %d, srv_domain %d, sys_id %d
+4190966721:1029:2:CM:qm_meas.c:=QMI=:RSSI: check_send_ind_for_cm_measurement_event(), oplus featrue=%d
+4191427219:2826:2:MM:emm_connection_handler.c:MM:DS: SUB %d =EMM= LTE_RRC_CONN_REL_IND from LRRC: emm_connection_state=%d, rel_reason=%d
+4191527549:2199:2:MM:emm_update_lib.c:MM:DS: SUB %d =EMM= DRX param in Attach Request, Split Pg Cycle Code = 0x%x, Non DRX Tmr Code/CN_COEFF_S1 = 0x%x
+4191528063:2339:2:MM:emm_update_lib.c:MM:DS: SUB %d =EMM= Start Attach procedure on LTE, invalidate the security context
+4191605236:898:2:MM:lte_nas_msg_parse.c:MM:DS: SUB %d =NAS_MSG_LIB= AUTHENTICATION REQUEST(SHDR = %d) decoding PASSED(1)/FAILED(0) = %d
+4191605726:977:2:MM:lte_nas_msg_parse.c:MM:DS: SUB %d =NAS_MSG_LIB= IDENTITY REQUEST(SHDR = %d) decoding PASSED(1)/FAILED(0) = %d
+4191608918:1944:2:MM:lte_nas_msg_parse.c:MM:DS: SUB %d =NAS_MSG_LIB= Rcved DL MSG w/ security head %d
+4191783693:417:2:MM:mmmain.c:MM:DS: SUB %d =MM= MM Received LOCATION_UPDATING_ACCEPT
+4191784440:474:2:MM:mmmain.c:MM:DS: SUB %d =MM= MM Received MM_INFORMATION
+4191821847:152:2:MM:mm5g_registration_handler.c:MM:DS: SUB %d =MM5G= Sending NAS_MM5G_REGISTRATION_START_IND reg_type = %d
+4191956084:10568:2:MM:msg_lib_decode_mm5g.c:MM:DS: SUB %d =MM5G NAS_MSG_LIB= MM5G_AUTHENTICATION_REQUEST, decoding passed(1)/failed(0) %d
+4191956463:10601:2:MM:msg_lib_decode_mm5g.c:MM:DS: SUB %d =MM5G NAS_MSG_LIB= MM5G_IDENTITY_REQUEST, decoding passed(1)/failed(0) %d
+4191999585:2548:2:MM:msg_lib_encode_mm5g.c:MM:DS: SUB %d =MM5G NAS_MSG_LIB= encoding Config update complete msg
+4193295581:36474:2:NR5GML1:nr5g_ml1_mdb.c:NR5GML1_QEVENT_PCC_SERV_BM_RSSI:QEvent 0x%08X | NR5GML1_QEVENT_PCC_SERV_BM_RSSI | event_data=0x%08X | PCC serving SSB serv Rx beam RSSI (%d, %d)
+4193296188:5156:2:NR5GML1:nr5g_ml1_srch_idle_loop_mgr.c:NR5GML1_QSH_EVENT_NR2NR_SRCH_MEA:QEvent 0x%08X | NR5GML1_QSH_EVENT_NR2NR_SRCH_MEAS_START | STM %d: NR2NR activity %d [1:SRCH|2:MEAS|3:S+M|4:S+T|5:M+T|6:S+M+T|7:Tracking] started, freq: %d
+4193304012:2189:2:NR5GML1:nr5g_ml1_srch_ubs_cdpt.c::UBS: CDPT TLV num_cc %d cc_idx %d code_point_ptr 0x%p
+4193304251:1356:2:NR5GML1:nr5g_ml1_srch_ubs_bmp_utils.c::UBS_BMP: Implicit res update ssb idx = %d r_idx = %d detection_res_type = %d
+4193307822:3833:2:NR5GML1:nr5g_ml1_asdiv_if.c::Asdiv: log to phy map: cc_id = %d swap_dis = %d, best_rx_efs_dis = %d reason=%d, num_rx = %d,  rx map (%d, %d, %d, %d), ul_mimo %d
+4193309350:1244:2:NR5GML1:nr5g_ml1_mclk.c::CP2X_DBG: Client scenario update: num_scenario %d client %s scenario %s request_type %s
+4193311334:1811:2:NR5GML1:nr5g_ml1_mclk.c::CP2X_DBG: Dbg F3 from the db update function: num_scenario %d, client %s, scenario %s, request_type %s
+4193312323:1620:2:NR5GML1:nr5g_ml1_mclk.c::CP2X_DBG: Dbg F3 from the db update function: num_scenario %d, client %s, scenario %s, request_type %s
+4193687138:9423:2:NR5GRRC:nr5g_rrc_irat_to_lte_mgr.c::IRAT_NR5G_TO_LTE : NR2L CGI not in progress
+4193708812:797:2:NR5GRRC:nr5g_rrc_pendq.c::PENDQ: UMID 0x%x not found for instance %d
+4194559722:139:3:RF:rf_mem_logger.c:CMN_RF:|tid %03x| rf_mem_log__log_flush: Logging is disabled!!
+4196099830:13696:2:RF:rf_nr5g_mc_config.c:MC:|tid %03x| rf_nr5g_mcc_private_link_wakeup_cfg: rebuilding dmac sequence at wakeup for CC[%d], VCC[%d], DMAC[%d], RFFE_mask[%x]
+4196138802:29532:3:RF:rf_nr5g_mc_config.c:MC:|tid %03x| [EDR]rf_nr5g_mcc_private_link_generate_token_in_wakeup: preload token genefration complete for Rx handles as MX ret [%d] DTA is [%d] sleep_mode [%d]
+4196285297:4876:2:RF:rf_nr5g_pwr_mgr.c:PWR_MGR:|tid %03x| rf_nr5g_pwr_mgr_qlink_gear_switch_voting: VoteScen %d, VoteType %d, VoteTime 0x%x, SAFlag %d, Gear Speed %d sub link %d trx id %d
+4196285991:5047:2:RF:rf_nr5g_pwr_mgr.c:PWR_MGR:|tid %03x| rf_nr5g_pwr_mgr_rx_qsleep_policy_vote: [SUB6] voted %d for trx_idx %d with num_handles %d 
+4196287435:5490:2:RF:rf_nr5g_pwr_mgr.c:PWR_MGR:|tid %03x| rf_nr5g_pwr_mgr_sdriu_cx_clk_vote : TRx num %d, NumTx %d, NumCC %d, NumRx %d 
+4196288293:5693:2:RF:rf_nr5g_pwr_mgr.c:PWR_MGR:|tid %03x| rf_nr5g_pwr_mgr_wmss_cx_clk_vote : VoteType %d cx_clk mask 0x%x num_hdls %u Status %d
+4196300987:2748:3:RF:rf_nr5g_resource_mgr.c:RESOURCE_MGR:|tid %03x| rf_nr5g_resource_mgr_id_allocate: DMAC - Allocated id %d, sub %d, cc %d, path %d, is_irat %d, sdr_id %d, is_endc %d
+4196307619:3807:3:RF:rf_nr5g_resource_mgr.c:RESOURCE_MGR:|tid %03x| rf_nr5g_resource_mgr_manage_sdriu_resources:DBG1:action_bmsk:%d,dmac_id:%d path_id:%d, sub_id:%d, is_irat:%d, sdr_id: %d, is_tdd:%d, vcc_id %d
+4196362407:988:3:RF:rf_nr5g_sleep_sub6.c:MC:|tid %03x| rf_nr5g_sub6_execute_offload_wakeup_activities:wait for qlink :%d, wait time :%d us
+4196364113:1171:2:RF:rf_nr5g_sleep_sub6.c:MC:|tid %03x| rf_nr5g_sub6_execute_offload_wakeup_activities: Post semaphore success!!
+4196364571:1241:2:RF:rf_nr5g_sleep_sub6.c:MC:|tid %03x| rf_nr5g_mc_link_wait_for_iu_load Complete!: Profiletime - %d us, Status:%d
+4196369344:1167:2:RF:rf_nr5g_slic.c:RX:|tid %03x| rf_nr5g_slic_cfg_tune_done_update -- No spurs to load: var id %d, config_id: 0x%x, req_subcfg_id %d
+4196369640:1751:2:RF:rf_nr5g_slic.c:RX:|tid %03x| rfe_nr5g_slic_cfg_event_update_new:for var id %d,config_id: 0x%x, req_subcfg_id %d, scenario %d, slic_impacted_coproc_cc_mask %d with ProfileTime %u us
+4196396997:3834:2:RF:rf_nr5g_sub6_rx.c:RXAGC:|tid %03x| rf_nr5g_sub6_rx_update_slna_path_state: num_handles %d Status %d
+4196512491:14653:2:RF:rf_nr5g_sub6_tx.c:TX:|tid %03x| rf_nr5g_sub6_tx_register_da_blank: tech_id %d(sub6 is %d), num_tx: ON %d, OFF %d, final %d
+4196652278:15785:2:RF:rfcommon_sbe_interface.c:SBE:|tid %03x| sbe_private_build_tuner_event: Tuner_Debug: Tuner scripts would be executed immediately for Wakeup Event, num_req: %d, req_idx_0 cmd=%d
+4196652570:15799:2:RF:rfcommon_sbe_interface.c:SBE:|tid %03x| sbe_private_build_tuner_event: Status [%d]
+4196653518:16087:2:RF:rfcommon_sbe_interface.c:SBE:|tid %03x| sbe_private_sub6_create_bmsk_for_dmac_load_during_wakeup: %d Tx ON paths, skip DMAC reload for all DL CCs
+4196656737:17202:2:RF:rfcommon_sbe_interface.c:SBE:|tid %03x| sbe_private_populate_scripts_for_execution: NON DSDA RX tune enable  load_sdr: %d
+4196662620:18674:2:RF:rfcommon_sbe_interface.c:SBE:|tid %03x| sbe_private_dmmy_prx_populate_scripts_for_execution: EventType %d, Sub6 bmsk OFF[Rx,Tx] [0x%x,0x%x], ON[Rx,Tx] [0x%x,0x%x] api_status %d
+4196678000:24216:2:RF:rfcommon_sbe_interface.c:SBE:|tid %03x| sbe_private_comp_event_wakeup: is_sub6 %u sleep_mode %u status %u
+4196685765:26106:2:RF:rfcommon_sbe_interface.c:MEAS_BS_TIMELINE:|tid %03x| rfcommon_sbe_build_event: Completed tech: %d, comp_event: %d, profile time: [%d usec], profile_pc: [%d pc], status: %d
+4196691788:30601:2:RF:rfcommon_sbe_interface.c:SBE:|tid %03x| rfcommon_sbe_skip_for_mx_ret: [MSIM_MX_RET]Mx not retained skip FALSE event type [%d] is_DTA [%d] SIM operating mode[%d] aggr_mx_retained [%d] 
+4196711882:765:3:RF:rfcommon_sbe_tech_sub6.cpp:SBE:|tid %03x| rfcommon_sbe_determine_qgear_vote_type: EvtType %d, CurrQlnkMask 0x%x, ReqQlnkMask 0x%x, Qlink Vote Off Mask %d, Vote On Mask %d
+4196713146:923:2:RF:rfcommon_sbe_tech_sub6.cpp:SBE:|tid %03x| sbe_private_exec_qgear_vote: N/A for SBE comp event %d, return true 
+4196713409:941:3:RF:rfcommon_sbe_tech_sub6.cpp:SBE:|tid %03x| sbe_private_exec_qgear_vote: NULL FW CB - Event %d ScouteMode %d
+4196715393:1581:2:RF:rfcommon_sbe_tech_sub6.cpp:SBE:|tid %03x| rfcommon_sbe_sub6_rx_get_apm_handle: evt_type %d action %d vote_mode %d ret_status %d
+4196719396:3253:2:RF:rfcommon_sbe_tech_sub6.cpp:SBE:|tid %03x| rfcommon_sbe_sub6_pre_post_exec_vote_qgear_wakeup_sleep: Idle wakeup/sleep Qgear Vote is castedwith immediate action time around Ustmr 0x%x
+4196720214:3433:3:RF:rfcommon_sbe_tech_sub6.cpp:SBE:|tid %03x| rfcommon_sbe_sub6_pre_post_exec_vote_sdr_device: sqp wait trx id %d, wait_time: %u
+4196720626:3490:2:RF:rfcommon_sbe_tech_sub6.cpp:SBE:|tid %03x| rfcommon_sbe_sub6_pre_post_exec_vote_sdr_device: Vote sdr device already done!!
+4196790223:19322:0:RF:rfcommon_sbe_tech_sub6.cpp:SBE:|tid %03x| rfcommon_sbe_load_qlna_info_to_sdriu: P/D bitmap loaded to SDR[%d] , P_D_Bitmap[%d], overall P_D_Bitmap[%d]
+4196795201:21279:2:RF:rfcommon_sbe_tech_sub6.cpp:SBE:|tid %03x| rfcommon_sbe_sub6_execute_events_for_wakeup: sqp wait trx id %d, wait_time: %u
+4196795888:21505:2:RF:rfcommon_sbe_tech_sub6.cpp:SBE:|tid %03x| rfcommon_sbe_sub6_execute_events_for_wakeup: Pushed dmac to SDR IU for handle_id:[%d] retention_dmac_push_override[%d]
+4196796060:21509:2:RF:rfcommon_sbe_tech_sub6.cpp:SBE:|tid %03x| rfcommon_sbe_sub6_execute_events_for_wakeup: Skipped pushing DMAC template [%d] retention_dmac_push_override [%d]
+4196796630:21572:2:RF:rfcommon_sbe_tech_sub6.cpp:SBE:|tid %03x| rfcommon_sbe_sub6_execute_events_for_wakeup: srs_ta_scripts_num %d
+4196832094:44411:3:RF:rfcommon_sbe_tech_sub6.cpp:SBE:|tid %03x| rfcommon_sbe_sub6_push_dmac_sequence: Qlink id %d invalid for single magnus hardware
+4196925910:473:2:RF:rf_nr5g_sub6_merge_events.c:RX:|tid %03x| rf_nr5g_sub6_build_merge_evt_db - Nothing to build for an invalid event %d
+4196926036:489:2:RF:rf_nr5g_sub6_merge_events.c:RX:|tid %03x| rf_nr5g_sub6_build_merge_evt_db Nothing to build for this event %d
+4196926400:568:2:RF:rf_nr5g_sub6_merge_events.c:RX:|tid %03x| rf_nr5g_sub6_merge_evt_db_destroy Already initialized %d
+4196926508:585:2:RF:rf_nr5g_sub6_merge_events.c:RX:|tid %03x| rf_nr5g_sub6_merge_evt_db_destroy Already initialized %d
+4202048647:522:2:CM:cmtask_nr5g.c:=CM=:MSGR RXD: NR5G_CPHY_RSSI_IND, sub %d,  valid %d, delta %d %d, mode_info %d, mode %d
+4202625719:1709:0:RF:rfdevice_elna_common.cpp:FRONT_END_DEVICE:|tid %03x| rfdevice_lna_get_lna_gain_info(): NR LNA gain remapping enabled for sig_path %d
+4203013908:2956:2:RF:sdr753_common_tx.cpp:TRANSCEIVER:|tid %03x| apply_sorted_timer_fixups(): no back off applied fixup_token_id: %d
+<\MtraceContent> 
+<QtraceStrContent> 
+<\QtraceStrContent> 

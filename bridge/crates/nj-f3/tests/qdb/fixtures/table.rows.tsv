@@ -1,0 +1,15 @@
+Content	1000	8	0	235			alpha.c		Alpha start: count %d	0
+Content	4294967295	4	1	12			max_hash.c		largest hash value %u	0
+Content	17	2	5	99			colons.c		value a:%d b:%d c:%s	0
+Content	42	1	1	7			leading_zero.c		leading zero hash	0
+Content	2000	8	0	1			empty_format.c			0
+Content	2500	8	0	3						1
+Mtrace	3000			|0a0b0c0d						1
+Mtrace	3001			|0a0b0c0e						1
+Mtrace	3100			1003|1a2b3c4d	2	NAS	I nas_demo.c	=NAS=	Registration state %d on sub %d	0
+Mtrace	3002			|0a0b0c0f						1
+Mtrace	1000			77|00ff00ff	1	RF	I rf_demo.c	=RF=	same hash as a Content row: %x	0
+QtraceStr	5000								short string	0
+QtraceStr	5001								three:field	0
+QtraceStr	5002								a:b:c:d:six field string row	0
+QtraceStr	1000								string with the same hash	0

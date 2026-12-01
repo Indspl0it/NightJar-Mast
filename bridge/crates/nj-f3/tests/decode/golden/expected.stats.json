@@ -1,0 +1,68 @@
+[
+ {
+  "blob": 1,
+  "clock": 2,
+  "f3_99": {
+   "equal": 46,
+   "extra": 5,
+   "frames": 60,
+   "hits": 58,
+   "lost": 5,
+   "misses": 1,
+   "missing": 2,
+   "stripped": 1
+  },
+  "f3_9d": {
+   "equal": 32,
+   "extra": 2,
+   "frames": 39,
+   "hits": 34,
+   "lost": 0,
+   "misses": 1,
+   "missing": 0,
+   "stripped": 4
+  },
+  "file_set": "valid",
+  "malformed": 0,
+  "mtrace_ambiguous": 0,
+  "raw": 0,
+  "restart": 0,
+  "truncated": 0,
+  "unknown_selector": 0,
+  "unknown_variant": 0,
+  "unknown_version": 0
+ },
+ {
+  "blob": 2,
+  "clock": 4,
+  "f3_99": {
+   "equal": 59,
+   "extra": 5,
+   "frames": 77,
+   "hits": 73,
+   "lost": 5,
+   "misses": 2,
+   "missing": 4,
+   "stripped": 1
+  },
+  "f3_9d": {
+   "equal": 35,
+   "extra": 2,
+   "frames": 44,
+   "hits": 38,
+   "lost": 0,
+   "misses": 2,
+   "missing": 1,
+   "stripped": 4
+  },
+  "file_set": "edges",
+  "malformed": 4,
+  "mtrace_ambiguous": 0,
+  "raw": 0,
+  "restart": 2,
+  "truncated": 3,
+  "unknown_selector": 1,
+  "unknown_variant": 1,
+  "unknown_version": 4
+ }
+]

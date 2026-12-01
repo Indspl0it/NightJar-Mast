@@ -1,0 +1,21 @@
+[package]
+name = "nj-logpkt"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Plaintext log packet decoder for codes 0x10 and 0x98"
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+nj-core = { path = "../nj-core" }
+nj-proto = { path = "../nj-proto" }
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

@@ -1,0 +1,100 @@
+##################################################################
+# Qshrink 4.0 Hash Database File (golden subset, synthetic test data)
+##################################################################
+<GUID> 8832e367-ca1d-7400-0bd0-3e2fc76d6172 <\GUID> 
+<Version> 00.10.00 <\Version> 
+<Baseline> QC_IMAGE_VERSION_STRING=GOLDEN-SUBSET <\Baseline> 
+<Content> 
+3637482076:8:0:235:module_01.c:alpha: bravo %s cobalt; delta of ember: %d
+3636544856:8:500:77:module_02.c:FJORD rc: %d, garnet: %d
+3637482040:8:0:229:module_01.c:alpha: bravo %s cobalt; harbor INDIGO: 0x%x
+3637482052:8:0:231:module_01.c:alpha: bravo %s cobalt; harbor JUNIPER: 0x%x
+3692088296:2:49:7284:module_03.c:NF/KESTREL: Pe lumen 0x%X
+102404:4:47:2235:module_04.c:meadow nectar %d, orbit 0x%X
+3624512024:4:128:763:module_05.c:PEBBLE: quartz = %u, raven = %i
+310491:8:5000:2782:module_06.cpp:sierra::tundra(): AH umber violet is willow (%u)
+3705191624:2:19:1413:module_07.c:xenon[0] = %c
+3705191636:2:19:1414:module_07.c:xenon[1] = %c
+3654944212:2:5000:77:module_08.cpp:yarrow::zephyr(): acorn to BASIL, cedar dune 0x%p
+3654945280:2:5000:84:module_09.cpp:elm::zephyr(): acorn to FERN, cedar dune 0x%p
+3666232788:8:5000:2288:module_10.cpp:grove: hazel iris jade kelp be LOTUS or MAPLE %i
+133672:1:50:81:module_11.cpp:nova: olive[0] p1 pine [%lu]
+133673:1:50:93:module_11.cpp:nova: olive[0] p2 pine [%lu]
+3709576608:1:50:398:module_12.cpp:quill:reed %ld
+352257:4:5513:540:module_13.cpp:sage thyme = %ld
+3172916968:65536:47:2640:module_14.c:UPLAND: vale %d %d WREN|MB|YEW CC zinnia %lx|%lx|%lx. MC alpha1 %lx|%lx|%lx
+3691188000:4:49:1932:module_15.c:CD: BRAVO1 SF cobalt1 in delta1, EMBER1 %lx, fjord1 %x, garnet1=%d
+250373:4:4001:3590:module_16.c:gs%d:HARBOR1: indigo1 juniper1 kestrel1 if lumen1 meadow1 nectar1 orbit1 pebble1 70 %% of PS quartz1:%d
+3649447596:4:4001:2271:module_17.c:gs%d:RAVEN1 SIERRA1, tundra1 umber1, violet1: %d, willow1: %d, xenon1: %d, yarrow1 zephyr1: %d %%
+3637993240:8:500:231:module_02.c:acorn1 BASIL1 cedar1: %08x, dune1: %08x, elm1: %08x
+3637993248:8:500:285:module_02.c:FERN1 grove1: %08x
+3629303404:4:23:946:module_18.c:%-5d %-22d %-23d %-16d %-12d %-30d %-30d %-30d
+3707299036:4194304:47:1007:module_19.c:HAZEL1: IRIS1  jade1  kelp1: %3d  lotus1: %.3d.%.1dus maple1: %.3d.%.1dus nova1: %.3d.%1dus olive1: %.3dus
+3707298424:4194304:47:964:module_19.c:HAZEL1: PINE1  jade1  kelp1: %d lotus1: %.3d.%.1dus maple1: %.3d.%.1dus nova1: %.3d.%1dus olive1: %.3dus
+3172457932:8:4600:219:module_20.c:QUILL1: reed1 SAGE1 pine in ms = 0x%.8x%.8x
+3172457996:8:4600:234:module_20.c:QUILL1: SAGE1 pine thyme1 in ms = 0x%.8x%.8x
+3171737276:4:0:43:module_21.c:upland1.vale1: wren1%d yew1 %#x zinnia1 %d alpha2 %d
+3691195600:4:49:2222:module_22.c:CD/BRAVO2:COBALT2: delta2 ember2 fjord2 to BL-%#08X%08X
+3707899308:4:49:119:module_23.c:garnet2 0x%llx
+3170725404:4:7:3340:module_24.c:HARBOR2 64-indigo2 juniper2 kestrel2 %llu \n
+3655999716:2:5000:379:module_25.cpp:lumen2::meadow2(): nectar2 (0x%h) != orbit2 (0x%h) dune 0x%p
+3691300420:2:50:377:module_26.c:=LM UPLAND= pebble2 quartz2 pine: raven2:%hu, sierra2:%lu, tundra2: %lu
+27701:8:9:1148:module_27.c:%o umber2't violet2 in %d willow2 in xenon2 %d
+3637482132:8:0:290:module_01.c:alpha: yarrow2't zephyr2 ACORN2 basil2 cedar2.
+3637482200:8:0:305:module_01.c:alpha: yarrow2't zephyr2 ACORN2 basil2 dune2
+3171321340:4:0:3530:module_28.c:nbr_meas_update cell pci=%d rsrp=%d rsrq=%d
+6440:4:0:3551:module_28.c:nbr_meas_update cell pci=%d rsrp=%d rsrq=%d
+14336:16:0:509:module_29.c:store_set: cannot reserve the version table: type %d.
+3625590028:8:14:4673:module_30.c:tx_switch: dev: %d, enabled: 
+4000000001:2:0:10:synthetic_edge.c:star %*d then %d
+4000000002:2:0:11:synthetic_edge.c:count %n then %d
+4000000003:2:0:12:synthetic_edge.c:mix %5.2d|% d|%+i|%-6x|%#o|%#X|%hhd|%05.3d|%.0d
+4000000004:2:0:13:synthetic_edge.c:bad % then %q and %5 end %
+4000000005:2:0:14:synthetic_edge.c:wide %999999d
+4000000006:2:0:15:synthetic_edge.c:long long %lld then %d
+4000000007:2:0:16:synthetic_edge.c:chars %c%c%c ptr %p str %s
+4000000008:2:0:17::
+4000000009:99999:70000:18:synthetic_edge.c:ssid out of range %d
+4000000010:2:0:19:synthetic_edge.c:colons a:b:c %d:%d
+<\Content> 
+<MtraceContent> 
+4197899592:1133:0:A2:module_31.c:SAGE2:A2          | A2 HW thyme2: upland2=%s, VALE2=0x%x
+4197899132:1078:0:A2:module_31.c:SAGE2:A2          | A2 HW thyme2: upland2=WREN2, YEW2=%s, VALE2=0x%x
+3170218008:1210:1:CFCM:module_32.c:SAGE2:ZINNIA2        | alpha3 %s: bravo3 cobalt3=%s delta3 FC ember3 fjord3=%d
+3693048036:11805:1:CFCM:module_33.c:SAGE2:ZINNIA2        | %s: %s: garnet3: harbor3=%d indigo3=%d juniper3=%d; kestrel3=%d; lumen3: %s
+4185782465:1003|54f4091b:2:CM:I module_34.c:=CM=:meadow3 NECTAR3 ORBIT3 pebble3: wren1 %d quartz3 raven3 sierra3
+3664501476:1609|772ed2a4:2:OTHER:I module_35.c:TUNDRA3|:umber3 ps wren1 id is %d
+4173787523:2679|ccf305a3:2:OTHER:I module_36.c:VIOLET3|:kelp2 to willow3 XENON3 yarrow3 zephyr3 pebble1 XENON3 id 0x%x
+3664847948:2556|00611eed:1:OTHER:I module_36.c:VIOLET3|:acorn3: %d basil3 cedar3:0x%x dune3 ID %d elm3 fern3 id grove3 %d
+3173049524:347:2:MPOWER_R:module_37.cpp::hazel3 iris3: {jade3: %u, kelp3: %u}
+4192773016:377:2:MPOWER_R:module_37.cpp::lotus3 iris3: {jade3: %u, kelp3: %u}
+3639497620:346|dcca6cd5:1:OTHER:I module_38.c::maple3(): NOVA3 olive3 ember3 pine3 quill3 lotus2 reed3 pine3
+3654151044:607|71410670:2:OTHER:I module_35.c:TUNDRA3|:SAGE3: Rx'ed thyme3 UPLAND3
+3174125716:104|2cc1d270:2:GRR:I module_39.c:VALE3:wren3 0x%08X | VALE3 | YEW3 zinnia3 alpha4 iris3 is = %2d
+3693729828:2176:2:A2:module_40.c::BRAVO4:%2d|COBALT4:%2d|DELTA4:%08x|EMBER4:%5d|FJORD4:%04x|GARNET4:%04x|
+3655049536:59216|a6190efd:1:OTHER:I module_41.c::harbor4 indigo4 juniper4 pebble1 ev %d kestrel4 %x ul 0x%x%08x dl 0x%x%08x
+4174545597:59216|a6190efd:1:OTHER:I module_41.c::harbor4 indigo4 juniper4 pebble1 ev %d kestrel4 %x ul 0x%x%08x dl 0x%x%08x
+3701894104:|cb63a4f6:::::
+4173291741:|70266739:::::
+4173291934:|fbf35b02:::::
+4000000020:20|0000abcd:2:CM:I synthetic_edge.c:=SYN=:unresolved %s and %d
+4000000021:21|0000abce:1:CM:I synthetic_edge.c:=SYN=:three %d %d %d
+4000000022:22|0000abcf:3:RF:I synthetic_edge.c::no tag colon %x
+4000000023:|0000abd0:::::
+<\MtraceContent> 
+<QtraceStrContent> 
+4203126784:lumen4
+4203126820:meadow4
+4203126870:nectar4
+4203126887:orbit4
+4203126909:pebble4
+4203126925:quartz4
+4203126961:raven4
+4203127033:sierra4
+4203127047:tundra4
+4203127137:pa
+4203127222:umber4
+4203127298:violet4
+4100000000:synthetic string
+4100000001:with: colons: inside: it: here: ok
+<\QtraceStrContent> 

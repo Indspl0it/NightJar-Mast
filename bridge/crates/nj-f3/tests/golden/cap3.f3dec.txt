@@ -1,0 +1,522 @@
+ 149531286811446 diag_test.c:617 Drop count LOG: 0
+ 159085605113621 ims_task.cpp:OTHER SCEN_BOOTUP:sigs=0x40000, sigs_wait=0xfe85fff5
+ 160150756999443 qvp_rtp_task.c:OTHER SCEN_VOLTE:QVP_RTP_DIAG_MASK_CHANGE received
+ 160434224844563 ims_task.cpp:OTHER SCEN_BOOTUP: imstask_process_diag_event | Dynamic Ind for IMSDiagLogMaskEnabledCheck
+ 160451404713748 ps_logging_diag.c:OTHER :dpl_diag_sig_handler() : Update DPL state 1
+ 160859426603028 qplog.c:OTHER SCEN_PDN:qpDplIsIMSDiagLogMaskEnabledCheck : Entering the qpDplIsIMSDiagLogMaskEnabledCheck for instance(1)
+ 161022635351829 nr5g_l2ul_pb_int_if.c:ENL2UL :PB_LOG: mask = 0x0x0, PwrCollState = 4203456974
+ 162113557041171 nr5g_mac_cfg.c:NR5GMAC :MAC MAIN CONFIG log enabled!
+ 162199456387091 nr5g_mac_cfg.c:NR5GMAC :MAC UL COMMON CONFIG log enabled!
+ 162285355733011 nr5g_mac_cfg.c:NR5GMAC :MAC UL DEDICATED CONFIG log enabled!
+ 162865176334099 ims_task.cpp:OTHER SCEN_BOOTUP: imstask_process_diag_event | Both Instances are Up 
+ 149531287725913 uim.c:6403 UIM_1: uim_check_q_and_stop_clock uim_ptr->command.static_cmd_buf.hdr.command=0x102 uim_ptr->state.status=0x5 uim_ptr->flag.command_in_progress=0x0 uim_ptr->flag.powering_down_task=0x0
+ 149531287726427 mplm.c:203  MPLM_Task: MPLM Log Mask Change Received! recvEventNotification reset to 0.
+ 149531287726712 mplm.c:301   MPLM_Task: MPLM Log Mask 0x1873 does not change.
+ 149531287729886 ipa_log.c:3386 log_size = 14869, s1=166,s2=162,s3=166,s4=162
+ 149531287730042 ipa_log.c:3387 num_dl_fltr=18, num_dl_rtng=8,num_ul_fltr=39,num_ul_rtng=25
+ 179181757091605 ps_logging_diag.c:OTHER :dpl_diag_sig_handler() : PDPL state 0 update len 100
+ 185658567770392 ds_profile.c:OTHER :ds_profile_begin_transaction: ended with trn 1, tech 0, num 0 , subs_id 2, and err 5
+ 198066728288536 ds_profilei.c:OTHER :_alloc_hndl exiting: Trn 1, tech 0,num 2, subs 2, result 0 
+ 201163399708950 ds_profile.c:OTHER :ds_profile_end_transaction: ended with hndl -486829824, act 1, error 0
+ 149531287775966 ipa_ctl_clk.c:1575 IPA_DBG: DL producer pipe started and Tx suspend irq disabled
+ 149531287779138 ipa_ctl_clk.c:1537 IPA_DBG: All UL producer pipes started and Tx suspend irq disabled
+   4269213978391 cfcm_cpu_monitor.c:CFCM :CFCM using CLM: CPU percentage utilization is 17, dne_attempts 0, Current Q6 Clock : 595200 KHz, CPU current mov_avg 9 
+  12906393177880 mutils_timer.c:OTHER :Timer pool 0x0xe1c94da0 | Timer expired: timer=0x0xe29d9630, period_ms=100, sync=0, expiry_count=150536
+  13344479842075 mutils_timer.c:OTHER :Timer pool 0x0xe1c94da0 | Setting timer: timetick_set=0x0xfb0x43580bf0, timetick_next=0x0xfb0x437550ef, duration=99 ms/0x0x00x1d44ff ticks
+ 149531289139545 cxm_task.c:452 MCS_CXM: Timer expiry for WLAN power report req.
+ 179057203072788 rf_mem_logger.c:RF CMN_RF:|tid 0x1a9| rf_mem_log__log_flush: Logging is disabled!!
+   6313618394905 cmss_nr5g.c:CM =CM=:sub 0, NR5G_RSSI: cmss_report_rssi(), rsrp -75, current_rsrp -78, rsrp_delta 1, report_rssi 1, mode 12
+   6661510745881 cmss_nr5g.c:CM =CM=:sub 0, NR5G_RSSI: cmss_report_rssi(), sinr_valid 1, sinr=243, current_sinr=215, report_rssi 1, mode 12
+   6798949699350 cmss.c:CM =CM=:cmss_report_rssi(), report_rssi=1, ignore_updates=0 sys_mode=12
+  20637334343447 cmss_c.c:CM =CM=:After calc sig_str_chged_fields sub 0: changed fields : = 393216 ,main = 393216 , subs= 0
+  20791953166102 cmss_c.c:CM =CM=:CMSS Signal Strength Changed for sub 0: 0x0x0 0x0x60000 
+  21406133489433 cmss_c.c:CM =CM=:CMSS Change2 0x0x0 0x0x40003, chgd: sys_mode 0, srv_status 0, srv_domain 0, sys_id 0
+  25198589611797 cmss_c.c:CM =CM=:received neg_ciot_cap cp_iot 0 up_ciot_supported 0 
+  25275899023126 cmss_c.c:CM =CM=:received neg_ciot_cap hc_cp_ciot_supported 0 s1_u_data_supported 0 esr_without_pdn_supported 0
+  26310986141461 cmdbg.c:CM =CM=:<<CM1 ssevt=1
+ 149531289429378 dsatcmif_ex.c:1837 In cmif_ss_event_msim_cb_func: event  1 CM Subs ID  0 number of stack 0 
+ 149531289432462 dsatcmif_ex.c:4221 stack_id = 0, rssi = 125, rssi2 = -125, rscp = -125, bit_err_rate = 255, ecio = 5, pathloss = 0, sir = 0
+ 149531289432757 dsatetsime_ex.c:407 RSSI outside signal range: 125
+ 149531289436118 radio_service_network.c:3948 radio_service_network_handler_message msgid 1001
+ 149531289452635 radio_service_network.c:2218 radio_service_handler_sig_event for subid = 0
+ 149531289452795 radio_service_network.c:1367 radio_service_update_ss_cell_info for subid = 0, num_of_stacks=1
+ 149531289452942 radio_service_network.c:1586 radio_service_update_ss_sig_info for subid = 0
+ 149531289453165 radio_service_network.c:1700 radio_service_update_ss_sig_info NR5G-SA: rsrp -78, sinr 215 rsrq -11 rssi 125
+ 149531289453274 radio_service_network.c:1551 radio_service_network_ss_sig_info_changed sub(0) new_sys_mode=12
+ 149531289453915 radio_service_network.c:2124 radio_service_update_cell_info for subid = 0, num_of_stacks=1
+ 149531289454044 radio_service_network.c:2027 radio_service_set_current_active_mode:12
+ 149531289454204 radio_service_network.c:1715 radio_service_network_update_signal_info_by_cmss sub0 stk_num=1
+ 149531289454388 radio_service_network.c:1738 radio_service_network_update_signal_info_by_cmss stack_idx=0 as_sys_mode=12 20
+  47674153471767 qmi_nas.c:CM =QMI=:QMI_NAS_EVT: sub 0, cm ss evt 1, sys_mode 12, srv_status 2
+ 149531289454535 radio_service_network.c:1776 NR5G rssi=32767 rsrp=-780 rsrq=-110 sinr=215
+ 149531289454587 sys_oem.c:2710 sys_is_exp_version foreign_sw_exp_flag=1
+ 149531289454689 radio_network.c:1069 radio_network_notify_serving_cell_changed sub0 change_fields=2
+ 149531289454736 mdm_feature.c:335 feature_mdm_enabled = 1
+ 149531289454814 radio_network.c:1100 radio_network_notify_serving_cell_changed net_type 20 rsrp -780
+ 149531289454873 mdm_feature.c:371 signal_report_disabled = 0
+ 149531289454963 radio_network.c:1103 radio_network_notify_serving_cell_changed new_signal_grid 4
+  48919693987604 qm_meas.c:CM =QMI=:RSSI: check_send_ind_for_cm_measurement_event(), oplus featrue=1
+ 149531289455076 radio_network.c:1110 radio_network_notify_serving_cell_changed old_signal_grid 4
+  50427227508501 qm_nas_clnt.c:CM =QMI=:qm_nas_clnt_crossed_threshold_ex new_value -78 old_value -74 
+  50637680906004 qm_nas_clnt.c:CM =QMI=:qm_nas_clnt_crossed_threshold_ex ret_val 0
+ 149531289455926 radio_call_metrics.c:443 [call automic] [radio_call_metrics_queue_serving_cell_info] net_type: 20,pci:0,rsrp:-780
+ 149531289456096 ds_rmnet_meta_sm.c:8688 ss event for subs_id: 0, non default subscription.Ignore
+  51535329070871 qm_meas.c:CM =QMI=:UPDATE_MEAS: sub 0, NR5G-SA: rsrp -78, sinr 215 rsrq -11
+ 149531289456733 ds_qos.c:1465 ds_qos_handler_message msgid[4]
+ 149531289456950 sido.c:695 sido_handler_message msgid 2
+  53360690151445 qpdpl.c:OTHER IMS_DPL:qpDplPostEventToEventQueueEx - Event --> 55548 | GlobalData --> 0x0xe217b370
+ 149531289457513 vonr_rollback.c:382 [VonrRB] subid:0, hdlr_msg id=8
+ 149531289457751 vonr_rollback.c:182 [VonrRB] nr5g serv cell subid:0, band:0, pci:0, rsrp:-78, sinr:21
+ 149531289458220 ims_sid_enhancement.c:229  [ims_sid_enhancement_serving_cell_listinfo]rsrp: -78,rsrq:-11,sinr:21
+  56981347585815 cmss_c.c:CM =CM=:last_system OPER sub 0 stack 0 mode 12, status 2
+  60782393638933 qpdpl.c:OTHER IMS_DPL:imsSignalHandlerEx - Event:55548, Valid:1
+  62161078140949 qpDcm.c:OTHER DCM|SCEN_PDN:qpDcmGetServingSystem:isimrReadBitMask: 0x0  usimrReadBitMask: 0x163
+  65781735571479 qpDcm.c:OTHER DCM|SCEN_PDN:qpDcmGetServingSystem: DS Sys Info pref_tech=0, so_mask=0x0, pref_net_type_value=0x6, Avail Sys:0x3
+  67710175887381 qpdpl.c:OTHER IMS_DPL:qpDplQueryPLANIAccessType net_type is 25 and Access type is 23
+  69007256010777 qpdpl.c:OTHER IMS_DPL:qpDplGetJulianTime:Date-iMonth-iYear :: 2026-11-20; Hour:Minute:Seconds :: 21::58::11
+  69247774179354 qpDcm.c:OTHER SCEN_PDN:qpDplUpdatePLANIDataInCache Cell-Identity : 0, LAC : 0, TAC : 0,  SID : 0, NID : 0, PZID : 0, SubnetLength : 0
+ 149531289470788 hwio_cap.c:1414 Modem Option Register 0xa33fffb0; Capability Requested 21, Chip 150
+ 149531289477838 oem_telestatus_sim.c:2073 oem_module_sim_evt_process event 2
+  97757767110420 cmcall_c.c:CM =CM=:Check for existing calls on sub 0
+ 149531290811114 pstimer.c:1090 ps_timeri_dispatch_client_cb() Timer level 0 Timer cb level 0 Timer cb 0xe369b360
+ 149531290975061 tcxomgr_data.c:3034 Retrieve RGS Temp: 40323 Rot: -3106 VCO Type: 13 Uncertainty: 1 system: 17
+ 149531291523863 dcvsq_voter_cmn.c:1377 DCVSf4.0 STATS for Resrc 1: (utilization: 1266) (currDCVSlevel: 0 currFreq: 2133) (maxDCVSplanLevel: 5 maxFreq: 4294967295) 
+ 149531292827155 hyper_ul_handler.c:2007 hyper_uplink:hyper_ul_info_handler_message msgid 1
+  20529960165140 I dstask.c:OTHER DS_3GMGR|:DBG: cmd_id:221 processed
+ 149531292827434 hyper_ul_handler.c:740 hyper_uplink:mode 1 band 0 no need to save power data
+ 149531293786209 lmtsmgr_task.c:489 SAR Mode is 1, RTPD Mode is 0
+ 108344861475092 qpdpl.c:OTHER IMS_DPL:TimerCallBackhandle=0xd46a8498
+ 117192494104855 qpdpl.c:OTHER IMS_DPL:qpDcmProcessTimerEvent QPCMSG_TIMER_FIRED: TimerCallBackhandle=0xd46a8498, Interval=500, PendingInterval=0, iPrevInterval=0
+ 117914048610580 qpdpl.c:OTHER IMS_DPL:isInternalDplTimer handle to check is 0xd46a8490
+ 118124502008085 qpdpl.c:OTHER IMS_DPL:isInternalDplTimer found hdl 0xd46a8490 in index 1
+ 154356846116886 FrameworkHO_5G.c:OTHER SCEN_PDN:Fw5G_MeasureCallback: bCurrStaleState 0, bPrevStaleState 0, is_5g_meas_req_for_cross_sub 0
+ 149531298275288 ipa_ctl_clk.c:1484 IPA_DBG: All UL producer pipes stopped and Tx suspend irq enabled
+ 149531300276958 qmi_vs_radio_service.c:1015 qmi_vs_radio_service: qmi_vs_set_scene_state
+ 149531300278258 hyper_ul_handler.c:376 hyper_uplink:hyper_ul_handler_qos_score_status_changed msgid 1, score_state=0
+ 149531300279864 qmi_vs_radio_service.c:978 EXTREME_COMMUNICATION: qmi_vs_set_extreme_comm_state_resp: 0
+ 149531303517011 ipa_ctl_clk.c:1502 IPA_DBG: DL producer pipe stopped and Tx suspend irq enabled
+ 149531306200620 slpc.c:2839 client:13 WAKEUP_START cb_wakeup_xo 1136185096 xo_temp 0
+ 149531306204241 slpc.c:880 last_sleep_stats prev_idx 87 cx_dur 2086418290 cx_cnt 46080 cxo_dur_pmic 4122, idx 88 cx_dur 2086418290 cx_cnt 46080 cxo_dur_pmic 4122 tstamp 1136185096
+ 149531306204466 slpc.c:958 Pmic cxo shutdown dur less than threshold value setting shutdown dur to 0
+ 149531306204564 slpc.c:987 last_sleep_stats client 13 idx 88 prev_idx mode 0 deltas cx_collapse_dur 0 cx_collapse_cnt 0 cxo_dur_pmic 0
+ 149531306205521 slpc.c:2888 last_sleep_stats wakeup (XO units) client 13 normal_dur 0 high_dur 0 total_dur 0 tech_sleep_ustmr_dur 24414449 entries_parsed 5
+ 149531306206600 coex_algos.c:4902 MCS_CXM: SLPC wakeup event cb: id=13
+ 149531306206739 slpc.c:2908 client:13 WAKEUP_END cb_end_xo 1136188087
+ 254708756971550 nr5g_ml1_mclk.c:NR5GML1 :[FW_QUERY]: curr_request_feature_bmask= 0x0x00x10000, curr_feature_bmask= 0x0x200x40010000 FW App status = 1, MCPM State = 5, query_mode = 2, force query = 0, Skip query in sleep = 0, query reqd = 1, SQP debug buff idx = 2
+ 262358093725719 rfm_mcpm.c:RF CMN_RF:|tid 0x157| rfm_get_mcpm_resources_v2: NR Specific, For trx_id=0 sublink_id=0 Updating set_qlnk_gear=6
+ 262925029408788 rfm_mcpm.c:RF CMN_RF:|tid 0x157| DEFAULT: DYNAMIC BOOT set, will not force boot
+ 267284421214235 nr5g_ml1_mclk.c:NR5GML1 :MCVSConfig update_info [0x0xc0000]Floor/Curr Vector non-shared [288000], shared [58000, 89780, 96002, 0, 0], Q6_khz [0]
+ 267378910494747 nr5g_ml1_mclk.c:NR5GML1 :MCVSConfig Active index [0], Active vector [0] [0 - Floor 1 - Ceil]Ceil Vector non-shared [960000], shared [0, 0, 0, 0, 0]
+   5871236743188 nr5g_ml1_mclk.c:NR5GML1 :CP2X_DBG: stored scenario_count 0
+   6064510271515 nr5g_ml1_mclk.c:NR5GML1 :CP2X_DBG: before dB update with raise clock request: num_scenario 1, new_scenario 4203564755, client 4203566016, db_scenario 4203564487, feature 4203566989, ard_bump_up 0, count 1, deact_searc count 0
+   6244898897943 nr5g_ml1_mclk.c:NR5GML1 :CP2X_DBG: after dB update with raise clock request: scenario 4203564755, client 4203566016, req_typ 4203567411, index 0
+   6420992557076 nr5g_ml1_mclk.c:NR5GML1 :CP2X_DBG: stored scenario_count 1
+   6506891902999 nr5g_ml1_mclk.c:NR5GML1 :CP2X_DBG: Dbg F3 from the db update function: num_scenario 1, client 4203566016, scenario 4203564755, request_type 4203567411
+   8392382545939 nr5g_ml1_mclk.c:NR5GML1 :CP2X_DBG: Setting MCVS commit required flag as TRUE for scenario Update.
+  23948754128666 trm_ant_switch.cpp:TRM :TRM AntSwitch: update exp_asdiv_info id 0x0x0, lock_state_info 0x0x0, exp_cfg 0, exp_tx_mimo_cfg 6, band 0, config mask 0x0x1, is_ant_blocking_enabled: 0
+ 149531306257042 lmtsmgr_core.c:1602 Received DSDS callback. Idle tech: 20, idle reason: 255,idle num bands(sub1): 0, idle num bands(sub2): 0.
+ 149531306257147 lmtsmgr_core.c:1607 data tech sub1: (size: 0, num_band: 0) (size: 0, num_band: 0)
+ 149531306257253 lmtsmgr_core.c:1612 data tech sub2: (size: 0, num_band: 0) (size: 0, num_band: 0)
+ 149531306258404 lmtsmgr_core.c:7166 Process DSDS info: No desense found. Aggr: 16, Vict: -1
+ 149531306258621 lmtsmgr_core.c:7508 Process IM DSDS info: Single transmitter. No IM detected. Tech 16
+  55864656068628 nr5g_ml1_mclk.c:NR5GML1 :CP2X_DBG: stored scenario_count 1
+  56027864825879 nr5g_ml1_mclk.c:NR5GML1 :CP2X_DBG: before dB update raise clock request: num_scenario 1, new_scenario 4203564755, client 4203566016, db_scenario 4203564755
+  56195368550423 nr5g_ml1_mclk.c:NR5GML1 :CP2X_DBG: after dB update with raise clock request: scenario 4203564487, client 4203566016, req_typ 4203567428, index 1
+  56311332667412 nr5g_ml1_mclk.c:NR5GML1 :CP2X_DBG: stored scenario_count 2
+  56384347111447 nr5g_ml1_mclk.c:NR5GML1 :CP2X_DBG: Dbg F3 from the db update function: num_scenario 2, client 4203566016, scenario 4203564755, request_type 4203567411
+  66937081757719 nr5g_ml1_mclk.c:NR5GML1 :CP2X_DBG: Client scenario update: num_scenario 2 client 4203566016 scenario 4203564755 request_type 4203567411
+  67083110645783 nr5g_ml1_mclk.c:NR5GML1 :CP2X_DBG: resetting scenario count and update required flag: Q6 clk 0, scenario count 0, update reqd 0 mcvs_seq_id=0
+  67413823127572 nr5g_ml1_mclk.c:NR5GML1 :CP2X_DBG: inside apply clock bump func, setting update info for mcvs req update_info=0x0xc0080
+ 149531306303202 coex_algos.c:15333 MCS_CXM: Received WWAN state update, tech: 10, len: 2, filter_len: 1, Entry 1: freq: 0, bandwidth: 20000000, dir: 2 Entry 2: freq: 0, bandwidth: 0, dir: 0
+ 120409424629529 rf_nr5g_mc_state_machine.c:RF MC:|tid 0x1a3| [mcsm 0x0xe340cc18 1 evt 7 0x0x60d010c 4203266980] event triggered
+ 120619878027030 rf_nr5g_mc_state_machine.c:RF MC:|tid 0x1a3| Event 7 started from state 0
+ 120929115668508 rf_nr5g_mc_config.c:RF MC:|tid 0x1a3| rf_nr5g_mcc_private_link_wakeup_cfg: Enter!!!! For Variant_id: 0, Passed values async op [0] ,Exec_flag[0], Wakeup_type[3], skip_IF_pwrup[0], OTA[0x0xbaae1f], q6_rate[806400], rf_wakeup_margin by ML1[4228]
+ 121367202332694 rf_nr5g_mc_config.c:RF MC:|tid 0x1a3| rf_nr5g_mcc_log_sleep_wakeup_cfg: sleep_wakeup_log.index 4, msg_ptr:0x0xe1d1d8f0
+ 122307800186903 rf_nr5g_mc_config.c:RF MC:|tid 0x1a3| rf_nr5g_mcc_private_link_generate_token_in_wakeup: impacted_cg_bmsk: 1 pp_idx: 0 lm_hdl: 25
+ 123055124496406 rf_nr5g_mc_config.c:RF MC:|tid 0x1a3| rf_nr5g_mcc_private_link_generate_token_in_wakeup: rxlm_preload impacted_cc_bmsk: 1 num_rx_hdl: 2
+ 124025787105303 rf_nr5g_mc_config.c:RF MC:|tid 0x1a3| [EDR]rf_nr5g_mcc_private_link_generate_token_in_wakeup: preload token genefration complete for Rx handles as MX ret [0] DTA is [0] sleep_mode [3]
+ 124167521009685 rf_nr5g_sleep.c:RF MC:|tid 0x1a3| rf_nr5g_mcc_private_link_wakeup_cfg: Token generation took 35 us
+ 149531306318310 fws_sleep.c:190 FWS resume command: mask=0x00008000, apps=0x00008020, susp=0x00000020
+ 125460306169621 rf_nr5g_sub6_merge_events.c:RF RX:|tid 0x1a3| rf_nr5g_sub6_merge_evt_db_destroy Already initialized 3
+ 125524730679061 rf_nr5g_sub6_merge_events.c:RF RX:|tid 0x1a3| rf_nr5g_sub6_merge_evt_db_destroy Already initialized 5
+ 127496120680471 rf_nr5g_mc_config.c:RF MC:|tid 0x1a3| Populate SBE Params Wakeup/Sleep: is_msim_mx_retention [0] is_ssim_mx_retention [0] is_sleep_call [0]
+ 130614266937366 rf_nr5g_resource_mgr.c:RF RESOURCE_MGR:|tid 0x1a3| rf_nr5g_resource_mgr_manage_sdriu_resources: alloc_dealloc_action_bitmask 4131 is_sleep_wakeup_call:1
+ 131009403912217 rf_nr5g_resource_mgr.c:RF RESOURCE_MGR:|tid 0x1a3| rf_nr5g_resource_mgr_id_allocate:id: 255 id_alloc_type: 0, cc_id: 0, path_id: 0, sub_id: 0
+ 131353001295893 rf_nr5g_resource_mgr.c:RF RXTXCTRL:|tid 0x1a3| rf_nr5g_resource_mgr_id_allocate: non irat rffe page id allocated 8 
+ 131572044627998 rf_nr5g_resource_mgr.c:RF RESOURCE_MGR:|tid 0x1a3| [MSIM_MX_RET]rf_nr5g_msim_retention_resource_update: resource type [0] resource id [8] variant id [0], sdr id [0] rfm device [8] sub id [0] is alloc [1] is_irat [0] is_qdta [0] is_cgi [0]
+ 131855512485915 rf_nr5g_resource_mgr.c:RF RESOURCE_MGR:|tid 0x1a3| rf_nr5g_resource_mgr_id_allocate: RFFE - Allocated id 8,  sub 0, cc 0, path 0, is_irat 0, is_qdta: 0, sdr_id 0
+ 132594246860827 rf_nr5g_resource_mgr.c:RF RESOURCE_MGR:|tid 0x1a3| rf_nr5g_resource_mgr_id_allocate: DMAC - Allocated id 0, sub 0, cc 0, path 0, is_irat 0, sdr_id 0, is_endc 0
+ 132967908999191 rf_nr5g_resource_mgr.c:RF RESOURCE_MGR:|tid 0x1a3| [MSIM_MX_RET]rf_nr5g_msim_retention_resource_update: dmac page id [0] already tagged to sub [0] as [0] 
+ 133135412740124 rf_nr5g_resource_mgr.c:RF RESOURCE_MGR:|tid 0x1a3| rf_nr5g_resource_mgr_manage_sdriu_resources:DBG1:action_bmsk:4131,dmac_id:0 path_id:0, sub_id:0, is_irat:0, sdr_id: 0, is_tdd:1, vcc_id 0
+ 149531306322611 rfcommon_mc.c:2448 [MSIM_MX_RET]rfcommon_msim_retention_resource_metric_update: called with is_tech_lte [0] rfm device/trx_page_id [8], sub id [0] returning status [255]
+ 134058830708759 rf_nr5g_resource_mgr.c:RF RESOURCE_MGR:|tid 0x1a3| rf_nr5g_resource_mgr_manage_sdriu_resources:  trx page id [8] and rfm dev [8] updated as [255] for non retention wakeup
+ 134514097225752 rf_nr5g_resource_mgr.c:RF RESOURCE_MGR:|tid 0x1a3| rf_nr5g_resource_mgr_manage_sdriu_resources: Wakeup - reallocating RF_CC:0, SW_CC:0, LM:25, SUB_TECH:0 
+ 135055263105047 rf_nr5g_resource_mgr.c:RF RESOURCE_MGR:|tid 0x1a3| [MSIM_MX_RET]rf_nr5g_msim_retention_resource_update: RF CCID  [0] already tagged to sub [0] as [0] 
+ 135209881927705 rf_nr5g_resource_mgr.c:RF RESOURCE_MGR:|tid 0x1a3| rf_nr5g_resource_mgr_manage_sdriu_resources: Wakeup - reallocating RF_CC:0, SLIC_CC:0 SW_CC:0, LM:25, SUB_TECH:0 
+ 135699508199447 rf_nr5g_resource_mgr.c:RF RESOURCE_MGR:|tid 0x1a3| [MSIM_MX_RET]rf_nr5g_msim_retention_resource_update: RF spur lic id [0] already tagged to sub [0] as [0] 
+ 149531306323625 slpc.c:2315 client:13 VSTMR_READ (RTC)-> before:(0x77a89be:8f32c243) after:(0x77a89be:8f32c243)
+ 136206314340375 rf_nr5g_resource_mgr.c:RF RESOURCE_MGR:|tid 0x1a3| [MSIM_MX_RET]rf_nr5g_msim_retention_resource_update: RF group id [0] already tagged to sub [0] as [0] 
+ 136786134925335 rf_nr5g_resource_mgr.c:RF RESOURCE_MGR:|tid 0x1a3| [MSIM_MX_RET]rf_nr5g_msim_retention_resource_update: RF digital group id [0] already tagged to sub [0] as [0] 
+ 136970818519064 rf_nr5g_resource_mgr.c:RF RESOURCE_MGR:|tid 0x1a3| rf_nr5g_resource_mgr_manage_sdriu_resources: Wakeup - reallocating RF_GRP:0, DRF_GRP:0, LM:25, SUB_TECH:0 
+ 137589293826070 rf_nr5g_mc_config.c:RF MC:|tid 0x1a3| rf_nr5g_mcc_private_link_wakeup_cfg:Rebuild RFFE fixup table: rffe_page_id 8, sig path 136
+ 147175660781589 rfdevice_elna_common.cpp:RF FRONT_END_DEVICE:|tid 0x1a3| rfdevice_lna_get_lna_gain_info(): NR LNA gain remapping enabled for sig_path 136
+ 155447767826454 rf_nr5g_mc_config.c:RF MC:|tid 0x1a3| rf_nr5g_mcc_private_link_wakeup_cfg: rebuild dmac sequence at wakeup for CC[0], VCC[0]
+ 155585206796311 rf_nr5g_mc_config.c:RF SBE:|tid 0x1a3| rf_nr5g_mcc_private_populate_sbe_cmn_input_per_path_params_DTA_cur: dmac rebuild as msim retetion [0] and no resource impact [0x0x0] enable_dmac_push_in_retention [1]
+ 149531306333586 tcxomgr_rot_client_handling.c:966 tcxomgr_get_client_rgs: Temp: 40323 Rot: -3108 VCO Type: 13 Uncertainty: 1 system: 17 AS_ID: 0
+ 158011863302167 rf_nr5g_resource_mgr.c:RF RESOURCE_MGR:|tid 0x1a3| [MSIM_MX_RET]rf_nr5g_msim_retention_resource_update: rffe page id [9] already tagged to sub [0] as [0] 
+ 158286741225498 rf_nr5g_resource_mgr.c:RF RESOURCE_MGR:|tid 0x1a3| rf_nr5g_resource_mgr_id_allocate: Found existing DMAC ID 0 for Sub 0, CC 0, Path 1, vcc_id 0 Active Path count 2
+ 149531306334604 rfcommon_mc.c:2438 [MSIM_MX_RET]rf_nr5g_msim_retention_resource_update: trx page id / rfm device [9] already tagged to sub [0] as [0]
+ 172747896094744 rf_nr5g_mc_config.c:RF MC:|tid 0x1a3| rf_nr5g_mcc_private_link_wakeup_cfg: rebuilding dmac sequence at wakeup for CC[0], VCC[0], DMAC[0], RFFE_mask[0xffff0908]
+ 177090108030997 rfcommon_sbe_interface.c:RF SBE:|tid 0x1a3| rfcommon_sbe_sub6_rebuild_dmac_seq_with_new_buffer_id: Status: [1]
+ 177725763207191 rf_nr5g_sleep.c:RF MC:|tid 0x1a3| private_link_wakeup_cfg:  num_rx_hdl: 2, handle id 0 25, handle id 1 8
+ 178198209593368 rf_nr5g_sleep.c:RF MC:|tid 0x1a3| rf_nr5g_mcc_private_link_wakeup_cfg: is_partial_sleep 1 is_partial_wakeup 0, num_handles from ML1 2, rel_arr[RF_REQ].num 2
+ 180191074418710 rfcommon_sbe_interface.c:RF SBE:|tid 0x1a3| sbe_private_build_tuner_event: Tuner_Debug: Tuner scripts would be executed immediately for Wakeup Event, num_req: 2, req_idx_0 cmd=13
+ 180324218404885 rfcommon_sbe_interface.c:RF SBE:|tid 0x1a3| sbe_private_build_tuner_event: Status [1]
+ 181561168986135 rfcommon_sbe_interface.c:RF SBE:|tid 0x1a3| sbe_private_comp_event_wakeup: is_sub6 1 sleep_mode 3 status 1
+ 181917651271705 rfcommon_sbe_interface.c:RF MEAS_BS_TIMELINE:|tid 0x1a3| rfcommon_sbe_build_event: Completed tech: 1, comp_event: 2, profile time: [41 usec], profile_pc: [33674 pc], status: 1
+ 184211163807775 rfcommon_sbe_interface.c:RF SBE:|tid 0x1a3| sbe_private_determine_on_off_final_paths:  on lm_hdls  2-rx: 25 8 0 0 0 0 0  0-tx: 0 0
+ 184365782630431 rfcommon_sbe_interface.c:RF SBE:|tid 0x1a3| sbe_private_determine_on_off_final_paths: off lm_hdls  0-rx: 0 0 0 0 0 0 0  0-tx: 0 0
+ 184498926616607 rfcommon_sbe_interface.c:RF SBE:|tid 0x1a3| sbe_private_determine_on_off_final_paths: fnl lm_hdls  2-rx: 25 8 0 0 0 0 0  0-tx: 0 0
+ 184868293804053 rfcommon_sbe_interface.c:RF SBE:|tid 0x1a3| sbe_private_dmmy_prx_populate_scripts_for_execution: checking for  rfm_dev_bmsk : 0x0x0
+ 185061567336213 rf_nr5g_sub6_merge_events.c:RF RX:|tid 0x1a3| rf_nr5g_sub6_build_merge_evt_db - Nothing to build for an invalid event 1
+ 185207596224277 rf_nr5g_sub6_merge_events.c:RF RX:|tid 0x1a3| rf_nr5g_sub6_build_merge_evt_db Nothing to build for this event 5
+ 185345035173914 rfcommon_sbe_interface.c:RF SBE:|tid 0x1a3| sbe_private_dmmy_prx_populate_scripts_for_execution: EventType 2, Sub6 bmsk OFF[Rx,Tx] [0x0x0,0x0x0], ON[Rx,Tx] [0x0x0,0x0x0] api_status 1
+ 185594143277080 rfcommon_sbe_interface.c:RF SBE:|tid 0x1a3| rfcommon_sbe_skip_for_mx_ret: [MSIM_MX_RET]Mx not retained skip FALSE event type [2] is_DTA [0] SIM operating mode[1] aggr_mx_retained [0] 
+ 185757352034327 rfcommon_sbe_interface.c:RF SBE:|tid 0x1a3| sbe_private_populate_scripts_for_execution:is_scc_only_sleep_wakeup:0, is_pcc_tx1_only_sleep_wakeup:0, is_pcc_dta_and_scc_cta_sleep_wakeup:0
+ 189068771819541 rfcommon_sbe_interface.c:RF SBE:|tid 0x1a3| sbe_private_populate_scripts_for_execution: NON DSDA RX tune enable  load_sdr: 1
+ 189335059759124 nr5g_ml1_srch_ubs_cdpt.c:NR5GML1 :UBS:autonomous beam switch invalid TCI at code pt index 0
+ 189575577927700 nr5g_ml1_srch_ubs_cdpt.c:NR5GML1 :UBS: -> FW: Populate Curr gnb tx tci=invalid, Autonomous beam switch SSB=2 
+ 190206938120217 nr5g_ml1_mdb.c:NR5GML1 :UBS query for FO: SNR 2146 SNR thresh 640 current_time 56206929 collapsed time 56205640 side_info_valid_time_in_ms 1000 FO 12755
+ 190404506615830 nr5g_ml1_srch_ubs_bmp_utils.c:NR5GML1 :UBS_BMP: Implicit res update ssb idx = 2 r_idx = 0 detection_res_type = 2
+ 191714471641108 nr5g_ml1_srch_ubs_cdpt.c:NR5GML1 :UBS: DL CDPT TLV num_cc 1
+ 192070953959446 rfcommon_sbe_interface.c:RF SBE:|tid 0x1a3| sbe_private_populate_scripts_for_execution: load_iu_dmac_per_cc_bfld status 0x0x1 for event type : 2
+ 192264227487765 rfcommon_sbe_interface.c:RF SBE:|tid 0x1a3| sbe_private_sub6_create_bmsk_for_dmac_load_during_wakeup: 0 Tx ON paths, skip DMAC reload for all DL CCs
+ 192388781539349 rfcommon_sbe_interface.c:RF SBE:|tid 0x1a3| sbe_private_get_carr_from_seq_type_idx: seq_type_idx: 0
+ 192637889609750 nr5g_ml1_srch_ubs_cdpt.c:NR5GML1 :UBS: CDPT TLV num_cc 1 cc_idx 0 code_point_ptr 0x0xc0a94ed8
+ 192792508432404 nr5g_ml1_srch_ubs_cdpt.c:NR5GML1 :UBS: codepoint tlv update ptr 0x0xe36b4498
+ 197263569420314 rfcommon_sbe_interface.c:RF SBE:|tid 0x1a3| sbe_private_populate_scripts_for_execution: EventType 2, Sub6 bmsk OFF[Rx,Tx] [0x0x0,0x0x0], ON[Rx,Tx] [0x0x3,0x0x0] api_status 1
+ 197370943602714 rfcommon_sbe_interface.c:RF SBE:|tid 0x1a3| sbe_private_populate_scripts_for_execution: is_endc_retune 0, is_endc 0 hw_write_dur_us[off 0, on 1000], dsda_mode[curr 0, req 0]
+ 197431073144861 nr5g_ml1_asdiv_if.c:NR5GML1 :Asdiv: log to phy map: cc_id = 0 swap_dis = 0, best_rx_efs_dis = 0 reason=3, num_rx = 2,  rx map (0, 1, 2, 3), ul_mimo 0
+ 197474022817819 rfcommon_sbe_interface.c:RF SBE:|tid 0x1a3| rfcommon_sbe_populate_scripts_for_execution: Completed tech: 1, comp_event: 2, is_cur_nr_nr_dsda 0, is_req_nr_nr_dsda 0, profile: [137418 pc, 170 us ], status: 1
+ 197809030283289 rfcommon_sbe_tech_sub6.cpp:RF SBE:|tid 0x1a3| rfcommon_sbe_determine_qgear_vote_type: EvtType 2, CurrQlnkMask 0x0x1, ReqQlnkMask 0x0x0, Qlink Vote Off Mask 0, Vote On Mask 1
+ 198668023726102 rf_nr5g_sub6_rx.c:RF RXAGC:|tid 0x1a3| rf_nr5g_sub6_rx_update_slna_path_state: num_handles 2 Status 1
+ 149531306376293 coex_algos.c:14469 MCS_CXM: Sleep duration rcvd, tech: 10 is_going_to_sleep: 0, duration: 0, cflt with WCN: 0
+ 149531306376600 coex_algos.c:14578 MCS_CXM: NR Sleep duration rcvd, sub 0 reason 0x1 page status 0, hyst cnt 0, rssi: 0, rsrp: -80
+ 216212965097498 nr5g_ml1_schdlr_cell.c:NR5GML1 :Schdlr VSTMR and dog timer is set to sysframe: 595, subframe: 3, slots: 4 at slot 47578, sched_tick_slot 47628, last slot 47578, real slot 47603
+ 149531306379549 coex_algos.c:5772 MCS_CXM: coex npa - vote 0, policies 0x0, LTE bler 0, LTE2 bler 0,NR5G bler 0, NR5G2 bler 0,sinrs 0x0, techs_active 0x400, techs_conn 0x0
+ 222432077742103 nr5g_ml1_schdlr_obj.c:NR5GML1 :Add ASAP request to the ASAP event list: obj_id=40 Timeout=0, run_arb_now=1, start_state=0
+ 149531306381837 DalUartCxm.c:3557 [DevId: 0x2001010] +Uart_PowerSet(0x0xf30bb730, 0x00000001)
+ 244186087129110 nr5g_rrc_failure_mgr.c:NR5GRRC :FAILURE_MGR: remove cell from cand list freq 0, pci 0, total count 0
+   4286393827351 rf_nr5g_msg_proc.c:RF MC:|tid 0x1097| rf_nr5g_async_send_rsp: msgr_send(4203267407) (0x0x60d0192), Variant ID 0 [status 1]
+   4419537829909 rf_nr5g_rfiu_tx.c:RF TX:|tid 0x1097| send RFI_NR5G_MSG_ID_RFIU_STATE_CHANGE to RF HIGH Thread res 1
+   4578451619863 rf_nr5g_rfiu_tx.c:RF TX:|tid 0x1a6| Process RFIU state change request (1 -> 2) retention_bmsk 0x0x1
+ 149531306452976 DalUartCxm.c:2355 [DevId: 0x2001010] +rx_transfer_start
+ 149531306453515 DalUartCxm.c:1831 [DevId: 0x2001010] +receive_chunk
+ 149531306453710 DalUartCxm.c:1848 [DevId: 0x2001010] -receive_chunk
+ 149531306453849 DalUartCxm.c:2444 [DevId: 0x2001010] -rx_transfer_start
+ 149531306454226 DalUartCxm.c:3578 [DevId: 0x2001010] -Uart_PowerSet(0)
+ 149531306454596 DalUartCxm.c:3833 [DevId: 0x2001010] +Uart_SetRtsControl(0x0xf30bb730, 0)
+ 149531306454756 DalUartCxm.c:3839 [DevId: 0x2001010] -Uart_SetRtsControl(UART_SUCCESS)
+ 149531306454945 DalUartCxm.c:3791 [DevId: 0x2001010] +Uart_SetCtsControl(0x0xf30bb730, 0x00000000)
+ 149531306455098 DalUartCxm.c:3797 [DevId: 0x2001010] -Uart_SetCtsControl(UART_SUCCESS)
+ 149531306456446 DalUartCxm.c:3232 [DevId: 0x2001010] +Uart_CxmTxDirectChar(0x0xf30bb730, 0x09)
+ 149531306456632 DalUartCxm.c:3252 [DevId: 0x2001010] -Uart_CxmTxDirectChar(0)
+ 149531306457077 DalUartCxm.c:823 [DevId: 0x2001010] +cxm_net_type_isr
+ 149531306457226 DalUartCxm.c:829 [DevId: 0x2001010] -cxm_net_type_isr
+ 149531306457255 coex_algos_v2.c:477 MCS_CXM: coex_v2 npa - vote 1, techs_awake 0x4000, nv_exchange 0
+ 149531306457318 DalUartCxm.c:760 [DevId: 0x2001010] +cxm_msg_isr
+ 149531306457371 DalUartCxm.c:798 [DevId: 0x2001010] +cxm_net_type_dpc
+ 149531306457490 coex_qmb.c:473 MCS_CXM: QMB: Sending msg id=0x20
+ 149531306457523 DalUartCxm.c:778 [DevId: 0x2001010] -cxm_msg_isr
+ 149531306457589 DalUartCxm.c:806 [DevId: 0x2001010] -cxm_net_type_dpc
+ 149531306457666 DalUartCxm.c:732 [DevId: 0x2001010] +cxm_msg_dpc
+ 149531306458111 DalUartCxm.c:743 [DevId: 0x2001010] -cxm_msg_dpc
+ 149531306459276 DalUartCxm.c:4114 [DevId: 0x2001010] +Uart_Write(0x0xf30bb730, 0x0x890fb980, 0x0000001C, 0x0xbfd32924)
+ 149531306459485 DalUartCxm.c:2926 [DevId: 0x2001010] +transmit_chunk
+ 149531306459712 DalUartCxm.c:2951 [DevId: 0x2001010] -transmit_chunk
+ 149531306459831 DalUartCxm.c:4172 [DevId: 0x2001010] -Uart_Write(0)
+ 149531306460273 coex_algos_v2.c:595 MCS_CXM: QMB: Sending sync req, tech len=4 volte/cdrx token=0 sync_req_no_resp_cnt[WIFI]=1 sync_req_no_resp_cnt[UWB]=4  wlan_token 3699
+ 149531306465885 DalUartCxm.c:3070 [DevId: 0x2001010] +uart_isr
+ 149531306466075 DalUartCxm.c:3076 [DevId: 0x2001010] isr=0x000080A1, misr=0x00000080, sr=0x0204
+ 149531306466256 DalUartCxm.c:3090 [DevId: 0x2001010] -uart_isr
+ 149531306466419 DalUartCxm.c:3007 [DevId: 0x2001010] +uart_dpc
+ 149531306466569 DalUartCxm.c:2700 [DevId: 0x2001010] +service_tx_ready
+ 149531306466716 DalUartCxm.c:1583 [DevId: 0x2001010] +notify_transmit_complete
+ 149531306466985 DalUartCxm.c:1539 [DevId: 0x2001010] +notify_events
+ 149531306467390 DalUartCxm.c:1543 [DevId: 0x2001010] -notify_events
+ 149531306467507 DalUartCxm.c:1589 [DevId: 0x2001010] -notify_transmit_complete
+ 149531306467624 DalUartCxm.c:2713 [DevId: 0x2001010] -service_tx_ready
+ 149531306467753 DalUartCxm.c:3042 [DevId: 0x2001010] -uart_dpc
+  98182968868887 rf_nr5g_slic.c:RF RX:|tid 0x1095| rf_nr5g_slic_cfg_tune_done_update -- No spurs to load: var id 0, config_id: 0x0x202de, req_subcfg_id 0
+  98552336056346 rf_nr5g_slic.c:RF RX:|tid 0x1095| rfe_nr5g_slic_cfg_event_update_new:for var id 0,config_id: 0x0x202de, req_subcfg_id 0, scenario 2, slic_impacted_coproc_cc_mask 0 with ProfileTime 12 us
+ 149531306474272 coex_algos.c:10049 MCS_CXM: Handling incoming wci2 type3 message. new_msg: 0x4, prev_msg: 0x1f
+ 101936770301978 rfcommon_sbe_tech_sub6.cpp:RF SBE:|tid 0x1a3| rfcommon_sbe_sub6_pre_post_exec_vote_sdr_device: wait for active state, wait_time: [1279] ml1_ota_ustmr [0x0xbaae1f] ml1 qink ready wait margin [76800] total_wait_threshold_qlink_ready_us [6367] is_parallel [1] wait_mcpm_vote_us [938]
+ 102757109055510 rfcommon_sbe_tech_sub6.cpp:RF SBE:|tid 0x1a3| rfcommon_sbe_sub6_pre_post_exec_vote_sdr_device: sqp wait trx id 0, wait_time: 7
+ 105462938451991 rfcommon_sbe_tech_sub6.cpp:RF SBE:|tid 0x1a3| rfcommon_sbe_tech_wakeup_vstmr_registartion: [Debug_prints]sleep_wakeup_mode [3] is mmw[0] vstmr_int_registered [1]
+ 105643327062040 rf_nr5g_sleep_sub6.c:RF SBE:|tid 0x1a3| rf_nr5g_sleep_process_mce_wakeup_sub6: vote sdr power up done with status: 1, start_time: 12170653, end_time: 12214281, time_taken: 2272
+ 105776471048214 rf_nr5g_sleep_sub6.c:RF MC:|tid 0x1a3|  rf_nr5g_sleep_process_mce_wakeup_sub6: reload tx dpd data status 1 time taken 0
+ 106171608039445 rf_nr5g_sleep_sub6.c:RF SBE:|tid 0x1a3| rf_nr5g_sleep_process_mce_wakeup_sub6: Tx nb association done, time_taken: 0
+ 107116500844564 rf_nr5g_sleep_sub6.c:RF MC:|tid 0x1a3| rf_nr5g_sleep_process_mce_wakeup_sub6: Offloading Success!!
+ 107387083784213 rfcommon_sbe_tech_sub6.cpp:RF SBE:|tid 0x1a3| sbe_private_exec_qgear_vote: N/A for SBE comp event 2, return true 
+ 107537407655958 rfcommon_sbe_tech_sub6.cpp:RF SBE:|tid 0x1a3| sbe_private_exec_qgear_vote: NULL FW CB - Event 2 ScouteMode 0
+ 108198832619544 rf_nr5g_sleep_sub6.c:RF MC:|tid 0x1ad| rf_nr5g_sleep_wakeup_offload_req_dispatcher:req ptr 0x0xc28a9670, src_ptr 0x0xc28a9680, cpy src 0x0xc28a9680, cpy_dest 0x0xbfd24f70
+ 108331976605718 rf_nr5g_sleep_sub6.c:RF MC:|tid 0x1ad| rf_nr5g_sleep_wakeup_offload_req_dispatcher: payload cpy src 0x0xc28a9698, cpy_dest 0x0xbfd24f88
+ 108465120591892 rf_nr5g_sleep_sub6.c:RF MC:|tid 0x1ad| rf_nr5g_sub6_execute_offload_wakeup_activities: Timer task exec started!
+ 109968359129109 rfcommon_sbe_tech_sub6.cpp:RF SBE:|tid 0x1a3| rfcommon_sbe_sub6_execute_events_for_wakeup:  Loading  DTR wmss preload  num_rx_handles [2]
+ 110354906185748 rfcommon_sbe_tech_sub6.cpp:RF SBE:|tid 0x1a3| rfcommon_sbe_sub6_pre_post_exec_vote_sdr_device: Vote sdr device already done!!
+ 110904661999640 rf_nr5g_pwr_mgr.c:RF PWR_MGR:|tid 0x1a3| rf_nr5g_pwr_mgr_sdriu_cx_clk_vote : TRx num 0, NumTx 0, NumCC 1, NumRx 2 
+ 111600446701596 rfcommon_sbe_tech_sub6.cpp:RF SBE:|tid 0x1a3| rfcommon_sbe_sub6_pre_post_exec_vote_sdriu_wmss: Event type = 2, num tx paths 0,action: 1; For Qlink0 -> NumTx 0, NumCC 1, NumRx 2; cx_clk_bmask 2 , qlink_bmask 1
+ 111905389379607 rfcommon_sbe_tech_sub6.cpp:RF SBE:|tid 0x1a3| rfcommon_sbe_sub6_pre_post_exec_vote_wmss: num_rx = 2, num_tx = 0, event type = 2
+ 116591198699544 rf_nr5g_pwr_mgr.c:RF PWR_MGR:|tid 0x1a3| rf_nr5g_pwr_mgr_wmss_cx_clk_vote : VoteType 1 cx_clk mask 0x0x2 num_hdls 2 Status 1
+ 116724342685719 rf_nr5g_pwr_mgr.c:RF PWR_MGR:|tid 0x1a3| rf_nr5g_pwr_mgr_iu_wmss_vote : VoteType 1, Status 1 cx_clk_bitmask:2
+ 117192494120980 rf_nr5g_pwr_mgr.c:RF MC:|tid 0x1a3| rf_nr5g_pwr_mgr_gear_switch_done: NULL CB
+ 117295573336091 rf_nr5g_pwr_mgr.c:RF PWR_MGR:|tid 0x1a3| rf_nr5g_pwr_mgr_qlink_gear_switch_voting: VoteScen 2, VoteType 1, VoteTime 0x0xffffffff, SAFlag 0, Gear Speed 6 sub link 0 trx id 0
+ 118051487580181 rfcommon_sbe_tech_sub6.cpp:RF SBE:|tid 0x1a3| rfcommon_sbe_sub6_pre_post_exec_vote_qgear_wakeup_sleep: Idle wakeup/sleep Qgear Vote is castedwith immediate action time around Ustmr 0x0x43ba6b54
+ 119035035090966 rfcommon_sbe_tech_sub6.cpp:RF SBE:|tid 0x1a3| [DTR_HM]rfcommon_sbe_sub6_vote_dtr_resource: action: 1, no of handles are 2
+ 119339977768984 rfcommon_sbe_tech_sub6.cpp:RF SBE:|tid 0x1a3| rfcommon_sbe_sub6_rx_get_apm_handle: evt_type 2 action 1 vote_mode 1 ret_status 1
+ 121229763379222 rfcommon_sbe_tech_sub6.cpp:RF SBE:|tid 0x1a3| rfcommon_sbe_sub6_pre_post_exec: action 1, event type: 2 
+ 122883325788183 rf_nr5g_pwr_mgr.c:RF PWR_MGR:|tid 0x1a3| rf_nr5g_pwr_mgr_rx_qsleep_policy_vote: [SUB6] voted 1 for trx_idx 0 with num_handles 2 
+ 123725139378197 rfcommon_sbe_tech_sub6.cpp:RF SBE:|tid 0x1a3| rfcommon_sbe_sub6_pre_post_exec:[EDR][OPT_WKP]Calling SFW CB for TXLM config ready for variant id 0 
+ 123828218593302 rfcommon_sbe_tech_sub6.cpp:RF SBE:|tid 0x1a3| rfcommon_sbe_sub6_pre_post_exec: is_lta 0, async wakeup 0 Setting RF_FW sync point flag
+ 132448217956373 rf_nr5g_sleep_sub6.c:RF MC:|tid 0x1ad| rf_nr5g_sub6_execute_offload_wakeup_activities :rfcommon_sbe_sub6_execute_tuner_imm_write_scripts execute time 290
+ 132650081419286 rf_nr5g_sleep_sub6.c:RF MC:|tid 0x1ad| rf_nr5g_mc_link_wait_for_iu_load Complete!: Profiletime - 0 us, Status:1
+ 132727390846998 rf_nr5g_sleep_sub6.c:RF MC:|tid 0x1ad| rf_nr5g_sub6_execute_offload_wakeup_activities:wait for qlink :0, wait time :0 us
+ 133470420172820 rf_nr5g_sleep_sub6.c:RF MC:|tid 0x1ad| rf_nr5g_sub6_execute_offload_wakeup_activities: Post semaphore success!!
+ 133569204420629 rf_nr5g_sleep_sub6.c:RF MC:|tid 0x1ad| rf_nr5g_sub6_execute_offload_wakeup_activities :Total api time: 304
+ 134234924351513 rfdevice_sleep_manager.cpp:RF FRONT_END_DEVICE:|tid 0x1a3| [rfdevice_sleep_manager] rfdevice_sleep_manager_wakeup_rf_paths(): 2 paths completed successfully in 109 us, sig path 136, rfm device 8, sub_id 0
+ 134389543174166 rfcommon_sbe_tech_sub6.cpp:RF SBE:|tid 0x1a3| rfcommon_sbe_sub6_rffe_sleep_manager_wakeup_evt: rfdevice_sleep_manager_wakeup_rf_paths called with status 0  wake up api called with number of rfm paths 0 
+ 134750320427033 rf_nr5g_sub6_tx.c:RF TX:|tid 0x1a3| rf_nr5g_sub6_tx_register_deregister_extractor: tech_id 1(sub6 is 1), num_tx: ON 0, OFF 0, final 0
+ 134904939249689 rf_nr5g_sub6_tx.c:RF TX:|tid 0x1a3| rf_nr5g_sub6_tx_register_da_blank: tech_id 1(sub6 is 1), num_tx: ON 0, OFF 0, final 0
+ 135059558072351 rfcommon_sbe_tech_sub6.cpp:RF MEAS_BS_TIMELINE:|tid 0x1a3| rfcommon_sbe_sub6_pre_post_exec: action 1 [0-off 1-on] dur_usec { vote0 73 vote1 286 vote2 1200 vote3 303 vote4 744 vote5 601 vote6 2464 vote7 3 vote8 16 tot 5786}
+ 137340185706518 rfcommon_sbe_tech_sub6.cpp:RF SBE:|tid 0x1a3| rfcommon_sbe_sub6_execute_events_for_wakeup: sqp wait trx id 0, wait_time: 25
+ 139466194518037 sdr753_common_tx.cpp:RF TRANSCEIVER:|tid 0x1a3| apply_sorted_timer_fixups(): no back off applied fixup_token_id: 14
+ 143168456298263 rfcommon_sbe_tech_sub6.cpp:RF SBE:|tid 0x1a3| rfcommon_sbe_load_qlna_info_to_sdriu: P/D bitmap loaded to SDR[0] , P_D_Bitmap[0], overall P_D_Bitmap[0]
+ 143718212141078 rfcommon_sbe_tech_sub6.cpp:RF SBE:|tid 0x1a3| rfcommon_sbe_sub6_push_dmac_sequence:DBG1: Remapped scenario, remap ID 0, DMAC buff ID used for template push 0
+ 151625246949397 rfcommon_sbe_tech_sub6.cpp:RF SBE:|tid 0x1a3| rfcommon_sbe_sub6_push_dmac_sequence: Qlink id 1 invalid for single magnus hardware
+ 151736916082710 rfcommon_sbe_tech_sub6.cpp:RF SBE:|tid 0x1a3| rfcommon_sbe_sub6_execute_events_for_wakeup: Pushed dmac to SDR IU for handle_id:[25] retention_dmac_push_override[0]
+ 151809930526742 rfcommon_sbe_tech_sub6.cpp:RF SBE:|tid 0x1a3| rfcommon_sbe_sub6_execute_events_for_wakeup: Skipped pushing DMAC template [1] retention_dmac_push_override [0]
+ 152621679345688 rfcommon_sbe_tech_sub6.cpp:RF SBE:|tid 0x1a3| [EDR][Rx]rfcommon_sbe_sub6_execute_events_for_wakeup before execute enable events: Hdl id[0]: 25 , hdl id[1] 8 , hdl id[2] -1 , hdl id[3] -1 
+ 152892262301719 rf_nr5g_sub6_merge_events.c:RF RX:|tid 0x1a3| [EDR]rf_nr5g_sub6_merge_execute_enable_events  [CCS event] is_wakeup [1] is_imm_exec [1] enquing ccs callback is_token_push_triggered ->[1]
+ 154910896914453 rfcommon_sbe_tech_sub6.cpp:RF SBE:|tid 0x1a3| rfcommon_sbe_sub6_execute_events_for_wakeup: srs_ta_scripts_num 0
+   8173339222038 nr5g_rrc_qsh.c:NR5GRRC NR5GRRC_QSH_EVENT_DL_OTA_MSG:QEvent 0x0x29102c57 | NR5GRRC_QSH_EVENT_DL_OTA_MSG | event_data=0x0x20 | 4203574252 
+  13086781833236 nr5g_rrc_paging.c:NR5GRRC :Received NR5G_RRC_PAGING_DLM in state - 1 
+  14813358686230 nr5g_rrc_dispatcher.c:NR5GRRC :MSGR_TYPE_DLM UMID 0x0x1d0d0610, sms# 1, curr_index 0
+ 145440494026774 mm5g_security.c:MM MM:DS: SUB 0 =MM5G= Get sec prot info: cur sec ctxt KSI/type - 4/2
+ 149531807227972 mutils_security.c:718 MUTILS_SECURITY: cipher function Algo = 2 Bearer = 0x1 Count= 0xab
+ 149531807234313 mutils_security.c:186 MUTILS_SECURITY: integrity_maci function Algo = 2 [+args: 0x0 0x0]
+ 173929012101142 mm5g_rrc_if.c:MM MM:DS: SUB 0 =MM5G= Cur sec ctxt: type/KSI - 2/4
+ 174388573601813 mm5g_rrc_if.c:MM MM:DS: SUB 0 =MM5G= Sending NR5G_RRC_SIM_UPDATE_REQ, update keys - 1
+ 175024228761621 mm5g_rrc_if.c:MM MM:DS: SUB 0 =MM5G= Sending NR5G_RRC_CONN_EST_REQ. msg_id=76
+ 175672768798745 mm5g_utility.c:MM MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x0x28104c2f | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x0x7e4c00ff | NR5G UL 4203554127, EPD 126 MSG ID 76 service type 5
+ 176639136464915 nr5g_rrc_paging.c:NR5GRRC :Received NR5G_RRC_SIM_UPDATE_REQ 
+ 177601209139219 nr5g_rrc_paging.c:NR5GRRC :Received same 5G-S-TMSI in NR5G_RRC_SIM_UPDATE_REQ, skipped 
+ 209044664713235 nr5g_rrc_cep.c:NR5GRRC :Building RRCSetup Request message
+  82321654620182 nr5g_rrc_qsh.c:NR5GRRC NR5GRRC_QSH_EVENT_DL_OTA_MSG:QEvent 0x0x29102c57 | NR5GRRC_QSH_EVENT_DL_OTA_MSG | event_data=0x0x41 | 4203574269 
+  85731858677779 nr5g_rrc_cep.c:NR5GRRC :Received RRCSetup from  gNB.
+ 195652956684310 nr5g_rrc_dispatcher.c:NR5GRRC :MSGR_TYPE_DLM UMID 0x0x1d0d0601, sms# 1, curr_index 0
+ 269212861562902 nr5g_rrc_paging.c:NR5GRRC :RRC PAGING: UE ID (5G-S-TMSI), amf_pointer = 0, amf_set_id = 0, tmsi_5g = 0
+   2478212612118 mm5g_connection_handler.c:MM MM:DS: SUB 0 =MM5G= NR5G_RRC_CONN_EST_CNF: conn_state=1, est_status=0
+ 106467960758293 nr5g_rrc_qsh.c:NR5GRRC NR5GRRC_QSH_EVENT_DL_OTA_MSG:QEvent 0x0x21102c57 | NR5GRRC_QSH_EVENT_DL_OTA_MSG | 4203574278 
+ 106790083305494 nr5g_rrc_qsh.c:NR5GRRC NR5GRRC_QSH_EVENT_DL_OTA_MSG:QEvent 0x0x29102c57 | NR5GRRC_QSH_EVENT_DL_OTA_MSG | event_data=0x0x60 | 4203574278 
+ 245779519995926 nr5g_rrc_dispatcher.c:NR5GRRC :MSGR_TYPE_DLM UMID 0x0x1d0d0602, sms# 1, curr_index 0
+ 177777302773781 nr5g_rrc_qsh.c:NR5GRRC NR5GRRC_QSH_EVENT_DL_OTA_MSG:QEvent 0x0x21102c57 | NR5GRRC_QSH_EVENT_DL_OTA_MSG | 4203574337 
+ 189575577960467 nr5g_rrc_sec.c:NR5GRRC :RRC SEC: Received RRC Security Mode Command DLM
+ 149531818355328 mutils_security.c:186 MUTILS_SECURITY: integrity_maci function Algo = 2 [+args: 0x0 0x0]
+  94021145559059 nr5g_rrc_sec.c:NR5GRRC :SEC: Sending RRC Security Mode Complete message
+ 149531818476852 mutils_security.c:186 MUTILS_SECURITY: integrity_maci function Algo = 2 [+args: 0x0 0x0]
+  97663277801493 nr5g_rrc_qsh.c:NR5GRRC NR5GRRC_QSH_EVENT_DL_OTA_MSG:QEvent 0x0x21102c57 | NR5GRRC_QSH_EVENT_DL_OTA_MSG | 4203574278 
+ 137795452239898 mm5g_security.c:MM MM:DS: SUB 0 =MM5G= Get sec chk info: cur sec ctxt KSI/type - 4/2, msg hdr/last sqn/cur sqn - 2,142/143/, sec_ctxt_update_evt - 0
+ 156963891257368 mm5g_utility.c:MM MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x0x28104c2f | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x0x7e4e00ff | NR5G DL 4203554158, EPD 126 MSG ID 78
+  44916784463892 nr5g_rrc_meas.c:NR5GRRC :iMDT : include loc_info is set to 0
+ 232658394906646 mm5g_security.c:MM MM:DS: SUB 0 =MM5G= Get sec prot info: cur sec ctxt KSI/type - 4/2
+ 149531843441696 mutils_security.c:718 MUTILS_SECURITY: cipher function Algo = 2 Bearer = 0x1 Count= 0xac
+ 185495359029267 nr5g_rrc_crp.c:NR5GRRC :CRP: Processing NR5G_RRC_RRC_RELEASE_DLM
+ 261756798337045 nr5g_rrc_crp.c:NR5GRRC :CRP: Sent NR5G_RRC_CONN_RELEASED_INDI conn_rel_reason=0, redir=0
+ 263839857475605 nr5g_rrc_crp.c:NR5GRRC :CRP: Sent NR5G_RRC_CONN_REL_IND to NAS, rel_reason 50, redir_net_type -1
+ 268220724117528 mm5g_connection_handler.c:MM MM:DS: SUB 0 =MM5G= NR5G_RRC_CONN_REL_IND: conn_state=2, rel_reason=50, redirected_net_type=-1, waitTime - 0
+ 276819248644116 mm_multimode_handler.c:MM MM:DS: SUB 0 =EMM= Moving to DEREGISTERED STATE, Update EPS security_context...
+ 149531853594850 rr_l1_send.c:1595 gs1:Starting L1 (gsm_only: 1, x2g_resel: 0, x2g_cco: 0, x2g_ho: 0, x2g_redir: 0)
+ 114143067340822 mmconn.c:MM MM:DS: SUB 0 =MM= MM sent RR_EST_REQ, protocol_discriminator = 5, message_type = 8
+ 117140954513428 mmconn.c:MM MM:DS: SUB 0 =MM= MM received RR_EST_CNF
+ 149531992591478 geran_nv.c:1239 Ciphering related logging is disabled at UIM Level.
+ 149531992811801 geran_nv.c:1239 Ciphering related logging is disabled at UIM Level.
+ 149531992812035 geran_nv.c:1239 Ciphering related logging is disabled at UIM Level.
+ 149531992812145 l1_ded.c:1336 gs1:L1: Ciphering enabled
+ 149531992814626 rr_cipher.c:752 gs1:OMsg(NW,CIPHERING_MODE_COMPLETE)
+ 149531992816762 rr_mm_send.c:1770 gs1:RR_SYNC_IND(reason=0,ciphering=1)
+ 174225364844566 mmconn.c:MM MM:DS: SUB 0 =MM= MM rec'd RR_SYNC_IND reason 0, Ciphering enabled 1
+ 177214662082582 mmsend.c:MM MM:DS: SUB 0 =MM= MM sent CM_CIPHER_IND for domain 1 status 1
+  66078088331284 mmmain.c:MM MM:DS: SUB 0 =MM= MM Received LOCATION_UPDATING_ACCEPT
+  49374960517140 mmmain.c:MM MM:DS: SUB 0 =MM= MM Received MM_INFORMATION
+  58050794455063 reg_send.c:REG REG:DS: SUB 0 =REG= Updating TIME Services with NITZ Info - year=26 , month=11 , day=20
+ 187097381830678 mmsend.c:MM MM:DS: SUB 0 =MM= MM sent CM_CIPHER_IND for domain 1 status 0
+  22548594786580 nr5g_rrc_paging.c:NR5GRRC :Received NR5G_RRC_PAGING_DLM in state - 1 
+   7602108596501 mm5g_registration_handler.c:MM MM:DS: SUB 1 =MM5G= Sending NAS_MM5G_REGISTRATION_START_IND reg_type = 2
+  29081240043798 mm5g_security.c:MM MM:DS: SUB 1 =MM5G= Get sec prot info: cur sec ctxt KSI/type - 3/2
+ 149533558974907 mutils_security.c:718 MUTILS_SECURITY: cipher function Algo = 2 Bearer = 0x1 Count= 0xb
+  62319991947542 mm5g_rrc_if.c:MM MM:DS: SUB 1 =MM5G= Cur sec ctxt: type/KSI - 2/3
+  62607754756373 mm5g_rrc_if.c:MM MM:DS: SUB 1 =MM5G= Sending NR5G_RRC_SIM_UPDATE_REQ, update keys - 1
+  63264884752661 mm5g_rrc_if.c:MM MM:DS: SUB 1 =MM5G= Sending NR5G_RRC_CONN_EST_REQ. msg_id=65
+  64957101867283 nr5g_rrc_paging.c:NR5GRRC :Received NR5G_RRC_SIM_UPDATE_REQ 
+  65743080882451 nr5g_rrc_paging.c:NR5GRRC :Received same 5G-S-TMSI in NR5G_RRC_SIM_UPDATE_REQ, skipped 
+  94107044905235 nr5g_rrc_cep.c:NR5GRRC :Building RRCSetup Request message
+  68053773287699 nr5g_rrc_cep.c:NR5GRRC :Received RRCSetup from  gNB.
+ 201498407174422 nr5g_rrc_paging.c:NR5GRRC :RRC PAGING: UE ID (5G-S-TMSI), amf_pointer = 0, amf_set_id = 0, tmsi_5g = 0
+ 216895864930582 mm5g_connection_handler.c:MM MM:DS: SUB 1 =MM5G= NR5G_RRC_CONN_EST_CNF: conn_state=1, est_status=0
+  76154081607962 mm5g_security.c:MM MM:DS: SUB 1 =MM5G= Get sec chk info: cur sec ctxt KSI/type - 3/2, msg hdr/last sqn/cur sqn - 2,8/9/, sec_ctxt_update_evt - 0
+ 109899639628056 mm5g_utility.c:MM MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x0x28104c2f | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x0x7e4201ff | NR5G DL 4203553933, EPD 126 MSG ID 66
+ 114860326879508 mm5g_registration_handler.c:MM MM:DS: SUB 1 =MM5G= Registration Accept
+  40248155013397 mm5g_rrc_if.c:MM MM:DS: SUB 1 =MM5G= Sending NR5G_RRC_SIM_UPDATE_REQ, update keys - 0
+  43692718784787 nr5g_rrc_paging.c:NR5GRRC :Received NR5G_RRC_SIM_UPDATE_REQ 
+ 153119895552275 nr5g_rrc_crp.c:NR5GRRC :CRP: Processing NR5G_RRC_RRC_RELEASE_DLM
+ 140368137650453 nr5g_rrc_crp.c:NR5GRRC :CRP: Sent NR5G_RRC_CONN_RELEASED_INDI conn_rel_reason=0, redir=0
+ 142017405092117 nr5g_rrc_crp.c:NR5GRRC :CRP: Sent NR5G_RRC_CONN_REL_IND to NAS, rel_reason 50, redir_net_type -1
+ 147300214866200 mm5g_connection_handler.c:MM MM:DS: SUB 1 =MM5G= NR5G_RRC_CONN_REL_IND: conn_state=2, rel_reason=50, redirected_net_type=-1, waitTime - 0
+    833240138005 nr5g_rrc_paging.c:NR5GRRC :Received NR5G_RRC_SIB_UPDATED_INDI, sib_upd_comp_needed = 0, conn_mode - 2
+ 277154256093460 nr5g_rrc_paging.c:NR5GRRC :Received NR5G_RRC_PAGING_DLM in state - 1 
+ 263281511727124 mm_multimode_handler.c:MM MM:DS: SUB 0 =EMM= Moving to DEREGISTERED STATE, Update EPS security_context...
+ 265420405440532 mm5g_multimode_handler.c:MM MM:DS: SUB 0 =MM5G= Moving to DEREGISTERED STATE, Update 5G NAS security_context
+ 163556666081300 mm5g_multimode_handler.c:MM MM:DS: SUB 0 =MM5G= Moving to DEREGISTERED STATE, Update 5G NAS security_context
+  68350126030871 lte_rrc_csp.c:LRRC =LRRC=:CSP: cell_is_barred:0, plmn_match_has_failed:0,ta_is_forbidden:0,ta_is_permanent_forbidden:0 
+ 150723303800856 lte_rrc_sib.c:LRRC =LRRC=:Sib_updated_indi phy_cell_id = 0 freq = 0 sibs_changed = 0x0x4 sibs_scheduled = 0x0x2f, nr_freq_list_update_needed:0
+ 165802933977108 mm5g_multimode_handler.c:MM MM:DS: SUB 0 =MM5G= Moving to DEREGISTERED STATE, Update 5G NAS security_context
+  52286948344085 mm5g_registration_handler.c:MM MM:DS: SUB 1 =MM5G= Sending NAS_MM5G_REGISTRATION_START_IND reg_type = 2
+ 113022080876822 mm5g_rrc_if.c:MM MM:DS: SUB 1 =MM5G= Cur sec ctxt: type/KSI - 2/3
+ 114070052897045 mm5g_rrc_if.c:MM MM:DS: SUB 1 =MM5G= Sending NR5G_RRC_CONN_EST_REQ. msg_id=65
+ 117145249480979 nr5g_rrc_paging.c:NR5GRRC :Received same 5G-S-TMSI in NR5G_RRC_SIM_UPDATE_REQ, skipped 
+ 150761958506771 nr5g_rrc_cep.c:NR5GRRC :Building RRCSetup Request message
+  46922534191126 emm_update_lib.c:MM MM:DS: SUB 0 =EMM= DRX param in Attach Request, Split Pg Cycle Code = 0x0xa, Non DRX Tmr Code/CN_COEFF_S1 = 0x0x0
+  50251133845524 emm_update_lib.c:MM MM:DS: SUB 0 =EMM= Start Attach procedure on LTE, invalidate the security context
+  69380918181908 lte_rrc_cep.c:LRRC =LRRC=:RRC CEP: Recvd Conn Est Req; Controller state = 2
+ 103349814525971 lte_rrc_cep.c:LRRC =LRRC=:RRC CEP: Building ConnectionRequest message
+  98968947884307 nr5g_rrc_cep.c:NR5GRRC :Received RRCSetup from  gNB.
+ 132087440703512 lte_rrc_sib.c:LRRC =LRRC=:Sib_updated_indi phy_cell_id = 0 freq = 0 sibs_changed = 0x0x8 sibs_scheduled = 0x0x2f, nr_freq_list_update_needed:0
+  42193775198486 nr5g_rrc_paging.c:NR5GRRC :RRC PAGING: UE ID (5G-S-TMSI), amf_pointer = 0, amf_set_id = 0, tmsi_5g = 0
+  62693654102294 mm5g_connection_handler.c:MM MM:DS: SUB 1 =MM5G= NR5G_RRC_CONN_EST_CNF: conn_state=1, est_status=0
+ 223561654173715 lte_rrc_cep.c:LRRC =LRRC=:RRC CEP: Received RRC Connection Setup from  eNB. Reset the opt count to 0
+  99535883567128 lte_rrc_sib.c:LRRC =LRRC=:Sib_updated_indi phy_cell_id = 0 freq = 0 sibs_changed = 0x0x20 sibs_scheduled = 0x0x2f, nr_freq_list_update_needed:0
+ 214924474941462 emm_connection_handler.c:MM MM:DS: SUB 0 =EMM= LTE_RRC_CONN_EST_CNF: emm_connection_state=1, status=0
+   2697255944474 mm5g_security.c:MM MM:DS: SUB 1 =MM5G= Get sec chk info: cur sec ctxt KSI/type - 3/2, msg hdr/last sqn/cur sqn - 2,9/10/, sec_ctxt_update_evt - 0
+  25164229845272 mm5g_utility.c:MM MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x0x28104c2f | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x0x7e4201ff | NR5G DL 4203553933, EPD 126 MSG ID 66
+  28376865407252 mm5g_registration_handler.c:MM MM:DS: SUB 1 =MM5G= Registration Accept
+ 108808717959189 lte_nas_msg_parse.c:MM MM:DS: SUB 0 =NAS_MSG_LIB= Rcved DL MSG w/ security head 0
+ 110127272919060 lte_nas_msg_parse.c:MM MM:DS: SUB 0 =NAS_MSG_LIB= No valid Security context present
+ 113116570157078 lte_nas_msg_parse.c:MM MM:DS: SUB 0 =NAS_MSG_LIB= IDENTITY REQUEST(SHDR = 0) decoding PASSED(1)/FAILED(0) = 1
+ 116131637174297 emm_utility.c:MM MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x0x28104c2f | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x0x75500ff | LTE DL 4203552425, PD 7 MSG ID 85 type 1
+ 118751567249429 emm_security.c:MM MM:DS: SUB 0 =EMM= Received IDENTITY_REQ message. identity_type=1
+  85478455607571 nr5g_rrc_crp.c:NR5GRRC :CRP: Processing NR5G_RRC_RRC_RELEASE_DLM
+ 209882183336213 nr5g_rrc_crp.c:NR5GRRC :CRP: Sent NR5G_RRC_CONN_RELEASED_INDI conn_rel_reason=0, redir=0
+ 211535745745173 nr5g_rrc_crp.c:NR5GRRC :CRP: Sent NR5G_RRC_CONN_REL_IND to NAS, rel_reason 50, redir_net_type -1
+ 216801375650072 mm5g_connection_handler.c:MM MM:DS: SUB 1 =MM5G= NR5G_RRC_CONN_REL_IND: conn_state=2, rel_reason=50, redirected_net_type=-1, waitTime - 0
+ 278206523080725 lte_nas_msg_parse.c:MM MM:DS: SUB 0 =NAS_MSG_LIB= Rcved DL MSG w/ security head 0
+ 280040474116116 lte_nas_msg_parse.c:MM MM:DS: SUB 0 =NAS_MSG_LIB= No valid Security context present
+   1365816082454 lte_nas_msg_parse.c:MM MM:DS: SUB 0 =NAS_MSG_LIB= AUTHENTICATION REQUEST(SHDR = 0) decoding PASSED(1)/FAILED(0) = 1
+   4707300614168 emm_utility.c:MM MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x0x28104c2f | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x0x75200ff | LTE DL 4203552344, PD 7 MSG ID 82
+   7322935722004 emm_security.c:MM MM:DS: SUB 0 =EMM= Received AUTHENTICATION REQUEST message
+   9479009304597 mmauth.c:MM MM:DS: SUB 0 =MM= Auth_Debug: Starting authentiction for auth_request_reference_num = 4
+ 226619670888725 nr5g_rrc_paging.c:NR5GRRC :Received NR5G_RRC_SIB_UPDATED_INDI, sib_upd_comp_needed = 0, conn_mode - 2
+ 139981590593555 lte_rrc_paging.c:LRRC =LRRC=:Received Paging DLM
+ 149535052772240 uimusim.c:346 UIM_1: Reporting Authenticate for command 0x400
+ 139483374387222 mmauth.c:MM MM:DS: SUB 0 =MM= MMGSDI CNF 31 Status 0 
+ 146990977220629 mmauth.c:MM MM:DS: SUB 0 =MM= Auth_Debug: GSDI response for client_reference = 4
+ 158626043625492 emm_security.c:MM MM:DS: SUB 0 =EMM= Sending AUTHENTICATION RESPONSE message
+ 106635464507413 lte_nas_msg_parse.c:MM MM:DS: SUB 0 =NAS_MSG_LIB= Rcved DL MSG w/ security head 3
+ 117175314227224 emm_utility.c:MM MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x0x28104c2f | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x0x75d00ff | LTE DL 4203552580, PD 7 MSG ID 93
+ 124932025188373 emm_security.c:MM MM:DS: SUB 0 =EMM= Received SECURITY_MODE_CMD message. detach_reason=2
+ 126894825242644 emm_security.c:MM MM:DS: SUB 0 =EMM= IMEISV is requested in SMC
+ 127131048443925 emm_security.c:MM MM:DS: SUB 0 =EMM= received SMC with KSI 0 (ASMI)
+ 127603494846484 emm_security.c:MM MM:DS: SUB 0 =EMM= KSI for the received CONTEXT_TYPE_PARTIAL_NATIVE_EPS matched with the one in the stored list
+ 177429410447381 emm_security.c:MM MM:DS: SUB 0 =EMM= SMC INTEGRITY CHECK (passed(1) /Failed(0)) = 1
+ 149535054824905 emm_security.c:3959 DS: SUB 0 =EMM= 'ongoing_sec_procedure' = SECURITY_MODE_COMPLETE
+ 210530723397651 lte_rrc_sec.c:LRRC =LRRC=:RRC SEC: Received RRC Security Mode Command DLM
+ 219541564801046 lte_rrc_sec.c:LRRC =LRRC=:RRC SEC:EIA0 not valid: LTE rel = 192 : Integrity algo = 2, Est cause = 3
+ 219687593689109 lte_rrc_sec.c:LRRC =LRRC=:RRC SEC:Null integrity is not valid: Integrity algo = 2, Ciphering = 2
+ 220632486477844 lte_rrc_sec.c:LRRC =LRRC=:Initial Security Activation: copy pre comp K-RRC-int. Intergrity Algo = 2
+ 245182519541780 lte_rrc_sec.c:LRRC =LRRC=:Initial Security Activation: copy comp K-RRC-enc. Ciphering Algo = 3
+ 245530411892756 lte_rrc_sec.c:LRRC =LRRC=:Initial Security Activation: Copy pre comp K-UP-enc. Ciphering Algo = 3
+ 199398168166419 lte_rrc_sec.c:LRRC =LRRC=:RRC SEC: Sent RRC Security Mode Complete message
+ 242356431061011 lte_rrc_cap_core.c:LRRC =LRRC=:CAP: Processing Capability Enquiry message
+ 132469692792851 lte_rrc_cap_core.c:LRRC =LRRC=:CAP: Sent Capability Information ULM
+ 250010062757912 emm_utility.c:MM MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x0x28104c2f | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x0x74200ff | LTE DL 4203552024, PD 7 MSG ID 66
+ 143404679528469 emm_rrc_if.c:MM MM:DS: SUB 0 =EMM= Sent LTE_RRC_SYSTEM_UPDATE_REQ: not_allow_unsecured_redir=0
+ 112124432711700 emm_esm_handler.c:MM MM:DS: SUB 0 =EMM= Sending ATTACH_COMPLETE
+ 254120346484756 emm_security.c:MM MM:DS: SUB 0 =EMM= Sent MMR_MM_INFORMATION_IND to REG
+ 259647969394711 reg_send.c:REG REG:DS: SUB 0 =REG= Updating TIME Services with NITZ Info - year=26 , month=11 , day=20
+ 149535133023065 uimusim.c:346 UIM_1: Reporting Authenticate for command 0x400
+ 141905735942163 lte_rrc_paging.c:LRRC =LRRC=:Received Paging DLM
+ 140969433071635 lte_rrc_paging.c:LRRC =LRRC=:Received Paging DLM
+ 202778307428371 lte_rrc_crp.c:LRRC =LRRC=:CRP: Processing Connection Release message
+ 219374061060117 lte_rrc_csp.c:LRRC =LRRC=:CSP: redir is present 0, fr preconds 0
+ 260597157167126 emm_connection_handler.c:MM MM:DS: SUB 0 =EMM= LTE_RRC_CONN_REL_IND from LRRC: emm_connection_state=2, rel_reason=0
+ 272537166250005 lte_rrc_controller.c:LRRC =LRRC=:RRCC: Rcvd Conn_Released_indi, state:7, suspend_resume_cause:0
+  98672595140631 lte_rrc_csp.c:LRRC =LRRC=:CSP: cell_is_barred:0, plmn_match_has_failed:0,ta_is_forbidden:0,ta_is_permanent_forbidden:0 
+  70080997851157 emm_rrc_if.c:MM MM:DS: SUB 0 =EMM= Sent LTE_RRC_SYSTEM_UPDATE_REQ: not_allow_unsecured_redir=0
+  91349675900951 lte_rrc_csp.c:LRRC =LRRC=:CSP: cell_is_barred:0, plmn_match_has_failed:0,ta_is_forbidden:0,ta_is_permanent_forbidden:0 
+  46072130666516 lte_rrc_cep.c:LRRC =LRRC=:RRC CEP: Recvd Conn Est Req; Controller state = 2
+  81067524194323 lte_rrc_cep.c:LRRC =LRRC=:RRC CEP: Building ConnectionRequest message
+ 156551574421523 lte_rrc_cep.c:LRRC =LRRC=:RRC CEP: Received RRC Connection Setup from  eNB. Reset the opt count to 0
+ 251109574410262 emm_connection_handler.c:MM MM:DS: SUB 0 =EMM= LTE_RRC_CONN_EST_CNF: emm_connection_state=1, status=0
+ 112270461599763 lte_rrc_crp.c:LRRC =LRRC=:CRP: Processing Connection Release message
+ 114396470411284 lte_rrc_csp_core.c:LRRC =LRRC=:CSP: un secured rediction not allowed flag: 0.
+ 124231945519125 lte_rrc_csp.c:LRRC =LRRC=:CSP: redir is present 0, fr preconds 0
+   1176837521429 emm_rrc_if.c:MM MM:DS: SUB 0 =EMM= Sent LTE_RRC_SYSTEM_UPDATE_REQ: not_allow_unsecured_redir=0
+ 269496329404438 emm_connection_handler.c:MM MM:DS: SUB 0 =EMM= LTE_RRC_CONN_REL_IND from LRRC: emm_connection_state=2, rel_reason=0
+ 280697604112405 lte_rrc_controller.c:LRRC =LRRC=:RRCC: Rcvd Conn_Released_indi, state:7, suspend_resume_cause:0
+ 160344030543892 lte_rrc_sib.c:LRRC =LRRC=:Value tags match (6)
+  98908818341908 lte_rrc_cep.c:LRRC =LRRC=:RRC CEP: Recvd Conn Est Req; Controller state = 2
+ 131288576786451 lte_rrc_cep.c:LRRC =LRRC=:RRC CEP: Building ConnectionRequest message
+ 132173340049429 lte_rrc_cep.c:LRRC =LRRC=:RRC CEP:Update UE Identity: S_TMSI-mmec 0. Update UE Identity: S_TMSI-M_TMSI 0
+ 243988518633491 lte_rrc_cep.c:LRRC =LRRC=:RRC CEP: Received RRC Connection Setup from  eNB. Reset the opt count to 0
+  39260312535062 emm_connection_handler.c:MM MM:DS: SUB 0 =EMM= LTE_RRC_CONN_EST_CNF: emm_connection_state=1, status=0
+ 149310259560467 lte_rrc_sec.c:LRRC =LRRC=:RRC SEC: Received RRC Security Mode Command DLM
+ 153699716153366 lte_rrc_sec.c:LRRC =LRRC=:RRC SEC:EIA0 not valid: LTE rel = 192 : Integrity algo = 2, Est cause = 4
+ 153807090335765 lte_rrc_sec.c:LRRC =LRRC=:RRC SEC:Null integrity is not valid: Integrity algo = 2, Ciphering = 2
+ 154386910904340 lte_rrc_sec.c:LRRC =LRRC=:Initial Security Activation: copy pre comp K-RRC-int. Intergrity Algo = 2
+ 166996934885396 lte_rrc_sec.c:LRRC =LRRC=:Initial Security Activation: copy comp K-RRC-enc. Ciphering Algo = 3
+ 167138668806164 lte_rrc_sec.c:LRRC =LRRC=:Initial Security Activation: Copy pre comp K-UP-enc. Ciphering Algo = 3
+  17802655924243 lte_rrc_sec.c:LRRC =LRRC=:RRC SEC: Sent RRC Security Mode Complete message
+  24790567714836 lte_rrc_mh.c:LRRC =LRRC=:UMID of dlm to be sent = 67962381
+  28007498219539 lte_rrc_ueinfo.c:LRRC =LRRC=:UEINFO : RACH report is requested
+  28260901290004 lte_rrc_ueinfo.c:LRRC =LRRC=:UEINFO : Request mask is: 0x4
+ 257929982476307 lte_rrc_crp.c:LRRC =LRRC=:CRP: Processing Connection Release message
+ 275264470482965 lte_rrc_csp.c:LRRC =LRRC=:CSP: redir is present 0, fr preconds 0
+  36442813988886 emm_connection_handler.c:MM MM:DS: SUB 0 =EMM= LTE_RRC_CONN_REL_IND from LRRC: emm_connection_state=3, rel_reason=0
+  45256086880277 lte_rrc_controller.c:LRRC =LRRC=:RRCC: Rcvd Conn_Released_indi, state:7, suspend_resume_cause:0
+ 234479461040149 nr5g_rrc_paging.c:NR5GRRC :Received NR5G_RRC_SIB_UPDATED_INDI, sib_upd_comp_needed = 0, conn_mode - 2
+ 245599131369493 mm5g_registration_handler.c:MM MM:DS: SUB 0 =MM5G= Sending NAS_MM5G_REGISTRATION_START_IND reg_type = 1
+  59506788368405 mm5g_msg_lib_utility.c:MM MM:DS: SUB 0 =MM5G NAS_MSG_LIB= MSG ID 91 recvd as a PLAIN msg
+  59665702158356 mm5g_msg_lib_utility.c:MM MM:DS: SUB 0 =MM5G NAS_MSG_LIB= Valid security ctxt is present
+  61031501758485 msg_lib_decode_mm5g.c:MM MM:DS: SUB 0 =MM5G NAS_MSG_LIB= MM5G_IDENTITY_REQUEST, decoding passed(1)/failed(0) 1
+  61491063234585 mm5g_utility.c:MM MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x0x28104c2f | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x0x7e5b00ff | NR5G DL 4203554416, EPD 126 MSG ID 91 type 1
+  65030116311062 mm5g_security.c:MM MM:DS: SUB 0 =MM5G= Received IDENTITY_REQUEST message. type=1, switching_off=0
+ 104938952425492 mm5g_security.c:MM MM:DS: SUB 0 =MM5G= Sending IDENTITY RESPONSE
+ 216380468854805 mm5g_msg_lib_utility.c:MM MM:DS: SUB 0 =MM5G NAS_MSG_LIB= MSG ID 86 recvd as a PLAIN msg
+ 216560857481236 mm5g_msg_lib_utility.c:MM MM:DS: SUB 0 =MM5G NAS_MSG_LIB= Valid security ctxt is present
+ 218751290802197 msg_lib_decode_mm5g.c:MM MM:DS: SUB 0 =MM5G NAS_MSG_LIB= MM5G_AUTHENTICATION_REQUEST, decoding passed(1)/failed(0) 1
+ 219253801951256 mm5g_utility.c:MM MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x0x28104c2f | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x0x7e5600ff | NR5G DL 4203554302, EPD 126 MSG ID 86
+ 224343338221593 mm5g_security.c:MM MM:DS: SUB 0 =MM5G= Received AUTHENTICATION REQUEST message. switching_off=2, sim_state=1, rand_exists=1, autn_exists=1, eap_msg exists=0
+ 227341225394197 mmauth.c:MM MM:DS: SUB 0 =MM= Auth_Debug: Starting authentiction for auth_request_reference_num = 5
+ 149538234245575 uimusim.c:346 UIM_1: Reporting Authenticate for command 0x400
+  91001783549974 mmauth.c:MM MM:DS: SUB 0 =MM= MMGSDI CNF 31 Status 0 
+ 100064164544533 mmauth.c:MM MM:DS: SUB 0 =MM= Auth_Debug: GSDI response for client_reference = 5
+ 120770201878549 mm5g_security.c:MM MM:DS: SUB 0 =MM5G= Auth response from USIM: status - 0
+ 174800890462228 mm5g_security.c:MM MM:DS: SUB 0 =MM5G= Sending AUTHENTICATION RESPONSE
+ 191907745177624 mm5g_utility.c:MM MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x0x28104c2f | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x0x7e5d00ff | NR5G DL 4203554451, EPD 126 MSG ID 93
+ 196730993475610 mm5g_security.c:MM MM:DS: SUB 0 =MM5G= Received SECURITY_MODE_CMD message. mo_deregistration_reason=2, imeisv_req=0, imeisv_req=0, ksi-0, eap_msg_present=0, sec_ctxt_update_evt=0
+ 197783260463126 mm5g_security.c:MM MM:DS: SUB 0 =MM5G= Partial native ctxt exists with KSI - 0, state - 2
+ 248734457495573 mm5g_security.c:MM MM:DS: SUB 0 =MM5G= SMC INTEGRITY CHECK (passed(1) /Failed(0)) = 1
+ 129785338232858 mm5g_security.c:MM MM:DS: SUB 0 =MM5G= Received SECURITY_MODE_CMD message. mo_deregistration_reason=2, imeisv_req=0, imeisv_req=0, ksi-0, eap_msg_present=0, sec_ctxt_update_evt=0
+ 131318641557526 mm5g_security.c:MM MM:DS: SUB 0 =MM5G= Matching full native context exists with KSI 0, state 1
+ 174027796348949 mm5g_security.c:MM MM:DS: SUB 0 =MM5G= SMC INTEGRITY CHECK (passed(1) /Failed(0)) = 1
+ 182832479305747 nr5g_rrc_sec.c:NR5GRRC :RRC SEC: Received RRC Security Mode Command DLM
+  78855616036883 nr5g_rrc_sec.c:NR5GRRC :SEC: Sending RRC Security Mode Complete message
+ 203173444419604 nr5g_rrc_capabilities.c:NR5GRRC :RRCCAP: requested net_type_mask:5
+  17025266843668 lte_rrc_cap_core.c:LRRC =LRRC=:RRC CAP:Received CAP Enquiry from net_type NR with 1 attch
+  59416594055189 lte_rrc_cap_core.c:LRRC =LRRC=:RRC CAP: Sent EUTRAN Capabilities Rsp 0x0x40d0289 to net_type 6
+  63737331154964 nr5g_rrc_capabilities.c:NR5GRRC :RRCCAP: Attaching NR container, length 537
+ 124438103924760 mm5g_utility.c:MM MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x0x28104c2f | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x0x7e4200ff | NR5G DL 4203553933, EPD 126 MSG ID 66
+ 130932094500884 mm5g_registration_handler.c:MM MM:DS: SUB 0 =MM5G= Registration Accept
+  71962193502232 mm5g_utility.c:MM MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x0x28104c2f | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x0x7e5400ff | NR5G DL 4203554243, EPD 126 MSG ID 84
+  76377419907092 mm5g_registration_handler.c:MM MM:DS: SUB 0 =MM5G= Sent MMR_MM_INFORMATION_IND to REG
+  81144833605655 reg_send.c:REG REG:DS: SUB 0 =REG= Updating TIME Services with NITZ Info - year=26 , month=11 , day=20
+ 258784680968212 nr5g_rrc_meas.c:NR5GRRC :iMDT : include loc_info is set to 0

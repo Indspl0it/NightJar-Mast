@@ -1,0 +1,26 @@
+# Masked F3 records from capture cap5 of the reference phone (main modem image 8832e367).
+# Columns: capture, t_ms, file, args, template. Tab separated.
+# t_ms is synthetic: the F3 frame number in the capture, read as 1 ms per frame.
+# Identifier and location arguments are replaced by fixed test values; PLMN, TAC, cell id, SID/NID/PZID, channel numbers, band numbers and PCI are zero.
+cap5	26028	nr5g_rrc_qsh.c	688925783,32,4203574252	QEvent 0x%08X | NR5GRRC_QSH_EVENT_DL_OTA_MSG | event_data=0x%08X | %s 
+cap5	26054	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap5	26059	nr5g_rrc_dispatcher.c	487392784,1,0	MSGR_TYPE_DLM UMID 0x%x, sms# %d, curr_index %d
+cap5	39833	nr5g_rrc_qsh.c	688925783,32,4203574252	QEvent 0x%08X | NR5GRRC_QSH_EVENT_DL_OTA_MSG | event_data=0x%08X | %s 
+cap5	39842	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap5	39845	nr5g_rrc_dispatcher.c	487392784,1,0	MSGR_TYPE_DLM UMID 0x%x, sms# %d, curr_index %d
+cap5	47240	nr5g_rrc_qsh.c	688925783,32,4203574252	QEvent 0x%08X | NR5GRRC_QSH_EVENT_DL_OTA_MSG | event_data=0x%08X | %s 
+cap5	47263	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap5	47266	nr5g_rrc_dispatcher.c	487392784,1,0	MSGR_TYPE_DLM UMID 0x%x, sms# %d, curr_index %d
+cap5	92693	mmconn.c	0,5,36	DS: SUB %d =MM= MM sent RR_EST_REQ, protocol_discriminator = %d, message_type = %d
+cap5	98609	mmconn.c	0	DS: SUB %d =MM= MM received RR_EST_CNF
+cap5	102181	geran_nv.c		Ciphering related logging is disabled at UIM Level.
+cap5	102219	geran_nv.c		Ciphering related logging is disabled at UIM Level.
+cap5	102220	geran_nv.c		Ciphering related logging is disabled at UIM Level.
+cap5	102221	l1_ded.c	1	gs%d:L1: Ciphering enabled
+cap5	102222	rr_cipher.c	1	gs%d:OMsg(NW,CIPHERING_MODE_COMPLETE)
+cap5	102223	rr_mm_send.c	1,0,1	gs%d:RR_SYNC_IND(reason=%d,ciphering=%1d)
+cap5	102225	mmconn.c	0,0,1	DS: SUB %d =MM= MM rec'd RR_SYNC_IND reason %d, Ciphering enabled %d
+cap5	102233	mmsend.c	0,1,1	DS: SUB %d =MM= MM sent CM_CIPHER_IND for domain %d status %d
+cap5	124420	l1_ded.c	1	gs%d:L1: Ciphering enabled
+cap5	127166	rr_mm_send.c	1,1,1	gs%d:RR_SYNC_IND(reason=%d,ciphering=%1d)
+cap5	127176	mmconn.c	0,1,1	DS: SUB %d =MM= MM rec'd RR_SYNC_IND reason %d, Ciphering enabled %d

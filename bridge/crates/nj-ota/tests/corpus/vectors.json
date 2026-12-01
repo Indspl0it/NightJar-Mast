@@ -1,0 +1,378 @@
+{
+  "format": 1,
+  "vectors": [
+    {
+      "name": "lte_sib1",
+      "log_code": "0xB0C0",
+      "protocol": "lte_rrc",
+      "channel": "BCCH-DL-SCH",
+      "pdu_hex": "404004030001000000181820118064a1",
+      "labels": {
+        "message": "SystemInformationBlockType1",
+        "plmn": "001-01",
+        "tac": 1,
+        "cell_identity": 1,
+        "cell_barred": false,
+        "scheduled_sibs": [
+          3,
+          6,
+          7
+        ]
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "lte_si_sib6_sib7",
+      "log_code": "0xB0C0",
+      "protocol": "lte_rrc",
+      "channel": "BCCH-DL-SCH",
+      "pdu_hex": "009101a73110404a222940028080b032ffe00840",
+      "labels": {
+        "message": "SystemInformation",
+        "sib6_utra_fdd_priorities": [
+          {
+            "carrier_freq": 10700,
+            "priority": 2
+          }
+        ],
+        "sib7_geran_priorities": [
+          {
+            "starting_arfcn": 10,
+            "band": "dcs1800",
+            "priority": 7
+          }
+        ]
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "lte_rrc_release_redirect_geran",
+      "log_code": "0xB0C0",
+      "protocol": "lte_rrc",
+      "channel": "DL-DCCH",
+      "pdu_hex": "2a3220a003080514200a0078",
+      "labels": {
+        "message": "RRCConnectionRelease",
+        "release_cause": "other",
+        "redirected_carrier": {
+          "type": "geran",
+          "starting_arfcn": 20,
+          "band": "dcs1800"
+        },
+        "idle_priorities": {
+          "eutra": [
+            {
+              "carrier_freq": 1300,
+              "priority": 1
+            }
+          ],
+          "geran": [
+            {
+              "starting_arfcn": 20,
+              "priority": 7
+            }
+          ]
+        },
+        "t320": "min60"
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "lte_rrc_release_plain",
+      "log_code": "0xB0C0",
+      "protocol": "lte_rrc",
+      "channel": "DL-DCCH",
+      "pdu_hex": "2802",
+      "labels": {
+        "message": "RRCConnectionRelease",
+        "release_cause": "other",
+        "redirected_carrier": null,
+        "idle_priorities": null
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "lte_ue_capability_enquiry",
+      "log_code": "0xB0C0",
+      "protocol": "lte_rrc",
+      "channel": "DL-DCCH",
+      "pdu_hex": "3c080480",
+      "labels": {
+        "message": "UECapabilityEnquiry",
+        "requested": [
+          "eutra",
+          "utra",
+          "geran-cs"
+        ]
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "lte_rrc_security_mode_command_eea0",
+      "log_code": "0xB0C0",
+      "protocol": "lte_rrc",
+      "channel": "DL-DCCH",
+      "pdu_hex": "360020",
+      "labels": {
+        "message": "SecurityModeCommand",
+        "ciphering": "eea0",
+        "integrity": "eia2"
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "lte_ue_information_request",
+      "log_code": "0xB0C0",
+      "protocol": "lte_rrc",
+      "channel": "DL-DCCH",
+      "pdu_hex": "4818",
+      "labels": {
+        "message": "UEInformationRequest",
+        "rach_report_req": true,
+        "rlf_report_req": true
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "lte_meas_config_include_location",
+      "log_code": "0xB0C0",
+      "protocol": "lte_rrc",
+      "channel": "DL-DCCH",
+      "pdu_hex": "2210040000c84e25000180",
+      "labels": {
+        "message": "RRCConnectionReconfiguration",
+        "include_location_info": true
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "nr_rrc_release_redirect_eutra",
+      "log_code": "0xB821",
+      "protocol": "nr_rrc",
+      "channel": "DL-DCCH",
+      "pdu_hex": "108100a280",
+      "labels": {
+        "message": "RRCRelease",
+        "redirected_carrier": {
+          "type": "eutra",
+          "eutra_frequency": 1300
+        }
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "emm_identity_request_imsi",
+      "log_code": "0xB0EC",
+      "protocol": "lte_nas",
+      "channel": null,
+      "pdu_hex": "075501",
+      "labels": {
+        "message": "IdentityRequest",
+        "identity_type": "imsi"
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "emm_identity_request_imei",
+      "log_code": "0xB0EC",
+      "protocol": "lte_nas",
+      "channel": null,
+      "pdu_hex": "075502",
+      "labels": {
+        "message": "IdentityRequest",
+        "identity_type": "imei"
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "emm_security_mode_command_eea0",
+      "log_code": "0xB0EC",
+      "protocol": "lte_nas",
+      "channel": null,
+      "pdu_hex": "075d020002e0e0",
+      "labels": {
+        "message": "SecurityModeCommand",
+        "ciphering": "eea0",
+        "integrity": "eia2"
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "emm_attach_reject",
+      "log_code": "0xB0EC",
+      "protocol": "lte_nas",
+      "channel": null,
+      "pdu_hex": "074407",
+      "labels": {
+        "message": "AttachReject",
+        "emm_cause": 7
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "emm_tau_reject",
+      "log_code": "0xB0EC",
+      "protocol": "lte_nas",
+      "channel": null,
+      "pdu_hex": "074b0a",
+      "labels": {
+        "message": "TrackingAreaUpdateReject",
+        "emm_cause": 10
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "emm_service_reject",
+      "log_code": "0xB0EC",
+      "protocol": "lte_nas",
+      "channel": null,
+      "pdu_hex": "074e09",
+      "labels": {
+        "message": "ServiceReject",
+        "emm_cause": 9
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "emm_authentication_reject",
+      "log_code": "0xB0EC",
+      "protocol": "lte_nas",
+      "channel": null,
+      "pdu_hex": "0754",
+      "labels": {
+        "message": "AuthenticationReject"
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "5gmm_identity_request_suci",
+      "log_code": "0xB80A",
+      "protocol": "nr_nas",
+      "channel": null,
+      "pdu_hex": "7e005b01",
+      "labels": {
+        "message": "IdentityRequest",
+        "identity_type": "suci"
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "5gmm_security_mode_command_nea0",
+      "log_code": "0xB80A",
+      "protocol": "nr_nas",
+      "channel": null,
+      "pdu_hex": "7e005d020002f0f0",
+      "labels": {
+        "message": "SecurityModeCommand",
+        "ciphering": "nea0",
+        "integrity": "nia2"
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "5gmm_registration_reject",
+      "log_code": "0xB80A",
+      "protocol": "nr_nas",
+      "channel": null,
+      "pdu_hex": "7e004403",
+      "labels": {
+        "message": "RegistrationReject",
+        "mm5g_cause": 3
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "5gmm_authentication_reject",
+      "log_code": "0xB80A",
+      "protocol": "nr_nas",
+      "channel": null,
+      "pdu_hex": "7e0058",
+      "labels": {
+        "message": "AuthenticationReject"
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "gsm_rr_ciphering_mode_command_a51",
+      "log_code": "0x512F",
+      "protocol": "gsm_rr",
+      "channel": null,
+      "pdu_hex": "063501",
+      "labels": {
+        "message": "CipheringModeCommand",
+        "start_ciphering": true,
+        "algorithm": "a5/1"
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "gsm_rr_ciphering_mode_command_a50",
+      "log_code": "0x512F",
+      "protocol": "gsm_rr",
+      "channel": null,
+      "pdu_hex": "063500",
+      "labels": {
+        "message": "CipheringModeCommand",
+        "start_ciphering": false,
+        "algorithm": null
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "umts_mm_identity_request_imsi",
+      "log_code": "0x713A",
+      "protocol": "umts_nas",
+      "channel": null,
+      "pdu_hex": "051801",
+      "labels": {
+        "message": "IdentityRequest",
+        "identity_type": "imsi"
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "bad_emm_truncated",
+      "log_code": "0xB0EC",
+      "protocol": "lte_nas",
+      "channel": null,
+      "pdu_hex": "07",
+      "labels": {
+        "malformed": true
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "bad_5gmm_truncated",
+      "log_code": "0xB80A",
+      "protocol": "nr_nas",
+      "channel": null,
+      "pdu_hex": "7e00",
+      "labels": {
+        "malformed": true
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "bad_rrc_empty",
+      "log_code": "0xB0C0",
+      "protocol": "lte_rrc",
+      "channel": "DL-DCCH",
+      "pdu_hex": "",
+      "labels": {
+        "malformed": true
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "bad_rrc_truncated",
+      "log_code": "0xB0C0",
+      "protocol": "lte_rrc",
+      "channel": "DL-DCCH",
+      "pdu_hex": "2a32",
+      "labels": {
+        "malformed": true
+      },
+      "source": "synthetic"
+    }
+  ]
+}

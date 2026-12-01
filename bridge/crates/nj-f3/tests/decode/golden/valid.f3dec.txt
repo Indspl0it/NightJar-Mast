@@ -1,0 +1,92 @@
+  65536000006668 module_01.c:235 alpha: bravo <str@0x8142c8ea> cobalt; delta of ember: 5001
+  65536000204205 module_02.c:77 FJORD rc: -88, garnet: 193
+  65536000401971 module_01.c:229 alpha: bravo <str@0x00000070> cobalt; harbor INDIGO: 0xfa
+  65536000668405 module_01.c:235 alpha: bravo <str@0x0000aed8> cobalt; delta of ember: 44
+ 276187872460821 module_31.c:A2 SAGE2:A2          | A2 HW thyme2: upland2=4203127137, VALE2=0x0xbd94
+  65536000671194 module_02.c:77 FJORD rc: 51, garnet: 6
+  65536000738641 module_01.c:229 alpha: bravo <str@0x00000002> cobalt; harbor INDIGO: 0xe9a5642c
+  65536000937961 module_01.c:231 alpha: bravo <str@0x00000002> cobalt; harbor JUNIPER: 0x50f0 [+args: 0x2]
+ 246282015178778 module_33.c:CFCM SAGE2:ZINNIA2        | 4203126870: 4203126909: garnet3: harbor3=56470 indigo3=332630883 juniper3=1; kestrel3=65; lumen3: 4203127298
+  65536001205871 module_03.c:7284 NF/KESTREL: Pe lumen 0x5595
+  65536001208402 module_04.c:2235 meadow nectar 7, orbit 0xFFFFFE2E
+  65536001340470 module_05.c:763 PEBBLE: quartz = 36390, raven = 3
+  38689065893908 I module_36.c:OTHER VIOLET3|:kelp2 to willow3 XENON3 yarrow3 zephyr3 pebble1 XENON3 id 0x0x8
+  65536001606598 module_06.cpp:2782 sierra::tundra(): AH umber violet is willow (5199)
+  65536001606707 module_07.c:1413 xenon[0] = ?
+  65536001803704 module_07.c:1414 xenon[1] = A
+ 133268540719125 module_37.cpp:MPOWER_R :lotus3 iris3: {jade3: 4, kelp3: 4}
+  65536002134837 module_08.cpp:77 yarrow::zephyr(): acorn to BASIL, cedar dune 0x0xffffff9c [+args: 0x9c]
+  65536002333681 module_09.cpp:84 elm::zephyr(): acorn to FERN, cedar dune 0x0xffffff3a
+  65536002531485 module_10.cpp:2288 grove: hazel iris jade kelp be LOTUS or MAPLE -390
+ 146033183522837 I module_39.c:GRR VALE3:wren3 0x0xb842440 | VALE3 | YEW3 zinnia3 alpha4 iris3 is = -243
+  65536002731452 module_11.cpp:81 nova: olive[0] p1 pine [884152222]
+  65536002865249 module_11.cpp:93 nova: olive[0] p2 pine [37126]
+  65536002997554 module_12.cpp:398 quill:reed -231
+  11493332975641 I module_41.c:OTHER :harbor4 indigo4 juniper4 pebble1 ev 52786 kestrel4 0x8b ul 0x0x70x1 dl 0x0x60x789c
+  65536003067751 module_13.cpp:540 sage thyme = 117
+  65536003134477 module_14.c:2640 UPLAND: vale 8 3316 WREN|MB|YEW CC zinnia 3ca2|d2cab962|1. MC alpha1 0|5|ffffff0b [+args: 0x8]
+  65536003267420 module_15.c:1932 CD: BRAVO1 SF cobalt1 in delta1, EMBER1 ba89d17d, fjord1 6, garnet1=-40
+ 182712204230678 module_32.c:CFCM SAGE2:ZINNIA2        | alpha3 4203127222: bravo3 cobalt3=4203127033 delta3 FC ember3 fjord3=2
+  65536003663770 module_16.c:3590 gs80:HARBOR1: indigo1 juniper1 kestrel1 if lumen1 meadow1 nectar1 orbit1 pebble1 70 % of PS quartz1:2625
+  65536003666040 module_17.c:2271 gs7:RAVEN1 SIERRA1, tundra1 umber1, violet1: -161, willow1: -151962078, xenon1: 63956, yarrow1 zephyr1: 71 %
+  65536003734442 module_02.c:231 acorn1 BASIL1 cedar1: 00000005, dune1: 00000053, elm1: 00000002
+  70033737220116 I module_35.c:OTHER TUNDRA3|:umber3 ps wren1 id is 30967
+  65536004063187 module_02.c:285 FERN1 grove1: 00000008
+  65536004063732 module_18.c:946 100   -1350845482            358090905               9577             134          -220                           54553                          1                             
+  65536004195704 module_19.c:1007 HAZEL1: IRIS1  jade1  kelp1:  55  lotus1: 100.8939us maple1: -231500885.5us nova1: 006.132us olive1: 119us [+args: 0xf7]
+ 241905443504149 module_37.cpp:MPOWER_R :hazel3 iris3: {jade3: 30622, kelp3: 0}
+  65536004397445 module_19.c:964 HAZEL1: PINE1  jade1  kelp1: 1 lotus1: -414.0us maple1: 44432.144us nova1: 017.7us olive1: -229us
+  65536004465212 module_20.c:219 QUILL1: reed1 SAGE1 pine in ms = 0x000000010000006f
+  65536004597087 module_20.c:234 QUILL1: SAGE1 pine thyme1 in ms = 0x0000000000000004
+   2761664462867 I module_35.c:OTHER TUNDRA3|:SAGE3: Rx'ed thyme3 UPLAND3
+  65536004602096 module_21.c:43 upland1.vale1: wren141 yew1 0x1 zinnia1 4 alpha2 58
+  65536004670123 module_22.c:2222 CD/BRAVO2:COBALT2: delta2 ember2 fjord2 to BL-0XFFFFFF88FFFFFFB4
+  65536004737277 module_23.c:119 garnet2 0x?
+ 144521355034649 I module_41.c:OTHER :harbor4 indigo4 juniper4 pebble1 ev -141 kestrel4 0x41 ul 0x0x10xe2 dl 0x0xfffffe7f0x6233
+  65536004939177 module_24.c:3340 HARBOR2 64-indigo2 juniper2 kestrel2 ? \n
+  65536004939469 module_25.cpp:379 lumen2::meadow2(): nectar2 (0x%h) != orbit2 (0x%h) dune 0x0x000000c4
+  65536004939801 module_26.c:377 =LM UPLAND= pebble2 quartz2 pine: raven2:51563, sierra2:4294967144, tundra2: 33382
+   1279900745749 module_31.c:A2 SAGE2:A2          | A2 HW thyme2: upland2=WREN2, YEW2=4203126820, VALE2=0x0x50942937
+  65536005137963 module_27.c:1148 37777777654 umber2't violet2 in 130 willow2 in xenon2 -325
+  65536005205713 module_01.c:290 alpha: yarrow2't zephyr2 ACORN2 basil2 cedar2.
+  65536005405112 module_01.c:305 alpha: yarrow2't zephyr2 ACORN2 basil2 dune2
+ 170467252469780 I module_34.c:CM =CM=:meadow3 NECTAR3 ORBIT3 pebble3: wren1 85 quartz3 raven3 sierra3
+  65536005736182 module_28.c:3530 nbr_meas_update cell pci=54172 rsrp=16392 rsrq=-781117046
+  65536005869823 module_28.c:3551 nbr_meas_update cell pci=-262 rsrp=8 rsrq=1 [+args: 0x7f]
+  65536005937926 module_29.c:509 store_set: cannot reserve the version table: type 7.
+ 161752763826199 I module_36.c:OTHER VIOLET3|:acorn3: 4 basil3 cedar3:0x0x74c7 dune3 ID 95 elm3 fern3 id grove3 288124915
+  65536006332608 module_30.c:4673 tx_switch: dev: 221, enabled: 
+ 124794570244117 module_31.c:A2 SAGE2:A2          | A2 HW thyme2: upland2=4203126961, VALE2=0x0x6
+ 231391363563541 module_31.c:A2 SAGE2:A2          | A2 HW thyme2: upland2=WREN2, YEW2=4203126925, VALE2=0x0xffffff8e
+  57415123304471 module_32.c:CFCM SAGE2:ZINNIA2        | alpha3 4203127047: bravo3 cobalt3=4203126784 delta3 FC ember3 fjord3=173
+  60155312439322 module_33.c:CFCM SAGE2:ZINNIA2        | 4203126925: 4203126887: garnet3: harbor3=68871 indigo3=7 juniper3=45519; kestrel3=-1697989381; lumen3: 4203126820
+  65451007115284 I module_34.c:CM =CM=:meadow3 NECTAR3 ORBIT3 pebble3: wren1 -45 quartz3 raven3 sierra3
+  69475391471636 I module_35.c:OTHER TUNDRA3|:umber3 ps wren1 id is 2
+  74955769741332 I module_36.c:OTHER VIOLET3|:kelp2 to willow3 XENON3 yarrow3 zephyr3 pebble1 XENON3 id 0x0x51726e26
+  81187767287831 I module_36.c:OTHER VIOLET3|:acorn3: -106 basil3 cedar3:0x0x1184 dune3 ID 60 elm3 fern3 id grove3 48
+   9105331159061 module_37.cpp:MPOWER_R :hazel3 iris3: {jade3: 4294966948, kelp3: 7}
+ 113674899914773 module_37.cpp:MPOWER_R :lotus3 iris3: {jade3: 62370, kelp3: 48883}
+  43026982862867 I module_38.c:OTHER :maple3(): NOVA3 olive3 ember3 pine3 quill3 lotus2 reed3 pine3
+  49070001848339 I module_35.c:OTHER TUNDRA3|:SAGE3: Rx'ed thyme3 UPLAND3
+  53107271106581 I module_39.c:GRR VALE3:wren3 0x0xa9 | VALE3 | YEW3 zinnia3 alpha4 iris3 is = 4
+ 160734856577049 module_40.c:A2 :BRAVO4:65561|COBALT4:9|DELTA4:0x2|EMBER4:2|FJORD4:0xffffffae|GARNET4:0x2|
+ 163857297801241 I module_41.c:OTHER :harbor4 indigo4 juniper4 pebble1 ev 233 kestrel4 0x3 ul 0x0x1013c0x8 dl 0x0x6c2b4cd50xfffffe2d
+ 194660803248153 I module_41.c:OTHER :harbor4 indigo4 juniper4 pebble1 ev 2055316242 kestrel4 0x9e ul 0x0x50x2 dl 0x0xe60x4
+  51548197978143 I synthetic_edge.c:CM =SYN=:three 19429 9 1
+ 263487654166549 I synthetic_edge.c:CM =SYN=:unresolved 4100000077 and 5
+  91083371937812 I synthetic_edge.c:RF :no tag colon 0xbeef
+ 125507534815253 I synthetic_edge.c:CM =SYN=:unresolved 4100000001 and -3
+  65536007939724 synthetic_edge.c:10 star ? then ?
+  65536008072144 synthetic_edge.c:11 count ? then ?
+  65536008072596 synthetic_edge.c:12 mix   252|-104|+2138187561|fffffe17|0o10663464002|0X5901FCFC|-177|-0138|0
+  65536008073339 synthetic_edge.c:13 bad % then %q and %5 end %
+  65536008141448 synthetic_edge.c:15 long long ? then ?
+  65536008208962 synthetic_edge.c:16 chars Hi? ptr 0x00001234 str <str@0xdeadbeef>
+  65536008408451 synthetic_edge.c:18 ssid out of range -420
+  65536008605425 synthetic_edge.c:19 colons a:b:c 208:-107
+  65536008805016 synthetic_edge.c:12 mix    01| 2|+3|?|?|?|?|?|?
+  65536009004345 synthetic_edge.c:19 colons a:b:c ?:?
+  65536009070423 module_01.c:235 alpha: bravo <str@0x00000001> cobalt; delta of ember: 28990
+  65536009269999 module_02.c:77 FJORD rc: 2, garnet: 4
+  65536009467238 module_01.c:229 alpha: bravo <str@0x00000002> cobalt; harbor INDIGO: 0xfa5
+  65536009665797 module_01.c:231 alpha: bravo <str@0x00000004> cobalt; harbor JUNIPER: 0x8

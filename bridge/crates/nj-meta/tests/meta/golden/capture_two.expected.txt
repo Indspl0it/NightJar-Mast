@@ -1,0 +1,263 @@
+meta sub=1 seq=0 len=172 code=0xb97f ts=77552204043603319 reserved=01020000
+gap sub=1 from=1 to=2
+meta sub=1 seq=3 len=51 code=0xb821 ts=77552204045894110 reserved=01020000
+meta sub=1 seq=4 len=196 code=0xb821 ts=77552204048192732 reserved=01020000
+gap sub=1 from=5 to=6
+meta sub=1 seq=7 len=78 code=0xb814 ts=77552204048910269 reserved=01020000
+gap sub=1 from=8 to=8
+meta sub=1 seq=9 len=104 code=0xb80b ts=77552204048931519 reserved=01020000
+gap sub=1 from=10 to=10
+meta sub=1 seq=11 len=111 code=0xb809 ts=77552204048935928 reserved=01020000
+gap sub=1 from=12 to=12
+meta sub=1 seq=13 len=53 code=0xb821 ts=77552204048978342 reserved=01020000
+meta sub=2 seq=14 len=472 code=0xb97f ts=77552204053166029 reserved=01020000
+gap sub=1 from=14 to=21
+meta sub=1 seq=22 len=72 code=0xb821 ts=77552204053885395 reserved=01020000
+meta sub=1 seq=23 len=147 code=0xb821 ts=77552204054546412 reserved=01020000
+gap sub=1 from=24 to=25
+meta sub=1 seq=26 len=424 code=0xb97f ts=77552204055314433 reserved=01020000
+gap sub=2 from=15 to=32
+meta sub=2 seq=33 len=272 code=0xb97f ts=77552204055490292 reserved=01020000
+gap sub=1 from=27 to=37
+meta sub=1 seq=38 len=858 code=0xb821 ts=77552204056467704 reserved=01020000
+gap sub=2 from=34 to=51
+meta sub=2 seq=52 len=51 code=0xb821 ts=77552204058083609 reserved=01020000
+meta sub=2 seq=53 len=170 code=0xb821 ts=77552204060797785 reserved=01020000
+gap sub=2 from=54 to=55
+meta sub=2 seq=56 len=78 code=0xb814 ts=77552204061509542 reserved=01020000
+gap sub=2 from=57 to=57
+meta sub=2 seq=58 len=104 code=0xb80b ts=77552204061514796 reserved=01020000
+gap sub=2 from=59 to=59
+meta sub=2 seq=60 len=111 code=0xb809 ts=77552204061518717 reserved=01020000
+gap sub=2 from=61 to=61
+meta sub=2 seq=62 len=53 code=0xb821 ts=77552204061551049 reserved=01020000
+gap sub=1 from=39 to=62
+meta sub=1 seq=63 len=49 code=0xb821 ts=77552204064722486 reserved=01020000
+gap sub=1 from=64 to=74
+meta sub=1 seq=75 len=424 code=0xb97f ts=77552204065777587 reserved=01020000
+gap sub=2 from=63 to=63
+meta sub=2 seq=64 len=470 code=0xb821 ts=77552204065802116 reserved=01020000
+gap sub=2 from=65 to=71
+meta sub=2 seq=72 len=151 code=0xb821 ts=77552204066326703 reserved=01020000
+gap sub=2 from=73 to=81
+meta sub=2 seq=82 len=272 code=0xb97f ts=77552204068916390 reserved=01020000
+gap sub=1 from=76 to=86
+meta sub=1 seq=87 len=50 code=0xb821 ts=77552204071135509 reserved=01020000
+meta sub=1 seq=88 len=49 code=0xb821 ts=77552204071203967 reserved=01020000
+meta sub=1 seq=89 len=60 code=0xb821 ts=77552204071217525 reserved=01020000
+gap sub=2 from=83 to=89
+meta sub=2 seq=90 len=92 code=0xb821 ts=77552204071448241 reserved=01020000
+gap sub=2 from=91 to=114
+meta sub=2 seq=115 len=61 code=0xb80a ts=77552204071459001 reserved=01020000
+gap sub=1 from=90 to=91
+meta sub=1 seq=92 len=1478 code=0xb821 ts=77552204071535750 reserved=01020000
+gap sub=1 from=93 to=119
+meta sub=1 seq=120 len=424 code=0xb97f ts=77552204074161435 reserved=01020000
+meta sub=2 seq=116 len=40 code=0xb80b ts=77552204074284780 reserved=01020000
+meta sub=2 seq=117 len=47 code=0xb809 ts=77552204074288247 reserved=01020000
+meta sub=2 seq=118 len=78 code=0xb821 ts=77552204074292329 reserved=01020000
+gap sub=2 from=119 to=126
+meta sub=2 seq=127 len=272 code=0xb97f ts=77552204077299557 reserved=01020000
+gap sub=2 from=128 to=131
+meta sub=2 seq=132 len=75 code=0xb821 ts=77552204079699760 reserved=01020000
+meta sub=2 seq=133 len=44 code=0xb808 ts=77552204079712134 reserved=01020000
+gap sub=2 from=134 to=141
+meta sub=2 seq=142 len=37 code=0xb80a ts=77552204079712406 reserved=01020000
+meta sub=2 seq=134 len=78 code=0xb814 ts=77552204079725960 reserved=01020000
+gap sub=2 from=135 to=135
+meta sub=2 seq=136 len=96 code=0xb80b ts=77552204079726224 reserved=01020000
+gap sub=2 from=137 to=137
+meta sub=2 seq=138 len=103 code=0xb809 ts=77552204079730533 reserved=01020000
+gap sub=2 from=139 to=139
+meta sub=2 seq=140 len=134 code=0xb821 ts=77552204079733853 reserved=01020000
+gap sub=1 from=121 to=142
+meta sub=1 seq=143 len=123 code=0xb821 ts=77552204082414812 reserved=01020000
+gap sub=1 from=144 to=144
+meta sub=1 seq=145 len=92 code=0xb808 ts=77552204082427831 reserved=01020000
+gap sub=1 from=146 to=153
+meta sub=1 seq=154 len=85 code=0xb80a ts=77552204082448675 reserved=01020000
+meta sub=1 seq=147 len=22 code=0xb80b ts=77552204082490133 reserved=01020000
+meta sub=1 seq=148 len=29 code=0xb809 ts=77552204082494919 reserved=01020000
+meta sub=1 seq=149 len=60 code=0xb821 ts=77552204082514670 reserved=01020000
+gap sub=2 from=141 to=149
+meta sub=2 seq=150 len=77 code=0xb821 ts=77552204083045133 reserved=01020000
+gap sub=2 from=151 to=151
+meta sub=2 seq=152 len=46 code=0xb808 ts=77552204083056870 reserved=01020000
+gap sub=2 from=153 to=157
+meta sub=2 seq=158 len=39 code=0xb80a ts=77552204083057150 reserved=01020000
+meta sub=2 seq=153 len=22 code=0xb80b ts=77552204083070440 reserved=01020000
+gap sub=2 from=154 to=155
+meta sub=2 seq=156 len=29 code=0xb809 ts=77552204083078962 reserved=01020000
+meta sub=2 seq=157 len=60 code=0xb821 ts=77552204083082836 reserved=01020000
+gap sub=1 from=150 to=161
+meta sub=1 seq=162 len=424 code=0xb97f ts=77552204083602516 reserved=01020000
+meta sub=1 seq=161 len=60 code=0xb808 ts=77552204084031710 reserved=01020000
+meta sub=1 seq=159 len=91 code=0xb821 ts=77552204084002583 reserved=01020000
+gap sub=1 from=160 to=168
+meta sub=1 seq=169 len=53 code=0xb80a ts=77552204084036457 reserved=01020000
+gap sub=2 from=158 to=169
+meta sub=2 seq=170 len=272 code=0xb97f ts=77552204016853712 reserved=01020000
+gap sub=2 from=171 to=174
+meta sub=2 seq=175 len=104 code=0xb821 ts=77552204021056007 reserved=01020000
+gap sub=2 from=176 to=176
+meta sub=2 seq=177 len=50 code=0xb821 ts=77552204023347606 reserved=01020000
+meta sub=2 seq=178 len=49 code=0xb821 ts=77552204023412638 reserved=01020000
+meta sub=2 seq=179 len=70 code=0xb821 ts=77552204023425398 reserved=01020000
+meta sub=2 seq=180 len=1403 code=0xb821 ts=77552204023812289 reserved=01020000
+gap sub=1 from=170 to=201
+meta sub=1 seq=202 len=624 code=0xb97f ts=77552204024187985 reserved=01020000
+gap sub=2 from=181 to=211
+meta sub=2 seq=212 len=272 code=0xb97f ts=77552204025239387 reserved=01020000
+gap sub=2 from=213 to=216
+meta sub=2 seq=217 len=109 code=0xb821 ts=77552204025796109 reserved=01020000
+gap sub=2 from=218 to=218
+meta sub=2 seq=219 len=78 code=0xb808 ts=77552204025824638 reserved=01020000
+gap sub=2 from=220 to=223
+meta sub=2 seq=224 len=71 code=0xb80a ts=77552204025829276 reserved=01020000
+meta sub=2 seq=221 len=22 code=0xb80b ts=77552204025890293 reserved=01020000
+meta sub=2 seq=222 len=29 code=0xb809 ts=77552204025894556 reserved=01020000
+meta sub=2 seq=223 len=60 code=0xb821 ts=77552204025897514 reserved=01020000
+gap sub=2 from=224 to=224
+meta sub=2 seq=225 len=98 code=0xb821 ts=77552204028596215 reserved=01020000
+gap sub=2 from=226 to=226
+meta sub=2 seq=227 len=67 code=0xb808 ts=77552204028610055 reserved=01020000
+gap sub=2 from=228 to=235
+meta sub=2 seq=236 len=60 code=0xb80a ts=77552204028615548 reserved=01020000
+gap sub=1 from=203 to=227
+meta sub=1 seq=228 len=86 code=0xb801 ts=77552204028883791 reserved=01020000
+gap sub=1 from=229 to=229
+meta sub=1 seq=230 len=101 code=0xb80b ts=77552204028905432 reserved=01020000
+gap sub=1 from=231 to=231
+meta sub=1 seq=232 len=108 code=0xb809 ts=77552204028911398 reserved=01020000
+gap sub=1 from=233 to=233
+meta sub=1 seq=234 len=139 code=0xb821 ts=77552204028914855 reserved=01020000
+meta sub=2 seq=237 len=86 code=0xb801 ts=77552204029114172 reserved=01020000
+gap sub=2 from=238 to=238
+meta sub=2 seq=239 len=101 code=0xb80b ts=77552204029118930 reserved=01020000
+gap sub=2 from=240 to=240
+meta sub=2 seq=241 len=108 code=0xb809 ts=77552204029124885 reserved=01020000
+gap sub=2 from=242 to=242
+meta sub=2 seq=243 len=139 code=0xb821 ts=77552204029128557 reserved=01020000
+gap sub=1 from=235 to=244
+meta sub=1 seq=245 len=624 code=0xb97f ts=77552204032576197 reserved=01020000
+gap sub=2 from=244 to=254
+meta sub=2 seq=255 len=272 code=0xb97f ts=77552204033629910 reserved=01020000
+gap sub=2 from=256 to=259
+meta sub=2 seq=260 len=57 code=0xb821 ts=77552204034281215 reserved=01020000
+meta sub=2 seq=261 len=454 code=0xb821 ts=77552204040140156 reserved=01020000
+gap sub=2 from=262 to=267
+meta sub=2 seq=268 len=49 code=0xb821 ts=77552204040592020 reserved=01020000
+meta sub=2 seq=269 len=192 code=0xb808 ts=77552204040610317 reserved=01020000
+gap sub=2 from=270 to=271
+meta sub=2 seq=272 len=177 code=0xb800 ts=77552204040634543 reserved=01020000
+gap sub=2 from=273 to=274
+meta sub=2 seq=275 len=185 code=0xb80a ts=77552204040616043 reserved=01020000
+gap sub=2 from=276 to=277
+meta sub=2 seq=278 len=272 code=0xb97f ts=77552204042017326 reserved=01020000
+gap sub=1 from=246 to=282
+meta sub=1 seq=283 len=624 code=0xb97f ts=77552204042028270 reserved=01020000
+gap sub=1 from=284 to=292
+meta sub=1 seq=293 len=624 code=0xb97f ts=77552204050420776 reserved=01020000
+gap sub=2 from=279 to=302
+meta sub=2 seq=303 len=472 code=0xb97f ts=77552204050440383 reserved=01020000
+gap sub=1 from=294 to=310
+meta sub=1 seq=311 len=1485 code=0xb821 ts=77552204053063763 reserved=01020000
+gap sub=1 from=312 to=334
+meta sub=1 seq=335 len=49 code=0xb821 ts=77552204053718385 reserved=01020000
+meta sub=1 seq=336 len=157 code=0xb808 ts=77552204055138223 reserved=01020000
+gap sub=1 from=337 to=341
+meta sub=1 seq=342 len=150 code=0xb80a ts=77552204055145727 reserved=01020000
+meta sub=1 seq=339 len=142 code=0xb800 ts=77552204055148551 reserved=01020000
+gap sub=1 from=340 to=344
+meta sub=1 seq=345 len=51 code=0xb821 ts=77552204056716227 reserved=01020000
+meta sub=1 seq=346 len=724 code=0xb97f ts=77552204059838723 reserved=01020000
+gap sub=2 from=304 to=357
+meta sub=2 seq=358 len=472 code=0xb97f ts=77552204059838723 reserved=01020000
+gap sub=1 from=347 to=365
+meta sub=1 seq=366 len=196 code=0xb821 ts=77552204063246933 reserved=01020000
+gap sub=1 from=367 to=368
+meta sub=1 seq=369 len=724 code=0xb97f ts=77552204068244843 reserved=01020000
+gap sub=2 from=359 to=380
+meta sub=2 seq=381 len=572 code=0xb97f ts=77552204068265733 reserved=01020000
+gap sub=2 from=382 to=389
+meta sub=2 seq=390 len=572 code=0xb97f ts=77552204077671525 reserved=01020000
+gap sub=1 from=370 to=398
+meta sub=1 seq=399 len=724 code=0xb97f ts=77552204077680790 reserved=01020000
+gap sub=2 from=391 to=410
+meta sub=2 seq=411 len=572 code=0xb97f ts=77552204086055937 reserved=01020000
+gap sub=1 from=400 to=419
+meta sub=1 seq=420 len=724 code=0xb97f ts=77552204087103001 reserved=01020000
+gap sub=1 from=421 to=431
+meta sub=1 seq=432 len=724 code=0xb97f ts=77552204096555533 reserved=01020000
+gap sub=2 from=412 to=443
+meta sub=2 seq=444 len=572 code=0xb97f ts=77552204096575778 reserved=01020000
+gap sub=2 from=445 to=452
+meta sub=2 seq=453 len=572 code=0xb97f ts=77552204104942939 reserved=01020000
+gap sub=1 from=433 to=461
+meta sub=1 seq=462 len=724 code=0xb97f ts=77552204113336708 reserved=01020000
+gap sub=2 from=454 to=473
+meta sub=2 seq=474 len=572 code=0xb97f ts=77552204121720214 reserved=01020000
+gap sub=1 from=463 to=482
+meta sub=1 seq=483 len=724 code=0xb97f ts=77552204136399256 reserved=01020000
+gap sub=2 from=475 to=494
+meta sub=2 seq=495 len=572 code=0xb97f ts=77552204138498407 reserved=01020000
+gap sub=1 from=484 to=503
+meta sub=1 seq=504 len=724 code=0xb97f ts=77552204146891285 reserved=01020000
+gap sub=2 from=496 to=515
+meta sub=2 seq=516 len=572 code=0xb97f ts=77552204155275398 reserved=01020000
+gap sub=1 from=505 to=524
+meta sub=1 seq=525 len=724 code=0xb97f ts=77552204169961745 reserved=01020000
+gap sub=2 from=517 to=536
+meta sub=2 seq=537 len=572 code=0xb97f ts=77552204172052487 reserved=01020000
+gap sub=1 from=526 to=545
+meta sub=1 seq=546 len=624 code=0xb97f ts=77552204178334919 reserved=01020000
+gap sub=2 from=538 to=555
+meta sub=2 seq=556 len=61 code=0xb821 ts=77552204178483657 reserved=01020000
+gap sub=2 from=557 to=569
+meta sub=2 seq=570 len=572 code=0xb97f ts=77552204181480004 reserved=01020000
+meta sub=2 seq=557 len=817 code=0xb821 ts=77552204181898757 reserved=01020000
+gap sub=2 from=558 to=579
+meta sub=2 seq=580 len=572 code=0xb97f ts=77552204183932198 reserved=01020000
+meta sub=2 seq=579 len=49 code=0xb821 ts=77552204184173024 reserved=01020000
+gap sub=2 from=580 to=588
+meta sub=2 seq=589 len=51 code=0xb821 ts=77552204185157893 reserved=01020000
+meta sub=2 seq=590 len=82 code=0xb80b ts=77552204185744999 reserved=01020000
+gap sub=2 from=591 to=591
+meta sub=2 seq=592 len=89 code=0xb809 ts=77552204185755118 reserved=01020000
+gap sub=2 from=593 to=593
+meta sub=2 seq=594 len=120 code=0xb821 ts=77552204185758659 reserved=01020000
+gap sub=1 from=547 to=595
+meta sub=1 seq=596 len=624 code=0xb97f ts=77552204186734695 reserved=01020000
+gap sub=1 from=597 to=605
+meta sub=1 seq=606 len=119 code=0xb821 ts=77552204188978201 reserved=01020000
+gap sub=2 from=595 to=607
+meta sub=2 seq=608 len=87 code=0xb821 ts=77552204189014316 reserved=01020000
+gap sub=2 from=609 to=609
+meta sub=2 seq=610 len=56 code=0xb808 ts=77552204189026960 reserved=01020000
+meta sub=2 seq=611 len=49 code=0xb80a ts=77552204189032013 reserved=01020000
+gap sub=1 from=607 to=611
+meta sub=1 seq=612 len=51 code=0xb821 ts=77552204189885969 reserved=01020000
+gap sub=2 from=612 to=612
+meta sub=2 seq=613 len=51 code=0xb821 ts=77552204189900993 reserved=01020000
+meta sub=2 seq=614 len=170 code=0xb821 ts=77552204191174489 reserved=01020000
+gap sub=2 from=615 to=619
+meta sub=2 seq=620 len=672 code=0xb97f ts=77552204192975959 reserved=01020000
+gap sub=1 from=613 to=616
+meta sub=1 seq=617 len=196 code=0xb821 ts=77552204193269855 reserved=01020000
+gap sub=1 from=618 to=630
+meta sub=1 seq=631 len=62 code=0xb821 ts=77552204194709521 reserved=01020000
+meta sub=1 seq=632 len=62 code=0xb821 ts=77552204194729059 reserved=01020000
+gap sub=2 from=621 to=632
+meta sub=2 seq=633 len=672 code=0xb97f ts=77552204204562105 reserved=01020000
+gap sub=1 from=633 to=643
+meta sub=1 seq=644 len=524 code=0xb97f ts=77552204211899526 reserved=01020000
+gap sub=2 from=634 to=651
+meta sub=2 seq=652 len=672 code=0xb97f ts=77552204221300206 reserved=01020000
+gap sub=2 from=653 to=662
+meta sub=2 seq=663 len=104 code=0xb821 ts=77552204222381999 reserved=01020000
+gap sub=2 from=664 to=664
+meta sub=2 seq=665 len=57 code=0xb821 ts=77552204223003544 reserved=01020000
+gap sub=1 from=645 to=665
+meta sub=1 seq=666 len=524 code=0xb97f ts=77552204228791674 reserved=01020000
+gap sub=2 from=666 to=673
+meta sub=2 seq=674 len=672 code=0xb97f ts=77552204238115853 reserved=01020000

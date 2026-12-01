@@ -1,0 +1,138 @@
+# Masked F3 records from capture cap2 of the reference phone (main modem image 8832e367).
+# Columns: capture, t_ms, file, args, template. Tab separated.
+# t_ms is synthetic: the F3 frame number in the capture, read as 1 ms per frame.
+# Identifier and location arguments are replaced by fixed test values; PLMN, TAC, cell id, SID/NID/PZID, channel numbers, band numbers and PCI are zero.
+cap2	1734	gstklib.c	1	Setting proactive_cmd_in_progress flag to 0x%x
+cap2	3188	gstklib.c	1	Setting proactive_cmd_in_progress flag to 0x%x
+cap2	8658	gstklib.c	1	Setting proactive_cmd_in_progress flag to 0x%x
+cap2	29688	uimusim.c	2,1024	UIM_%d: Reporting Authenticate for command 0x%x
+cap2	39820	uimusim.c	1,1024	UIM_%d: Reporting Authenticate for command 0x%x
+cap2	90971	nr5g_rrc_qsh.c	688925783,32,4203574252	QEvent 0x%08X | NR5GRRC_QSH_EVENT_DL_OTA_MSG | event_data=0x%08X | %s 
+cap2	90978	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2	90981	nr5g_rrc_dispatcher.c	487392784,1,0	MSGR_TYPE_DLM UMID 0x%x, sms# %d, curr_index %d
+cap2	104204	nr5g_rrc_qsh.c	688925783,32,4203574252	QEvent 0x%08X | NR5GRRC_QSH_EVENT_DL_OTA_MSG | event_data=0x%08X | %s 
+cap2	104208	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2	104210	nr5g_rrc_dispatcher.c	487392784,1,0	MSGR_TYPE_DLM UMID 0x%x, sms# %d, curr_index %d
+cap2	121796	nr5g_rrc_qsh.c	688925783,32,4203574252	QEvent 0x%08X | NR5GRRC_QSH_EVENT_DL_OTA_MSG | event_data=0x%08X | %s 
+cap2	121799	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2	121801	nr5g_rrc_dispatcher.c	487392784,1,0	MSGR_TYPE_DLM UMID 0x%x, sms# %d, curr_index %d
+cap2	208266	mm5g_security.c	1,2,2	DS: SUB %d =MM5G= Get sec prot info: cur sec ctxt KSI/type - %d/%d
+cap2	208274	mutils_security.c	2,1,121	MUTILS_SECURITY: cipher function Algo = %d Bearer = 0x%0x Count= 0x%0x
+cap2	208306	mutils_security.c	1,0,0	MUTILS_SECURITY: integrity_maci function Algo = %d
+cap2	208327	mm5g_rrc_if.c	1,2,2	DS: SUB %d =MM5G= Cur sec ctxt: type/KSI - %d/%d
+cap2	208329	mm5g_rrc_if.c	1,1	DS: SUB %d =MM5G= Sending NR5G_RRC_SIM_UPDATE_REQ, update keys - %d
+cap2	208332	mm5g_rrc_if.c	1,76	DS: SUB %d =MM5G= Sending NR5G_RRC_CONN_EST_REQ. msg_id=%d
+cap2	208338	mm5g_utility.c	672156719,2118910463,4203554127,126,76,1	QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G UL %s, EPD %d MSG ID %d service type %d
+cap2	208341	nr5g_rrc_paging.c		Received NR5G_RRC_SIM_UPDATE_REQ 
+cap2	208345	nr5g_rrc_paging.c		Received same 5G-S-TMSI in NR5G_RRC_SIM_UPDATE_REQ, skipped 
+cap2	208401	nr5g_rrc_cep.c		Building RRCSetup Request message
+cap2	214920	nr5g_rrc_cep.c		Received RRCSetup from  gNB.
+cap2	217403	nr5g_rrc_paging.c	0,0,0	RRC PAGING: UE ID (5G-S-TMSI), amf_pointer = %d, amf_set_id = %d, tmsi_5g = %d
+cap2	217462	mm5g_connection_handler.c	1,1,0	DS: SUB %d =MM5G= NR5G_RRC_CONN_EST_CNF: conn_state=%d, est_status=%d
+cap2	219210	nr5g_rrc_qsh.c	554708055,4203574337	QEvent 0x%08X | NR5GRRC_QSH_EVENT_DL_OTA_MSG | %s 
+cap2	219215	nr5g_rrc_sec.c		RRC SEC: Received RRC Security Mode Command DLM
+cap2	219218	mutils_security.c	2,0,0	MUTILS_SECURITY: integrity_maci function Algo = %d
+cap2	219445	nr5g_rrc_sec.c		SEC: Sending RRC Security Mode Complete message
+cap2	219449	mutils_security.c	2,0,0	MUTILS_SECURITY: integrity_maci function Algo = %d
+cap2	220155	nr5g_rrc_qsh.c	554708055,4203574278	QEvent 0x%08X | NR5GRRC_QSH_EVENT_DL_OTA_MSG | %s 
+cap2	227584	nr5g_rrc_qsh.c	554708055,4203574357	QEvent 0x%08X | NR5GRRC_QSH_EVENT_DL_OTA_MSG | %s 
+cap2	227599	mm5g_security.c	1,2,2,2,74,75,0	DS: SUB %d =MM5G= Get sec chk info: cur sec ctxt KSI/type - %d/%d, msg hdr/last sqn/cur sqn - %d,%d/%d/, sec_ctxt_update_evt - %d
+cap2	227615	mm5g_utility.c	672156719,2119041535,4203554158,126,78	QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G DL %s, EPD %d MSG ID %d
+cap2	228155	nr5g_rrc_meas.c	0	iMDT : include loc_info is set to %d
+cap2	247141	mm5g_security.c	0,4,2	DS: SUB %d =MM5G= Get sec prot info: cur sec ctxt KSI/type - %d/%d
+cap2	247146	mutils_security.c	2,1,155	MUTILS_SECURITY: cipher function Algo = %d Bearer = 0x%0x Count= 0x%0x
+cap2	247232	mm5g_rrc_if.c	0,2,4	DS: SUB %d =MM5G= Cur sec ctxt: type/KSI - %d/%d
+cap2	247234	mm5g_rrc_if.c	0,1	DS: SUB %d =MM5G= Sending NR5G_RRC_SIM_UPDATE_REQ, update keys - %d
+cap2	247235	mm5g_rrc_if.c	0,76	DS: SUB %d =MM5G= Sending NR5G_RRC_CONN_EST_REQ. msg_id=%d
+cap2	247238	mm5g_utility.c	672156719,2118910207,4203554127,126,76,5	QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G UL %s, EPD %d MSG ID %d service type %d
+cap2	247241	nr5g_rrc_paging.c		Received NR5G_RRC_SIM_UPDATE_REQ 
+cap2	247244	nr5g_rrc_paging.c		Received same 5G-S-TMSI in NR5G_RRC_SIM_UPDATE_REQ, skipped 
+cap2	247320	nr5g_rrc_cep.c		Building RRCSetup Request message
+cap2	263692	nr5g_rrc_cep.c		Received RRCSetup from  gNB.
+cap2	266181	nr5g_rrc_paging.c	0,0,0	RRC PAGING: UE ID (5G-S-TMSI), amf_pointer = %d, amf_set_id = %d, tmsi_5g = %d
+cap2	266234	mm5g_connection_handler.c	0,1,0	DS: SUB %d =MM5G= NR5G_RRC_CONN_EST_CNF: conn_state=%d, est_status=%d
+cap2	277759	nr5g_rrc_sec.c		RRC SEC: Received RRC Security Mode Command DLM
+cap2	277999	nr5g_rrc_sec.c		SEC: Sending RRC Security Mode Complete message
+cap2	292675	mm5g_security.c	0,4,2,2,129,130,0	DS: SUB %d =MM5G= Get sec chk info: cur sec ctxt KSI/type - %d/%d, msg hdr/last sqn/cur sqn - %d,%d/%d/, sec_ctxt_update_evt - %d
+cap2	292841	mm5g_utility.c	672156719,2119041279,4203554158,126,78	QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G DL %s, EPD %d MSG ID %d
+cap2	294033	nr5g_rrc_meas.c	0	iMDT : include loc_info is set to %d
+cap2	299452	mm5g_security.c	1,2,2	DS: SUB %d =MM5G= Get sec prot info: cur sec ctxt KSI/type - %d/%d
+cap2	299464	mutils_security.c	2,1,122	MUTILS_SECURITY: cipher function Algo = %d Bearer = 0x%0x Count= 0x%0x
+cap2	304776	mm5g_security.c	1,2,2,2,75,76,0	DS: SUB %d =MM5G= Get sec chk info: cur sec ctxt KSI/type - %d/%d, msg hdr/last sqn/cur sqn - %d,%d/%d/, sec_ctxt_update_evt - %d
+cap2	310846	nr5g_rrc_crp.c		CRP: Processing NR5G_RRC_RRC_RELEASE_DLM
+cap2	324876	nr5g_rrc_crp.c	0,0	CRP: Sent NR5G_RRC_CONN_RELEASED_INDI conn_rel_reason=%d, redir=%d
+cap2	324884	nr5g_rrc_crp.c	50,4294967295	CRP: Sent NR5G_RRC_CONN_REL_IND to NAS, rel_reason %d, redir_net_type %d
+cap2	324902	mm5g_connection_handler.c	1,2,50,4294967295,0	DS: SUB %d =MM5G= NR5G_RRC_CONN_REL_IND: conn_state=%d, rel_reason=%d, redirected_net_type=%d, waitTime - %d
+cap2	328125	nr5g_rrc_paging.c	0,2	Received NR5G_RRC_SIB_UPDATED_INDI, sib_upd_comp_needed = %d, conn_mode - %d
+cap2	348302	mm_multimode_handler.c	0	DS: SUB %d =EMM= Moving to DEREGISTERED STATE, Update EPS security_context...
+cap2	353790	nr5g_rrc_crp.c	27,0	CRP: Sent NR5G_RRC_CONN_RELEASED_INDI conn_rel_reason=%d, redir=%d
+cap2	353792	nr5g_rrc_crp.c	51,4294967295	CRP: Sent NR5G_RRC_CONN_REL_IND to NAS, rel_reason %d, redir_net_type %d
+cap2	353809	mm5g_connection_handler.c	0,4,51,4294967295,0	DS: SUB %d =MM5G= NR5G_RRC_CONN_REL_IND: conn_state=%d, rel_reason=%d, redirected_net_type=%d, waitTime - %d
+cap2	357001	mm5g_rrc_if.c	1,69	DS: SUB %d =MM5G= Sending NR5G_RRC_CONN_EST_REQ. msg_id=%d
+cap2	357075	nr5g_rrc_cep.c		Building RRCSetup Request message
+cap2	365223	nr5g_rrc_cep.c		Received RRCSetup from  gNB.
+cap2	367304	nr5g_rrc_paging.c	0,0,0	RRC PAGING: UE ID (5G-S-TMSI), amf_pointer = %d, amf_set_id = %d, tmsi_5g = %d
+cap2	367360	mm5g_connection_handler.c	1,1,0	DS: SUB %d =MM5G= NR5G_RRC_CONN_EST_CNF: conn_state=%d, est_status=%d
+cap2	368504	mm_multimode_handler.c	1	DS: SUB %d =EMM= Moving to DEREGISTERED STATE, Update EPS security_context...
+cap2	371287	nr5g_rrc_crp.c	27,0	CRP: Sent NR5G_RRC_CONN_RELEASED_INDI conn_rel_reason=%d, redir=%d
+cap2	371289	nr5g_rrc_crp.c	51,4294967295	CRP: Sent NR5G_RRC_CONN_REL_IND to NAS, rel_reason %d, redir_net_type %d
+cap2	371300	mm5g_connection_handler.c	1,4,51,4294967295,0	DS: SUB %d =MM5G= NR5G_RRC_CONN_REL_IND: conn_state=%d, rel_reason=%d, redirected_net_type=%d, waitTime - %d
+cap2	375955	mm5g_rrc_if.c	0,0	DS: SUB %d =MM5G= Sending NR5G_RRC_SIM_UPDATE_REQ, update keys - %d
+cap2	376081	emm_rrc_if.c	0,0	DS: SUB %d =EMM= Sent LTE_RRC_SYSTEM_UPDATE_REQ: not_allow_unsecured_redir=%d
+cap2	376346	nr5g_rrc_paging.c		Received NR5G_RRC_SIM_UPDATE_REQ 
+cap2	378886	emm_rrc_if.c	0,0	DS: SUB %d =EMM= Sent LTE_RRC_SYSTEM_UPDATE_REQ: not_allow_unsecured_redir=%d
+cap2	378887	mm5g_rrc_if.c	0,2,4	DS: SUB %d =MM5G= Cur sec ctxt: type/KSI - %d/%d
+cap2	378899	nr5g_rrc_paging.c		Received same 5G-S-TMSI in NR5G_RRC_SIM_UPDATE_REQ, skipped 
+cap2	379239	emm_rrc_if.c	1,0	DS: SUB %d =EMM= Sent LTE_RRC_SYSTEM_UPDATE_REQ: not_allow_unsecured_redir=%d
+cap2	415163	mm5g_registration_handler.c	1,1	DS: SUB %d =MM5G= Sending NAS_MM5G_REGISTRATION_START_IND reg_type = %d
+cap2	440922	mm5g_registration_handler.c	0,1	DS: SUB %d =MM5G= Sending NAS_MM5G_REGISTRATION_START_IND reg_type = %d
+cap2	468375	mm5g_msg_lib_utility.c	1,86	DS: SUB %d =MM5G NAS_MSG_LIB= MSG ID %d recvd as a PLAIN msg
+cap2	468378	mm5g_msg_lib_utility.c	1	DS: SUB %d =MM5G NAS_MSG_LIB= Valid security ctxt is present
+cap2	468387	msg_lib_decode_mm5g.c	1,1	DS: SUB %d =MM5G NAS_MSG_LIB= MM5G_AUTHENTICATION_REQUEST, decoding passed(1)/failed(0) %d
+cap2	468391	mm5g_utility.c	672156719,2119565823,4203554302,126,86	QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G DL %s, EPD %d MSG ID %d
+cap2	468447	mm5g_security.c	1,2,1,1,1,0	DS: SUB %d =MM5G= Received AUTHENTICATION REQUEST message. switching_off=%d, sim_state=%d, rand_exists=%d, autn_exists=%d, eap_msg exists=%d
+cap2	468464	mmauth.c	1,2	DS: SUB %d =MM= Auth_Debug: Starting authentiction for auth_request_reference_num = %d
+cap2	474800	uimusim.c	2,1024	UIM_%d: Reporting Authenticate for command 0x%x
+cap2	474854	mmauth.c	1,31,0	DS: SUB %d =MM= MMGSDI CNF %d Status %d 
+cap2	474874	mmauth.c	1,2	DS: SUB %d =MM= Auth_Debug: GSDI response for client_reference = %d
+cap2	474935	mm5g_security.c	1,0	DS: SUB %d =MM5G= Auth response from USIM: status - %d
+cap2	475016	mm5g_security.c	1	DS: SUB %d =MM5G= Sending AUTHENTICATION RESPONSE
+cap2	477343	nr5g_rrc_sec.c		RRC SEC: Received RRC Security Mode Command DLM
+cap2	477772	nr5g_rrc_sec.c		SEC: Sending RRC Security Mode Complete message
+cap2	477853	nr5g_rrc_capabilities.c	5	RRCCAP: requested net_type_mask:%d
+cap2	478278	lte_rrc_cap_core.c	1	RRC CAP:Received CAP Enquiry from net_type NR with %d attch
+cap2	478939	lte_rrc_cap_core.c	67961481,6	RRC CAP: Sent EUTRAN Capabilities Rsp 0x%08x to net_type %d
+cap2	478948	nr5g_rrc_capabilities.c	537	RRCCAP: Attaching NR container, length %d
+cap2	482025	mm5g_security.c	1,2,0,0,3,0,0	DS: SUB %d =MM5G= Received SECURITY_MODE_CMD message. mo_deregistration_reason=%d, imeisv_req=%d, imeisv_req=%d, ksi-%d, eap_msg_present=%d, sec_ctxt_update_evt=%d
+cap2	482027	mm5g_security.c	1,3,2	DS: SUB %d =MM5G= Partial native ctxt exists with KSI - %d, state - %d
+cap2	482041	mm5g_security.c	1,1	DS: SUB %d =MM5G= SMC INTEGRITY CHECK (passed(1) /Failed(0)) = %d
+cap2	482455	mm5g_utility.c	672156719,2118254847,4203553933,126,66	QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G DL %s, EPD %d MSG ID %d
+cap2	482465	mm5g_registration_handler.c	0	DS: SUB %d =MM5G= Registration Accept
+cap2	489081	mm5g_utility.c	672156719,2119434495,4203554243,126,84	QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G DL %s, EPD %d MSG ID %d
+cap2	489128	mm5g_registration_handler.c	0	DS: SUB %d =MM5G= Sent MMR_MM_INFORMATION_IND to REG
+cap2	489168	reg_send.c	0,26,11,20	DS: SUB %d =REG= Updating TIME Services with NITZ Info - year=%d , month=%d , day=%d
+cap2	492443	mm5g_security.c	1,2,0,0,3,0,0	DS: SUB %d =MM5G= Received SECURITY_MODE_CMD message. mo_deregistration_reason=%d, imeisv_req=%d, imeisv_req=%d, ksi-%d, eap_msg_present=%d, sec_ctxt_update_evt=%d
+cap2	492445	mm5g_security.c	1,3,1	DS: SUB %d =MM5G= Matching full native context exists with KSI %d, state %d
+cap2	492458	mm5g_security.c	1,1	DS: SUB %d =MM5G= SMC INTEGRITY CHECK (passed(1) /Failed(0)) = %d
+cap2	498627	nr5g_rrc_paging.c	0,2	Received NR5G_RRC_SIB_UPDATED_INDI, sib_upd_comp_needed = %d, conn_mode - %d
+cap2	502063	nr5g_rrc_capabilities.c	5	RRCCAP: requested net_type_mask:%d
+cap2	502764	lte_rrc_cap_core.c	2	RRC CAP:Received CAP Enquiry from net_type NR with %d attch
+cap2	503292	lte_rrc_cap_core.c	67961481,6	RRC CAP: Sent EUTRAN Capabilities Rsp 0x%08x to net_type %d
+cap2	503306	nr5g_rrc_capabilities.c	672	RRCCAP: Attaching NR container, length %d
+cap2	504713	mm5g_utility.c	672156719,2118255103,4203553933,126,66	QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G DL %s, EPD %d MSG ID %d
+cap2	504718	mm5g_registration_handler.c	1	DS: SUB %d =MM5G= Registration Accept
+cap2	512656	mm5g_utility.c	672156719,2119434751,4203554243,126,84	QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G DL %s, EPD %d MSG ID %d
+cap2	512678	mm5g_registration_handler.c	1	DS: SUB %d =MM5G= Sent MMR_MM_INFORMATION_IND to REG
+cap2	512732	reg_send.c	1,26,11,20	DS: SUB %d =REG= Updating TIME Services with NITZ Info - year=%d , month=%d , day=%d
+cap2	557261	nr5g_rrc_meas.c	0	iMDT : include loc_info is set to %d
+cap2	702527	nr5g_rrc_paging.c	0,2	Received NR5G_RRC_SIB_UPDATED_INDI, sib_upd_comp_needed = %d, conn_mode - %d
+cap2	869108	mm5g_registration_handler.c	0,2	DS: SUB %d =MM5G= Sending NAS_MM5G_REGISTRATION_START_IND reg_type = %d
+cap2	956192	mm5g_utility.c	672156719,2118254847,4203553933,126,66	QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G DL %s, EPD %d MSG ID %d
+cap2	956208	mm5g_registration_handler.c	0	DS: SUB %d =MM5G= Registration Accept
+cap2	959379	nr5g_rrc_crp.c		CRP: Processing NR5G_RRC_RRC_RELEASE_DLM
+cap2	1104623	nr5g_rrc_paging.c		 NR5G_RRC_PAGE_IND sent to NAS 
+cap2	1104662	mm5g_rrc_handler.c	0,3,0,0,0,0	DS: SUB %d =MM5G= Received NR5G_RRC_PAGE_IND mm5g_state=%d: mm5g_substate=%d  mm5g_update_status=%d mm5g_conn_state=%d T3346=%d
+cap2	1104841	mm5g_utility.c	672156719,2118910207,4203554127,126,76,2	QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G UL %s, EPD %d MSG ID %d service type %d
+cap2	1144872	mm5g_utility.c	672156719,2119434495,4203554243,126,84	QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G DL %s, EPD %d MSG ID %d
+cap2	1144984	msg_lib_encode_mm5g.c	0	DS: SUB %d =MM5G NAS_MSG_LIB= encoding Config update complete msg
+cap2	1145089	mm5g_utility.c	672156719,2119500031,4203554272,126,85	QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G UL %s, EPD %d MSG ID %d

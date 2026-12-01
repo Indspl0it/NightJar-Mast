@@ -1,0 +1,30 @@
+frames 2624 cmds {'0x10': 2502, '0x98': 122}
+distinct log codes 28
+0x1544 n=  2148 avglen=     0 ent=0.00 
+0x7001 n=   271 avglen=     0 ent=0.00 
+0x1d15 n=    12 avglen=     0 ent=0.00 
+0x1853 n=     3 avglen=     0 ent=0.00 
+0x1850 n=     3 avglen=     0 ent=0.00 
+0x1c6e n=     3 avglen=     0 ent=0.00 
+0x1c70 n=     3 avglen=     0 ent=0.00 
+0x1c72 n=     3 avglen=     0 ent=0.00 
+0x1c6f n=     3 avglen=     0 ent=0.00 
+0x1c71 n=     3 avglen=     0 ent=0.00 
+0x1851 n=     3 avglen=     0 ent=0.00 
+0x1852 n=     3 avglen=     0 ent=0.00 
+0x14d8 n=     3 avglen=     0 ent=0.00 
+0x12e8 n=     3 avglen=     0 ent=0.00 
+0x1476 n=     3 avglen=     0 ent=0.00 
+0x1855 n=     3 avglen=     0 ent=0.00 
+0x1856 n=     3 avglen=     0 ent=0.00 
+0x1854 n=     3 avglen=     0 ent=0.00 
+0x11eb n=     3 avglen=     0 ent=0.00 
+0x1340 n=     3 avglen=     0 ent=0.00 
+0x1356 n=     3 avglen=     0 ent=0.00 
+0x1994 n=     3 avglen=     0 ent=0.00 
+0x1586 n=     3 avglen=     0 ent=0.00 
+0x135a n=     3 avglen=     0 ent=0.00 
+0x135b n=     3 avglen=     0 ent=0.00 
+0x1991 n=     2 avglen=     0 ent=0.00 
+0x18aa n=     2 avglen=     0 ent=0.00 
+0x18a9 n=     1 avglen=     0 ent=0.00 

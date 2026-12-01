@@ -1,0 +1,6 @@
+target
+artifacts
+coverage
+# Keep the committed seeds; ignore the inputs that the fuzzer adds.
+corpus/*/*
+!corpus/*/seed-*

@@ -1,0 +1,434 @@
+ 146585350647417 diag.c:4063 Handling DIAG_OPEN_DCI_CHANNEL_SIG:Open the DCI command channel
+ 146585350650872 diag.c:4068 Handling DIAG_OPEN_DCI_CHANNEL_SIG: Open the DCI data channel
+ 146585350670246 diagcomm_ctrl.c:409 diagcomm_ctrl_send_mult_pkt - No pkt to write 0x0 0
+ 146585356876434 gstk.c:2988  gstk_init
+ 146585356902530 qmi_uim_remote.c:207 QMI UIM remote service enabled 0x1
+ 146585356902571 qmi_uim_remote.c:213 QMI UIM remote service encryption_mandatory 0x0
+ 146585356998147 uim.c:6645 Reg for CM signal
+ 146585360813077 simlock_modem_lib.c:1029 Queue of SIMLOCK command: SIMLOCK_GET_STATUS_MSG status 0x0
+ 146585361352045 uimdrv_enumeration.c:866 UIM_COMMON_EFS_UIMDRV_HW_CONFIG reading successful
+ 146585361352123 uimdrv_enumeration.c:868 uim_current_sim_type[0] = 0x0 uim_current_sim_type[1]= 0x0 uim_supported_sim_types[0] = 0x0 uim_supported_sim_types[1] = 0x0
+ 146585361366537 uimdrv_enumeration.c:627 UIM_1: uimHWConfig_copy_from_efs_type: Drive Strength values - Reset: 0x0, Data: 0x0, Clk: 0x1, present_line: 0x0
+ 146585361366854 uimdrv_enumeration.c:933 uim_current_sim_type[0] = 0x1 uim_current_sim_type[1]= 0x1 uim_supported_sim_types[0] = 0x0 uim_supported_sim_types[1] = 0x0
+ 146585361394019 gstk.c:3319 Setting proactive_cmd_in_progress flag to 0x0
+ 146585361395860 gstk_nv.c:3806 MCFG Registration status: 0x1
+ 146585361396104 qmi_cat.c:3407 QMI CAT qmi_cat_init_pre_startup
+ 146585361405975 qmi_cat.c:2442 QMI CAT configuration: status: 0x0 value: 0x2
+ 146585361419705 qmi_cat.c:2631 QMI CAT display alpha file status: 0x1 value: 0x0
+ 146585361422384 qmi_cat.c:2710 SMS PP DL envelope is blocked due to security
+ 146585361422459 gstklib.c:567 GSTK Slot client init ext
+ 146585361422607 gstk.c:5203 Queuing cmd: 0xe 0x300
+ 146585361526289 gstk_nv.c:894 In gstk_nv_item_read_write, NV Status: 0x5
+ 146585361526422 gstk_nv.c:3210 gstk_nv_access_int, item_type: 0x1, op_categ: 0x0, slot_id: 0xff, sub_id: 0x4, data_ptr: 0x0, status: 0x0
+ 146585361526586 gstk_nv.c:2091 GSTK_255: NV item: 0x2 access not supported
+ 146585361534147 simlock_modem_lib.c:1350 Queue of SIMLOCK command: Internal SIM Lock event registration status 0x0
+ 146585361534958 gstk_nv.c:1162 GSTK NV me_spec_feature_bmask, value: 0x40, state: 0x2
+ 146585361540699 gstk_nv.c:3366 gstk_nv_init_slot_cache, category: 0x0, slot_id: 0x1
+ 146585361547643 gstk_nv.c:1016 GSTK NV feature_bmask, raw value: 0x0, gstk_num_of_instances: 0x2
+ 146585361585687 estk.c:869 In estk_gstk_init(), num_of_instances: 0x2
+ 146585361587110 gstk_term_profile.c:676 GSTK_1: gstk_update_default_app_specific_tp(0x0)
+ 146585361687505 simlock_sfs.c:196 sfs_open error
+ 146585361859238 simlock_fuse.c:434 Simlock fuse not blown!,qfpromApiStatus = 0x0, fuseStatus[0] = 0x2, fuseStatus[1] = 0x0, ROW_ADDRESS_PHYS = 0x221c0278
+ 146585362071292 simlock_file.c:260 file check failed, status: 0x1, len: 0xa0
+ 146585362072017 simlock_time_gps.c:144 SIMLOCK TIME QMI LOC INIT : SUCCESSFUL
+ 146585362074643 simlock_time.c:127 PMIC status: 0x0 time: 0x8e8c26
+ 146585362074766 simlock.c:278 simlock_init firstly read secure_boot: 0x1
+ 146585362074872 simlocklib.c:295 simlock process message, status: 0x0
+ 146585362075075 simlock_modem.c:1107 SIMLOCK_CMD_Q_SIG received
+ 146585362237615 simlock_config.c:326 simlock_config_update_imei
+ 146585362323115 simlock_util.c:3427 Get NV Status = 0x0 for item: 0x226
+ 146585362405252 simlock_util.c:3500 invalid imei len, 0x0
+ 146585362405921 simlock_config.c:2238 simlock_config_update_sfs_type
+ 146585362716374 uim.c:9099 UIM_2: uim_busy_ind_timer_state_handler: uim_ptr->card_cmd.uim_busy_ind_timer_state: 0x0
+ 146585362716539 uim.c:9225 UIM_2: uim_trans_timer_state_handler uim_trans_timer_state =0x0 uim_powerdown_upon_trans_timer_expiry [+args: 0x0]
+ 146585362723468 uim.c:9500 UIM_2: uim_extended_recovery_event_handler. evt 0x1
+ 146585362772182 uim.c:5893 UIM_2: MEP timers init port_id 0x0
+ 146585362776038 uimdrv_clk.c:383 UIM_2: Clock_SetClockFrequency-300MHz, requestedUartFreq: 15855483, ActualUartFreq: 15855484, eRes:0
+ 146585362780199 uimdrv_clk.c:480 UIM_2: !!FAILED TO GET INT HCLK1 ID: -4!!
+ 146585362782831 uimdrv_ldo_config.c:180 UIM_2: No customized voltage regulator settings
+ 146585362789473 uimdrv_pmic.c:208 UIM_2: BU_DBG: initialize_pmic() -- Acquiring new PMICHandle -- UIM pmicNpaHandle: 0xf32a3738  pmicActivityHandle: 0xf32a36e8 m_pmicVoltageHandle: 0xf32a3698 for pmic instance
+ 146585362794552 uimdrv_pmic.c:243 UIM_2: UIM esim_pmicNpaHandle: 0xf32a3648  eim_pmicActivityHandle: 0xf32a35f8 esim_pmicVoltageHandle: 0xf32cb188 for eSIM pmic instance
+ 146585362796821 uimdrv_intctrl.c:175 UIM_2: Registered ISR for IRQ : 470, Status : 0
+ 146585362799694 uimdrv_pmic.c:617 UIM_2: BU_DBG: uimdrv_pmic_vote_for_ldo_powermode, powermode=0x7
+ 146585362803063 uimdrv_uartdm.c:1262 UIM_2: UART HW version: 0x10040002
+ 146585362803422 uimdrv_clk.c:853 UIM_2: Clock_SetClockFrequency, CSR:768
+ 146585362803815 uimdrv_gpio.c:1253 GPIO settings, function_select: 0x0, direction: 0x1, pull_setting: 0x0, drive_strength: 0xc8
+ 146585362804777 uimdrv_clk.c:507 UIM_2: setClockControl clock was already stopped
+ 146585362827938 uimdrv_slot_mapping.c:330 UIM_2: uim_slot_mapping_init. no_of_slots_sup:0x2
+ 146585362831930 uimdrv_slot_mapping.c:400 UIM_2: uim_slot_mapping_init.efs read failed SET DEFAULT
+ 146585362835481 uimdrv_slot_mapping.c:156 current_slot_mapping_state-0x1. new slot mapping:
+ 146585362835528 uimdrv_slot_mapping.c:163 logical_id-0x1 : Physical_id-0x1. slot powered down-0x0
+ 146585362835835 uimdrv_slot_mapping.c:475 UIM_2: uim_slot_mapping_init. uim_ptr->num_of_ports = 0x3
+ 146585362836093 uim.c:9433 UIM_2: SWP 0 
+ 146585362836190 uimsam.c:1559 Invalid Slot Reference or instance global null
+ 146585362836272 uimsam.c:1419 UIM_2: uim_telecom_modify_imask
+ 146585362836429 uimsam.c:1659 UIM_2: Updated card mode:0x0
+ 146585362836562 uimdrv_slot_mapping.c:859 UIM_2: uim_convert_physical_to_logical_slot_id logical id=0x2 port_id=0x0
+ 146585362837353 qmi_uim_remote.c:2669 Successfully queued qmi uim remote cmd 0x0
+ 146585362874194 uim.c:3151 UIM_2: Internal command to Reset the UIM
+ 146585362890834 uim.c:3268 UIM_2: uim_reset_uim me_powerup=0x1 m_simClkFreq = 0x493e00
+ 146585362890923 uim.c:3283 UIM_2: uim_reset_uim, port_index = 0x0, port_state = 0x1 activity_status = 0x1
+ 146585363199728 simlock_modem.c:446 simlock_process_registration, operation: 0x0, req: 0x0
+ 146585363258665 uimdrv_slot_mapping.c:201 update_slot_mapping_state. state changed to -0x2
+ 146585363259098 uimdrv_slot_mapping.c:903 UIM_1: uim_convert_logical_to_physical_slot_id slot_id:0x1 return_id=0x1
+ 146585363259163 uimsam.c:1574 UIM_1: Physical instance id: 0x0, Logical slot id: 0x1, Logical pass through mode setting: 0x0
+ 146585363511313 uim.c:2357 UIM_2: uim_process_command port_id=0x0 uim_ptr->card_mode=0x0 command_in_progress=0x0
+ 146585363511397 uim.c:2415 UIM_2:  uim_telecom_process_command Logical_id-0x2, card_mode-0x0, activity_status-0x1, port_in_cmd-0x0, port_id-0x0
+ 146585363511444 uim.c:2420 UIM_2: Logical_id-0x2, card_mode-0x0, activity_status-0x1, port_in_cmd-0x0, port_id-0x0
+ 146585363511698 uim.c:2502 UIM_2: uim_telecom_process_command: uim_ptr->state.cmd_mode=0x1 uim_ptr->flag.command_in_progress=0x1
+ 146585363511809 uimgen.c:1926 UIM_2: Received generic command 0x100 on port_in_cmd 0x0  port_id: 0x0 current_selected_port_id: 0x0
+ 146585363512157 uim.c:1671 UIM_2: uim_set_poll_timer UIM_POLL_TIMER_SIG poll timer signal =0x0 port_id=0x0
+ 146585363512271 uim.c:1702 UIM_2: in uim_clear_poll_timer of port 0x0
+ 146585363512904 uimdrv_hal_iso.c:122 UIM_2: not need to change pup voltage
+ 146585363513052 uimdrv_hal_iso.c:131 UIM_2: uim power up @ 1.8 v
+ 146585363513140 uimdrv_hal_iso.c:154 UIM_2: not need rollback voltage by esim
+ 146585363515554 uimdrv_pmic.c:280 UIM_2: BU_DBG: uimPowerOn
+ 146585363515642 uimdrv_pmic.c:344 UIM_2: BU_DBG: Set LDO voltage, m_pmicNpaHandle=0xf32a3738, m_classC_voltageRegulator=0x708 
+ 146585363515722 uimdrv_ldo_config.c:276 UIM_2: Recovery in progress or ldo behavior not modified
+ 146585363515759 uimdrv_pmic.c:657 UIM_2: BU_DBG: uimdrv_pmic_set_ldo_voltage npa_handle=0xf32a3738, ldo_behaviour_modification_allowed=0x1
+ 146585363515798 uimdrv_pmic.c:661 UIM_2: BU_DBG: uimdrv_pmic_set_ldo_voltage, pm_uim_mV_handle=0xf32a3698, req=0x708
+ 146585363518086 uimdrv_pmic.c:350 UIM_2: BU_DBG: uimPowerOn -- Enabling UIM pmicNpaHandle with PM_PRM_DEV_ENABLE
+ 146585363559834 uimdrv_pmic.c:414 UIM_2: UIM Level Shifter EN Pin GPIO number from Enumeration table 0x0
+ 146585363561446 uimdrv_pmic.c:475 UIM_2: UIM Level Shifter:0x9 is enabled, pm_err:0x0
+ 146585363561593 qmi_uim_supply_voltage.c:367 Received supply voltage indication, slot: 0x2, ldo_state: 0x1
+ 146585363622171 uimdrv_clk.c:512 UIM_2: setClockControl clock was already started
+ 146585363623848 qmi_cat.c:4880 qmi_cat_mmgsdi_evt_cb: evt=0x24
+ 146585364672441 uim.c:2294 UIM_2: cmd status 0x0 SW1 0x0,SW2 0x0, Response data length 0x0 
+ 146585364672537 uimgen.c:4758 UIM_2: Processsing uim_generic_command_response for state 0x0 port_id: 0x0 current_selected_port_id: 0x0
+ 146585364698033 uim.c:6403 UIM_2: uim_check_q_and_stop_clock uim_ptr->command.static_cmd_buf.hdr.command=0x100 uim_ptr->state.status=0x3 uim_ptr->flag.command_in_progress=0x1 uim_ptr->flag.powering_down_task=0x0
+ 146585366044752 uimgen_hal_iso.c:5468 UIM_2: atr bytes: 3b9f9680 1fc78031 e073fe21 17574a33 82033339 1e 0 0
+ 146585366045094 uimgen_hal_iso.c:5598 UIM_2: This is non MEP card uim_ptr->num_of_ports: 0x1
+ 146585366045142 uimdrv_slot_mapping.c:1709 in uim_is_port_mapping_valid
+ 146585366045248 uimdrv_slot_mapping.c:1757 port mapping is valid 0x1
+ 146585366045359 uimdrv_clk.c:993 UIM_2: FI value is 9
+ 146585366045529 uimdrv_clk.c:632 UIM_2: FI and DI are supported
+ 146585366045637 uimgen_hal_iso.c:5631 UIM_2: OEM_SIM_EVENT_TYPE_ATR_NORMAL
+ 146585366103331 uimgen_hal_iso.c:749 UIM_2: Sending Default PPS
+ 146585366649635 uimdrv_hal_iso.c:519 UIM_2: uimdrv_iso_update_op_param op_params->change_clk_freq = 0x1 op_params->clock_frequency = 0x1
+ 146585367700413 uimdrv_hal_iso.c:817 UIM_2: uim_send_command uim_ptr->state.current_protocol = 0x0
+ 146585367706500 uimdrv_hal_iso.c:1507 UIM_2: uimdrv_iso_send_apdu instrn case 0x3
+ 146585369475697 uimgen_hal_iso.c:3857 UIM_1: uimgen_iso_handle_done_st resetting current_overallstate_ptr to NULL port_id = 0x0
+ 146585369475759 uimgen.c:3443 UIM_1: Reporting UIM generic command 0x100 port_id: 0x0 current_selected_port_id: 0x0
+ 146585369482798 uim.c:9618 Invalid input pointer
+ 146585369482853 uim.c:3700 UIM_1: UIM link established with card, card_type 0x0
+ 146585369482900 uim.c:3715 UIM_1: link established with card uim_ptr->flag.is_lsi_supported: 0x0 uim_ptr->mep_mode =0x0 port_id=0x0
+ 146585369484932 uim.c:5462 UIM_1: Setting POLL timer upon successfull completion of the command
+ 146585369485130 uim.c:5483 UIM_1: uim_telecom_process_card_response UIM_RESET_F port_index=0x0 port_state=0x1
+ 146585369485337 uimdrv.c:2704 UIM_1: uim_check_is_command_in_queue, port_index:0x0
+ 146585369485442 uimutil.c:981 UIM_1: uim_start_power_save
+ 146585369513362 uim.c:8500 UIM_1: is_uim_drivers_busy Logical slot ID: 0x1  Physical slot ID: 0x1
+ 146585369513413 uim.c:8503 UIM_1: is_uim_drivers_busy stateptr 0x0
+ 146585369513745 uim.c:8632 UIM_1: uim_cmd, slot: 0x1, port_id: 0x0, command: 0x104, cmd_ptr:: 0xe231c350
+ 146585369518167 uimutil.c:1032 UIM_1: uim_start_power_save uim_ptr->state.clock_stop_cntrl 0x2
+ 146585369519221 uim.c:8136 UIM_1: Explicit SELECT command for path:
+ 146585369519293 uimutil.c:1241 UIM_1: Path length is 0x2 Path 0x3F00 0x2F05 0x0 0x0 0x0
+ 146585370002613 uimgen_hal_iso.c:9780 UIM_1: Path after on channel 0x0:
+ 146585370002734 uimutil.c:1192 UIM_1: Path length is 0x2 Path 0x3F00 0x2F05 0x0 0x0 0x0
+ 146585370239579 uimgen_hal_iso.c:7334 UIM_1: Check Card Problem MCC/MNC match 0x1
+ 146585370244273 uimdrv_slot_mapping.c:1583 in uim_get_ntn_config ntn_slot = 0xff, ntn_type = 0x0
+ 146585370244305 uimdrv_slot_mapping.c:1587 Invalid Slot Reference 0xff
+ 146585370245413 gstklib.c:4599 GSTK_1: gstk_gsdi_set_fetch_status: Slot = 0x1, status = 0x0
+ 146585370245522 gstklib.c:4830 GSTK_1: gstk_slot_send_terminal_profile_dl_command for slot 0x1
+ 146585370263473 uim.c:6447 UIM_1: Clock stopped
+ 146585377671191 uimgen_hal_iso.c:2097 UIM_2: terminal capability, port_id:0x0, logical_slot:0x2, logical_id:0x2
+ 146585377671353 uimgen_hal_iso.c:1810 uim_retrieve_terminal_capability, Slot 0x2 phy_slot 0x2  port_index 0x0
+ 146585384230075 gstk_term_profile.c:705 GSTK_1: Number of TPs: GSTK, ESTK, QMI_CAT=0x0, 0x17, 0x25
+ 146585384268747 gstk_state.c:134 GSTK_1: gstk_process_state, State: 0x1, Slot: 0x1
+ 146585384268919 gstk_s_start.c:181 GSTK_1: Command group=e
+ 146585384269118 qmi_cat.c:4069 qmi_cati_gstk_init_cb(): gstk_reg_status=0x0, user_data=0x1
+ 146585384272731 gstk_s_start.c:232 GSTK_1: Received MMGSDI, 2
+ 146585384273521 gstk_term_profile.c:1678 GSTK_1: Sending card specific terminal profile
+ 146585384273996 gstk_term_profile.c:526 GSTK_1: gstk_update_base_tp, slot_id: 0x1, cat_version: 0x11, mod_cap 0x259
+ 146585384276581 gstk_term_profile.c:1116 Failed to read UIMDRV_MEP_DISABLE from EFS, default enable MEP
+ 146585384277570 gstkutil.c:1766 In gstk_send_cmd_to_uim_server()
+ 146585384277754 gstkutil.c:13487 In gstk_uim_cmd_wrapper
+ 146585384278017 gstkutil.c:13499 gstk come out of sleep send cmd to driver
+ 146585384278825 uimutil.c:1111 UIM_1: uim_stop_power_save uim_ptr->state.clock_stop_cntrlx2
+ 146585384283593 gstk_s_term_profile_rsp_wait.c:210 GSTK_1: Command group=e
+ 146585384941401 uimgen_hal_iso.c:8036 UIM_1: Cache Terminal Profile
+ 146585384942590 gstk_term_profile.c:276 GSTK_1: GSTK recv terminal profile uim report, 0x90, 0x0
+ 146585384943051 uim.c:5054 UIM_1: queue an internal open channel command to the head of the queue
+ 146585384943375 gstklib.c:3000 GSTK_1: is_lsi_cmd is 0x0
+ 146585384943438 gstklib.c:3037 GSTK_1: All GSTK clients are not up yet! ready tasks:0x0 fetch command and process when tasks ready
+ 146585384943543 gstklib.c:3058 GSTK_1: MMGSDI FETCH allow Status is 0x0
+ 146585384943596 gstklib.c:3061 Setting proactive_cmd_in_progress flag to 0x0
+ 146585384943899 gstk_s_term_profile_rsp_wait.c:297 GSTK_1: Received UIM TP Rsp
+ 146585384944053 gstkutil.c:2841 GSTK_1: Send 0x81 msg ID to client
+ 146585384944274 qmi_cat.c:4446 qmi_cati_gstk_evt_cb : Command Id 0x81
+ 146585384944428 uim.c:6434 UIM_1: uim_check_is_command_in_queue, command present in queue port_id=0x0
+ 146585384944647 gstkutil.c:8365 gstk_shared_data.gstk_client_table[4].client_cb == NULL!
+ 146585384944890 estk.c:1403 ESTK_1: estk_gstk_evt_cb(): command_id=0x81, slot_id=0x1, data_format_type=0x2
+ 146585384944944 estk.c:421 ESTK_1: switch to ESTK instance 0x0.
+ 146585384945038 estk.c:1493 ESTK_255: estk_gstk_evt_cb_process_session_evt: command_id = 0x81
+ 146585384945095 estk.c:2959 ESTK_1: In estk_save_gstk_cmd_details() command_id 0x0
+ 146585386249739 gstk.c:2389 GSTK_1: is_mep: 0x0 mep_mode: 0x0
+ 146585386250578 gstk.c:8658 GSTK_1: gstk_process_mmgsdi_evt(): evt 0x1
+ 146585386953010 gstk.c:4714 GSTK - RRC task is ready
+ 146585387351274 gstklib.c:3061 Setting proactive_cmd_in_progress flag to 0x1
+ 146585387362194 gstk_nv.c:3469 gstk_nv_init_sub_cache, category: 0x0, slot_id: 0x1, sub_id: 0x0
+ 146585388538311 uimgen.c:4139 uim_process_generic_response, static_buffer_used: 0x1
+ 146585388538436 gstklib.c:2159 GSTK_1: In gstk_uim_send_fetch_cmd_report, SW1:0x90, SW2:0x0
+ 146585388538502 gstklib.c:2184 GSTK_1: UI or NW proactive session in progress 0xff
+ 146585388539108 gstk.c:4965 GSTK_1: Skip proactive command processing until CM, QMI and DS tasks ready : 0x8!
+ 146585392199859 uimgen_hal_iso.c:2312 UIM_1: UIM_READ_BIN_MEM_ST - SFI used - 0x3
+ 146585392395656 uimgen_hal_iso.c:7361 UIM_1: UIM_READ_BIN_MEM_ST - SFI used successfully
+ 146585393800846 gstklib.c:3061 Setting proactive_cmd_in_progress flag to 0x1
+ 146585401854118 uimgen_hal_iso.c:4905 UIM_2: Do not send the command to card. Channel 0x1 already opened internally.
+ 146585403134118 simlock_modem_lib.c:1282 Queue of SIMLOCK command: SIMLOCK_RUN_ALGORITHM_MSG status 0x0
+ 146585403435539 simlock_3gpp.c:2001 simlock_3gpp_run_algorithm
+ 146585403436299 simlock_policy.c:778 simlock_apply_config_policy: slot_policy=0x0, sub_policy=0x0
+ 146585403440579 uim.c:2857 UIM_1: uim power control ds return with call type mask 0x0 state.ctl 0x3 uim_send_poll_signal 0x0
+ 146585403729632 uimgen_hal_iso.c:10807 UIM_1: Saving the actual path received in external cmd
+ 146585404285465 uim.c:4336 In uim_telecom_process_cmd_err, SW1: 0x90, SW2: 0x0, static_buffer_used: 0x0, command type: 0x104, internal_command_used: 0x0
+ 146585404285504 uim.c:4380 UIM_1: Process cmd error in external command
+ 146585404285621 uim.c:4408 UIM_1: cmd count maxed out
+ 146585404285754 uim.c:1929 UIM_1: uim_send_err_rpt, port_id:0x0 cmd_mode:0x1
+ 146585404285826 uimgen.c:1222 UIM_1: Resetting current_overallstate_ptr to NULL in cmd fail sequence port_id=0x0
+ 146585404285871 uimgen.c:1227 UIM_1: Reporting an error for generic command 0x104 port_id: 0x0 current_selected_port_id: 0x0
+ 146585409890098 simlock_modem.c:1048 CM task is up...
+ 146585409895963 gstk.c:4652 GSTK - CM task is ready
+ 146585409898576 estk_sms.c:1087 In estk_sms_reg()
+ 146585409927834 overlaymanager.c:486 ****OVERLAYMANAGER EFS ITEM NOT FOUND [+args: 0x0]
+ 146585411234919 lpa_mmgsdi.c:1681 LPA_MMGSDI_CMD_SIG received, cmd_type 0x0
+ 146585411234987 lpa_mmgsdi.c:1205 In lpa_process_mmgsdi_cmd_rsp, rsp_data_ptr->cnf=0x0
+ 146585411235374 lpa_mmgsdi.c:217 Index 0x0 >= 0xa or not populated in cmd info table
+ 146585411479663 lpa_mmgsdi.c:551 lpa_mmgsdi_evt_cb - lpa_modem_solution = 0x0 close_channel_after_cmd = 0x0 lpa_disable_fetch_notifications = 0x0
+ 146585411479743 lpa_mmgsdi.c:556 Lpa Modem solution, close channel after cmd and lpa_disable_fetch_notifications all are not set
+ 146585411998280 uimdrv.c:2196 UIMDRV Phone operating mode changed to 0x0 mode
+ 146585412000138 uim.c:1629 UIM_1: Poll disabled when RF is inactive don't start timer
+ 146585412004004 gba_http.c:2918 gba_http_cleanup
+ 146585412264619 lpa.c:570 QMI Modem task is ready
+ 146585412264653 uimqmi_task.c:371 QMI Framewor is ready
+ 146585412264715 qmi_uim_http.c:474 qmi_uim_http_service_init
+ 146585412264723 gstk.c:4622 GSTK - QMI modem task is ready
+ 146585412264852 qmi_uim_remote.c:543 qmi_uim_remote_service_init
+ 146585412264944 qmi_cat.c:3508 QMI CAT qmi_cat_init_post_startup
+ 146585412265004 qmi_uim.c:2319 qmi_uim_init_post_startup
+ 146585412265751 qmi_uim.c:1893 QMI-UIM:Unable to register with GSTK for OTASP: 0x10
+ 146585412265939 qmi_cat.c:3540 CAT Services registered with QMI Framework
+ 146585412266308 estk_gps.c:426 estk_qmi_loc_client_init()
+ 146585412266380 estk_gps.c:444 Get loc service object success
+ 146585412270572 estk_gps.c:467 estk_qmi_loc_client_init(): Initialization successful
+ 146585412317707 qmi_uim.c:1269 Error in efs_get for APDU security AID list
+ 146585412615449 qmi_uim.c:1658 Silent PIN1 verification configuration: 0x1,APDU security restrictions configuration: 0x0,Close channel sync preference: 0x0,AUTHENTICATE security restrictions configuration: 0x0,SAP security restrictions configuration: 0x1SIMLOCK display for valid card: 0x0Synchronization required: 0x1
+ 146585412616008 uim.c:7455 UIM_1: Invalid command type enum 0x12a
+ 146585412616107 uim.c:7325 UIM_1: Invalid command type enum 0x12a
+ 146585412636541 qmi_uim.c:25434 Got response from MMGSDI for cnf_type: 0x0
+ 146585412639382 qmi_uim.c:18016 qmi_uim_process_card_inserted_evt, slot 0x1
+ 146585412639759 qmi_uim.c:26700 card_index: 0 ,interrupt_flag  : 0
+ 146585412639818 qmi_uim.c:26719 slot_id: 1
+ 146585412646401 qmi_cat.c:1979 Incoming Client allocation for instance:0x0
+ 146585412646964 gstk.c:4687 GSTK - DS task is ready
+ 146585412650757 gstk.c:2838 In gstk_ds_sys_evt_cb Tech Type: 0x3 Event:0x2c1 DS_SUB:0x1
+ 146585412650894 gstk.c:2899 Number of available systems 0x0
+ 146585412652938 gstk.c:3898 In gstk_ds_event_reg_get_slicing_info 0x2
+ 146585412655406 gstk_wlan.c:238 gstk_ds_event_reg_wlan_mac_addr_change
+ 146585412656735 gstk_wlan.c:88 gstk_ds_event_reg_wlan_ssid_change
+ 146585412657798 gstk_wlan.c:163 gstk_ds_event_reg_wlan_ip_addr_change
+ 146585412660761 gstk_s_idle.c:786 GSTK_1: Received Proactive cmd
+ 146585412659907 gstk_run_at_cmd.c:1115 AT Command registration status 0x1, client_id 0x0
+ 146585412660759 qmi_uim.c:18198 qmi_uim_process_session_changed_evt, slot 0x1, app_type 0x3, activated 0x1, ntn_supported 0x0
+ 146585412660911 gstk_proactive_cmd.c:1260 GSTK_1: In gstk_process_proactive_command() ui_nw_slot_in_progress = 0xff, cmd slot_id 0x1
+ 146585412661316 qmi_uim.c:18494 qmi_uim_process_pin_evts, pin_evt: 0xe
+ 146585412662326 qmi_uim.c:18739 qmi_uim_process_perso_evt, status 0x1, feature 0x7fffffff
+ 146585412661414 gstk_proactive_cmd.c:967 GSTK_1:  COMMAND DETAILS CMD NUM: 0x1, TYPE OF CMD: 0x25, QUALIFIER: 0x0
+ 146585412661838 estk_bip.c:11507 ESTK_1: estk_notify_proactive_command, command=0x25, slot_id=0x1
+ 146585412661976 gstk_proactive_cmd.c:1320 GSTK_1: Cache the proactive cmd
+ 146585412662422 qmi_uim.c:8869 Unhandled Event 0x13\n
+ 146585412662742 gstk_proactive_cmd.c:1424 Client 0x3 has registered for raw bytes for cmd_ptr 0x25
+ 146585412663411 qmi_uim.c:8525 Retrieving other apps to update PIN retries
+ 146585412663968 qmi_uim.c:8617 Updating PIN information for app: 0x2
+ 146585412664767 gstkutil.c:2764 GSTK_2: Registration lookup mismatch error 0xd
+ 146585412664878 gstk_setup_evt_list.c:477 GSTK_2:  IN GSTK_SETUP_EVT_LIST_REQ 
+ 146585412666543 estk_bip.c:10356 estk_process_setup_evt_list_req: command_id=0x104
+ 146585412667499 gstk_setup_evt_list.c:822 GSTK_2: Setup Evt List Success
+ 146585412667808 gstklib.c:934 Other_info is 0x0
+ 146585412668892 gstk_wlan.c:640 In gstk_process_ds_system_status_ex_ind_wlan_status, DS sub ID: 0x1WLAN Status 0x0
+ 146585412669572 gstk.c:8606 GSTK_0: slot id is auto. switch to instance 0x0 slot_pri 0x6
+ 146585412669729 gstk.c:9516 In gstk_process_ds_evt_cmd, event: 0x303
+ 146585412667603 gstklib.c:1143 Other_info is 0x0
+ 146585412667669 gstklib.c:863 Client send terminal rsp, ref_id:0x40001, command #:0x1, enum:0x50
+ 146585412667929 gstk_terminal_rsp.c:389 GSTK_2: Terminal Reponse 0x50, Result 0x0, Additional Info Length 0x0,Other_info is 0x0
+ 146585412669189 gstklib.c:3940 GSTK_1: found slot 0x1 for as_id 0x0!
+ 146585412669281 gstk.c:9097 GSTK_1: GSTK_DS_SYSTEM_STATUS_EX_IND, Cellular Status 0x0
+ 146585412669864 gstklib.c:3832 invalid as_id 0x1!, num_of_slots 0x2
+ 146585412669912 gstklib.c:3934 GSTK_255: Could not translate as_id 0x1 to slot_id
+ 146585412670270 gstk_s_idle.c:815 GSTK_2: Received Term rsp
+ 146585412670555 gstkpacker.c:368 ** Packing Cmd Details
+ 146585412670415 gstk_setup_evt_list.c:1296 GSTK_2: IN GSTK gstk_consolidate_setup_evt_list_cnf 
+ 146585412670501 gstk_setup_evt_list.c:913 GSTK_2: Send setup evt list cnf.
+ 146585412670637 gstkpacker.c:453 ** Packing device ID
+ 146585412670692 gstkpacker.c:556 GSTK_2: ** Packing result, 0x0
+ 146585412672572 qmi_cat.c:7939 Process clid allocation for clid:0x1
+ 146585412673702 qmi_cat.c:5997 qmi_cat_cache_raw_proactive_command: command_id=0x25, slot_index=0x0, is_recovery_cache=0x0
+ 146585412674335 qmi_uim_cat_common.c:595 No response pending - execute send_response
+ 146585412672791 qmi_cat.c:7971 QMI CAT clid successful for clid:0x1
+ 146585412673342 qmi_cat.c:6145 NTN not enabled
+ 146585412674206 qmi_cat_decoded.c:7086 custom_tp not available, skip tlv
+ 146585412674284 qmi_uim_cat_common.c:579 Handling cmd:0x2e Response ptr = 0x890fd448
+ 146585412703028 qmi_cat.c:6626 Proactive Cmd in process - 0x25, qmi_cat card state - 0x2
+ 146585412703386 qmi_uim_cat_common.c:398 Sending QMI Indication to QMI Framework: clid:0x1, ind_id:0x1
+ 146585412701797 qmi_cat.c:8578 qmi_cati_set_event_report
+ 146585412703091 qmi_cat.c:6649 sending CAT indication
+ 146585412703296 qmi_cat_decoded.c:6752 Include qmi_cati_response_tlv, 0x0
+ 146585412703542 qmi_cat.c:6656 ind_sent:0x1 ,qmi_cati_global_ptr->ref_command_id:0x20000, cat_msg_ptr->data.raw_proactive_cmd.cmd_ref_id:0x20000
+ 146585412844246 gstk_terminal_rsp.c:1389 Setting proactive_cmd_in_progress flag to 0x0
+ 146585412844295 gstk_terminal_rsp.c:1392 GSTK_2: GSTK rec'd Term Rsp from UIM, 0x90, 0x0
+ 146585412844860 gstk_s_idle.c:527 GSTK_2: Received GSTK_TR_REPORT cmd
+ 146585412844925 gstk_nv.c:4080 gstk_nv_get_me_feature_status, mask: 0x40 is enabled
+ 146585412844985 gstkutil.c:11142 sw1_sw2_ptr 0xbfd2ecf8
+ 146585412845036 gstklib.c:3061 Setting proactive_cmd_in_progress flag to 0x1
+ 146585412845216 gstkutil.c:11193 Error finding client for cmd_type 0x10, GSTK_RAW_FORMAT, GSTK_HANDLE_ALL_FUNC
+ 146585412904236 qmi_uim_http.c:423 qmi_uim_http_handle_req_cb with msg_id 0x20
+ 146585412903918 qmi_uim_http.c:304 qmi_uim_http_connect_cb
+ 146585412904297 qmi_uim_http.c:648 qmi_uim_http_reset_req_handler
+ 146585412930518 gstk_polling.c:364  IN GSTK_polling_REQ 
+ 146585412930778 gstkparser.c:2370 ** Parsing Duration
+ 146585412930907 gstkparser.c:2445   30 units
+ 146585412930952 gstkparser.c:2451 Duration units = 0x1 
+ 146585413065964 estk_gps.c:977 estk_qmi_loc_client_process_signal()
+ 146585413066454 estk_gps.c:1013 QMI-loc Service up
+ 146585413070902 simlock_time_gps.c:705 SIMLOCK TIME handle QMI LOC Sig
+ 146585413100639 estk_gps.c:1052 QMI loc client init successful
+ 146585413100758 estk_gps.c:1063 QMI loc register error callback successful
+ 146585413100827 estk_gps.c:645 estk_qmi_loc_client_register_event()
+ 146585413101419 simlock_time_gps.c:771 Status of QMI LOC send time request is 0x0
+ 146585413101468 estk_gps.c:731 Send loc start request successful
+ 146585413101620 estk_gps.c:2170 estk_get_engine_lock_req()
+ 146585413183908 qmi_uim.c:2066 Incoming Client allocation for instance:0x0
+ 146585413184332 qmi_uim.c:26786 Process clid allocation for clid:0x1
+ 146585413184517 qmi_uim.c:26818 QMI UIM clid successful for clid:0x1
+ 146585413188484 qmi_uim.c:25307 Sending generic response for cmd : 0x6c
+ 146585413230015 qmi_uim_sub_mgr_parsing.c:773 qmi_uim_sub_mgr_response_port_information, num_of_mep_cards:0x0
+ 146585413241013 qmi_uim_parsing.c:13486 NTN not enabled
+ 146585478833073 uimusim.c:346 UIM_2: Reporting Authenticate for command 0x400
+ 146585481921023 uimusim.c:346 UIM_1: Reporting Authenticate for command 0x400
+ 233972654481686 nr5g_rrc_qsh.c:NR5GRRC NR5GRRC_QSH_EVENT_DL_OTA_MSG:QEvent 0x0x29102c57 | NR5GRRC_QSH_EVENT_DL_OTA_MSG | event_data=0x0x20 | 4203574252 
+ 239517457285396 nr5g_rrc_paging.c:NR5GRRC :Received NR5G_RRC_PAGING_DLM in state - 1 
+ 241188199563542 nr5g_rrc_dispatcher.c:NR5GRRC :MSGR_TYPE_DLM UMID 0x0x1d0d0610, sms# 1, curr_index 0
+ 279769890758678 nr5g_rrc_qsh.c:NR5GRRC NR5GRRC_QSH_EVENT_DL_OTA_MSG:QEvent 0x0x29102c57 | NR5GRRC_QSH_EVENT_DL_OTA_MSG | event_data=0x0x20 | 4203574252 
+   3238421430292 nr5g_rrc_paging.c:NR5GRRC :Received NR5G_RRC_PAGING_DLM in state - 1 
+   5007947956246 nr5g_rrc_dispatcher.c:NR5GRRC :MSGR_TYPE_DLM UMID 0x0x1d0d0610, sms# 1, curr_index 0
+ 275414793920534 nr5g_rrc_qsh.c:NR5GRRC NR5GRRC_QSH_EVENT_DL_OTA_MSG:QEvent 0x0x29102c57 | NR5GRRC_QSH_EVENT_DL_OTA_MSG | event_data=0x0x20 | 4203574252 
+ 280564459733012 nr5g_rrc_paging.c:NR5GRRC :Received NR5G_RRC_PAGING_DLM in state - 1 
+    768815235094 nr5g_rrc_dispatcher.c:NR5GRRC :MSGR_TYPE_DLM UMID 0x0x1d0d0610, sms# 1, curr_index 0
+ 123016469381398 mm5g_security.c:MM MM:DS: SUB 1 =MM5G= Get sec prot info: cur sec ctxt KSI/type - 2/2
+ 149464593487568 mutils_security.c:718 MUTILS_SECURITY: cipher function Algo = 2 Bearer = 0x1 Count= 0x79
+ 149464593494848 mutils_security.c:186 MUTILS_SECURITY: integrity_maci function Algo = 1 [+args: 0x0 0x0]
+ 154966731096342 mm5g_rrc_if.c:MM MM:DS: SUB 1 =MM5G= Cur sec ctxt: type/KSI - 2/2
+ 155340393251093 mm5g_rrc_if.c:MM MM:DS: SUB 1 =MM5G= Sending NR5G_RRC_SIM_UPDATE_REQ, update keys - 1
+ 155945983639829 mm5g_rrc_if.c:MM MM:DS: SUB 1 =MM5G= Sending NR5G_RRC_CONN_EST_REQ. msg_id=76
+ 156577343807769 mm5g_utility.c:MM MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x0x28104c2f | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x0x7e4c01ff | NR5G UL 4203554127, EPD 126 MSG ID 76 service type 1
+ 157578071212307 nr5g_rrc_paging.c:NR5GRRC :Received NR5G_RRC_SIM_UPDATE_REQ 
+ 158484309311763 nr5g_rrc_paging.c:NR5GRRC :Received same 5G-S-TMSI in NR5G_RRC_SIM_UPDATE_REQ, skipped 
+ 185581257982227 nr5g_rrc_cep.c:NR5GRRC :Building RRCSetup Request message
+ 233792265879827 nr5g_rrc_cep.c:NR5GRRC :Received RRCSetup from  gNB.
+ 209693204381974 nr5g_rrc_paging.c:NR5GRRC :RRC PAGING: UE ID (5G-S-TMSI), amf_pointer = 0, amf_set_id = 0, tmsi_5g = 0
+ 225232396058902 mm5g_connection_handler.c:MM MM:DS: SUB 1 =MM5G= NR5G_RRC_CONN_EST_CNF: conn_state=1, est_status=0
+  58072268874005 nr5g_rrc_qsh.c:NR5GRRC NR5GRRC_QSH_EVENT_DL_OTA_MSG:QEvent 0x0x21102c57 | NR5GRRC_QSH_EVENT_DL_OTA_MSG | 4203574337 
+  65966418788627 nr5g_rrc_sec.c:NR5GRRC :RRC SEC: Received RRC Security Mode Command DLM
+ 149464598996264 mutils_security.c:186 MUTILS_SECURITY: integrity_maci function Algo = 2 [+args: 0x0 0x0]
+ 213468480635155 nr5g_rrc_sec.c:NR5GRRC :SEC: Sending RRC Security Mode Complete message
+ 149464599083189 mutils_security.c:186 MUTILS_SECURITY: integrity_maci function Algo = 2 [+args: 0x0 0x0]
+   7722367262997 nr5g_rrc_qsh.c:NR5GRRC NR5GRRC_QSH_EVENT_DL_OTA_MSG:QEvent 0x0x21102c57 | NR5GRRC_QSH_EVENT_DL_OTA_MSG | 4203574278 
+ 134819039486229 nr5g_rrc_qsh.c:NR5GRRC NR5GRRC_QSH_EVENT_DL_OTA_MSG:QEvent 0x0x21102c57 | NR5GRRC_QSH_EVENT_DL_OTA_MSG | 4203574357 
+ 148511395250458 mm5g_security.c:MM MM:DS: SUB 1 =MM5G= Get sec chk info: cur sec ctxt KSI/type - 2/2, msg hdr/last sqn/cur sqn - 2,74/75/, sec_ctxt_update_evt - 0
+ 175685653307672 mm5g_utility.c:MM MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x0x28104c2f | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x0x7e4e01ff | NR5G DL 4203554158, EPD 126 MSG ID 78
+  82450503270676 nr5g_rrc_meas.c:NR5GRRC :iMDT : include loc_info is set to 0
+ 114800196943894 mm5g_security.c:MM MM:DS: SUB 0 =MM5G= Get sec prot info: cur sec ctxt KSI/type - 4/2
+ 149464622468107 mutils_security.c:718 MUTILS_SECURITY: cipher function Algo = 2 Bearer = 0x1 Count= 0x9b
+ 143185635803158 mm5g_rrc_if.c:MM MM:DS: SUB 0 =MM5G= Cur sec ctxt: type/KSI - 2/4
+ 143481988546581 mm5g_rrc_if.c:MM MM:DS: SUB 0 =MM5G= Sending NR5G_RRC_SIM_UPDATE_REQ, update keys - 1
+ 144001679589397 mm5g_rrc_if.c:MM MM:DS: SUB 0 =MM5G= Sending NR5G_RRC_CONN_EST_REQ. msg_id=76
+ 144495600803865 mm5g_utility.c:MM MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x0x28104c2f | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x0x7e4c00ff | NR5G UL 4203554127, EPD 126 MSG ID 76 service type 5
+ 145758321213459 nr5g_rrc_paging.c:NR5GRRC :Received NR5G_RRC_SIM_UPDATE_REQ 
+ 146574364999699 nr5g_rrc_paging.c:NR5GRRC :Received same 5G-S-TMSI in NR5G_RRC_SIM_UPDATE_REQ, skipped 
+ 177352100642835 nr5g_rrc_cep.c:NR5GRRC :Building RRCSetup Request message
+ 144096168869907 nr5g_rrc_cep.c:NR5GRRC :Received RRCSetup from  gNB.
+ 176420092739606 nr5g_rrc_paging.c:NR5GRRC :RRC PAGING: UE ID (5G-S-TMSI), amf_pointer = 0, amf_set_id = 0, tmsi_5g = 0
+ 192405961015318 mm5g_connection_handler.c:MM MM:DS: SUB 0 =MM5G= NR5G_RRC_CONN_EST_CNF: conn_state=1, est_status=0
+  17798360563731 nr5g_rrc_sec.c:NR5GRRC :RRC SEC: Received RRC Security Mode Command DLM
+ 177266201296915 nr5g_rrc_sec.c:NR5GRRC :SEC: Sending RRC Security Mode Complete message
+  57037181779994 mm5g_security.c:MM MM:DS: SUB 0 =MM5G= Get sec chk info: cur sec ctxt KSI/type - 4/2, msg hdr/last sqn/cur sqn - 2,129/130/, sec_ctxt_update_evt - 0
+  80698156589080 mm5g_utility.c:MM MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x0x28104c2f | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x0x7e4e00ff | NR5G DL 4203554158, EPD 126 MSG ID 78
+ 176514582020116 nr5g_rrc_meas.c:NR5GRRC :iMDT : include loc_info is set to 0
+  34939575042326 mm5g_security.c:MM MM:DS: SUB 1 =MM5G= Get sec prot info: cur sec ctxt KSI/type - 2/2
+ 149464649264266 mutils_security.c:718 MUTILS_SECURITY: cipher function Algo = 2 Bearer = 0x1 Count= 0x7a
+ 180496016703770 mm5g_security.c:MM MM:DS: SUB 1 =MM5G= Get sec chk info: cur sec ctxt KSI/type - 2/2, msg hdr/last sqn/cur sqn - 2,75/76/, sec_ctxt_update_evt - 0
+ 274285217546515 nr5g_rrc_crp.c:NR5GRRC :CRP: Processing NR5G_RRC_RRC_RELEASE_DLM
+ 264110440022293 nr5g_rrc_crp.c:NR5GRRC :CRP: Sent NR5G_RRC_CONN_RELEASED_INDI conn_rel_reason=0, redir=0
+ 266073240076565 nr5g_rrc_crp.c:NR5GRRC :CRP: Sent NR5G_RRC_CONN_REL_IND to NAS, rel_reason 50, redir_net_type -1
+ 271716827103512 mm5g_connection_handler.c:MM MM:DS: SUB 1 =MM5G= NR5G_RRC_CONN_REL_IND: conn_state=2, rel_reason=50, redirected_net_type=-1, waitTime - 0
+ 247360067567893 nr5g_rrc_paging.c:NR5GRRC :Received NR5G_RRC_SIB_UPDATED_INDI, sib_upd_comp_needed = 0, conn_mode - 2
+ 254515483082772 mm_multimode_handler.c:MM MM:DS: SUB 0 =EMM= Moving to DEREGISTERED STATE, Update EPS security_context...
+ 157754164871189 nr5g_rrc_crp.c:NR5GRRC :CRP: Sent NR5G_RRC_CONN_RELEASED_INDI conn_rel_reason=27, redir=0
+ 159601000808469 nr5g_rrc_crp.c:NR5GRRC :CRP: Sent NR5G_RRC_CONN_REL_IND to NAS, rel_reason 51, redir_net_type -1
+ 164600342741016 mm5g_connection_handler.c:MM MM:DS: SUB 0 =MM5G= NR5G_RRC_CONN_REL_IND: conn_state=4, rel_reason=51, redirected_net_type=-1, waitTime - 0
+ 264179159499029 mm5g_rrc_if.c:MM MM:DS: SUB 1 =MM5G= Sending NR5G_RRC_CONN_EST_REQ. msg_id=69
+   4514026717459 nr5g_rrc_cep.c:NR5GRRC :Building RRCSetup Request message
+ 204333085196563 nr5g_rrc_cep.c:NR5GRRC :Received RRCSetup from  gNB.
+ 257594974634262 nr5g_rrc_paging.c:NR5GRRC :RRC PAGING: UE ID (5G-S-TMSI), amf_pointer = 0, amf_set_id = 0, tmsi_5g = 0
+ 273340324741398 mm5g_connection_handler.c:MM MM:DS: SUB 1 =MM5G= NR5G_RRC_CONN_EST_CNF: conn_state=1, est_status=0
+  53961985196308 mm_multimode_handler.c:MM MM:DS: SUB 1 =EMM= Moving to DEREGISTERED STATE, Update EPS security_context...
+ 103817965568277 nr5g_rrc_crp.c:NR5GRRC :CRP: Sent NR5G_RRC_CONN_RELEASED_INDI conn_rel_reason=27, redir=0
+ 105583197126933 nr5g_rrc_crp.c:NR5GRRC :CRP: Sent NR5G_RRC_CONN_REL_IND to NAS, rel_reason 51, redir_net_type -1
+ 111050690494744 mm5g_connection_handler.c:MM MM:DS: SUB 1 =MM5G= NR5G_RRC_CONN_REL_IND: conn_state=4, rel_reason=51, redirected_net_type=-1, waitTime - 0
+  25284488560661 mm5g_rrc_if.c:MM MM:DS: SUB 0 =MM5G= Sending NR5G_RRC_SIM_UPDATE_REQ, update keys - 0
+  44641906163733 emm_rrc_if.c:MM MM:DS: SUB 0 =EMM= Sent LTE_RRC_SYSTEM_UPDATE_REQ: not_allow_unsecured_redir=0
+ 152986751172627 nr5g_rrc_paging.c:NR5GRRC :Received NR5G_RRC_SIM_UPDATE_REQ 
+ 212321724366869 emm_rrc_if.c:MM MM:DS: SUB 0 =EMM= Sent LTE_RRC_SYSTEM_UPDATE_REQ: not_allow_unsecured_redir=0
+ 213270912139286 mm5g_rrc_if.c:MM MM:DS: SUB 0 =MM5G= Cur sec ctxt: type/KSI - 2/4
+ 217402670678035 nr5g_rrc_paging.c:NR5GRRC :Received same 5G-S-TMSI in NR5G_RRC_SIM_UPDATE_REQ, skipped 
+ 159386252443925 emm_rrc_if.c:MM MM:DS: SUB 1 =EMM= Sent LTE_RRC_SYSTEM_UPDATE_REQ: not_allow_unsecured_redir=0
+ 200712427766037 mm5g_registration_handler.c:MM MM:DS: SUB 1 =MM5G= Sending NAS_MM5G_REGISTRATION_START_IND reg_type = 1
+ 181071542321173 mm5g_registration_handler.c:MM MM:DS: SUB 0 =MM5G= Sending NAS_MM5G_REGISTRATION_START_IND reg_type = 1
+ 255559160135957 mm5g_msg_lib_utility.c:MM MM:DS: SUB 1 =MM5G NAS_MSG_LIB= MSG ID 86 recvd as a PLAIN msg
+ 255675124252948 mm5g_msg_lib_utility.c:MM MM:DS: SUB 1 =MM5G NAS_MSG_LIB= Valid security ctxt is present
+ 256993679212821 msg_lib_decode_mm5g.c:MM MM:DS: SUB 1 =MM5G NAS_MSG_LIB= MM5G_AUTHENTICATION_REQUEST, decoding passed(1)/failed(0) 1
+ 257388816179480 mm5g_utility.c:MM MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x0x28104c2f | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x0x7e5601ff | NR5G DL 4203554302, EPD 126 MSG ID 86
+ 260485487624473 mm5g_security.c:MM MM:DS: SUB 1 =MM5G= Received AUTHENTICATION REQUEST message. switching_off=2, sim_state=1, rand_exists=1, autn_exists=1, eap_msg exists=0
+ 262276488986901 mmauth.c:MM MM:DS: SUB 1 =MM= Auth_Debug: Starting authentiction for auth_request_reference_num = 2
+ 149465246414025 uimusim.c:346 UIM_2: Reporting Authenticate for command 0x400
+ 278928077193494 mmauth.c:MM MM:DS: SUB 1 =MM= MMGSDI CNF 31 Status 0 
+   2499687055637 mmauth.c:MM MM:DS: SUB 1 =MM= Auth_Debug: GSDI response for client_reference = 2
+  12262147719445 mm5g_security.c:MM MM:DS: SUB 1 =MM5G= Auth response from USIM: status - 0
+  37108533526804 mm5g_security.c:MM MM:DS: SUB 1 =MM5G= Sending AUTHENTICATION RESPONSE
+ 107898184499219 nr5g_rrc_sec.c:NR5GRRC :RRC SEC: Received RRC Security Mode Command DLM
+ 275870060478483 nr5g_rrc_sec.c:NR5GRRC :SEC: Sending RRC Security Mode Complete message
+  95133541695508 nr5g_rrc_capabilities.c:NR5GRRC :RRCCAP: requested net_type_mask:5
+ 263320166039572 lte_rrc_cap_core.c:LRRC =LRRC=:RRC CAP:Received CAP Enquiry from net_type NR with 1 attch
+ 151925894250517 lte_rrc_cap_core.c:LRRC =LRRC=:RRC CAP: Sent EUTRAN Capabilities Rsp 0x0x40d0289 to net_type 6
+ 155744120176660 nr5g_rrc_capabilities.c:NR5GRRC :RRCCAP: Attaching NR container, length 537
+ 225889526055194 mm5g_security.c:MM MM:DS: SUB 1 =MM5G= Received SECURITY_MODE_CMD message. mo_deregistration_reason=2, imeisv_req=0, imeisv_req=0, ksi-3, eap_msg_present=0, sec_ctxt_update_evt=0
+ 226868778598678 mm5g_security.c:MM MM:DS: SUB 1 =MM5G= Partial native ctxt exists with KSI - 3, state - 2
+ 262761820291349 mm5g_security.c:MM MM:DS: SUB 1 =MM5G= SMC INTEGRITY CHECK (passed(1) /Failed(0)) = 1
+ 148421200912408 mm5g_utility.c:MM MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x0x28104c2f | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x0x7e4200ff | NR5G DL 4203553933, EPD 126 MSG ID 66
+ 153832859729940 mm5g_registration_handler.c:MM MM:DS: SUB 0 =MM5G= Registration Accept
+  76828391055384 mm5g_utility.c:MM MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x0x28104c2f | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x0x7e5400ff | NR5G DL 4203554243, EPD 126 MSG ID 84
+  86930154160148 mm5g_registration_handler.c:MM MM:DS: SUB 0 =MM5G= Sent MMR_MM_INFORMATION_IND to REG
+  93454209482775 reg_send.c:REG REG:DS: SUB 0 =REG= Updating TIME Services with NITZ Info - year=26 , month=11 , day=20
+  45174482108698 mm5g_security.c:MM MM:DS: SUB 1 =MM5G= Received SECURITY_MODE_CMD message. mo_deregistration_reason=2, imeisv_req=0, imeisv_req=0, ksi-3, eap_msg_present=0, sec_ctxt_update_evt=0
+  46342713213206 mm5g_security.c:MM MM:DS: SUB 1 =MM5G= Matching full native context exists with KSI 3, state 1
+  84580807049493 mm5g_security.c:MM MM:DS: SUB 1 =MM5G= SMC INTEGRITY CHECK (passed(1) /Failed(0)) = 1
+ 197916404056341 nr5g_rrc_paging.c:NR5GRRC :Received NR5G_RRC_SIB_UPDATED_INDI, sib_upd_comp_needed = 0, conn_mode - 2
+ 263577864077588 nr5g_rrc_capabilities.c:NR5GRRC :RRCCAP: requested net_type_mask:5
+ 187153216012564 lte_rrc_cap_core.c:LRRC =LRRC=:RRC CAP:Received CAP Enquiry from net_type NR with 2 attch
+ 143048196849941 lte_rrc_cap_core.c:LRRC =LRRC=:RRC CAP: Sent EUTRAN Capabilities Rsp 0x0x40d0289 to net_type 6
+ 148227927408916 nr5g_rrc_capabilities.c:NR5GRRC :RRCCAP: Attaching NR container, length 672
+ 229497298559256 mm5g_utility.c:MM MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x0x28104c2f | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x0x7e4201ff | NR5G DL 4203553933, EPD 126 MSG ID 66
+ 234002719277332 mm5g_registration_handler.c:MM MM:DS: SUB 1 =MM5G= Registration Accept
+   5403084923160 mm5g_utility.c:MM MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x0x28104c2f | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x0x7e5401ff | NR5G DL 4203554243, EPD 126 MSG ID 84
+  10780384002324 mm5g_registration_handler.c:MM MM:DS: SUB 1 =MM5G= Sent MMR_MM_INFORMATION_IND to REG
+  14229242741015 reg_send.c:REG REG:DS: SUB 1 =REG= Updating TIME Services with NITZ Info - year=26 , month=11 , day=20
+ 275827110805524 nr5g_rrc_meas.c:NR5GRRC :iMDT : include loc_info is set to 0
+  14066033983509 nr5g_rrc_paging.c:NR5GRRC :Received NR5G_RRC_SIB_UPDATED_INDI, sib_upd_comp_needed = 0, conn_mode - 2
+ 153729780514837 mm5g_registration_handler.c:MM MM:DS: SUB 0 =MM5G= Sending NAS_MM5G_REGISTRATION_START_IND reg_type = 2
+  88819939745816 mm5g_utility.c:MM MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x0x28104c2f | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x0x7e4200ff | NR5G DL 4203553933, EPD 126 MSG ID 66
+  94411987189780 mm5g_registration_handler.c:MM MM:DS: SUB 0 =MM5G= Registration Accept
+ 195824754982931 nr5g_rrc_crp.c:NR5GRRC :CRP: Processing NR5G_RRC_RRC_RELEASE_DLM
+ 253690849361939 nr5g_rrc_paging.c:NR5GRRC : NR5G_RRC_PAGE_IND sent to NAS 
+ 257633629339673 mm5g_rrc_handler.c:MM MM:DS: SUB 0 =MM5G= Received NR5G_RRC_PAGE_IND mm5g_state=3: mm5g_substate=0  mm5g_update_status=0 mm5g_conn_state=0 T3346=0
+  15895690027033 mm5g_utility.c:MM MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x0x28104c2f | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x0x7e4c00ff | NR5G UL 4203554127, EPD 126 MSG ID 76 service type 2
+ 201056025124888 mm5g_utility.c:MM MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x0x28104c2f | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x0x7e5400ff | NR5G DL 4203554243, EPD 126 MSG ID 84
+ 231077846548500 msg_lib_encode_mm5g.c:MM MM:DS: SUB 0 =MM5G NAS_MSG_LIB= encoding Config update complete msg
+ 254068806459416 mm5g_utility.c:MM MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x0x28104c2f | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x0x7e5500ff | NR5G UL 4203554272, EPD 126 MSG ID 85

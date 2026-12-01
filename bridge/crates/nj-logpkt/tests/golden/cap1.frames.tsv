@@ -1,0 +1,17 @@
+# Log packet headers only, no payload. ts is rebased as in the nj-logpkt golden notes.
+kind	sub	code	ts	payload_len
+plain	-	0x1d15	0	0
+wrapped	1	0x184e	10620617	0
+wrapped	2	0x184e	10638668	0
+plain	-	0x1544	49044930	0
+plain	-	0x1544	49047859	0
+plain	-	0x1544	49074114	0
+wrapped	2	0xb192	96275464	0
+wrapped	2	0xb192	103354900	0
+wrapped	2	0xb192	104776829	0
+wrapped	1	0x184e	118382236	0
+plain	-	0x1d15	530580205	0
+plain	-	0x7001	946911216	0
+plain	-	0x1d15	1057866310	0
+plain	-	0x7001	1797893233	0
+plain	-	0x7001	3011850719	0

@@ -1,0 +1,21 @@
+[package]
+name = "nj-ota"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Over-the-air PDU decoder for RRC and NAS subsets"
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+nj-core = { path = "../nj-core" }
+nj-proto = { path = "../nj-proto" }
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

@@ -1,0 +1,30 @@
+OTA decoder test corpus
+
+Contents
+- vectors.json holds the test vectors. Each vector has a name, a DIAG log code and a protocol.
+  An RRC vector also has a logical channel.
+- Each vector has the PDU as hex text and the labels that the decoder must give.
+- Vectors with the label "malformed" are bad input. The decoder must return an error for
+  them and must not stop.
+- The PDUs have no DIAG log header. The log code tells which log packet carries the PDU.
+
+Origin
+- All vectors are synthetic. The project made them from the 3GPP message formats.
+- The formats come from TS 36.331 and TS 38.331 for RRC, and TS 24.301 and TS 24.501 for NAS.
+  The GSM and UMTS formats come from TS 24.008 and TS 44.018.
+- The project encoded the RRC vectors with UPER from typed values. The project wrote the
+  NAS, RR and MM vectors byte by byte.
+- A second decoder (pycrate 0.8.1) decoded every vector and gave the same values as the
+  labels. The project used pycrate as a tool only. No part of it is in this folder.
+- The corpus holds no capture from a phone or a network. It holds no real identity. The
+  PLMN is the test PLMN 001-01. The tracking area code and the cell identity are 1.
+
+Public corpora that the project examined
+- Rayhunter (EFF, GPL-3.0) has only a small number of inline test vectors. One of them holds
+  a subscriber identity. This corpus does not use those vectors.
+- The project found no public capture set with a compatible licence, labels for every
+  listed message, and no real identities.
+
+Licence
+- The corpus is part of this project and has the same licence as the project: GNU General
+  Public License version 3.0 (GPL-3.0).
