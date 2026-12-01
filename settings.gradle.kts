@@ -71,6 +71,7 @@ val nightjarProjects: Map<String, String> = linkedMapOf(
     // Custom Android Lint rules (module dependency, colour literal, HTTP client placement).
     // build-logic/lint-rules is a project of this main build, not of the build-logic build:
     // build-logic/settings.gradle.kts must not include it.
+    ":lint-rules" to "build-logic/lint-rules",
 )
 
 nightjarProjects.forEach { (path, dir) ->
