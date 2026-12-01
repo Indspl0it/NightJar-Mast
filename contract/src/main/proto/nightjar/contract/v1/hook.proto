@@ -1,0 +1,122 @@
+// Messages between the app and the hook module that runs inside hooked processes.
+//
+// The binder channel carries these messages as encoded bytes. The hook sends HookManifest to the
+// app when it registers and after each change. The app sends PolicySnapshot to the hook after
+// each policy change and after each registration. Each side checks the size of the bytes before
+// it decodes them: a HookManifest larger than 64 KiB or a PolicySnapshot larger than 256 KiB is
+// invalid, and the receiver ignores it.
+//
+// Evolution is additive only: never remove, renumber or retype a field or enum value. A removed
+// field keeps its number and name in a reserved statement.
+//
+// Enum naming: every value carries its enum name as a prefix, and the zero value
+// <ENUM>_UNSPECIFIED means "unknown".
+//
+// Privacy: no field carries a raw subscriber identity, device identity, SIM serial number or
+// phone number.
+//
+// @since apiLevel 1
+syntax = "proto3";
+
+package nightjar.contract.v1;
+
+import "nightjar/contract/v1/event.proto";
+
+// Hook to app. What the hooks in one process can do now.
+//
+// The app joins the manifests of all registered processes into the capability set. A hook that
+// is not in the manifest, or that has a state other than STATE_INSTALLED, provides no capability.
+message HookManifest {
+  // One hook plug-in in the process.
+  message Hook {
+    // State of the hook in this process.
+    enum State {
+      // Not known. The app treats the hook as not installed.
+      STATE_UNSPECIFIED = 0;
+      // All targets of the hook are installed.
+      STATE_INSTALLED = 1;
+      // The hook did not find one or more of its targets in this process, so it is not installed.
+      STATE_UNRESOLVED = 2;
+      // The hook failed too often and switched itself off until the process restarts.
+      STATE_DISABLED_FAILURES = 3;
+      // The app switched the hook off with a kill switch.
+      STATE_SWITCHED_OFF = 4;
+      // The hook does not match this device or Android version, so it did not install.
+      STATE_NOT_APPLICABLE = 5;
+    }
+    // Hook ID: a lowercase letter, then at most 63 lowercase letters, digits or underscores.
+    string hook_id = 1;
+    State state = 2;
+    // Capability catalog IDs that the hook provides while it is in STATE_INSTALLED.
+    repeated string capabilities = 3;
+    // Number of installed hook targets.
+    uint32 installed_targets = 4;
+    // Number of targets that the hook did not find.
+    uint32 unresolved_targets = 5;
+    // Hook failures since the process started.
+    uint64 failures_total = 6;
+  }
+  // Hook channel protocol version of the sender.
+  uint32 protocol_version = 1;
+  // Name of the hooked process.
+  string process_name = 2;
+  // Version of this manifest. It starts at 1 when the process starts and increases by 1 with
+  // each change. The app ignores a manifest from the same process start with a version that is
+  // not higher than the last one it accepted.
+  uint64 manifest_version = 3;
+  // Elapsed-realtime time of the process start, in nanoseconds. A new value means the process
+  // restarted, and manifest_version starts again.
+  int64 process_start_elapsed_ns = 4;
+  // At most 256 hooks. Each hook_id appears at most once. The app rejects a manifest that breaks
+  // either rule.
+  repeated Hook hooks = 5;
+  // Version name of the hook module.
+  string module_version = 6;
+  // Android SDK level of the device.
+  uint32 sdk_int = 7;
+}
+
+// App to hook. The current policy, so that hooks decide without a round trip to the app.
+//
+// Rules for the hook:
+// - Without a valid snapshot, each hook uses MODE_OBSERVE.
+// - A hook that has no entry in hooks uses MODE_OBSERVE.
+message PolicySnapshot {
+  // What a hook does with an operation that its policy covers.
+  enum Mode {
+    // Not known. The hook uses MODE_OBSERVE.
+    MODE_UNSPECIFIED = 0;
+    // The hook reports the operation and lets it continue.
+    MODE_OBSERVE = 1;
+    // The hook holds the operation and asks the user through the app. When no answer comes
+    // within confirm_timeout_ms, the hook lets the operation continue.
+    MODE_CONFIRM = 2;
+    // The hook stops the operation and reports it.
+    MODE_BLOCK = 3;
+  }
+  // One named setting of a hook policy.
+  message Param {
+    string key = 1;
+    string value = 2;
+  }
+  // The policy of one hook.
+  message HookPolicy {
+    string hook_id = 1;
+    Mode mode = 2;
+    // Settings for the hook. Each key appears at most once. The hook ignores keys that it does
+    // not know.
+    repeated Param params = 3;
+  }
+  // Version of the snapshot. It increases with each change and is never 0. The hook ignores a
+  // snapshot with a version that is not higher than the version it has.
+  uint64 version = 1;
+  // Elapsed-realtime time when the app made the snapshot, in nanoseconds.
+  int64 created_elapsed_ns = 2;
+  reserved 3;
+  reserved "emergency";
+  // At most 256 entries. Each hook_id appears at most once. The hook ignores entries for hook IDs
+  // that it does not have.
+  repeated HookPolicy hooks = 4;
+  // Time limit for a user answer in MODE_CONFIRM, in milliseconds. 0 means the hook default.
+  uint32 confirm_timeout_ms = 5;
+}

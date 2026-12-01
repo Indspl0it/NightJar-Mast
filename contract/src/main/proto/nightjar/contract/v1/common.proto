@@ -1,0 +1,216 @@
+// Shared enums and messages of the NightJar event contract.
+//
+// Every source (modem logs, framework callbacks, hooks, the app itself) translates its data into
+// these types, so that analyzers, the recorder, the store and the user interface never see vendor
+// formats. Evolution is additive only: never remove, renumber or retype a field or enum value.
+//
+// Enum naming: every value carries its enum name as a prefix, and the zero value
+// <ENUM>_UNSPECIFIED means "unknown".
+//
+// @since apiLevel 1
+syntax = "proto3";
+
+package nightjar.contract.v1;
+
+// Where an event came from.
+//
+// Default confidence per source. A decoder uses this default or a lower value, never a higher one.
+// - HIGH: OTA, QMI, FW (state facts such as cell identity or call state), SUITE, APP, USER, BRIDGE.
+//   FW sets MEDIUM for inferred framework signals.
+// - MEDIUM: F3, HAL3, OKL, NFW, STK, HOOK.
+// - LOW: META.
+// - HIGH for raw facts, LOW for heuristics: PROC, SYSFS, NFLOG, IMS_LOG.
+enum Source {
+  reserved 11;
+  reserved "SOURCE_USB";
+  SOURCE_UNSPECIFIED = 0;
+  // Modem debug strings, decoded through the message database.
+  SOURCE_F3 = 1;
+  // Metadata of encrypted modem log packets only (code, length, sequence, time).
+  SOURCE_META = 2;
+  // Parsed plaintext over-the-air signalling (RRC and NAS).
+  SOURCE_OTA = 3;
+  // Structured modem indications.
+  SOURCE_QMI = 4;
+  // Vendor modem key-log counters.
+  SOURCE_OKL = 5;
+  // Radio HAL 3.0 transparency events.
+  SOURCE_HAL3 = 6;
+  // Android framework state and callbacks.
+  SOURCE_FW = 7;
+  // Non-framework location reports.
+  SOURCE_NFW = 8;
+  // SIM toolkit commands.
+  SOURCE_STK = 9;
+  SOURCE_SYSFS = 10;
+  // Reserved and never set: NightJar apps do not exchange events.
+  SOURCE_SUITE = 12;
+  SOURCE_PROC = 13;
+  SOURCE_NFLOG = 14;
+  SOURCE_IMS_LOG = 15;
+  SOURCE_HOOK = 16;
+  SOURCE_BRIDGE = 17;
+  SOURCE_APP = 18;
+  SOURCE_USER = 19;
+}
+
+// How much a consumer can trust an event.
+enum Confidence {
+  CONFIDENCE_UNSPECIFIED = 0;
+  CONFIDENCE_HIGH = 1;
+  CONFIDENCE_MEDIUM = 2;
+  CONFIDENCE_LOW = 3;
+}
+
+// Network type of a cell or connection.
+enum NetType {
+  NET_TYPE_UNSPECIFIED = 0;
+  NET_TYPE_GSM = 1;
+  NET_TYPE_UMTS = 2;
+  NET_TYPE_LTE = 3;
+  NET_TYPE_NR_NSA = 4;
+  NET_TYPE_NR_SA = 5;
+  NET_TYPE_NTN_NB_IOT = 6;
+  NET_TYPE_NTN_NR = 7;
+  NET_TYPE_IWLAN = 8;
+  NET_TYPE_NONE = 9;
+}
+
+// Protocol layer that carried a message.
+enum Layer {
+  LAYER_UNSPECIFIED = 0;
+  LAYER_NAS = 1;
+  LAYER_AS = 2;
+  LAYER_GSM_RR = 3;
+  LAYER_GSM_MM = 4;
+  LAYER_GPRS_LLC = 5;
+}
+
+// Ciphering algorithm.
+enum CipherAlg {
+  CIPHER_ALG_UNSPECIFIED = 0;
+  // The network sent no ciphering algorithm.
+  CIPHER_ALG_NOT_SIGNALLED = 1;
+  CIPHER_ALG_EEA0 = 2;
+  CIPHER_ALG_EEA1 = 3;
+  CIPHER_ALG_EEA2 = 4;
+  CIPHER_ALG_EEA3 = 5;
+  CIPHER_ALG_NEA0 = 6;
+  CIPHER_ALG_NEA1 = 7;
+  CIPHER_ALG_NEA2 = 8;
+  CIPHER_ALG_NEA3 = 9;
+  CIPHER_ALG_A5_0 = 10;
+  CIPHER_ALG_A5_1 = 11;
+  CIPHER_ALG_A5_2 = 12;
+  CIPHER_ALG_A5_3 = 13;
+  CIPHER_ALG_A5_4 = 14;
+  CIPHER_ALG_A5_5 = 15;
+  CIPHER_ALG_A5_6 = 16;
+  CIPHER_ALG_A5_7 = 17;
+  CIPHER_ALG_GEA0 = 18;
+  CIPHER_ALG_GEA1 = 19;
+  CIPHER_ALG_GEA2 = 20;
+  CIPHER_ALG_GEA3 = 21;
+  CIPHER_ALG_GEA4 = 22;
+  CIPHER_ALG_GEA5 = 23;
+  CIPHER_ALG_UEA0 = 24;
+  CIPHER_ALG_UEA1 = 25;
+  CIPHER_ALG_UEA2 = 26;
+}
+
+// Integrity protection algorithm.
+enum IntegrityAlg {
+  INTEGRITY_ALG_UNSPECIFIED = 0;
+  // The network sent no integrity algorithm.
+  INTEGRITY_ALG_NOT_SIGNALLED = 1;
+  INTEGRITY_ALG_EIA0 = 2;
+  INTEGRITY_ALG_EIA1 = 3;
+  INTEGRITY_ALG_EIA2 = 4;
+  INTEGRITY_ALG_EIA3 = 5;
+  INTEGRITY_ALG_NIA0 = 6;
+  INTEGRITY_ALG_NIA1 = 7;
+  INTEGRITY_ALG_NIA2 = 8;
+  INTEGRITY_ALG_NIA3 = 9;
+  INTEGRITY_ALG_UIA1 = 10;
+  INTEGRITY_ALG_UIA2 = 11;
+}
+
+// Kind of mobile identity that a message requests or carries. The identity value itself never
+// appears in the contract: fields that carry one hold a hash or a masked form.
+enum IdentityType {
+  IDENTITY_TYPE_UNSPECIFIED = 0;
+  IDENTITY_TYPE_IMSI = 1;
+  IDENTITY_TYPE_IMEI = 2;
+  IDENTITY_TYPE_IMEISV = 3;
+  IDENTITY_TYPE_TMSI = 4;
+  IDENTITY_TYPE_P_TMSI = 5;
+  IDENTITY_TYPE_GUTI = 6;
+  IDENTITY_TYPE_FIVE_G_GUTI = 7;
+  IDENTITY_TYPE_S_TMSI = 8;
+  IDENTITY_TYPE_FIVE_G_S_TMSI = 9;
+  IDENTITY_TYPE_SUCI = 10;
+  IDENTITY_TYPE_I_RNTI = 11;
+}
+
+// Security state of the signalling connection when a message arrived.
+enum SecurityState {
+  SECURITY_STATE_UNSPECIFIED = 0;
+  // No security context.
+  SECURITY_STATE_NONE = 1;
+  // Authentication started but security mode is not complete.
+  SECURITY_STATE_AUTH_IN_PROGRESS = 2;
+  // NAS security mode is complete.
+  SECURITY_STATE_NAS_SECURE = 3;
+  // Access-stratum security mode is complete.
+  SECURITY_STATE_AS_SECURE = 4;
+}
+
+// Identity of one cell.
+//
+// Canonical text form: "<net_type>:<mcc>-<mnc>:<tac_or_lac>:<cell_id>". The tower screen route
+// takes this text as its argument.
+message CellKey {
+  NetType net_type = 1;
+  // Mobile country code: 3 digits.
+  string mcc = 2;
+  // Mobile network code: 2 or 3 digits, leading zeros kept.
+  string mnc = 3;
+  // Tracking area code (LTE, NR) or location area code (GSM, UMTS).
+  uint32 tac_or_lac = 4;
+  // ECI (LTE), NCI (NR) or CID (GSM, UMTS).
+  uint64 cell_id = 5;
+  // Physical cell identity. Absent means unknown.
+  optional int32 pci = 6;
+  // Channel number: ARFCN, UARFCN, EARFCN or NR-ARFCN. Absent means unknown.
+  optional int32 arfcn = 7;
+  // Band name, for example "n78" or "B3".
+  string band = 8;
+  // True for a non-terrestrial (satellite) cell.
+  bool ntn = 9;
+}
+
+// Keyed hash of an identifier (subscriber identity, device identity, phone number, SSID and
+// similar). The raw identifier never leaves the producer.
+message IdHash {
+  // Exactly 16 bytes.
+  bytes value = 1;
+}
+
+// Single network slice selection assistance information.
+message Snssai {
+  // Slice/service type.
+  uint32 sst = 1;
+  // Slice differentiator (24 bits). Absent when the network sent none.
+  optional uint32 sd = 2;
+}
+
+// Digest of one modem message database file.
+//
+// The modem has one message database for each image GUID, so one device can need several files.
+message QdbDigest {
+  // GUID of the modem image that the database belongs to. Exactly 16 bytes in text order (as
+  // written in the qdb file name, hyphens removed), not the mixed-endian Windows GUID layout.
+  bytes guid = 1;
+  // SHA-256 of the database file. Exactly 32 bytes.
+  bytes sha256 = 2;
+}

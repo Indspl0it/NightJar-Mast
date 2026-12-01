@@ -1,0 +1,27 @@
+# Cross-language golden check, Rust side. It decodes every golden file in
+# ../events with prost and writes it again. The bytes must be identical to the
+# bytes that Wire wrote (Kotlin side: contract/src/test, GoldenRoundTripTest).
+# CI runs it in the `rust` job. It is a test crate only and is not shipped.
+
+[package]
+name = "nj-golden-check"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.85"
+publish = false
+description = "Decodes and re-encodes the contract golden files with prost"
+
+# Standalone: not a member of the bridge workspace.
+[workspace]
+
+[lib]
+path = "src/lib.rs"
+doctest = false
+
+[dependencies]
+prost = { version = "=0.14.1", default-features = false, features = ["std", "derive"] }
+
+[build-dependencies]
+prost-build = "=0.14.1"
+# Pinned protoc binary, so the check does not depend on a protoc install.
+protoc-bin-vendored = "3.1.0"

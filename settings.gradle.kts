@@ -58,6 +58,7 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 val nightjarProjects: Map<String, String> = linkedMapOf(
     // App shell
     // Frozen contracts and interfaces
+    ":contract" to "contract",
     // Core runtime
     // Quality: debug tooling, shared test harness, static checks
     // Device abstraction layer and vendor backends

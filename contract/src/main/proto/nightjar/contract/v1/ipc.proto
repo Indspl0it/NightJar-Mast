@@ -1,0 +1,827 @@
+// The protocol between the app and the root bridge.
+//
+// Wire format: each frame is a 4-byte big-endian length, followed by one encoded Frame of that
+// length. A frame larger than 1 MiB is a protocol error, and the receiver closes the connection.
+//
+// Connection sequence:
+// 1. The bridge checks the peer UID and the app signing certificate before it reads a frame. On
+//    a mismatch it closes the socket and counts the reject in Health.auth_rejects.
+// 2. The first app frame is Hello. Any other first frame, or an api_level outside
+//    [min_api, max_api], gets HelloReject and the bridge closes the connection.
+// 3. The bridge answers HelloAck. The app then sends Configure and Subscribe.
+// 4. No periodic check-in. A side that dies closes the socket, and its peer sees the end of
+//    the stream at once. A side that hangs is found by the time limit of each request.
+//
+// The bridge normalizes modem data itself and streams NormalizedEvent in EventBatch. The app
+// never gets vendor records to normalize. Only WriteRequest and RestoreAll can change modem
+// state, and the protocol has no generic command execution.
+//
+// Evolution is additive only: never remove, renumber or retype a field or enum value. A removed
+// field keeps its number and name in a reserved statement.
+//
+// Frame body numbers 18 and higher are for the message types that ipc_ext.proto adds.
+//
+// @since apiLevel 1
+//
+// Enum naming: every value carries its enum name as a prefix, and the zero value
+// <ENUM>_UNSPECIFIED means "unknown".
+//
+// Transport names: only Health.transports and ProbeReport name a transport. Both only report
+// bridge status.
+//
+// Privacy: no typed field carries a raw subscriber identity, device identity, SIM serial number
+// or phone number. Opaque byte fields (raw records, command payloads, write values, read-back
+// values and journal values) can hold such identifiers. Never log them unmasked.
+syntax = "proto3";
+
+package nightjar.contract.v1;
+
+import "nightjar/contract/v1/common.proto";
+import "nightjar/contract/v1/event.proto";
+import "nightjar/contract/v1/ipc_ext.proto";
+
+// One protocol frame. Exactly one body is set.
+//
+// Body numbers 1 to 17 are the message types of this file. Numbers 18 and higher are the message
+// types of ipc_ext.proto. Numbers 1 to 46 are in use.
+message Frame {
+  // Body 12 was the guard state of the removed emergency guard.
+  reserved 12;
+  reserved "guard_state";
+  reserved 39, 40;
+  reserved "usb_config_request", "usb_config_result";
+  oneof body {
+    Hello hello = 1;
+    HelloAck hello_ack = 2;
+    HelloReject hello_reject = 3;
+    Configure configure = 4;
+    Subscribe subscribe = 5;
+    EventBatch event_batch = 6;
+    RawBatch raw_batch = 7;
+    Command command = 8;
+    CommandResult command_result = 9;
+    WriteRequest write_request = 10;
+    WriteResult write_result = 11;
+    Health health = 13;
+    Heartbeat heartbeat = 14;
+    Goodbye goodbye = 15;
+    RestoreAll restore_all = 16;
+    RestoreReport restore_report = 17;
+    // Message types of ipc_ext.proto.
+    SystemCommand system_command = 18;
+    SystemCommandResult system_command_result = 19;
+    BackupRequest backup_request = 20;
+    BackupResult backup_result = 21;
+    FirewallCommand firewall_command = 22;
+    FirewallResult firewall_result = 23;
+    ProbeRequest probe_request = 24;
+    ProbeResult probe_result = 25;
+    RingDrain ring_drain = 26;
+    RingReplay ring_replay = 27;
+    RingEvents ring_events = 28;
+    RingClear ring_clear = 29;
+    ExtAck ext_ack = 30;
+    RawFrameRead raw_frame_read = 31;
+    RawFrameReadResult raw_frame_read_result = 32;
+    QmdlWindowRequest qmdl_window_request = 33;
+    QmdlChunk qmdl_chunk = 34;
+    FileRead file_read = 35;
+    FileReadResult file_read_result = 36;
+    OfflineDecodeRequest offline_decode_request = 37;
+    OfflineDecodeResult offline_decode_result = 38;
+    ModuleRequest module_request = 41;
+    ModuleResult module_result = 42;
+    // Stock snapshot messages.
+    SnapshotBegin snapshot_begin = 43;
+    SnapshotRecord snapshot_record = 44;
+    SnapshotStatusRequest snapshot_status_request = 45;
+    SnapshotStatus snapshot_status = 46;
+  }
+}
+
+// Kind of data stream that the app can subscribe to.
+enum StreamKind {
+  STREAM_KIND_UNSPECIFIED = 0;
+  // Normalized events in EventBatch.
+  STREAM_KIND_EVENTS = 1;
+  // Research only: raw modem debug-string records.
+  STREAM_KIND_RAW_F3 = 2;
+  // Research only: raw metadata records of encrypted modem log packets.
+  STREAM_KIND_RAW_META = 3;
+  // Research only: raw structured modem indications.
+  STREAM_KIND_QMI_INDICATIONS = 4;
+  // Health frames.
+  STREAM_KIND_HEALTH = 5;
+  // Research only: raw modem log frames.
+  STREAM_KIND_RAW_FRAMES = 6;
+}
+
+// Set of modem log codes that the bridge enables.
+enum MaskSet {
+  MASK_SET_UNSPECIFIED = 0;
+  MASK_SET_MINIMAL = 1;
+  MASK_SET_STANDARD = 2;
+  MASK_SET_RESEARCH = 3;
+  // The codes in custom_mask of the same message.
+  MASK_SET_CUSTOM = 4;
+}
+
+// App to bridge. The first frame on each connection.
+message Hello {
+  // Protocol API level of the app.
+  uint32 api_level = 1;
+  // Minor version of the event schema that the app knows.
+  uint32 schema_minor = 2;
+  string app_version = 3;
+  // Exactly 32 bytes. Secret: never log it. It keys every IdHash.
+  bytes identifier_salt = 4;
+  // Random value, new for each connection.
+  bytes session_nonce = 5;
+}
+
+// Bridge to app. The answer to an accepted Hello.
+message HelloAck {
+  string bridge_version = 1;
+  // Lowest protocol API level that the bridge accepts.
+  uint32 min_api = 2;
+  // Highest protocol API level that the bridge accepts.
+  uint32 max_api = 3;
+  // Minor version of the event schema that the bridge produces.
+  uint32 schema_minor = 4;
+  // Identifier of this connection. Never 0.
+  uint64 session_id = 5;
+  // Oldest event sequence number in the ring buffer. Absent when the ring buffer is empty.
+  optional uint64 ring_first_seq = 6;
+  // Newest event sequence number in the ring buffer. Absent when the ring buffer is empty.
+  optional uint64 ring_last_seq = 7;
+  // Bridge-level capability IDs.
+  repeated string capabilities = 8;
+  // Ring epoch: a random value that the bridge selects once at each start. It is never 0, and it
+  // stays the same for all connections until the bridge stops. When the value differs from the
+  // value of the previous connection, the bridge restarted: sequence numbers of the old epoch do
+  // not refer to the same events, and the app subscribes without from_seq. 0 means a peer that
+  // does not send an epoch, and then the app cannot see a restart.
+  uint64 ring_epoch = 9;
+  // The persistent modem restart record. Absent from a bridge that keeps none. The app reads it
+  // at every connection and handles each restart that it did not see yet.
+  ModemRestartRecord modem_restarts = 10;
+}
+
+// Bridge to app. The bridge refuses the connection and closes it after this frame.
+message HelloReject {
+  enum Reason {
+    REASON_UNSPECIFIED = 0;
+    // Hello.api_level is outside [min_api, max_api].
+    REASON_API_LEVEL = 1;
+    // The bridge cannot use Hello.schema_minor.
+    REASON_SCHEMA = 2;
+    // Another app connection is active.
+    REASON_BUSY = 3;
+    // The bridge has an internal error.
+    REASON_INTERNAL = 4;
+    // The first frame on the connection was not Hello.
+    REASON_NOT_HELLO = 5;
+  }
+  Reason reason = 1;
+}
+
+// App to bridge. Gives the bridge the signed device profile.
+//
+// The bridge verifies the Ed25519 signature of profile_bytes before it uses them. The bridge
+// never reads app storage.
+message Configure {
+  // The device profile, as signed.
+  bytes profile_bytes = 1;
+  // Ed25519 signature of profile_bytes.
+  bytes profile_sig = 2;
+  // SHA-256 of the message database file that the profile expects.
+  bytes qdb_sha256 = 3;
+  // Linux UID of the app.
+  uint32 app_uid = 4;
+  // SHA-256 of the app signing certificate.
+  bytes cert_pin = 5;
+  // One digest for each message database that the profile expects. The bridge loads the
+  // database of every listed GUID. When this list is not empty, it wins over qdb_sha256.
+  // qdb_sha256 stays the digest of the main database (selector bytes 0x72 0x61) for older peers.
+  repeated QdbDigest qdbs = 6;
+}
+
+// App to bridge. Starts or changes the data streams.
+message Subscribe {
+  repeated StreamKind streams = 1 [packed = true];
+  MaskSet mask_set = 2;
+  // Log codes for MASK_SET_CUSTOM. Empty for the other mask sets.
+  bytes custom_mask = 3;
+  // First event sequence number to send again after a reconnect. Absent means live events only.
+  // When the ring buffer no longer holds this number, the first event of the first batch is a
+  // MonitoringGap.
+  optional uint64 from_seq = 4;
+  // Mask budget: the highest modem log volume, in bytes per second, that mask_set may make the
+  // bridge read. When the measured volume stays above the budget for 10 s, the bridge applies
+  // MASK_SET_MINIMAL, sets Health.masks_applied to its name and adds 1 to
+  // Health.mask_budget_fallbacks. Absent means the bridge default budget. 0 is not a valid budget,
+  // and the bridge uses its default for it.
+  optional uint32 mask_budget_bytes_per_s = 5;
+}
+
+// Bridge to app. Normalized events.
+//
+// The bridge sends a batch at least every 50 ms or every 256 events, whichever comes first.
+message EventBatch {
+  // Sequence number of the first event. Absent when the batch has no events.
+  optional uint64 first_seq = 1;
+  // Sequence number of the last event. Absent when the batch has no events.
+  optional uint64 last_seq = 2;
+  repeated NormalizedEvent events = 3;
+  // Number of events that the bridge dropped since the previous batch.
+  uint32 dropped = 4;
+}
+
+// Bridge to app. Raw records of a research stream.
+//
+// Raw bytes can hold identifiers. Never log them unmasked. The app redacts them on export.
+message RawBatch {
+  message Record {
+    // Position of the record in its stream.
+    uint64 seq = 1;
+    // Elapsed-realtime timestamp in nanoseconds.
+    int64 ts_elapsed_ns = 2;
+    bytes bytes = 3;
+  }
+  // A research stream: STREAM_KIND_RAW_F3, STREAM_KIND_RAW_META, STREAM_KIND_QMI_INDICATIONS or
+  // STREAM_KIND_RAW_FRAMES.
+  StreamKind stream = 1;
+  repeated Record records = 2;
+}
+
+// App to bridge. A command that does not change modem state.
+//
+// The bridge answers each command with one CommandResult that has the same id.
+message Command {
+  enum Kind {
+    reserved 16, 21;
+    reserved "KIND_USB_STATE", "KIND_DEBUG_FAULT";
+    KIND_UNSPECIFIED = 0;
+    // Modem software version.
+    KIND_VERNO = 1;
+    // Modem extended build ID.
+    KIND_EXT_BUILD_ID = 2;
+    // One read-only modem request. Payload: QmiRequestPayload.
+    KIND_QMI_REQUEST = 3;
+    // Read a modem file. Payload: EfsPathPayload.
+    KIND_EFS_READ = 4;
+    // Read the attributes of a modem file. Payload: EfsPathPayload.
+    KIND_EFS_STAT = 5;
+    // List a modem file folder. Payload: EfsPathPayload.
+    KIND_EFS_LIST = 6;
+    // Apply a log mask. Payload: MaskPayload.
+    KIND_MASK_APPLY = 7;
+    // Restore the log mask that was active before the bridge started. No payload.
+    KIND_MASK_RESTORE = 8;
+    // Probe the device. No payload. The result payload is ProbeReport.
+    KIND_PROBE = 9;
+    // Start a log capture. Payload: CapturePayload.
+    KIND_CAPTURE_START = 10;
+    // Stop the active log capture. No payload.
+    KIND_CAPTURE_STOP = 11;
+    // Copy a partition to the bridge backup folder. Payload: PartitionPayload.
+    KIND_PARTITION_BACKUP = 12;
+    // Calculate the SHA-256 of a partition. Payload: PartitionPayload.
+    KIND_PARTITION_HASH = 13;
+    // State of the modem processor.
+    // No payload. The result payload is RemoteprocStateResult.
+    KIND_REMOTEPROC_STATE = 14;
+    // List the processes that have the modem sockets open.
+    // No payload. The result payload is SocketAuditResult.
+    KIND_SOCKET_AUDIT = 15;
+    // Allowed network types of each SIM.
+    // No payload. The result payload is NetworkTypeGetResult.
+    KIND_NETWORK_TYPE_GET = 17;
+    // Ring buffer counters.
+    // No payload. The result payload is RingStatsResult.
+    KIND_RING_STATS = 18;
+    // Copy the enforcement journal to the bridge. Payload: JournalMirror.
+    KIND_JOURNAL_SYNC = 19;
+    // Stop the bridge. No payload.
+    KIND_SHUTDOWN = 20;
+    // The research-mode state of the app. Payload: ResearchModePayload. The bridge answers
+    // STATUS_OK with no payload. The command changes only state in the memory of the bridge.
+    KIND_RESEARCH_MODE = 22;
+    // Copy the newest complete backup folder to a folder that the user can open
+    // (Download/NightJar/modem-backup-<folder>/ in the shared storage). No payload. On STATUS_OK
+    // the payload is the destination folder path as UTF-8 text.
+    KIND_BACKUP_EXPORT = 23;
+    // Decode a modem log capture (QMDL) that the app put in its replay folder. Payload:
+    // DecodeCapturePayload. On STATUS_OK the payload is DecodeCaptureResult. Only while research
+    // mode is on. The bridge reads the input file and writes the output file; it reads and writes
+    // nothing else.
+    KIND_DECODE_CAPTURE = 24;
+    // Read-only. Reads the carrier configuration image of the active modem configuration and gives
+    // the value that it sets for each asked modem file. Payload: McfgDefaultsPayload. The result
+    // payload is McfgDefaultsResult. The bridge reads only below the image folders of the device
+    // profile; a phone whose profile has none gets STATUS_UNSUPPORTED.
+    KIND_MCFG_DEFAULTS = 25;
+    // Ask the bridge to open its modem links again after a failure that it cannot see itself, for
+    // example after the app learned that the modem restarted. No payload. The bridge opens each
+    // link once, answers STATUS_OK when every link is open and STATUS_ERROR with the error code
+    // "link_down" when one is still down. It never retries on its own timer.
+    KIND_RECONNECT = 26;
+  }
+  // Identifier that the app sets. Never 0.
+  uint64 id = 1;
+  Kind kind = 2;
+  // The payload message for the kind, encoded. Empty for kinds without a payload.
+  bytes payload = 3;
+  // Time limit for the command. 0 means the bridge default.
+  uint32 timeout_ms = 4;
+  // True when the command must not change any state. The bridge then refuses a kind that can
+  // change state, for example KIND_MASK_APPLY.
+  bool read_only = 5;
+  // Set when payload is one part of a payload that is too large for one frame. See PayloadChunk.
+  // The bridge runs the command only after it has the last part. Absent means payload is whole.
+  PayloadChunk chunk = 6;
+}
+
+// One part of a payload that is too large for one frame.
+//
+// Rules for the sender:
+// - All parts of one payload go in frames of the same type with the same id (Command.id or
+//   CommandResult.id). The sender sends them in order, with no other part of the same id
+//   between them.
+// - index starts at 0 and increases by 1 for each part. Each part except the last is not empty.
+// - Only the last part has last set. The last part also sets total_bytes and sha256.
+// - A CommandResult part that is not the last has STATUS_OK. The status of the last part is
+//   the status of the whole result.
+//
+// Rules for the receiver:
+// - It joins the parts in index order and checks total_bytes and sha256 against the result.
+// - A gap, a repeated or out-of-order index, a joined size above 16 MiB, or a mismatch of
+//   total_bytes or sha256 makes the whole payload invalid. The receiver then drops all parts of
+//   that id. The bridge answers an invalid Command payload with STATUS_ERROR and error code
+//   "chunk_invalid". The app treats an invalid CommandResult payload as STATUS_ERROR.
+// - Parts of an id that never get a last part are dropped when the command times out.
+message PayloadChunk {
+  // Position of this part, from 0.
+  uint32 index = 1;
+  // True on the last part only.
+  bool last = 2;
+  // Size of the joined payload in bytes. Set on the last part only.
+  uint64 total_bytes = 3;
+  // SHA-256 of the joined payload. Set on the last part only.
+  bytes sha256 = 4;
+}
+
+// Bridge to app. The answer to one Command.
+message CommandResult {
+  enum Status {
+    STATUS_UNSPECIFIED = 0;
+    STATUS_OK = 1;
+    STATUS_ERROR = 2;
+    STATUS_TIMEOUT = 3;
+    // The command is not on the allow-list or is not permitted now.
+    STATUS_REFUSED = 4;
+    // The bridge does not support this kind.
+    STATUS_UNSUPPORTED = 5;
+  }
+  // The id of the Command.
+  uint64 id = 1;
+  Status status = 2;
+  // Short machine-readable error code. Empty when status is STATUS_OK.
+  string error_code = 3;
+  // The result message for the kind, encoded. Empty when the kind has no result message.
+  bytes payload = 4;
+  // Set when payload is one part of a result that is too large for one frame. See PayloadChunk.
+  // Absent means payload is whole.
+  PayloadChunk chunk = 5;
+}
+
+// App to bridge. The only message that can change modem state.
+//
+// Each write belongs to an enforcement journal transaction. The bridge answers with one
+// WriteResult that has the same txn_id.
+message WriteRequest {
+  // Identifies one modem request.
+  message QmiMessage {
+    optional uint32 service = 1;
+    optional uint32 msg_id = 2;
+  }
+  // Sets the allowed network types of one SIM.
+  message NetworkTypeTarget {
+    // Reason of the allowed network types setting, as Android defines it.
+    enum Reason {
+      REASON_UNSPECIFIED = 0;
+      REASON_USER = 1;
+      REASON_POWER = 2;
+      REASON_CARRIER = 3;
+      REASON_ENABLE_2G = 4;
+    }
+    // SIM slot index.
+    int32 sim = 1;
+    // Allowed network types, as an Android network type bitmask.
+    uint64 bitmask = 2;
+    Reason reason = 3;
+  }
+
+  // Journal transaction. Never 0.
+  uint64 txn_id = 1;
+  // Name of the enforcement action that asks for the write.
+  string action_id = 2;
+  // 14 was a typed confirmation text for research writes. No write asks for a confirmation.
+  reserved 6, 13, 14;
+  reserved "usb_functions", "backup_manifest_sha256", "typed_confirmation";
+  // What the write changes. Exactly one is set.
+  oneof target {
+    // Modem file path. Must be on the bridge allow-list.
+    string efs_path = 3;
+    QmiMessage qmi_msg = 4;
+    NetworkTypeTarget network_type = 5;
+    // True restarts the modem.
+    bool modem_reset = 7;
+  }
+  // New value for the target.
+  bytes bytes = 8;
+  // True removes the modem file at efs_path instead of writing bytes.
+  bool unlink = 9;
+  // Value that the target must have before the write. Exactly one is set.
+  oneof expect_prev {
+    // True: the target must not exist.
+    bool absent = 10;
+    // The target must have exactly these bytes.
+    bytes prev_bytes = 11;
+    // True: any previous value is accepted.
+    bool any = 12;
+  }
+  // Identifier that the app sets for this write, new for each WriteRequest on the connection.
+  // One transaction can hold more than one write, so the app matches each WriteResult by
+  // request_id. 0 means a peer that does not set it. The app then sends at most one write of a
+  // transaction at a time and matches the WriteResult by txn_id.
+  uint64 request_id = 15;
+}
+
+// Bridge to app. The answer to one WriteRequest.
+message WriteResult {
+  enum Status {
+    reserved 4;
+    reserved "STATUS_REFUSED_BACKUP";
+    STATUS_UNSPECIFIED = 0;
+    // The bridge wrote the value and read it back.
+    STATUS_WRITTEN = 1;
+    // The target is not on the allow-list.
+    STATUS_REFUSED_ALLOWLIST = 2;
+    // The target is the IMEI item, which the bridge never writes.
+    STATUS_REFUSED_NEVER_TOUCH = 3;
+    reserved 5;
+    reserved "STATUS_REFUSED_EMERGENCY";
+    // The previous value is not the expected value.
+    STATUS_REFUSED_PREV_MISMATCH = 6;
+    // No open journal transaction has this txn_id.
+    STATUS_REFUSED_NO_TXN = 7;
+    STATUS_IO_ERROR = 8;
+  }
+  // The txn_id of the WriteRequest.
+  uint64 txn_id = 1;
+  Status status = 2;
+  // Value that the bridge read back after the write.
+  bytes readback = 3;
+  // True when the target did not exist at read-back.
+  bool readback_absent = 4;
+  // The request_id of the WriteRequest. 0 when the WriteRequest had request_id 0.
+  uint64 request_id = 5;
+  // True when the bridge ran the write but could not read or log the old value, so a restore
+  // has nothing to put back.
+  bool old_value_not_saved = 6;
+}
+
+// App to bridge. Restores the previous value of every open journal entry.
+//
+// The bridge always accepts RestoreAll. The bridge answers with one RestoreReport that has the same request_id.
+message RestoreAll {
+  // Identifier that the app sets. Never 0.
+  uint64 request_id = 1;
+}
+
+// Bridge to app. The answer to one RestoreAll, with one item for each journal entry.
+message RestoreReport {
+  message Item {
+    // Journal transaction of the entry.
+    uint64 txn_id = 1;
+    string action_id = 2;
+    // Target in text form.
+    string target = 3;
+    // STATUS_WRITTEN when the bridge restored the value and read it back.
+    WriteResult.Status status = 4;
+    // Value that the bridge read back after the restore.
+    bytes readback = 5;
+    // True when the target did not exist at read-back.
+    bool readback_absent = 6;
+  }
+  // The request_id of the RestoreAll.
+  uint64 request_id = 1;
+  repeated Item items = 2;
+}
+
+// Bridge to app. Bridge status.
+message Health {
+  uint64 uptime_ms = 1;
+  // Diagnostics only: names of the transports that the bridge has open.
+  repeated string transports = 2;
+  // Name of the active log mask set.
+  string masks_applied = 3;
+  // Ring buffer fill level, 0 to 100.
+  uint32 ring_fill_pct = 4;
+  // Events dropped since the bridge started.
+  uint64 dropped_total = 5;
+  DecoderStats decoder = 6;
+  // State of the modem processor, as the kernel reports it.
+  string remoteproc_state = 7;
+  // Connections refused at authentication (AUTH_REJECT) since the bridge started.
+  uint32 auth_rejects = 8;
+  // Number of times since the bridge started that the log volume went above the mask budget and
+  // the bridge applied MASK_SET_MINIMAL.
+  uint32 mask_budget_fallbacks = 9;
+  // Counters of the modem log flood check. The check only counts: it never changes the mask and
+  // never closes the stream. Absent when the bridge has no log stream open.
+  DiagFloodCounters diag_flood = 10;
+  // Short names of requests that this phone or firmware does not support, so the bridge left
+  // them out (for example a NAS subscription that the modem refuses). Each name appears once.
+  repeated string unsupported_requests = 11;
+}
+
+// Both directions. Optional: neither side sends it periodically. A receiver ignores it. It stays
+// for older peers.
+message Heartbeat {
+  // Starts at 1 on each connection and increases by 1.
+  uint64 seq = 1;
+  // Elapsed-realtime time of sending, in nanoseconds.
+  int64 sent_elapsed_ns = 2;
+}
+
+// Both directions. The sender closes the connection after this frame.
+message Goodbye {
+  string reason = 1;
+}
+
+// Result payload of KIND_PROBE. Diagnostics only. It feeds onboarding and draft device profiles.
+message ProbeReport {
+  // One service on the modem router.
+  message QrtrService {
+    uint32 service = 1;
+    uint32 version = 2;
+    uint32 node = 3;
+    uint32 port = 4;
+  }
+  string chipset = 1;
+  repeated QrtrService qrtr_services = 2;
+  // True when the bridge can open the diag device.
+  bool diag_reachable = 3;
+  // True when the modem logs over-the-air signalling in plaintext.
+  bool ota_plaintext = 4;
+  string ext_build_id = 5;
+  // SHA-256 of the main message database file found on the device.
+  bytes qdb_sha256 = 6;
+  bool efs_readable = 7;
+  // True when a write test that changes nothing succeeded.
+  bool efs_writable_nonmutating = 8;
+  // Version of the Android radio interface.
+  string iradio_version = 9;
+  // Vendor radio interface IDs.
+  repeated uint32 oem_ril_ids = 10;
+  uint32 sim_count = 11;
+  // One digest for each message database file found on the device, keyed by GUID. When this
+  // list is not empty, it wins over qdb_sha256.
+  repeated QdbDigest qdbs = 12;
+}
+
+// Payload of KIND_JOURNAL_SYNC. A copy of the open journal entries, so that the boot module can
+// revert them without the app.
+message JournalMirror {
+  message Entry {
+    uint64 txn_id = 1;
+    string action_id = 2;
+    // Target in text form.
+    string target = 3;
+    // Value before the write.
+    bytes prev_bytes = 4;
+    // True when the target did not exist before the write.
+    bool prev_absent = 5;
+    EnforcementEvent.Phase state = 6;
+    // Key of the SIM that the target belongs to. Empty for a target that is not tied to a SIM. It
+    // is the first 16 bytes of an HMAC of the SIM serial number as hex, never the serial number.
+    string sim_key = 7;
+    // Value after the write. Empty when new_absent is set.
+    bytes new_bytes = 8;
+    // True when the write removed the target.
+    bool new_absent = 9;
+    // Modem build (extended build ID) at the time of the write. Empty for a target that does not
+    // depend on the modem firmware.
+    string build = 10;
+  }
+  repeated Entry entries = 1;
+}
+
+// Payload of KIND_QMI_REQUEST. The bridge sends only read-only requests on its allow-list.
+message QmiRequestPayload {
+  optional uint32 service = 1;
+  optional uint32 msg_id = 2;
+  // Request TLVs, encoded.
+  bytes tlvs = 3;
+}
+
+// Payload of KIND_EFS_READ, KIND_EFS_STAT and KIND_EFS_LIST.
+message EfsPathPayload {
+  // Modem file path. Must be on the bridge allow-list.
+  string path = 1;
+  // Read limit in bytes for KIND_EFS_READ. 0 means the bridge default.
+  uint32 max_bytes = 2;
+}
+
+// Payload of KIND_MASK_APPLY.
+message MaskPayload {
+  MaskSet mask_set = 1;
+  // Log codes for MASK_SET_CUSTOM. Empty for the other mask sets.
+  bytes custom_mask = 2;
+  // Mask budget in bytes per second, with the same rules as Subscribe.mask_budget_bytes_per_s.
+  optional uint32 mask_budget_bytes_per_s = 3;
+}
+
+// Payload of KIND_CAPTURE_START.
+message CapturePayload {
+  MaskSet mask_set = 1;
+  // Log codes for MASK_SET_CUSTOM. Empty for the other mask sets.
+  bytes custom_mask = 2;
+  // Must be 0. The bridge has no timer, so it refuses a capture with a time limit.
+  uint32 max_time_ms = 3;
+  // Must be 0. The bridge refuses a capture with a size limit.
+  uint64 max_bytes = 4;
+}
+
+// Payload of KIND_PARTITION_BACKUP and KIND_PARTITION_HASH. Read only.
+message PartitionPayload {
+  // Partition name. Must be on the bridge allow-list.
+  string partition = 1;
+}
+
+// Payload of KIND_DECODE_CAPTURE.
+message DecodeCapturePayload {
+  // Absolute path of the capture file. It must be a plain file of an app (a link is followed and its target checked), in the folder
+  // no_backup/replay_decode/ of the app data folder, and owned by an app user. The bridge answers
+  // STATUS_REFUSED with "path_refused" for any other path, "format_not_supported" for a PCAP
+  // or PCAPNG file, and "capture_too_large" for a file over 64 MiB.
+  string input_path = 1;
+  // The most events to write. 0 means the bridge default (2000000).
+  uint32 max_events = 2;
+}
+
+// Result of KIND_DECODE_CAPTURE.
+message DecodeCaptureResult {
+  // The output file: input_path with ".events" added. It holds length-delimited NormalizedEvent
+  // messages (a base-128 varint byte count, then that many bytes of the message), owned by the
+  // owner of the input file. The app deletes it after the run.
+  string output_path = 1;
+  // HDLC frames with a valid checksum.
+  uint64 frames = 2;
+  // HDLC frames that were dropped.
+  uint64 dropped_frames = 3;
+  // Records that the decoders made.
+  uint64 records = 4;
+  // Events written.
+  uint64 events = 5;
+  // True when the run stopped at max_events or at the output size limit.
+  bool truncated = 6;
+}
+
+// Payload of KIND_MCFG_DEFAULTS.
+message McfgDefaultsPayload {
+  // The identifier of the active modem configuration, as the persistent device configuration
+  // service gives it. The bridge finds the image whose name or version number equals it.
+  bytes config_id = 1;
+  // The modem files to look up, for example /nv/item_files/modem/nas/mm5g_rej27_eplmns. At most 64.
+  repeated string paths = 2;
+  // Other names of the same configuration: its description text and its four-byte version number
+  // (little endian), as the configuration service lists them. The image matches when its name or
+  // one of its version numbers equals config_id or any of these. At most 4, each 1 to 255 bytes.
+  repeated bytes alt_ids = 3;
+}
+
+// The carrier default of one modem file.
+message McfgDefault {
+  string path = 1;
+  // True when the image sets the file. False means the image does not set it.
+  bool present = 2;
+  // The bytes that the image sets. Empty when present is false.
+  bytes value = 3;
+}
+
+// Result of KIND_MCFG_DEFAULTS.
+message McfgDefaultsResult {
+  // The name of the image that matched, for example the operator and variant. Never empty.
+  string image_name = 1;
+  // One entry for each asked path, in the order of the request.
+  repeated McfgDefault defaults = 2;
+}
+
+// Payload of KIND_RESEARCH_MODE. The research-mode state that the user set in the app.
+//
+// The app sends it after each connect and after each change, with valid_ms 4294967295 (the
+// largest value): the push then holds until the connection ends, so no timer pushes again. The
+// bridge keeps it in memory only, never on disk. The bridge reads research mode as off:
+// - when it has had no push since it started or since the app connected,
+// - after a restart of the bridge or a lost connection,
+// - when the push is older than valid_ms,
+// - when sent_elapsed_ns is later than the current boot clock of the bridge.
+// The probe and the guarded writer gate read only this state.
+message ResearchModePayload {
+  // True when research mode is on. The default (false) is off.
+  bool on = 1;
+  // Elapsed-realtime time of sending, in nanoseconds. The same boot clock as
+  // the other elapsed-realtime fields of this protocol.
+  int64 sent_elapsed_ns = 2;
+  // How long the state stays valid after sent_elapsed_ns, in milliseconds. 0 means the state is
+  // already out of date, so the bridge reads off. 4294967295 (the largest value) means until the
+  // connection ends. Other values are cut to 60 s.
+  uint32 valid_ms = 3;
+}
+
+
+// Result payload of KIND_REMOTEPROC_STATE. One item for each remote processor that the kernel lists.
+message RemoteprocStateResult {
+  message Proc {
+    // Name of the processor as the kernel gives it, for example the modem.
+    string name = 1;
+    // State as the kernel gives it, for example running, offline or crashed.
+    string state = 2;
+  }
+  repeated Proc procs = 1;
+}
+
+// Result payload of KIND_SOCKET_AUDIT. The processes that have a modem socket open.
+message SocketAuditResult {
+  message Holder {
+    uint32 uid = 1;
+    uint32 pid = 2;
+    // Process name as the kernel gives it.
+    string process = 3;
+    // Short name of the socket family and the endpoint, for example the modem router.
+    string socket = 4;
+  }
+  // At most 256 items.
+  repeated Holder holders = 1;
+  // True when the bridge cut the list at the limit.
+  bool truncated = 2;
+}
+
+// Result payload of KIND_NETWORK_TYPE_GET. One item for each SIM slot that the bridge could read.
+message NetworkTypeGetResult {
+  message Sim {
+    // SIM slot, from 0.
+    int32 sim = 1;
+    // Allowed network types of the user reason, as an Android network type bitmask.
+    uint64 user_bitmask = 2;
+    // False when the bridge could not read the user reason. user_bitmask is then 0.
+    bool user_known = 3;
+    // Allowed network types of the 2G enable reason.
+    uint64 enable_2g_bitmask = 4;
+    // False when the bridge could not read the 2G enable reason.
+    bool enable_2g_known = 5;
+  }
+  repeated Sim sims = 1;
+}
+
+// Result payload of KIND_RING_STATS. Counters of the event ring buffer.
+message RingStatsResult {
+  uint64 capacity_bytes = 1;
+  uint64 used_bytes = 2;
+  // Fill level, 0 to 100.
+  uint32 fill_pct = 3;
+  // Events written since the bridge started.
+  uint64 events_total = 4;
+  // Events dropped since the bridge started.
+  uint64 dropped_total = 5;
+  // Sequence numbers of the oldest and the newest event in the ring. 0 when the ring is empty.
+  uint64 oldest_seq = 6;
+  uint64 newest_seq = 7;
+}
+
+// Counters of the modem log flood check, in Health. They only count. The check never changes the
+// mask, never closes the stream and has no timer of its own.
+message DiagFloodCounters {
+  message Source {
+    // The modem log source: a log code, or a debug-string subsystem ID.
+    uint32 source_id = 1;
+    uint64 frames = 2;
+    uint64 bytes = 3;
+  }
+  // Frames and bytes received since the log stream opened.
+  uint64 frames_total = 1;
+  uint64 bytes_total = 2;
+  // The highest rate seen in one second since the log stream opened.
+  uint32 peak_frames_per_s = 3;
+  uint32 peak_bytes_per_s = 4;
+  // Old buffered frames that the modem sends right after a log stream opens. They are counted here
+  // and not as a flood.
+  uint64 open_burst_frames = 5;
+  // Number of log streams that were opened since the bridge started.
+  uint32 streams_opened = 6;
+  // The sources with the most frames, highest first. At most 16 items.
+  repeated Source top_sources = 7;
+}

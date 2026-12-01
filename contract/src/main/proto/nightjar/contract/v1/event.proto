@@ -1,0 +1,1212 @@
+// The NightJar normalized event: one envelope and one body per event.
+//
+// Every source translates its data into NormalizedEvent before any analyzer, the recorder, the
+// store or the user interface sees it. Evolution is additive only: never remove, renumber or
+// retype a field or enum value. A removed field keeps its number and name in a reserved
+// statement, so nobody can reuse them with another meaning.
+//
+// Body numbering: the `body` oneof holds 10 to 63 and 99. Numbers 10 to 31 and 40 to 45 are the
+// original body types. Numbers 32 to 39 and 46 to 63 are later body types. 99 is GenericEvent and
+// 100 is raw_refs. Numbers 64 to 98 and 101 and higher are free for new body types.
+//
+// @since apiLevel 1
+//
+// Enum naming: every value carries its enum name as a prefix, and the zero value
+// <ENUM>_UNSPECIFIED means "unknown".
+//
+// Privacy: no field carries a raw subscriber identity, device identity, SIM serial number or
+// phone number. Such values are sent only as IdHash (field name ends in _hash) or as masked text
+// (field name ends in _masked).
+syntax = "proto3";
+
+package nightjar.contract.v1;
+
+import "nightjar/contract/v1/common.proto";
+
+// One event from any source.
+//
+// Producers always set seq, ts_elapsed_ns, sim, source, confidence and backend. A decoder sets
+// confidence to the default for its source or lower, never higher. An event carries no call
+// state: a consumer that needs to know about an emergency call reads the call context, which
+// comes from the call-state events (CallStateChanged.emergency).
+message NormalizedEvent {
+  // Sequence number, monotonic per (backend, source). Uses the DIAG or 0x9E sequence when the
+  // source has one.
+  uint64 seq = 1;
+  // Elapsed-realtime timestamp in nanoseconds. The bridge converts modem time to this clock.
+  int64 ts_elapsed_ns = 2;
+  // SIM slot index. -1 means the event is about the whole device.
+  int32 sim = 3;
+  // The source that produced the event.
+  Source source = 4;
+  // How sure the producer is. Never higher than the default for the source.
+  Confidence confidence = 5;
+  // Backend name: qualcomm, aosp, iradio3, oplus, samsung, mediatek or app. The name suite is
+  // reserved and never set.
+  string backend = 6;
+  // Wall-clock time in milliseconds. Only for display and export, never for ordering.
+  int64 ts_wall_ms = 7;
+  // Minor version of the schema that the producer used.
+  uint32 schema_minor = 8;
+  // Removed envelope field: 9 was an emergency tag on every event. The call context replaces it.
+  reserved 9;
+  reserved "emergency_context";
+
+  // Removed body types. Their numbers and names stay reserved so that no later type reuses them.
+  reserved 19, 21, 23, 30, 36, 50, 52, 57;
+  reserved "stk_command", "mmi_dialed", "sms_observed", "wap_push_observed", "usb_config_changed", "provider_access_observed", "emergency_state_changed", "cell_broadcast";
+
+  oneof body {
+    CellObserved cell_observed = 10;
+    NetTypeChanged net_type_changed = 11;
+    IdentityRequested identity_requested = 12;
+    SecurityModeObserved security_mode_observed = 13;
+    RejectReceived reject_received = 14;
+    RedirectObserved redirect_observed = 15;
+    PagingObserved paging_observed = 16;
+    RegistrationState registration_state = 17;
+    LocationRequest location_request = 18;
+    ForwardingState forwarding_state = 20;
+    SimChanged sim_changed = 22;
+    ModemCrash modem_crash = 24;
+    ProcessCrash process_crash = 25;
+    FakeBsBlocked fake_bs_blocked = 26;
+    EncryptedLogMeta encrypted_log_meta = 27;
+    NssaiObserved nssai_observed = 28;
+    UrspUpdated ursp_updated = 29;
+    ModemClientSeen modem_client_seen = 31;
+    NasProcedureObserved nas_procedure_observed = 32;
+    RrcEventObserved rrc_event_observed = 33;
+    SystemInfoObserved system_info_observed = 34;
+    CallStateChanged call_state_changed = 35;
+    SimFileChanged sim_file_changed = 37;
+    SuciProvisioning suci_provisioning = 38;
+    NetworkTimeObserved network_time_observed = 39;
+    CellAuthenticityVerdict cell_authenticity_verdict = 40;
+    DisallowedNetTypeHint disallowed_net_type_hint = 41;
+    SensingConfig sensing_config = 42;
+    AiModelActivation ai_model_activation = 43;
+    NtnCell ntn_cell = 44;
+    SidelinkL2Id sidelink_l2_id = 45;
+    ImsStatus ims_status = 46;
+    IkeObserved ike_observed = 47;
+    EgressObserved egress_observed = 48;
+    CarrierPrivilegeObserved carrier_privilege_observed = 49;
+    CarrierMgmtSession carrier_mgmt_session = 51;
+    ThroughputObserved throughput_observed = 53;
+    PositionObserved position_observed = 54;
+    PipelineHealth pipeline_health = 55;
+    ModemBuildInfo modem_build_info = 56;
+    EnforcementEvent enforcement_event = 58;
+    ContextNote context_note = 59;
+    MonitoringGap monitoring_gap = 60;
+    DecoderStats decoder_stats = 61;
+    RadioPowerChanged radio_power_changed = 62;
+    DeviceActivityChanged device_activity_changed = 63;
+    GenericEvent generic_event = 99;
+  }
+
+  // Pointers into the raw store (ring buffer or database) for the frames behind this event.
+  repeated uint64 raw_refs = 100;
+}
+
+// A serving or neighbour cell that the phone sees.
+//
+// Consumers: the new-tower, signal-anomaly, location-area-change, neighbour-list, timing-advance
+// and satellite-cell detectors, the tower map, the recorder and the cell log.
+message CellObserved {
+  CellKey cell = 1;
+  bool serving = 2;
+  bool registered = 3;
+  // Signal values in dB or dBm. INT32_MIN means absent.
+  sint32 rsrp = 4;
+  sint32 rsrq = 5;
+  sint32 sinr = 6;
+  sint32 rssi = 7;
+  // Absent on NR standalone, because the network does not report it there.
+  optional int32 timing_advance = 8;
+  optional uint32 bandwidth_khz = 9;
+  int32 neighbour_count = 10;
+  // Operator names. At most 256 bytes are stored. name_len keeps the original length in bytes.
+  string operator_long = 11;
+  string operator_short = 12;
+  uint32 name_len = 13;
+}
+
+// The network type of a SIM changed.
+//
+// Consumers: the network-downgrade detector, the network-type history, and the action that
+// limits the allowed network types.
+//
+// Producer rule for reason. A producer checks these sources in this order and uses the first
+// one that applies:
+// 1. The preferred-network setting of the SIM changed just before the change: REASON_USER_POLICY.
+// 2. The enforcement journal has an open NightJar transaction that changes the allowed network
+//    types of this SIM: REASON_NIGHTJAR_ACTION.
+// 3. The network sent a redirect or a handover command for the change: REASON_REDIRECT or
+//    REASON_HANDOVER.
+// 4. The SIM lost service before the change: REASON_NO_SERVICE. Otherwise the phone selected
+//    another cell itself: REASON_RESELECTION.
+// A producer sets REASON_UNSPECIFIED only when it knows nothing about the cause. Consumers read
+// REASON_UNSPECIFIED as "cause unknown", never as "normal".
+message NetTypeChanged {
+  enum Reason {
+    REASON_UNSPECIFIED = 0;
+    REASON_REDIRECT = 1;
+    REASON_RESELECTION = 2;
+    REASON_HANDOVER = 3;
+    REASON_USER_POLICY = 4;
+    REASON_NIGHTJAR_ACTION = 5;
+    REASON_NO_SERVICE = 6;
+  }
+  enum Domain {
+    DOMAIN_UNSPECIFIED = 0;
+    DOMAIN_DATA = 1;
+    DOMAIN_VOICE = 2;
+  }
+  NetType from_net_type = 1;
+  NetType to_net_type = 2;
+  Reason reason = 3;
+  Domain domain = 4;
+}
+
+// The network asked the phone for an identity.
+//
+// Consumers: the identity-request detectors (permanent identity asked before security, device
+// identity asked, unprotected request) and the concealed-identity (SUCI) checks.
+message IdentityRequested {
+  enum ProcedureContext {
+    PROCEDURE_CONTEXT_UNSPECIFIED = 0;
+    PROCEDURE_CONTEXT_ATTACH = 1;
+    PROCEDURE_CONTEXT_REGISTRATION = 2;
+    PROCEDURE_CONTEXT_TAU = 3;
+    PROCEDURE_CONTEXT_LAU = 4;
+    PROCEDURE_CONTEXT_DETACHED = 5;
+    PROCEDURE_CONTEXT_CONNECTED = 6;
+  }
+  IdentityType identity_type = 1;
+  bool protected = 2;
+  SecurityState security_state = 3;
+  NetType net_type = 4;
+  Layer layer = 5;
+  ProcedureContext procedure_context = 6;
+  bool responded = 7;
+  // Protection scheme of the concealed identity in the response. Metadata only, no identity.
+  optional uint32 suci_scheme_id = 8;
+  // Length of the concealed identity in bytes, up to 3000. Metadata only, no identity.
+  optional uint32 suci_len = 9;
+}
+
+// A security mode command or ciphering status.
+//
+// Consumers: the null-cipher, weak-cipher and null-integrity detectors, the device-identity
+// request check and the concealed-identity checks.
+message SecurityModeObserved {
+  enum Anomaly {
+    ANOMALY_UNSPECIFIED = 0;
+    ANOMALY_NONE = 1;
+    ANOMALY_SC_ZERO = 2;
+    ANOMALY_INSECURE_A5_2 = 3;
+    ANOMALY_NULL_INT_AND_CIPH = 4;
+    ANOMALY_EIA0_REJECTED = 5;
+    ANOMALY_UE_CAP_REPLAY_MISMATCH = 6;
+  }
+  Layer layer = 1;
+  NetType net_type = 2;
+  CipherAlg enc_alg = 3;
+  IntegrityAlg int_alg = 4;
+  // 2G only: ciphering status per domain.
+  optional bool ciphering_on = 5;
+  bool cs_domain = 6;
+  bool accepted = 7;
+  // True when the command asks for the device identity with software version. Metadata only.
+  bool imeisv_requested = 8;
+  optional bool aka_completed = 9;
+  Anomaly anomaly = 10;
+  bool emergency_bearer = 11;
+}
+
+// The network rejected a procedure.
+//
+// Consumers: the reject detectors (forced re-attach, reject before security, reject loops) and
+// the network-downgrade detector.
+message RejectReceived {
+  enum Procedure {
+    PROCEDURE_UNSPECIFIED = 0;
+    PROCEDURE_ATTACH = 1;
+    PROCEDURE_TAU = 2;
+    PROCEDURE_SERVICE = 3;
+    PROCEDURE_REGISTRATION = 4;
+    PROCEDURE_DEREGISTRATION_NW = 5;
+    PROCEDURE_DETACH_NW = 6;
+    PROCEDURE_AUTHENTICATION = 7;
+    PROCEDURE_LAU = 8;
+    PROCEDURE_RAU = 9;
+    PROCEDURE_CM_SERVICE = 10;
+  }
+  // Whether the reject message had integrity protection.
+  enum Protection {
+    // Not known. Consumers never read it as protected or as unprotected.
+    PROTECTION_UNSPECIFIED = 0;
+    PROTECTION_PROTECTED = 1;
+    PROTECTION_UNPROTECTED = 2;
+  }
+  Procedure procedure = 1;
+  // Reject cause value as the network sent it. 0 means the cause is not known: no reject cause
+  // has the value 0.
+  uint32 cause = 2;
+  // Older form of protection. A producer that knows the protection state sets protection and
+  // also sets this field to match it. A producer that does not know leaves both fields unset.
+  // Consumers read protection first. When protection is PROTECTION_UNSPECIFIED, true here means
+  // protected and false means unknown, because false is also the value of an unset field.
+  bool protected = 3;
+  NetType net_type = 4;
+  optional bool reattach_required = 5;
+  // Value of timer T3402 in seconds, when the network sent it.
+  optional uint32 t3402_s = 6;
+  // Integrity protection of the reject message. PROTECTION_UNSPECIFIED (unset) means unknown.
+  Protection protection = 7;
+}
+
+// The network moved the phone to another network type or frequency.
+//
+// Consumers: the redirect detector and the network-downgrade detector.
+message RedirectObserved {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_CONNECTION_RELEASE = 1;
+    KIND_IDLE_MOBILITY_PRIORITY = 2;
+    KIND_HANDOVER_COMMAND = 3;
+    KIND_CELL_CHANGE_ORDER = 4;
+  }
+  NetType source_net_type = 1;
+  NetType target_net_type = 2;
+  bool pre_security = 3;
+  Kind kind = 4;
+  repeated int32 target_arfcns = 5;
+  // Raw release cause value, as the standard defines it and the network sent it.
+  optional uint32 release_reason = 6;
+}
+
+// A paging message.
+//
+// Consumers: the paging detectors (paging without follow-up, silent message patterns) and the
+// recorder.
+message PagingObserved {
+  enum FollowedBy {
+    FOLLOWED_BY_UNSPECIFIED = 0;
+    FOLLOWED_BY_PENDING = 1;
+    FOLLOWED_BY_NONE = 2;
+    FOLLOWED_BY_CALL = 3;
+    FOLLOWED_BY_SMS = 4;
+    FOLLOWED_BY_DATA = 5;
+  }
+  NetType net_type = 1;
+  IdentityType id_type = 2;
+  bool matched_self = 3;
+  FollowedBy followed_by = 4;
+  // Count for sources that report paging only as a counter.
+  optional uint32 aggregate_count = 5;
+  optional bool no_dds = 6;
+}
+
+// The registration or service state of a SIM.
+//
+// Consumers: the SIM and service-state detectors (registration denied, limited service, roaming
+// change, attach window), the security state model and the service history.
+message RegistrationState {
+  enum State {
+    STATE_UNSPECIFIED = 0;
+    STATE_REGISTERED_HOME = 1;
+    STATE_REGISTERED_ROAMING = 2;
+    STATE_SEARCHING = 3;
+    STATE_DENIED = 4;
+    STATE_LIMITED_SERVICE = 5;
+    STATE_EMERGENCY_ONLY = 6;
+    STATE_NO_SERVICE = 7;
+    STATE_DEREGISTERED = 8;
+    STATE_CONNECTED = 9;
+    STATE_IDLE = 10;
+    STATE_DISCONNECTED = 11;
+  }
+  State state = 1;
+  NetType net_type = 2;
+  string plmn_mcc = 3;
+  string plmn_mnc = 4;
+  bool roaming = 5;
+  bool sim_present = 6;
+  bool data_registered = 7;
+  // Time spent in the previous state, in milliseconds.
+  int64 duration_in_prev_ms = 8;
+  // The 3GPP NAS cause (MM, EMM or 5GMM) that the network gave for a detach, deregistration or
+  // reject that left the SIM without normal service. Not set when the source gives no cause or
+  // the SIM is registered. Producers: the framework reject cause of the registration record and
+  // modem log lines that a device profile maps to this field.
+  optional uint32 detach_cause = 9;
+}
+
+// A request for the phone location from the network or another requestor.
+//
+// Consumers: the location-request detectors and the location-request guard actions.
+message LocationRequest {
+  enum Protocol {
+    PROTOCOL_UNSPECIFIED = 0;
+    PROTOCOL_LPP_CP = 1;
+    PROTOCOL_LPP_UP = 2;
+    PROTOCOL_RRLP = 3;
+    PROTOCOL_SUPL_NI = 4;
+    PROTOCOL_SUPL_SI = 5;
+    PROTOCOL_CP_OTHER = 6;
+    // A non-framework location delivery (NFW) that names no protocol.
+    PROTOCOL_NFW_UNSPECIFIED = 7;
+  }
+  enum RequestorType {
+    REQUESTOR_TYPE_UNSPECIFIED = 0;
+    REQUESTOR_TYPE_CARRIER = 1;
+    reserved 2;
+    reserved "REQUESTOR_TYPE_EMERGENCY";
+    REQUESTOR_TYPE_OEM = 3;
+    REQUESTOR_TYPE_APP = 4;
+  }
+  enum LocationGranularity {
+    LOCATION_GRANULARITY_UNSPECIFIED = 0;
+    LOCATION_GRANULARITY_NONE = 1;
+    LOCATION_GRANULARITY_CELL = 2;
+    LOCATION_GRANULARITY_GNSS = 3;
+  }
+  Protocol protocol = 1;
+  RequestorType requestor_type = 2;
+  // Requestor as reported: package name, host or logical name. The producer masks any
+  // identity in digit form to its last 4 digits.
+  string requestor_masked = 3;
+  bool emergency = 4;
+  bool responded = 5;
+  bool pre_security = 6;
+  bool in_emergency_mode = 7;
+  LocationGranularity location_granularity = 8;
+  // Hash of the full requestor value. The raw value is never sent.
+  IdHash requestor_hash = 9;
+}
+
+// The state of a call forwarding, call waiting or call barring service.
+//
+// Consumers: the call-forwarding detector and the call-forwarding check and guard actions.
+message ForwardingState {
+  enum Service {
+    SERVICE_UNSPECIFIED = 0;
+    SERVICE_CFU = 1;
+    SERVICE_CFB = 2;
+    SERVICE_CFNRY = 3;
+    SERVICE_CFNRC = 4;
+    SERVICE_CW = 5;
+    SERVICE_CLIR = 6;
+    SERVICE_BAOC = 7;
+    SERVICE_BOIC = 8;
+    SERVICE_BAIC = 9;
+    SERVICE_BICROAM = 10;
+  }
+  enum Path {
+    PATH_UNSPECIFIED = 0;
+    PATH_CS_MMI = 1;
+    PATH_IMS_UT = 2;
+  }
+  enum Result {
+    RESULT_UNSPECIFIED = 0;
+    RESULT_OK = 1;
+    RESULT_UNSUPPORTED = 2;
+    RESULT_ERROR = 3;
+  }
+  enum Trigger {
+    TRIGGER_UNSPECIFIED = 0;
+    TRIGGER_BOOT = 1;
+    TRIGGER_SIM_CHANGE = 2;
+    TRIGGER_PERIODIC = 3;
+    TRIGGER_AFTER_MMI = 4;
+    TRIGGER_USER = 5;
+  }
+  Service service = 1;
+  bool active = 2;
+  // Hash of the forwarding target number.
+  IdHash target_hash = 3;
+  // Forwarding target number with most digits masked, for display.
+  string target_masked = 4;
+  Path path = 5;
+  Result result = 6;
+  Trigger trigger = 7;
+}
+
+// A SIM or eSIM profile change.
+//
+// Consumers: the SIM-swap detector, the carrier-privilege detector, the eSIM profile guard and
+// the reset of per-SIM baselines.
+message SimChanged {
+  enum Change {
+    CHANGE_UNSPECIFIED = 0;
+    CHANGE_INSERTED = 1;
+    CHANGE_REMOVED = 2;
+    CHANGE_ICCID_CHANGED = 3;
+    CHANGE_IMSI_CHANGED = 4;
+    CHANGE_ESIM_PROFILE_ADDED = 5;
+    CHANGE_ESIM_PROFILE_ENABLED = 6;
+    CHANGE_ESIM_PROFILE_DISABLED = 7;
+    CHANGE_ESIM_PROFILE_DELETED = 8;
+  }
+  enum ProfileClass {
+    PROFILE_CLASS_UNSPECIFIED = 0;
+    PROFILE_CLASS_OPERATIONAL = 1;
+    PROFILE_CLASS_TEST = 2;
+    PROFILE_CLASS_PROVISIONING = 3;
+  }
+  Change change = 1;
+  // Hash of the SIM serial number.
+  IdHash iccid_hash = 2;
+  // Hash of the subscriber identity.
+  IdHash imsi_hash = 3;
+  bool esim = 4;
+  ProfileClass profile_class = 5;
+  optional bool user_initiated = 6;
+}
+
+// The modem subsystem changed state, for example after a crash.
+//
+// Consumers: the modem-crash detector, the pipeline health view and the crash recovery action.
+message ModemCrash {
+  enum ModemState {
+    MODEM_STATE_UNSPECIFIED = 0;
+    MODEM_STATE_RUNNING = 1;
+    MODEM_STATE_CRASHED = 2;
+    MODEM_STATE_OFFLINE = 3;
+  }
+  // Subsystem name, for example mss.
+  string subsystem = 1;
+  ModemState from_state = 2;
+  ModemState to_state = 3;
+  bool devcoredump = 4;
+  uint64 crash_marker_seq = 5;
+  CellKey last_cell = 6;
+  // Generation of the bridge's persistent modem restart record that this event belongs to. 0 when
+  // the bridge keeps no record (an older bridge). A new generation starts when the record file is
+  // new or was damaged, so the count below restarts at 0 with it.
+  uint64 restart_generation = 7;
+  // The number of modem restarts in that generation, counting this event when it reports a
+  // restart (to_state is RUNNING after a state that is not RUNNING). Events of other changes carry
+  // the number so far. It never falls inside one generation, so the app uses it to see a restart
+  // once, whether it came live, from the ring, or from the record in HelloAck.
+  uint64 restart_count = 8;
+  // Set by the app client on the newest made-up restart event only: the number of restarts that
+  // came while the app was not running and that have no event of their own, because the bridge
+  // record keeps entries for the newest 8 only. 0 for every other event.
+  uint32 unseen_restarts = 9;
+}
+
+// One modem restart in the persistent restart record of the bridge.
+message ModemRestartEntry {
+  // CLOCK_BOOTTIME of the restart. Only comparable within one phone boot.
+  uint64 elapsed_ns = 1;
+  // Wall-clock time of the restart in milliseconds.
+  int64 wall_ms = 2;
+  // CLOCK_BOOTTIME of the crash event that came before this restart. 0 when the state before the
+  // restart was not a crash (for example a planned stop). It names the crash snapshot file.
+  uint64 crash_ts_elapsed_ns = 3;
+  // True when the modem crashed before it came back.
+  bool after_crash = 4;
+  // True when a device core dump appeared near the change.
+  bool devcoredump = 5;
+  // The crash marker seq of the 60 s crash snapshot of the crash before this restart (the seq in
+  // ModemCrash.crash_marker_seq of that crash event). 0 when none is known.
+  uint64 crash_marker_seq = 6;
+  // The remote processor name of the modem, for example "modem". Empty when not known.
+  string subsystem = 7;
+}
+
+// The persistent modem restart record of the bridge. It survives the death of the app and the
+// restart of the bridge, so the app sees a restart that came while it was not running.
+message ModemRestartRecord {
+  // Random, never 0. New when the record file is new or was damaged: then count starts at 0.
+  uint64 generation = 1;
+  // Restarts in this generation. Monotonic inside the generation.
+  uint64 count = 2;
+  // The newest restarts, oldest first, at most 8. Fewer than count when older ones were dropped.
+  repeated ModemRestartEntry recent = 3;
+}
+
+// A telephony-related process crashed or stopped responding.
+//
+// Consumers: the process-crash detector.
+message ProcessCrash {
+  enum Process {
+    PROCESS_UNSPECIFIED = 0;
+    PROCESS_PHONE = 1;
+    PROCESS_IMS = 2;
+    PROCESS_OTHER = 4;
+    reserved 3;
+    reserved "PROCESS_CELL_BROADCAST";
+  }
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_NATIVE_SIGNAL = 1;
+    KIND_JAVA_EXCEPTION = 2;
+    KIND_ANR = 3;
+  }
+  Process process = 1;
+  string package = 2;
+  int32 pid = 3;
+  Kind kind = 4;
+  // Signal name for a native crash, or exception class for a Java crash.
+  string signal_or_class = 5;
+}
+
+// The modem reported that it blocked a fake base station.
+//
+// Consumers: the fake-base-station detector and the fake-base-station blocking action.
+message FakeBsBlocked {
+  NetType net_type = 1;
+  int32 arfcn = 2;
+  // Base station identity code (2G), when known.
+  optional uint32 bsic = 3;
+  CellKey cell = 4;
+}
+
+// Metadata of an encrypted modem log record. The payload stays encrypted and is never decoded.
+//
+// Consumers: the encrypted-log heuristics and the identity-request detector.
+//
+// One event stands for `count` frames of the same SIM, log code and length (0 or 1: one frame).
+// The bridge counts frames and sends one event per group at a flush point, never one event per
+// frame. `length` is the length of each counted frame, and `diag_seq` and `modem_ts` are those of
+// the newest counted frame. The header has no direction, so the bridge leaves `direction` unset.
+message EncryptedLogMeta {
+  enum Direction {
+    DIRECTION_UNSPECIFIED = 0;
+    DIRECTION_DL = 1;
+    DIRECTION_UL = 2;
+  }
+  uint32 log_code = 1;
+  uint32 length = 2;
+  uint32 diag_seq = 3;
+  uint64 modem_ts = 4;
+  optional uint32 umid = 5;
+  Direction direction = 6;
+  optional bool rrc_idle = 7;
+  // Number of frames that this event stands for. 0 or 1: one frame.
+  uint32 count = 8;
+}
+
+// Network slice selection information.
+//
+// Consumers: the network-slice detector.
+message NssaiObserved {
+  // A slice that the network rejected, with its cause.
+  message RejectedSnssai {
+    Snssai snssai = 1;
+    uint32 cause = 2;
+  }
+  NetType net_type = 1;
+  repeated Snssai requested = 2;
+  repeated Snssai allowed = 3;
+  repeated RejectedSnssai rejected = 4;
+}
+
+// The UE route selection policy (URSP) changed.
+//
+// Consumers: the network-slice detector.
+message UrspUpdated {
+  enum UrspSource {
+    URSP_SOURCE_UNSPECIFIED = 0;
+    URSP_SOURCE_NETWORK = 1;
+    URSP_SOURCE_PRECONFIGURED = 2;
+  }
+  uint32 rule_count = 1;
+  bytes rules_sha256 = 2;
+  // Short summaries of the traffic descriptors.
+  repeated string descriptors = 3;
+  UrspSource source = 4;
+}
+
+// A process opened a channel to the modem.
+//
+// Consumers: the unknown-modem-client detector.
+message ModemClientSeen {
+  enum Channel {
+    CHANNEL_UNSPECIFIED = 0;
+    CHANNEL_AF_QIPCRTR = 1;
+    CHANNEL_DIAG_NODE = 2;
+    CHANNEL_QMI_NODE = 3;
+    CHANNEL_OEM_HOOK = 4;
+    CHANNEL_RIL_VENDOR_CMD = 5;
+  }
+  int32 pid = 1;
+  int32 uid = 2;
+  string process_name = 3;
+  Channel channel = 4;
+  bool allow_listed = 5;
+}
+
+// A NAS procedure message.
+//
+// Consumers: the identity-request, null-integrity, reject, authentication-failure, temporary
+// identity reuse and concealed-identity detectors.
+message NasProcedureObserved {
+  enum Procedure {
+    PROCEDURE_UNSPECIFIED = 0;
+    PROCEDURE_ATTACH_REQUEST = 1;
+    PROCEDURE_ATTACH_ACCEPT = 2;
+    PROCEDURE_REGISTRATION_REQUEST = 3;
+    PROCEDURE_REGISTRATION_ACCEPT = 4;
+    PROCEDURE_AUTH_REQUEST = 5;
+    PROCEDURE_AUTH_RESPONSE = 6;
+    PROCEDURE_AUTH_FAILURE = 7;
+    PROCEDURE_AUTH_REJECT = 8;
+    PROCEDURE_SERVICE_REQUEST = 9;
+    PROCEDURE_SERVICE_ACCEPT = 10;
+    PROCEDURE_TAU_REQUEST = 11;
+    PROCEDURE_TAU_ACCEPT = 12;
+    PROCEDURE_LU_REQUEST = 13;
+    PROCEDURE_LU_ACCEPT = 14;
+    PROCEDURE_DETACH_UE = 15;
+    PROCEDURE_DETACH_NW = 16;
+    PROCEDURE_CONFIG_UPDATE = 17;
+    PROCEDURE_GUTI_REALLOCATION = 18;
+    PROCEDURE_SOR_INFO = 19;
+  }
+  enum AuthFailureCause {
+    AUTH_FAILURE_CAUSE_UNSPECIFIED = 0;
+    AUTH_FAILURE_CAUSE_MAC_FAILURE = 1;
+    AUTH_FAILURE_CAUSE_SYNCH_FAILURE = 2;
+    AUTH_FAILURE_CAUSE_NON_EPS_UNACCEPTABLE = 3;
+    AUTH_FAILURE_CAUSE_NONE = 4;
+  }
+  enum SorResult {
+    SOR_RESULT_UNSPECIFIED = 0;
+    SOR_RESULT_ACCEPTED = 1;
+    SOR_RESULT_FAILED = 2;
+    SOR_RESULT_NOT_PROVIDED = 3;
+  }
+  Procedure procedure = 1;
+  NetType net_type = 2;
+  Layer layer = 3;
+  bool protected = 4;
+  AuthFailureCause auth_failure_cause = 5;
+  optional bool new_temp_id_assigned = 6;
+  optional bool paging_triggered = 7;
+  optional SorResult sor_result = 8;
+}
+
+// An RRC event.
+//
+// Consumers: the RRC detectors (measurement and capability requests before security, location
+// in reports, connection release patterns, logged measurement configuration) and the
+// network-downgrade detector.
+message RrcEventObserved {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_CONNECTION_SETUP = 1;
+    KIND_CONNECTION_RELEASE = 2;
+    KIND_SUSPEND_TO_INACTIVE = 3;
+    KIND_RESUME_REQUEST = 4;
+    KIND_RESUME_REJECT = 5;
+    KIND_RLF = 6;
+    KIND_RACH_FAILURE = 7;
+    KIND_SI_REACQUIRE = 8;
+    KIND_BEAM_FAILURE = 9;
+    KIND_TA_COMMAND = 10;
+    KIND_LTM_SWITCH = 11;
+    KIND_UE_CAPABILITY_ENQUIRY = 12;
+    KIND_UE_INFORMATION_REQUEST = 13;
+    KIND_MEASUREMENT_CONFIG = 14;
+    KIND_LOGGED_MDT_CONFIG = 15;
+    KIND_HANDOVER_COMMAND = 16;
+    KIND_MEASUREMENT_REPORT_A4 = 17;
+  }
+  Kind kind = 1;
+  NetType net_type = 2;
+  bool pre_security = 3;
+  optional bool include_location_info = 4;
+  // Hash of the inactive-state radio network temporary identity.
+  optional IdHash i_rnti_hash = 5;
+  optional int32 ta_value = 6;
+  optional int32 target_pci = 7;
+  // Raw release cause value, as the standard defines it and the network sent it.
+  optional uint32 release_reason = 8;
+}
+
+// A system information block from a cell.
+//
+// Consumers: the priority-manipulation, neighbour-list, location-area, cell-barring and
+// system-information-chain detectors.
+message SystemInfoObserved {
+  // Block name, for example SIB1 or SIB6.
+  string sib = 1;
+  CellKey cell = 2;
+  uint32 value_tag = 3;
+  bool modification_paging_seen = 4;
+  optional int32 legacy_priority_max = 5;
+  optional int32 serving_lte_priority_max = 6;
+  repeated uint32 neighbour_tacs = 7;
+  int32 neighbour_count = 8;
+  bool barred = 9;
+  bool frequency_barred = 10;
+  optional bool chain_complete = 11;
+}
+
+// The state of a voice or video call changed.
+//
+// Consumers: the silent-call and short-call detectors, the IMS check and the unknown-call
+// follow-up check.
+message CallStateChanged {
+  enum Direction {
+    DIRECTION_UNSPECIFIED = 0;
+    DIRECTION_MO = 1;
+    DIRECTION_MT = 2;
+  }
+  enum State {
+    STATE_UNSPECIFIED = 0;
+    STATE_DIALING = 1;
+    STATE_INCOMING = 2;
+    STATE_ALERTING = 3;
+    STATE_ACTIVE = 4;
+    STATE_HOLDING = 5;
+    STATE_DISCONNECTED = 6;
+  }
+  // Hash that links the events of one call. The raw phone number is never sent.
+  IdHash call_hash = 1;
+  Direction direction = 2;
+  State state = 3;
+  bool released_before_alert = 4;
+  bool ims = 5;
+  bool video = 6;
+  bool emergency = 7;
+  optional bool known_contact = 8;
+  int32 disconnect_cause = 9;
+  // Removed: the call gate state. Mast never blocks, holds or rejects a call.
+  reserved 10;
+  reserved "gated";
+}
+
+// An elementary file on the SIM changed.
+//
+// Consumers: the SIM file detector.
+message SimFileChanged {
+  enum Ef {
+    EF_UNSPECIFIED = 0;
+    EF_PLMNSEL = 1;
+    EF_FPLMN = 2;
+    EF_SMSP = 3;
+    EF_OPLMNWACT = 4;
+    EF_HPLMNWACT = 5;
+    EF_CFIS = 6;
+    EF_CFF = 7;
+    EF_SUCI_CALC_INFO = 8;
+    EF_OTHER = 9;
+    // User controlled PLMN selector with access technology: the user preferred network list.
+    EF_PLMNWACT = 10;
+  }
+  Ef ef = 1;
+  string path = 2;
+  bytes old_sha256 = 3;
+  bytes new_sha256 = 4;
+  bool after_refresh = 5;
+}
+
+// How the SIM conceals the subscriber identity (SUCI).
+//
+// Consumers: the concealed-identity detectors.
+message SuciProvisioning {
+  enum CalcOn {
+    CALC_ON_UNSPECIFIED = 0;
+    CALC_ON_USIM = 1;
+    CALC_ON_ME = 2;
+  }
+  // Protection scheme. 0 is the null scheme. The value is table-driven, post-quantum scheme IDs
+  // are allowed.
+  uint32 scheme_id = 1;
+  bool hn_key_present = 2;
+  uint32 hn_key_id = 3;
+  CalcOn calc_on = 4;
+  bool sa_capable = 5;
+  optional bool pushed_to_nsa = 6;
+}
+
+// A network time and time zone update.
+//
+// Consumers: the network-time detector and the operator-name check.
+message NetworkTimeObserved {
+  // The time zone offset from UTC in quarter hours. Not set when the update has no time zone; a
+  // set value of 0 is UTC. Proto3 optional keeps the wire format of the old plain field.
+  optional int32 tz_offset_quarter_hours = 1;
+  int32 dst = 2;
+  int64 delta_to_local_ms = 3;
+  uint32 operator_name_len = 4;
+  bool operator_name_malformed = 5;
+  repeated string odd_fields = 6;
+}
+
+// Reserved for future cell authenticity schemes. No producer yet.
+//
+// Consumers: none yet. Kept for future cell authentication features.
+message CellAuthenticityVerdict {
+  enum Verdict {
+    VERDICT_UNSPECIFIED = 0;
+    VERDICT_PASS = 1;
+    VERDICT_FAIL = 2;
+  }
+  CellKey cell = 1;
+  Verdict verdict = 2;
+  string scheme = 3;
+}
+
+// Reserved for future network hints about disallowed network types. No producer yet.
+//
+// Consumers: none yet. Kept for future network-type policy features.
+message DisallowedNetTypeHint {
+  string plmn_mcc = 1;
+  string plmn_mnc = 2;
+  repeated NetType net_types = 3 [packed = true];
+}
+
+// Reserved for future network sensing configuration. No producer yet.
+//
+// Consumers: none yet. Kept for future sensing features.
+message SensingConfig {
+  uint32 config_id = 1;
+  string purpose = 2;
+}
+
+// Reserved for future reports of network AI model activation. No producer yet.
+//
+// Consumers: none yet. Kept for future AI model features.
+message AiModelActivation {
+  string model_id = 1;
+  string function = 2;
+  bool activated = 3;
+}
+
+// Reserved for future satellite (NTN) cell details. No producer yet.
+//
+// Consumers: none yet. Kept for future satellite-cell features.
+message NtnCell {
+  CellKey cell = 1;
+  string satellite_id = 2;
+  bool ta_reported = 3;
+  bool outside_sos = 4;
+}
+
+// Reserved for future sidelink layer-2 identity tracking. No producer yet.
+//
+// Consumers: none yet. Kept for future sidelink features.
+message SidelinkL2Id {
+  // Hash of the sidelink layer-2 identity.
+  IdHash l2_id_hash = 1;
+  bool changed = 2;
+}
+
+// The IMS registration state.
+//
+// Consumers: the Wi-Fi calling detector, the IMS check and the Wi-Fi calling guard action.
+message ImsStatus {
+  enum Tech {
+    TECH_UNSPECIFIED = 0;
+    TECH_LTE = 1;
+    TECH_NR = 2;
+    TECH_IWLAN = 3;
+    TECH_NONE = 4;
+  }
+  bool registered = 1;
+  Tech tech = 2;
+  // Hash of the Wi-Fi network name.
+  IdHash wifi_ssid_hash = 3;
+  // True when the Wi-Fi network is familiar: the phone used it on at least 3 separate days.
+  // The user never marks a Wi-Fi network as trusted.
+  bool wifi_trusted = 4;
+  bool volte_enabled = 5;
+  bool vowifi_enabled = 6;
+}
+
+// An IKE negotiation with an ePDG for Wi-Fi calling.
+//
+// Consumers: the Wi-Fi calling key-exchange detector.
+message IkeObserved {
+  uint32 dh_group = 1;
+  uint32 modp_bits = 2;
+  string epdg_fqdn = 3;
+  repeated string dns_answers = 4;
+  bool dns_expected = 5;
+  bool known_static_key = 6;
+}
+
+// Network traffic from an app that matched a rule.
+//
+// Consumers: the carrier-app traffic and binary-SMS detectors and the traffic guard action.
+message EgressObserved {
+  enum Protocol {
+    PROTOCOL_UNSPECIFIED = 0;
+    PROTOCOL_TCP = 1;
+    PROTOCOL_UDP = 2;
+  }
+  int32 uid = 1;
+  string package = 2;
+  string host = 3;
+  uint32 port = 4;
+  Protocol protocol = 5;
+  uint64 bytes = 6;
+  bool cleartext_http = 7;
+  string rule = 8;
+}
+
+// An app that has carrier privileges.
+//
+// Consumers: the carrier-privilege detector, the carrier-app traffic detector and the carrier
+// privilege guard action.
+message CarrierPrivilegeObserved {
+  enum RuleSource {
+    RULE_SOURCE_UNSPECIFIED = 0;
+    RULE_SOURCE_UICC_ARA = 1;
+    RULE_SOURCE_CARRIER_CONFIG = 2;
+  }
+  string package = 1;
+  bytes signer_sha256 = 2;
+  RuleSource rule_source = 3;
+  bool aosp_test_key = 4;
+  bool unknown_signer = 5;
+  bool read_privileged_phone_state = 6;
+}
+
+// A carrier management session.
+//
+// Consumers: the carrier management detector.
+message CarrierMgmtSession {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_OMA_CP = 1;
+    KIND_OMA_DM = 2;
+    KIND_CARRIER_CONFIG_PUSH = 3;
+    KIND_RCS_REPROVISION = 4;
+    KIND_VVM = 5;
+  }
+  // One carrier configuration key whose value changed. A value is text: "true" or "false" for a
+  // flag, the decimal text of a number, "h:" and the first 16 hex digits of the SHA-256 of any
+  // other value (text, lists), so no identifier or address is copied. An empty value means the
+  // key was absent.
+  message ConfigChange {
+    string key = 1;
+    string before = 2;
+    string after = 3;
+  }
+  Kind kind = 1;
+  bool network_trusted = 2;
+  // The changed keys of a carrier config push, sorted by key, at most 32. Empty for other kinds
+  // and when the producer had no earlier configuration of the same carrier to compare with.
+  repeated ConfigChange config_changes = 3;
+  // The number of changed keys before the list was cut to 32.
+  uint32 config_changes_total = 4;
+}
+
+// Data throughput over a time window.
+//
+// Consumers: the throughput-drop detector.
+message ThroughputObserved {
+  uint32 dl_kbps = 1;
+  uint32 ul_kbps = 2;
+  uint32 beam_failures = 3;
+  uint32 window_ms = 4;
+}
+
+// A position fix.
+//
+// NightJar's own fixes use the GPS provider only. Other provider values only label positions
+// that an external session reports, for example an LPP or NFW location delivery.
+//
+// Consumers: the tower-location and satellite-cell detectors, the position-mismatch check, the
+// cell log and place-based policy.
+message PositionObserved {
+  enum Provider {
+    PROVIDER_UNSPECIFIED = 0;
+    PROVIDER_GNSS = 1;
+    PROVIDER_NETWORK_LPP = 2;
+    PROVIDER_WIFI = 3;
+    PROVIDER_FUSED = 4;
+  }
+  Provider provider = 1;
+  // Latitude and longitude in degrees times 10^7.
+  int32 lat_e7 = 2;
+  int32 lon_e7 = 3;
+  uint32 accuracy_m = 4;
+  bool valid = 5;
+}
+
+// The health of one part of the monitoring pipeline.
+//
+// Consumers: the health screen, the blind-spot detector, the safety supervisor and the backend
+// health checks.
+message PipelineHealth {
+  enum Component {
+    COMPONENT_UNSPECIFIED = 0;
+    COMPONENT_BRIDGE = 1;
+    COMPONENT_DIAG_STREAM = 2;
+    COMPONENT_QMI = 3;
+    COMPONENT_LOG_MASK = 4;
+    COMPONENT_F3_DECODER = 5;
+    COMPONENT_QDB = 6;
+    COMPONENT_HOOK = 7;
+    COMPONENT_RING_BUFFER = 8;
+    COMPONENT_ANALYZER = 9;
+    COMPONENT_RECORDER = 10;
+    COMPONENT_IPC = 11;
+  }
+  enum State {
+    STATE_UNSPECIFIED = 0;
+    STATE_OK = 1;
+    STATE_DEGRADED = 2;
+    STATE_DOWN = 3;
+    STATE_SILENT = 4;
+    STATE_LOST = 5;
+    STATE_DISABLED = 6;
+  }
+  Component component = 1;
+  string component_id = 2;
+  State state = 3;
+  string detail_code = 4;
+  int64 since_elapsed_ns = 5;
+}
+
+// The modem firmware build and the decoder data that matches it.
+//
+// Consumers: onboarding and the decoder match check.
+message ModemBuildInfo {
+  // The modem patch level was removed. NightJar does not read it.
+  reserved 3;
+  reserved "security_patch_level";
+
+  string ext_build_id = 1;
+  string baseband_version = 2;
+  bytes qdb_sha256 = 4;
+  bool qdb_matched = 5;
+  string f3_map_id = 6;
+  // One digest for each message database on the device, keyed by GUID. When this list is not
+  // empty, it wins over qdb_sha256, which stays the digest of the main database for older peers.
+  repeated QdbDigest qdbs = 7;
+}
+
+// A step of an enforcement transaction.
+//
+// Consumers: drift detection, analyzers that ignore changes NightJar caused, and the safety
+// supervisor.
+message EnforcementEvent {
+  enum Phase {
+    PHASE_UNSPECIFIED = 0;
+    PHASE_BEGIN = 1;
+    PHASE_APPLIED = 2;
+    PHASE_VERIFIED = 3;
+    PHASE_COMMITTED = 4;
+    PHASE_ABORTED = 5;
+    PHASE_FAILED = 6;
+    PHASE_REVERTED = 7;
+    PHASE_SUSPENDED = 8;
+    PHASE_DRIFT = 9;
+  }
+  string feature_id = 1;
+  string action_id = 2;
+  uint64 txn_id = 3;
+  Phase phase = 4;
+  string target = 5;
+}
+
+// Reserved. Never produced: the user enters no notes.
+//
+// Consumers: none.
+message ContextNote {
+  string label = 1;
+  int64 start_elapsed_ns = 2;
+  int64 end_elapsed_ns = 3;
+}
+
+// A period in which NightJar could not monitor.
+//
+// Consumers: the recorder, the blind-spot detector and the health screen.
+message MonitoringGap {
+  enum Reason {
+    REASON_UNSPECIFIED = 0;
+    REASON_BRIDGE_DOWN = 1;
+    REASON_BOOT_GAP = 2;
+    REASON_APP_KILLED = 3;
+    REASON_MASK_LOST = 4;
+    REASON_RING_OVERFLOW = 5;
+    REASON_MODEM_SSR = 6;
+  }
+  int64 start_elapsed_ns = 1;
+  int64 end_elapsed_ns = 2;
+  Reason reason = 3;
+}
+
+// Decoder counters over a time window.
+//
+// Consumers: the decoder coverage metric and the blind-spot detector.
+message DecoderStats {
+  uint32 window_ms = 1;
+  uint32 f3_total = 2;
+  uint32 f3_unmatched = 3;
+  uint32 f3_stripped = 4;
+  uint32 meta_total = 5;
+}
+
+// Airplane mode or radio power changed.
+//
+// Consumers: the attach-window gate of the service-state detector and the radio power actions.
+message RadioPowerChanged {
+  enum Cause {
+    CAUSE_UNSPECIFIED = 0;
+    CAUSE_USER = 1;
+    CAUSE_NIGHTJAR_ACTION = 2;
+    CAUSE_SYSTEM = 3;
+  }
+  bool airplane_mode = 1;
+  bool radio_on = 2;
+  Cause cause = 3;
+}
+
+// The screen state or the data-session activity of a SIM changed.
+//
+// The producer sends one event at start with the current values, and then one event for each
+// change. A device-wide event (sim -1) reports only the screen and leaves data_activity unset.
+// A SIM event reports the data activity of that SIM and also the current screen state, when the
+// producer knows it. An unset value means unknown: consumers never read it as "screen off" or
+// as "no data session".
+//
+// Consumers: the context gates (screen-off and idle-data checks) of the paging, silent-call and
+// silent-SMS detectors.
+message DeviceActivityChanged {
+  enum Screen {
+    SCREEN_UNSPECIFIED = 0;
+    // The display is on and the user can use the phone.
+    SCREEN_ON = 1;
+    // The display is off.
+    SCREEN_OFF = 2;
+    // The display shows the always-on display or another low-power doze image.
+    SCREEN_DOZE = 3;
+  }
+  enum DataActivity {
+    DATA_ACTIVITY_UNSPECIFIED = 0;
+    // The SIM has no data session.
+    DATA_ACTIVITY_NO_SESSION = 1;
+    // A data session is up, with no traffic.
+    DATA_ACTIVITY_IDLE = 2;
+    // A data session is up, with traffic to the phone only.
+    DATA_ACTIVITY_IN = 3;
+    // A data session is up, with traffic from the phone only.
+    DATA_ACTIVITY_OUT = 4;
+    // A data session is up, with traffic in both directions.
+    DATA_ACTIVITY_IN_OUT = 5;
+    // A data session is up, but the radio link is dormant.
+    DATA_ACTIVITY_DORMANT = 6;
+  }
+  Screen screen = 1;
+  DataActivity data_activity = 2;
+}
+
+// An event from a new backend that has no typed body yet.
+//
+// Consumers: the generic key-value renderer, the recorder and the store.
+message GenericEvent {
+  string type = 1;
+  map<string, string> fields = 2;
+}

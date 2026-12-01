@@ -1,0 +1,8 @@
+# Local code generation for checking that the schemas compile. The Gradle build in the
+# contract module generates the real Kotlin sources. Run: buf generate
+# Uses the local protoc only; no remote plugin is called and nothing leaves the machine.
+version: v2
+clean: true
+plugins:
+  - protoc_builtin: java
+    out: build/buf-check/java

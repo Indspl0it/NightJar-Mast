@@ -1,0 +1,626 @@
+// More request, response and stream messages of the protocol between the app and the root bridge.
+//
+// These messages travel in the Frame bodies numbered 18 and higher in ipc.proto. This file does
+// not import ipc.proto, because ipc.proto imports this file.
+//
+// Rules for every message in this file:
+// - Each request has a request_id that the app sets. It is never 0. Each response and each stream
+//   item has the request_id of its request.
+// - Each message has a version. It is 1 for the definitions in this file. A receiver answers a
+//   request with a version that it does not know with EXT_STATUS_UNSUPPORTED.
+// - Each response and each stream item has a status (ExtStatus) and an error_code. The zero
+//   status EXT_STATUS_UNSPECIFIED means "unknown" and never counts as success.
+// - A request that changes device state carries the journal transaction txn_id. It is never 0.
+//   The bridge runs such a request only through the guarded writer, which records the previous
+//   state first.
+// - No message carries a command string, an argument vector or a shell line. The bridge runs only
+//   its fixed command list with typed arguments.
+// - The bridge opens no network socket for any message.
+//
+// Evolution is additive only: never remove, renumber or retype a field or enum value.
+//
+// @since apiLevel 1
+syntax = "proto3";
+
+package nightjar.contract.v1;
+
+import "nightjar/contract/v1/event.proto";
+
+// The result status of a response or a stream item.
+enum ExtStatus {
+  // Unknown. A receiver treats it as an error.
+  EXT_STATUS_UNSPECIFIED = 0;
+  EXT_STATUS_OK = 1;
+  EXT_STATUS_ERROR = 2;
+  EXT_STATUS_TIMEOUT = 3;
+  // The request is not on an allow-list or is not permitted now.
+  EXT_STATUS_REFUSED = 4;
+  reserved 5;
+  reserved "EXT_STATUS_REFUSED_EMERGENCY";
+  // The bridge does not support this request, or this message version.
+  EXT_STATUS_UNSUPPORTED = 6;
+  // The item that the request names does not exist.
+  EXT_STATUS_NOT_FOUND = 7;
+  // The result is larger than the limit.
+  EXT_STATUS_TOO_LARGE = 8;
+  // The bridge is busy with a request of the same kind.
+  EXT_STATUS_BUSY = 9;
+}
+
+// Bridge to app. The answer to a request that returns no data: RingClear.
+message ExtAck {
+  uint64 request_id = 1;
+  uint32 version = 2;
+  ExtStatus status = 3;
+  // Short machine-readable error code. Empty when status is EXT_STATUS_OK.
+  string error_code = 4;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Fixed system commands.
+
+// App to bridge. Runs one command of the fixed command list with typed arguments.
+//
+// A command that changes device state needs txn_id. A read-only command has txn_id 0.
+message SystemCommand {
+  // Sets the allowed network types of the user reason for one SIM slot.
+  message AllowedNetworkTypes {
+    int32 sim = 1;
+    // Android network type bitmask.
+    uint64 bitmask = 2;
+  }
+  // Reads the allowed network types of the user reason for one SIM slot.
+  message GetAllowedNetworkTypes {
+    int32 sim = 1;
+  }
+  // Sets airplane mode.
+  message AirplaneMode {
+    bool on = 1;
+  }
+  // Starts or stops the on-device modem logger.
+  message DiagMdlog {
+    enum Action {
+      ACTION_UNSPECIFIED = 0;
+      ACTION_START = 1;
+      ACTION_STOP = 2;
+    }
+    Action action = 1;
+    // Size of one output file in MiB, for ACTION_START.
+    uint32 file_size_mb = 2;
+  }
+  // One operation on one NightJar firewall chain.
+  message Iptables {
+    enum Family {
+      FAMILY_UNSPECIFIED = 0;
+      FAMILY_V4 = 1;
+      FAMILY_V6 = 2;
+    }
+    enum Op {
+      OP_UNSPECIFIED = 0;
+      OP_LIST = 1;
+      OP_CHECK_ATTACHED = 2;
+      OP_CREATE = 3;
+      OP_FLUSH = 4;
+      OP_DELETE = 5;
+      OP_ATTACH_TO_OEM_OUT = 6;
+      OP_DETACH_FROM_OEM_OUT = 7;
+      OP_APPEND_NFLOG = 8;
+      OP_APPEND_REJECT_UID = 9;
+    }
+    Family family = 1;
+    // Name of the NightJar chain.
+    string chain = 2;
+    Op op = 3;
+    // NFLOG group, for OP_APPEND_NFLOG.
+    uint32 nflog_group = 4;
+    // App uid, for OP_APPEND_REJECT_UID.
+    uint32 uid = 5;
+  }
+  // Enables or disables an app package for the user.
+  message PackageEnable {
+    enum Action {
+      ACTION_UNSPECIFIED = 0;
+      ACTION_ENABLE = 1;
+      ACTION_DISABLE_LOG_UPLOADER = 2;
+      ACTION_DISABLE_CARRIER_PRIVILEGED = 3;
+    }
+    string package_name = 1;
+    Action action = 2;
+    reserved 3, 4;
+    reserved "sms_role_holder", "sms_role_checked";
+  }
+  // Sets one NightJar system property.
+  message SetNightjarProp {
+    string key = 1;
+    string value = 2;
+  }
+  // Loads one NightJar SELinux ruleset into the live policy.
+  message SepolicyLive {
+    RootProvider provider = 1;
+    // The NAME of one ruleset in the fixed list that is built into the bridge. It is never
+    // policy text and never a path. The bridge refuses a name that is not in its list.
+    string ruleset = 2;
+  }
+  // Installs the staged NightJar module.
+  message ModuleInstall {
+    RootProvider provider = 1;
+    // A bare file name in the bridge's module staging folder, for example "module.zip". It
+    // has no folder part: the bridge refuses a name that contains "/", "\" or "..", and a
+    // name of a file that is not in the staging folder.
+    string staged_zip = 2;
+  }
+  // Removes the NightJar module at the next boot.
+  message ModuleRemove {
+    RootProvider provider = 1;
+  }
+  // The root provider whose tools install modules and load SELinux rules.
+  enum RootProvider {
+    ROOT_PROVIDER_UNSPECIFIED = 0;
+    ROOT_PROVIDER_MAGISK = 1;
+    ROOT_PROVIDER_KERNEL_SU = 2;
+    ROOT_PROVIDER_APATCH = 3;
+  }
+
+  uint64 request_id = 1;
+  uint32 version = 2;
+  // Journal transaction. 0 for a read-only command.
+  uint64 txn_id = 3;
+  reserved 15;
+  reserved "usb_functions";
+  // The command. Exactly one is set.
+  oneof command {
+    AllowedNetworkTypes allowed_network_types = 10;
+    GetAllowedNetworkTypes get_allowed_network_types = 11;
+    AirplaneMode airplane_mode = 12;
+    DiagMdlog diag_mdlog = 13;
+    Iptables iptables = 14;
+    PackageEnable package_enable = 16;
+    SetNightjarProp set_nightjar_prop = 17;
+    SepolicyLive sepolicy_live = 18;
+    ModuleInstall module_install = 19;
+    ModuleRemove module_remove = 20;
+  }
+}
+
+// Bridge to app. The answer to one SystemCommand.
+message SystemCommandResult {
+  uint64 request_id = 1;
+  uint32 version = 2;
+  ExtStatus status = 3;
+  string error_code = 4;
+  // Exit code of the program. Absent when it did not start or was killed.
+  optional int32 exit_code = 5;
+  // Standard output, up to the bridge byte cap.
+  bytes stdout = 6;
+  // Standard error, up to the bridge byte cap.
+  bytes stderr = 7;
+  // True when the bridge cut stdout or stderr at the byte cap.
+  bool truncated = 8;
+  // The state that the guarded writer recorded before a state-changing command. Empty for a
+  // read-only command, and also empty when the old value could not be read.
+  bytes prior_state = 9;
+  // True when the command ran but its old value could not be read or the mutation log could not
+  // take the entry, so a restore has nothing to put back.
+  bool old_value_not_saved = 10;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Backup.
+
+// App to bridge. Copies partitions to the bridge backup folder before any write.
+message BackupRequest {
+  uint64 request_id = 1;
+  uint32 version = 2;
+  // Partition names. Each must be on the backup list of the device profile.
+  repeated string partitions = 3;
+}
+
+// Bridge to app. The answer to one BackupRequest, with one item for each partition.
+message BackupResult {
+  message Item {
+    string partition = 1;
+    ExtStatus status = 2;
+    string error_code = 3;
+    // SHA-256 of the copy.
+    bytes sha256 = 4;
+    uint64 size_bytes = 5;
+    // File name of the copy in the bridge backup folder.
+    string location = 6;
+  }
+  uint64 request_id = 1;
+  uint32 version = 2;
+  // EXT_STATUS_OK only when every item is EXT_STATUS_OK.
+  ExtStatus status = 3;
+  string error_code = 4;
+  repeated Item items = 5;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Egress firewall.
+
+// One rule of the egress firewall.
+message FirewallRule {
+  enum Network {
+    NETWORK_UNSPECIFIED = 0;
+    NETWORK_ANY = 1;
+    NETWORK_MOBILE = 2;
+    NETWORK_WIFI = 3;
+  }
+  enum Action {
+    ACTION_UNSPECIFIED = 0;
+    ACTION_ALLOW = 1;
+    ACTION_BLOCK = 2;
+  }
+  // App uid.
+  uint32 uid = 1;
+  Network network = 2;
+  Action action = 3;
+}
+
+// App to bridge. Reads or changes the egress firewall rules of the NightJar chains.
+message FirewallCommand {
+  enum Op {
+    OP_UNSPECIFIED = 0;
+    // Read the current rules. Needs no txn_id.
+    OP_LIST = 1;
+    // Replace all rules with rules.
+    OP_REPLACE = 2;
+    // Remove all rules and detach the NightJar chains.
+    OP_CLEAR = 3;
+  }
+  uint64 request_id = 1;
+  uint32 version = 2;
+  // Journal transaction. 0 for OP_LIST.
+  uint64 txn_id = 3;
+  Op op = 4;
+  // The new rules, for OP_REPLACE.
+  repeated FirewallRule rules = 5;
+}
+
+// Bridge to app. The answer to one FirewallCommand.
+message FirewallResult {
+  uint64 request_id = 1;
+  uint32 version = 2;
+  ExtStatus status = 3;
+  string error_code = 4;
+  // The rules after the command.
+  repeated FirewallRule rules = 5;
+  // True when the NightJar chains are attached to the output path.
+  bool attached = 6;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Probe.
+
+// App to bridge. Asks for a device probe. The probe only reads.
+message ProbeRequest {
+  uint64 request_id = 1;
+  uint32 version = 2;
+  // Time limit for the probe. 0 means the bridge default.
+  uint32 timeout_ms = 3;
+}
+
+// Bridge to app. The answer to one ProbeRequest.
+message ProbeResult {
+  uint64 request_id = 1;
+  uint32 version = 2;
+  ExtStatus status = 3;
+  string error_code = 4;
+  // The encoded ProbeReport of ipc.proto. Empty when status is not EXT_STATUS_OK.
+  bytes report = 5;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Ring buffer.
+
+// App to bridge. Reads the events of the crash snapshots, from from_seq. It is never used for live
+// catch-up: that is Subscribe.from_seq.
+message RingDrain {
+  uint64 request_id = 1;
+  uint32 version = 2;
+  uint64 from_seq = 3;
+  // Largest number of events in one RingEvents item. 0 means the bridge default.
+  uint32 max_events = 4;
+}
+
+// App to bridge. Sends the events of the ring buffer from from_seq to to_seq (inclusive) again,
+// for example to run a changed analyzer over them.
+message RingReplay {
+  uint64 request_id = 1;
+  uint32 version = 2;
+  uint64 from_seq = 3;
+  uint64 to_seq = 4;
+  // Largest number of events in one RingEvents item. 0 means the bridge default.
+  uint32 max_events = 5;
+}
+
+// Bridge to app. One part of the answer to a RingDrain or a RingReplay. The last part has last set.
+message RingEvents {
+  uint64 request_id = 1;
+  uint32 version = 2;
+  ExtStatus status = 3;
+  string error_code = 4;
+  repeated NormalizedEvent events = 5;
+  // Number of requested events that the ring no longer holds.
+  uint64 missing = 6;
+  bool last = 7;
+}
+
+// App to bridge. Removes the events up to up_to_seq (inclusive) from the ring buffer. The bridge
+// answers with ExtAck.
+message RingClear {
+  uint64 request_id = 1;
+  uint32 version = 2;
+  uint64 up_to_seq = 3;
+}
+
+// The source of a raw frame.
+enum RawSource {
+  RAW_SOURCE_UNSPECIFIED = 0;
+  RAW_SOURCE_F3 = 1;
+  RAW_SOURCE_META = 2;
+  RAW_SOURCE_QMI_INDICATION = 3;
+  RAW_SOURCE_OTA = 4;
+}
+
+// App to bridge. Reads raw frames by their ring reference, for evidence and export.
+message RawFrameRead {
+  uint64 request_id = 1;
+  uint32 version = 2;
+  // Boot that the references belong to. References of another boot are not found.
+  string boot_id = 3;
+  repeated uint64 raw_refs = 4;
+}
+
+// Bridge to app. The answer to one RawFrameRead, with one item for each reference.
+message RawFrameReadResult {
+  message Item {
+    uint64 raw_ref = 1;
+    // EXT_STATUS_NOT_FOUND when the ring no longer holds the frame.
+    ExtStatus status = 2;
+    RawSource source = 3;
+    bytes data = 4;
+  }
+  uint64 request_id = 1;
+  uint32 version = 2;
+  ExtStatus status = 3;
+  string error_code = 4;
+  repeated Item items = 5;
+}
+
+// App to bridge. Streams the modem log of a time window in the vendor log file format, for
+// export.
+message QmdlWindowRequest {
+  uint64 request_id = 1;
+  uint32 version = 2;
+  // Start of the window, in elapsed-realtime nanoseconds, inclusive.
+  int64 from_elapsed_ns = 3;
+  // End of the window, in elapsed-realtime nanoseconds, inclusive.
+  int64 to_elapsed_ns = 4;
+  // Largest total size. A larger window gives EXT_STATUS_TOO_LARGE.
+  uint64 max_bytes = 5;
+}
+
+// Bridge to app. One chunk of the answer to a QmdlWindowRequest. The last chunk has last set.
+message QmdlChunk {
+  uint64 request_id = 1;
+  uint32 version = 2;
+  ExtStatus status = 3;
+  string error_code = 4;
+  // Chunk number, from 0.
+  uint32 index = 5;
+  bytes data = 6;
+  bool last = 7;
+  // Total size of the window, set on the last chunk.
+  uint64 total_bytes = 8;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Files.
+
+// App to bridge. Reads part of a file that the bridge allow-list names, for example the GNSS
+// configuration or a crash dump. It only reads. A path that is not on the allow-list gives
+// EXT_STATUS_REFUSED.
+message FileRead {
+  uint64 request_id = 1;
+  uint32 version = 2;
+  // Absolute path. No dot-dot parts.
+  string path = 3;
+  uint64 offset = 4;
+  // Largest number of bytes to return.
+  uint32 max_bytes = 5;
+}
+
+// Bridge to app. The answer to one FileRead.
+message FileReadResult {
+  uint64 request_id = 1;
+  uint32 version = 2;
+  ExtStatus status = 3;
+  string error_code = 4;
+  bytes data = 5;
+  uint64 file_size = 6;
+  // True when data reaches the end of the file.
+  bool eof = 7;
+}
+
+// App to bridge. One chunk of a modem log file that the user imported, for offline decoding. The
+// bridge decodes it without the radio and answers with OfflineDecodeResult items.
+message OfflineDecodeRequest {
+  enum Format {
+    FORMAT_UNSPECIFIED = 0;
+    FORMAT_QMDL = 1;
+    FORMAT_QMDL2 = 2;
+    FORMAT_HDLC = 3;
+  }
+  uint64 request_id = 1;
+  uint32 version = 2;
+  Format format = 3;
+  // Chunk number, from 0.
+  uint32 index = 4;
+  bytes data = 5;
+  bool last = 6;
+}
+
+// Bridge to app. Decoded events of an imported file. The last item has last set and the decoder
+// counters.
+message OfflineDecodeResult {
+  uint64 request_id = 1;
+  uint32 version = 2;
+  ExtStatus status = 3;
+  string error_code = 4;
+  repeated NormalizedEvent events = 5;
+  DecoderStats stats = 6;
+  bool last = 7;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Boot module.
+
+// App to bridge. Calls one endpoint of the boot module.
+message ModuleRequest {
+  enum Endpoint {
+    ENDPOINT_UNSPECIFIED = 0;
+    // Sets or clears a configuration overlay, for example the GNSS configuration.
+    ENDPOINT_OVERLAY = 1;
+    // Applies the firewall rules at boot.
+    ENDPOINT_FIREWALL = 2;
+    // Runs one action of the module allow-list.
+    ENDPOINT_ACTION = 3;
+  }
+  uint64 request_id = 1;
+  uint32 version = 2;
+  uint64 txn_id = 3;
+  Endpoint endpoint = 4;
+  // The overlay name or the action name. It must be on the module allow-list.
+  string name = 5;
+  // The overlay values, or the typed action arguments. Empty clears an overlay.
+  map<string, string> values = 6;
+}
+
+// Bridge to app. The answer to one ModuleRequest.
+message ModuleResult {
+  uint64 request_id = 1;
+  uint32 version = 2;
+  ExtStatus status = 3;
+  string error_code = 4;
+  // False when the boot module is not installed. Then status is EXT_STATUS_UNSUPPORTED.
+  bool module_present = 5;
+  // The values read back after the call.
+  map<string, string> readback = 6;
+}
+
+
+// ---------------------------------------------------------------------------------------------
+// Stock snapshot.
+//
+// The bridge keeps one record of the stock value of every setting that NightJar can change, so
+// that a restore puts back what the phone had before NightJar. The bridge owns the record. The app
+// supplies the values that only the app can read.
+
+// One setting in a snapshot, or one value that the app sends for it.
+message SnapshotItem {
+  enum State {
+    STATE_UNSPECIFIED = 0;
+    // The setting had this value.
+    STATE_VALUE = 1;
+    // The setting or the file did not exist.
+    STATE_ABSENT = 2;
+    // The read failed or timed out. Only an item in this state can be filled in later.
+    STATE_UNKNOWN = 3;
+  }
+  enum Provenance {
+    PROVENANCE_UNSPECIFIED = 0;
+    // Read from the phone.
+    PROVENANCE_LIVE = 1;
+    // Taken from a prior value that the journal already held.
+    PROVENANCE_JOURNAL = 2;
+  }
+  // Target name in text form, as the journal writes it.
+  string key = 1;
+  State state = 2;
+  // The value in text form. Empty unless state is STATE_VALUE.
+  string value = 3;
+  Provenance provenance = 4;
+  // Short machine-readable reason for STATE_UNKNOWN, for example timeout.
+  string reason = 5;
+}
+
+// App to bridge. Starts or completes a snapshot for the global scope, or for one SIM. The bridge
+// reads its own items, merges the framework items that the app sends, writes the snapshot and
+// answers with SnapshotStatus (in a Frame.snapshot_status with the same request_id).
+message SnapshotBegin {
+  enum Scope {
+    SCOPE_UNSPECIFIED = 0;
+    SCOPE_GLOBAL = 1;
+    SCOPE_SIM = 2;
+  }
+  uint64 request_id = 1;
+  uint32 version = 2;
+  Scope scope = 3;
+  // The SIM slot, for SCOPE_SIM.
+  int32 sim_slot = 4;
+  // Values that only the app can read: framework toggles, the allow 2G reason, the OEM 5G mode,
+  // airplane mode, and the settings and packages on the profile lists.
+  repeated SnapshotItem framework_items = 5;
+  // The SIM serial number as digits, for a chipset where only the app can read it. The bridge
+  // makes the SIM key from it at once and keeps only the key. It never writes the serial number
+  // to disk or to a log. Empty when the bridge reads the serial number itself.
+  bytes sim_serial_digits = 6;
+}
+
+// App to bridge. Records the value of one setting before NightJar changes it. A change that the
+// app cannot record first is refused. The bridge answers with ExtAck.
+message SnapshotRecord {
+  uint64 request_id = 1;
+  uint32 version = 2;
+  // Journal transaction of the change. Never 0.
+  uint64 txn_id = 3;
+  SnapshotItem item = 4;
+  // The SIM slot that the setting belongs to. -1 for a setting that is not tied to a SIM.
+  int32 sim_slot = 5;
+}
+
+// App to bridge. Asks for the state of the snapshot. It never starts a snapshot. The app asks after
+// its data was cleared.
+message SnapshotStatusRequest {
+  uint64 request_id = 1;
+  uint32 version = 2;
+}
+
+// Bridge to app. The state of the snapshot. It answers SnapshotBegin and SnapshotStatusRequest.
+message SnapshotStatus {
+  enum State {
+    STATE_UNSPECIFIED = 0;
+    // No snapshot exists.
+    STATE_NONE = 1;
+    // Every item is known.
+    STATE_SEALED = 2;
+    // Some items are unknown. unknown_items lists them. NightJar changes still apply.
+    STATE_SEALED_PARTIAL = 3;
+    // Both generations failed their hash check.
+    STATE_DAMAGED = 4;
+    // The snapshot has a higher schema than this bridge knows. The bridge reads nothing from it.
+    STATE_NEWER_SCHEMA = 5;
+  }
+  enum Origin {
+    ORIGIN_UNSPECIFIED = 0;
+    ORIGIN_FRESH = 1;
+    ORIGIN_CARRIED_OVER = 2;
+    ORIGIN_AFTER_EARLIER_INSTALL = 3;
+    ORIGIN_UPGRADED = 4;
+  }
+  uint64 request_id = 1;
+  uint32 version = 2;
+  ExtStatus status = 3;
+  string error_code = 4;
+  State state = 5;
+  Origin origin = 6;
+  // Counter of the current generation.
+  uint64 generation = 7;
+  // The items that are still unknown. Only key, state and reason are set.
+  repeated SnapshotItem unknown_items = 8;
+  // The first 4 hex digits of each SIM key, for display. The full key never leaves the bridge.
+  repeated string sim_key_prefixes = 9;
+  // Number of journal entries that are still open.
+  uint32 open_journal_entries = 10;
+}

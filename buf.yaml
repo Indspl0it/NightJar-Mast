@@ -1,0 +1,11 @@
+# buf configuration for the NightJar contract schemas.
+# The protobuf sources live in the contract module; the package is nightjar.contract.v1.
+version: v2
+modules:
+  - path: contract/src/main/proto
+lint:
+  use:
+    - DEFAULT
+breaking:
+  use:
+    - WIRE_JSON
