@@ -72,6 +72,8 @@ val nightjarProjects: Map<String, String> = linkedMapOf(
     // Device profiles and replay harness
     // User interface
     // Compile-only stubs for hidden Android APIs and the Xposed API
+    ":hiddenapi-stubs" to "hiddenapi-stubs",
+    ":xposed-stubs" to "xposed-stubs",
     // Custom Android Lint rules (module dependency, colour literal, HTTP client placement).
     // build-logic/lint-rules is a project of this main build, not of the build-logic build:
     // build-logic/settings.gradle.kts must not include it.
