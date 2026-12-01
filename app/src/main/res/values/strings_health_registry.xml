@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Health registry: a part of NightJar that should report has not reported yet. -->
+  <string name="health_no_report">This part of NightJar did not send its status yet.</string>
+  <!-- Health registry: a part of NightJar does not work fully and gave no reason. -->
+  <string name="health_not_live">This part of NightJar does not work fully now.</string>
+  <!-- Health registry: a capability does not work on this phone and gave no reason. -->
+  <string name="health_capability_missing">This data source does not work on this phone.</string>
+  <!-- Health registry: the capabilities of this phone are not known yet. -->
+  <string name="health_capabilities_unknown">NightJar does not know yet which data sources work on this phone.</string>
+
+  <!-- Analyzer health: the event queue of a SIM was full. -->
+  <string name="health_detail_lane_queue_full">Too many events came at the same time. NightJar did not check some of them.</string>
+  <!-- Analyzer health: a check used too much processor time and now runs more slowly. -->
+  <string name="health_detail_throttled_over_budget">This check used too much processor time. NightJar now runs it more slowly.</string>
+  <!-- Analyzer health: a slow check fell behind and skipped events. -->
+  <string name="health_detail_throttled_queue_full">This check could not keep the speed of the events. NightJar did not check some events.</string>
+  <!-- Analyzer health: a check failed too many times and stopped on one SIM. -->
+  <string name="health_detail_step_failures">This check failed too many times. NightJar stopped it for this SIM.</string>
+
+  <!-- Root bridge health. -->
+  <string name="health_source_bridge_unknown">NightJar does not know yet if the root bridge works.</string>
+  <string name="health_source_bridge_no_root">NightJar does not have root access on this phone.</string>
+  <string name="health_source_bridge_connecting">NightJar starts the connection to the root bridge.</string>
+  <string name="health_source_bridge_down">The connection to the root bridge stopped. NightJar tries again.</string>
+  <string name="health_source_bridge_refused">The root bridge did not accept NightJar. NightJar tries again later.</string>
+  <string name="health_source_bridge_stopped">NightJar stopped the root bridge.</string>
+
+  <!-- Modem data health. -->
+  <string name="health_source_modem_unknown">NightJar does not know yet if it can read the modem data.</string>
+  <string name="health_source_modem_no_diag">This phone does not give access to the diagnostic data of the modem.</string>
+  <string name="health_source_modem_off">NightJar cannot read the modem data now.</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The notice of a failed change is a system notice of the alerts module. -->
+  <!-- Notification: a change ran and its old value was not saved. -->
+  <string name="change_unsaved_title">Old setting not saved</string>
+  <!-- Notification text: the change was made. Restore everything cannot restore this setting. -->
+  <string name="change_unsaved_text">Change applied. Restore everything cannot restore the old setting.</string>
+  <!-- Notification text: the change of a named feature ran and its old value was not saved. %1$s is the feature name. -->
+  <string name="change_unsaved_text_feature">%1$s applied. Restore everything cannot restore the old setting.</string>
+</resources>

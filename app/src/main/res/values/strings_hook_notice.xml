@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Name of the notification channel for reports of what NightJar did to a phone action. -->
+    <string name="hook_notice_channel_name">Stopped actions</string>
+    <!-- Description of that channel. -->
+    <string name="hook_notice_channel_description">NightJar tells you when it stops a phone action, or when it cannot finish one.</string>
+    <!-- Title on a locked screen. It shows no detail. -->
+    <string name="hook_notice_public_title">NightJar acted on a phone action</string>
+
+    <!-- eSIM change stopped. -->
+    <string name="hook_notice_esim_stopped_title">eSIM change stopped</string>
+    <string name="hook_notice_esim_stopped_body">NightJar stopped an eSIM change. The app that asked got an error.</string>
+    <!-- eSIM change not finished. -->
+    <string name="hook_notice_esim_failed_title">eSIM change not finished</string>
+    <string name="hook_notice_esim_failed_body">NightJar could not run an eSIM change that was allowed. The app that asked got an error. Try again.</string>
+
+    <!-- eSIM change refused because the app could not ask the user. -->
+    <string name="hook_notice_esim_refused_title">eSIM change refused</string>
+    <string name="hook_notice_esim_refused_body">NightJar could not ask you about an eSIM change, so it did not run the change. The app that asked got an error. Start the change again from the eSIM settings.</string>
+</resources>

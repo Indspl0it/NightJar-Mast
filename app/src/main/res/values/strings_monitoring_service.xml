@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Monitoring service health: the user switched monitoring off in Settings. -->
+  <string name="health_source_monitoring_service_off">Monitoring is off in Settings.</string>
+  <!-- Monitoring service health: Android did not let the app start its monitoring service. -->
+  <string name="health_source_monitoring_service_refused">Android did not let NightJar start the monitoring service. Android can freeze NightJar while it is closed. NightJar starts the service again when you open it, or when the modem restarts.</string>
+  <!-- Monitoring service health: the service ran, then Android stopped it while the app process lived. -->
+  <string name="health_source_monitoring_service_stopped">Android stopped the monitoring service. Android can freeze NightJar while it is closed. NightJar starts the service again when you open it, or when the modem restarts.</string>
+</resources>

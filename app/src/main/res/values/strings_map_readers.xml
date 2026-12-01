@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Name of a place that the user gave no name. %1$d is the number of its store ID (place-3 shows as Place 3). -->
+    <string name="place_default_name">Place %1$d</string>
+    <!-- Name of a place with no name and no number in its ID. -->
+    <string name="place_unnamed">Place</string>
+</resources>

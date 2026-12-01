@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools">
+
+  <!--
+      Place rules: the on-device geofence reads precise location, also while the app is in the
+      background. Location never leaves the phone.
+  -->
+  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+  <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+  <!-- The Wi-Fi familiarity triggers read the Wi-Fi connection through a network callback. -->
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+  <!-- The call state of each SIM. The app only reads it. -->
+  <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+  <!--
+      A replay of recorded events runs as a foreground job of type dataSync, so the system does not
+      stop a long replay. It reads only the app's own store.
+  -->
+  <!-- Alerts and the ongoing notice are notifications. Android 13 and later asks the user once. -->
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+  <!--
+      The monitoring service keeps the app process in the foreground state, so Android does not
+      freeze it while the screen is closed. It has the type specialUse: the other types end after a
+      time limit or need a call, a device or a system role.
+  -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+  <!--
+      The telemetry firewall blocks the packages that the device profile lists. The profile is data,
+      so the list is not known when the app is built, and a queries entry cannot name it. The app
+      reads only the uid of each listed package. NightJar is not distributed through Google Play.
+  -->
+  <uses-permission
+    android:name="android.permission.QUERY_ALL_PACKAGES"
+    tools:ignore="QueryAllPackagesPermission" />
+
+  <application
+    android:name=".NightJarApplication"
+    android:allowBackup="false"
+    android:icon="@mipmap/ic_launcher"
+    android:label="@string/app_name"
+    android:roundIcon="@mipmap/ic_launcher_round"
+    android:supportsRtl="true"
+    android:theme="@style/Theme.NightJar">
+
+    <activity
+      android:name=".app.MainActivity"
+      android:exported="true"
+      android:launchMode="singleTask"
+      android:theme="@style/Theme.NightJar"
+      android:windowSoftInputMode="adjustResize">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+
+    <!--
+        The entry points: notification taps and actions, the quick settings tile, the widget and
+        the nightjar-mast:// links. Only the app's own pending intents reach this alias: it is not
+        exported, so no other app can start it. It opens the main activity, which reads the entry
+        only when it comes through this alias.
+    -->
+    <activity-alias
+      android:name=".app.deeplink.EntryAlias"
+      android:exported="false"
+      tools:ignore="AppLinkUrlError"
+      android:targetActivity=".app.MainActivity">
+      <intent-filter>
+        <action android:name="dev.nightjar.mast.action.ENTRY" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:scheme="nightjar-mast-entry" />
+      </intent-filter>
+      <!-- The notification, widget and tile intents of the alerts module name only this package. -->
+      <intent-filter>
+        <action android:name="dev.nightjar.mast.action.OPEN_ROUTE" />
+        <category android:name="android.intent.category.DEFAULT" />
+      </intent-filter>
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:scheme="nightjar-mast" />
+      </intent-filter>
+    </activity-alias>
+
+    <!--
+        The help page list. Only this app opens it: the help link sends an explicit intent with this
+        package. It is off when the build has no help web address, so no entry point resolves it.
+        The window theme is a base only. Compose draws the content with the app theme.
+    -->
+    <activity
+      android:name=".app.help.HelpActivity"
+      android:enabled="${helpViewerEnabled}"
+      android:exported="false"
+      android:theme="@style/Theme.NightJar">
+      <intent-filter>
+        <action android:name="dev.nightjar.mast.action.OPEN_HELP" />
+        <category android:name="android.intent.category.DEFAULT" />
+      </intent-filter>
+    </activity>
+
+    <!--
+        The "Restart now" button of the restart offer after a boot module install. Only the app's
+        own pending intent reaches it.
+    -->
+    <receiver
+      android:name=".app.wiring.module.ModuleRebootReceiver"
+      android:exported="false" />
+
+    <!--
+        The "Put it back" button of the service lost notice. Only the app's own pending intent
+        reaches it.
+    -->
+    <receiver
+      android:name=".app.wiring.policy3.ServiceLostReceiver"
+      android:exported="false" />
+
+    <!--
+        The end time alarms (for example the end of a "1 hour" Lockdown). Only the app's own
+        pending intent reaches it. It also starts the app process when Android ended it, so the
+        Lockdown ends on time.
+    -->
+    <receiver
+      android:name=".app.wiring.alarm.DeadlineAlarmReceiver"
+      android:exported="false" />
+
+    <!--
+        The wake that the root bridge sends when the modem crashes or restarts while the app has no
+        connection to it. Not exported, so no other app can send to it; the root bridge is not held
+        back by the export flag. It only asks the bridge client to connect.
+    -->
+    <receiver
+      android:name=".app.wiring.radioactions.ModemRestartWakeReceiver"
+      android:exported="false" />
+
+    <!--
+        The monitoring foreground service. It does no work: it keeps the app process running while
+        monitoring is on. Only the app starts it.
+    -->
+    <service
+      android:name=".app.wiring.monitoring.MonitoringService"
+      android:exported="false"
+      android:foregroundServiceType="specialUse">
+      <property
+        android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+        android:value="cellular_security_monitoring" />
+    </service>
+
+    <!--
+        The "Stop" button of the replay notification. Only the app's own pending intent reaches it.
+    -->
+    <receiver
+      android:name=".app.wiring.replay.ReplayStopReceiver"
+      android:exported="false" />
+
+    <!--
+        The "Allow" and "Block" buttons of the prompt for a held phone action. Only the app's own
+        pending intent reaches it.
+    -->
+    <receiver
+      android:name=".app.wiring.hook.HookPromptReceiver"
+      android:exported="false" />
+
+    <!--
+        WorkManager runs foreground jobs in this service. The replay job declares the dataSync
+        type, and Android 14 needs the same type here.
+    -->
+    <service
+      android:name="androidx.work.impl.foreground.SystemForegroundService"
+      android:foregroundServiceType="dataSync"
+      tools:node="merge" />
+
+    <!--
+        WorkManager starts on demand with the Hilt worker factory from the application class.
+        Its default start-up initializer would start it first without that factory.
+    -->
+    <provider
+      android:name="androidx.startup.InitializationProvider"
+      android:authorities="${applicationId}.androidx-startup"
+      android:exported="false"
+      tools:node="merge">
+      <meta-data
+        android:name="androidx.work.WorkManagerInitializer"
+        android:value="androidx.startup"
+        tools:node="remove" />
+    </provider>
+
+  </application>
+
+</manifest>

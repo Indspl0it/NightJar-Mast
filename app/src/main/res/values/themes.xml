@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      The window theme of the app. It is a base only: Compose draws the content with the app theme.
+      The theme follows the system day or night mode, so the window and the splash screen have the
+      colour of the screen that comes after them. A phone in light mode never shows a dark frame.
+      This is the light variant; values-night holds the dark one.
+    -->
+    <style name="Theme.NightJar" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/nj_window_background</item>
+        <item name="android:colorBackground">@color/nj_window_background</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowSplashScreenBackground">@color/nj_window_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/nj_splash_icon_background</item>
+    </style>
+</resources>

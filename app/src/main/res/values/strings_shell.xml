@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Navigation bar and rail tab labels. -->
+    <string name="app_shell_tab_status">Status</string>
+    <string name="app_shell_tab_timeline">Timeline</string>
+    <string name="app_shell_tab_map">Map</string>
+    <string name="app_shell_tab_protect">Protect</string>
+    <string name="app_shell_tab_research">Research</string>
+    <!-- Detail line of the strip under the status bar of every tab except Status, next to the monitoring pill
+         (Starting, Limited, Not watching). Shown only when monitoring is not live. -->
+    <string name="app_shell_strip_starting">No data yet.</string>
+    <string name="app_shell_strip_limited">Some sources send no data.</string>
+    <string name="app_shell_strip_not_watching">No source sends data.</string>
+</resources>

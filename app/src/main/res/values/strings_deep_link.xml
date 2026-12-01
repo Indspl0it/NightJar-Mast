@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Snackbar on Timeline when a notification or link names an incident that is deleted. -->
+    <string name="app_deep_link_incident_gone">This incident is no longer stored</string>
+</resources>

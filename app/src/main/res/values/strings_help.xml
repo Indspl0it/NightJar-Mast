@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The help page list. Terse and technical (ASD-STE100). -->
+    <string name="help_title">Help</string>
+    <string name="help_back">Back</string>
+    <string name="help_browser_note">Each page opens in the browser.</string>
+    <string name="help_no_browser">No app can open the page.</string>
+    <string name="help_page_install">Install</string>
+    <string name="help_page_first_run">First run</string>
+    <string name="help_page_status">Status screen</string>
+    <string name="help_page_incidents">Incidents</string>
+    <string name="help_page_protect">Protect</string>
+    <string name="help_page_lockdown">Lockdown</string>
+    <string name="help_page_safety">Safety</string>
+    <string name="help_page_export">Export</string>
+    <string name="help_page_privacy">Privacy</string>
+    <string name="help_page_self_tests">Self-tests</string>
+    <string name="help_page_troubleshooting">Troubleshooting</string>
+    <string name="help_page_glossary">Glossary</string>
+    <string name="help_page_compat_matrix">Compatible phones</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Notification title while a replay of recorded events runs. -->
+  <string name="replay_run_title">NightJar checks recorded events again</string>
+  <!-- Notification text while a replay runs. %1$d is the finished part, from 0 to 100. -->
+  <string name="replay_run_progress">%1$d%% done</string>
+  <!-- Notification text before the first part of a replay is done. -->
+  <string name="replay_run_starting">Starting</string>
+  <!-- Notification button: stop the replay. -->
+  <string name="replay_run_stop">Stop</string>
+</resources>

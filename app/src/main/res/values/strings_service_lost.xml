@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Notification title: a SIM has no service after a NightJar change. %1$d is the SIM number. -->
+  <string name="service_lost_title">SIM %1$d has no service</string>
+  <!-- Notification text. NightJar does not repair the setting by itself. %1$d is the SIM number. -->
+  <string name="service_lost_text">SIM %1$d lost service after a NightJar change. You can restore the old setting.</string>
+  <!-- Notification text that names the change. %1$d is the SIM number, %2$s the name of the setting. -->
+  <string name="service_lost_text_feature">SIM %1$d lost service after NightJar changed %2$s. You can restore the old setting.</string>
+  <!-- Notification text after a restore that did not work. %1$d is the SIM number. -->
+  <string name="service_lost_put_back_failed">NightJar could not restore the old setting on SIM %1$d. Open the protection settings to turn it off.</string>
+  <!-- Notification button: restore the old setting. -->
+  <string name="service_lost_action">Restore</string>
+</resources>

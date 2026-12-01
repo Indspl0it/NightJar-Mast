@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Install reason: the module file in the app is missing or damaged. -->
+  <string name="module_install_failed_package">The boot module file in this app is missing or damaged. Install the app again.</string>
+  <!-- Install reason: root access did not work. -->
+  <string name="module_install_failed_root">NightJar did not get root access. Check your root manager and try again.</string>
+  <!-- Install reason: no supported root manager. Magisk, KernelSU and APatch are product names. -->
+  <string name="module_install_failed_no_manager">NightJar found no root manager. Install Magisk, KernelSU or APatch and try again.</string>
+  <!-- Install reason: the root manager failed and the cause is not known. This is also the general sentence. -->
+  <string name="module_install_failed_provider">The root manager did not install the module. Try again, or install the module file by hand in your root manager.</string>
+  <!-- Install reason: the staged copy of the module file is not the file in the app. -->
+  <string name="module_install_failed_copy_mismatch">The copy of the module file was not the same as the file in the app. Try the install again.</string>
+  <!-- Install reason: the staged copy of the module file is gone. -->
+  <string name="module_install_failed_copy_missing">NightJar could not find the copy of the module file. Try the install again.</string>
+  <!-- Install reason: a remove was asked, but no module is installed. -->
+  <string name="module_install_failed_not_installed">The boot module is not installed on this phone.</string>
+  <!-- Install reason: the bridge did not know the root manager type. -->
+  <string name="module_install_failed_provider_unknown">NightJar did not know your root manager. Install the module file by hand in your root manager.</string>
+  <!-- Install reason: the root bridge could not take the request. -->
+  <string name="module_install_failed_bridge_not_ready">The root bridge of NightJar is not ready. Open Monitoring to check it, then try again.</string>
+  <!-- Install reason: the root bridge did not start the root manager command. -->
+  <string name="module_install_failed_did_not_run">The root bridge did not start the install. Check root access and try again.</string>
+  <!-- Install reason: the root manager command ended with an error. -->
+  <string name="module_install_failed_command_failed">The root manager command ended with an error. Try again, or install the module file by hand in your root manager.</string>
+  <!-- Install reason: the root manager did not answer in time. -->
+  <string name="module_install_failed_timeout">The root manager took too long to answer. Check that it is running and try again.</string>
+  <!-- Install reason: an unexpected fault. -->
+  <string name="module_install_failed_unexpected">The install did not complete. Try again.</string>
+  <!-- Notification title after a good install. -->
+  <string name="module_reboot_title">NightJar installed the boot module</string>
+  <!-- Notification text after a good install. -->
+  <string name="module_reboot_text">Restart the phone to start the boot module.</string>
+  <!-- Notification button: restart the phone. -->
+  <string name="module_reboot_action">Restart now</string>
+</resources>

@@ -1,0 +1,191 @@
+// The NightJar Mast app shell. It wires every module together.
+
+import java.security.MessageDigest
+
+plugins {
+    alias(libs.plugins.nightjar.android.application)
+}
+
+val repoRootDir: Directory = rootProject.layout.projectDirectory
+
+/**
+ * Puts the boot module into a generated assets folder for the one-tap installer:
+ * - module/nightjar-mast.zip: the zip of the boot module packaging (:module:zip), which stages
+ *   the module/ folder with its scripts, module.prop and the bridge binaries;
+ * - module/nightjar-mast.zip.sha256: the sha256 of that zip, computed here from the copied bytes,
+ *   in sha256sum format.
+ * Nothing of it is committed: both files are made at build time.
+ */
+abstract class BundleBootModule : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val moduleZip: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun bundle() {
+        val out = outputDir.get().asFile
+        out.deleteRecursively()
+        val folder = File(out, "module").apply { mkdirs() }
+        val zip = File(folder, ZIP_NAME)
+        moduleZip.get().asFile.copyTo(zip, overwrite = true)
+        val digest = MessageDigest.getInstance("SHA-256")
+        zip.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        val sha = digest.digest().joinToString("") { "%02x".format(it) }
+        File(folder, "$ZIP_NAME.sha256").writeText("$sha  $ZIP_NAME\n")
+    }
+
+    companion object {
+        const val ZIP_NAME = "nightjar-mast.zip"
+    }
+}
+
+// The module of a debug app holds the debug bridge, and the module of any other build type holds the
+// release bridge. Each pins the data key of its own build type (see :module package.gradle.kts).
+val bundleBootModule = tasks.register<BundleBootModule>("bundleBootModule") {
+    dependsOn(":module:zip")
+    moduleZip.set(repoRootDir.file("module/build/module/out/nightjar-mast-module.zip"))
+    outputDir.set(layout.buildDirectory.dir("generated/moduleAssets"))
+}
+
+val bundleBootModuleRelease = tasks.register<BundleBootModule>("bundleBootModuleRelease") {
+    dependsOn(":module:zipRelease")
+    moduleZip.set(repoRootDir.file("module/build/module/release/out/nightjar-mast-module.zip"))
+    outputDir.set(layout.buildDirectory.dir("generated/moduleAssetsRelease"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        val moduleTask = if (variant.buildType == "debug") bundleBootModule else bundleBootModuleRelease
+        variant.sources.assets?.addGeneratedSourceDirectory(moduleTask, BundleBootModule::outputDir)
+    }
+}
+
+// The web address that the Help rows open: <base>/<page>. Blank (the default) hides every Help entry.
+val helpBaseUrl: String = providers.gradleProperty("nightjar.helpBaseUrl").orElse("").get().trim()
+
+android {
+    defaultConfig {
+        buildConfigField("String", "HELP_BASE_URL", "\"" + helpBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"") + "\"")
+        // The help viewer is enabled only when the build has a help address.
+        manifestPlaceholders["helpViewerEnabled"] = helpBaseUrl.isNotEmpty()
+        // Without these two the package has no version name, and the evidence export wrote
+        // "unknown" as the app version.
+        // One source with the boot module: nightjar.versionName and nightjar.versionCode in gradle.properties.
+        versionCode = providers.gradleProperty("nightjar.versionCode").get().toInt()
+        versionName = providers.gradleProperty("nightjar.versionName").get()
+        // Only the ABIs that have the root bridge. The app is useless on an ABI without it, so no
+        // other native library (maps, database) ships for one. Same property as the bridge build.
+        ndk {
+            providers.gradleProperty("nightjar.bridge.abis").orElse("arm64-v8a").get()
+                .split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+                .forEach { abiFilters += it }
+        }
+    }
+    packaging {
+        jniLibs {
+            // The root bridge and probe ship as lib/<abi>/lib*.so but are executables. The package
+            // manager must extract them into nativeLibraryDir (legacy packaging), and the build must
+            // not strip them, because the launcher checks their sha256 from the bridge BuildConfig.
+            useLegacyPackaging = true
+            keepDebugSymbols += setOf("**/libnjbridge.so", "**/libnjprobe.so")
+        }
+    }
+}
+
+// Pipeline micro-benchmarks. They live in the JVM unit-test set in the package below, and only the
+// nightjarPerf task runs them (the nightly workflow calls it). Every other test task leaves the
+// package out, so the unit tests and the full check stay fast. Results: build/reports/perf.
+val perfTestPattern = "dev/nightjar/mast/perf/**"
+
+tasks.withType<Test>().configureEach {
+    if (name != "nightjarPerf") exclude(perfTestPattern)
+}
+
+tasks.register<Test>("nightjarPerf") {
+    group = "verification"
+    description = "Runs the JVM micro-benchmarks of the bus, the analyzer runtime and the correlator."
+    // Reuse the class folders and the class path of the debug unit tests. A plain provider, not a
+    // map of the task provider, so this task does not run the unit tests first.
+    val unitTests = tasks.named<Test>("testDebugUnitTest")
+    testClassesDirs = files(providers.provider { unitTests.get().testClassesDirs })
+    classpath = files(providers.provider { unitTests.get().classpath })
+    dependsOn("compileDebugUnitTestKotlin", "compileDebugUnitTestJavaWithJavac")
+    include(perfTestPattern)
+    systemProperty("nightjar.perf.reportDir", layout.buildDirectory.dir("reports/perf").get().asFile.absolutePath)
+    providers.gradleProperty("nightjar.perf.warmups").orNull?.let { systemProperty("nightjar.perf.warmups", it) }
+    providers.gradleProperty("nightjar.perf.iterations").orNull?.let { systemProperty("nightjar.perf.iterations", it) }
+    maxHeapSize = "2g"
+    // A benchmark measures the machine it runs on now, so an earlier result is never reused.
+    outputs.upToDateWhen { false }
+}
+
+dependencies {
+    implementation(project(":contract"))
+    implementation(project(":core:api"))
+    implementation(project(":core:api:ui"))
+    implementation(project(":dal:api"))
+    implementation(project(":core:context"))
+    implementation(project(":core:detection"))
+    implementation(project(":core:baseline"))
+    implementation(project(":core:correlation"))
+    implementation(project(":core:policy"))
+    implementation(project(":core:enforcement"))
+    implementation(project(":core:alerts"))
+    implementation(project(":core:recorder"))
+    implementation(project(":core:store"))
+    implementation(project(":dal:registry"))
+    implementation(project(":backend:qualcomm"))
+    implementation(project(":backend:aosp"))
+    implementation(project(":backend:iradio3"))
+    implementation(project(":backend:bridgeclient"))
+    implementation(project(":backend:samsung"))
+    implementation(project(":backend:mediatek"))
+    implementation(project(":bridge"))
+    implementation(project(":oem:oplus"))
+    implementation(project(":hook"))
+    implementation(project(":net:downloader"))
+    implementation(project(":profiles"))
+    implementation(project(":ui:design"))
+    implementation(project(":ui:surface"))
+    implementation(project(":ui:feature-onboarding"))
+    implementation(project(":ui:feature-status"))
+    implementation(project(":ui:feature-timeline"))
+    implementation(project(":ui:feature-map"))
+    implementation(project(":ui:feature-protect"))
+    implementation(project(":ui:feature-incident"))
+    implementation(project(":ui:feature-health"))
+    implementation(project(":ui:feature-settings"))
+    implementation(project(":ui:feature-research"))
+    // The Hilt-free detection and correlation assembly, shared with the replay.
+    implementation(project(":replay"))
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.process)
+    implementation(libs.androidx.biometric)
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.hilt.work)
+    // The developer export reads the recorder tables through the store database's open helper.
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.sqlite)
+    // The shared Compose test rule and fixtures (NjComposeRule) of the design module.
+    testImplementation(testFixtures(project(":ui:design")))
+    // The store fakes (in-memory analyzer state rows) for the checkpoint store tests.
+    testImplementation(testFixtures(project(":core:store")))
+    testImplementation(libs.androidx.navigation.testing)
+    // kotlin.test needs its JUnit 4 variant on this classpath, or kotlin.test.Test does not resolve.
+    testImplementation(libs.kotlin.test.junit)
+    // The deep-link entry and router tests run on a device: the entry alias and the intents.
+    androidTestImplementation(libs.bundles.android.instrumented.test)
+    debugImplementation(project(":quality"))
+}

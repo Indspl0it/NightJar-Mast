@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Lock cover: shows while the app lock hides the app. -->
+  <string name="app_lock_brand" translatable="false">NightJar</string>
+  <string name="app_lock_title">Locked</string>
+  <string name="app_lock_limit">Monitoring runs while locked.</string>
+  <string name="app_lock_unlock">Unlock</string>
+  <!-- Lock cover when the phone has no screen lock or biometric that can open the app. -->
+  <string name="app_lock_setup_body">Set a screen lock on this phone to open NightJar.</string>
+  <string name="app_lock_setup_open_settings">Open settings</string>
+  <!-- System biometric prompt. -->
+  <string name="app_lock_prompt_title">Unlock NightJar</string>
+  <string name="app_lock_prompt_subtitle_unlock">Use your fingerprint, face or screen lock.</string>
+  <string name="app_lock_prompt_subtitle_confirm">Confirm this action with your fingerprint, face or screen lock.</string>
+</resources>

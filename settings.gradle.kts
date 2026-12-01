@@ -57,6 +57,7 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 // Every project, with its folder relative to the repository root.
 val nightjarProjects: Map<String, String> = linkedMapOf(
     // App shell
+    ":app" to "app",
     // Frozen contracts and interfaces
     ":contract" to "contract",
     ":core:api" to "core/api",

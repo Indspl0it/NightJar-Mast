@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Name of the notification channel for held operations that wait for an answer. -->
+    <string name="hook_prompt_channel_name">Held actions</string>
+    <!-- Description of that channel. -->
+    <string name="hook_prompt_channel_description">NightJar holds some phone actions and asks you to allow or block them.</string>
+    <!-- Button of the prompt: let the held action run. -->
+    <string name="hook_prompt_allow">Allow</string>
+    <!-- Button of the prompt: stop the held action. -->
+    <string name="hook_prompt_block">Block</string>
+    <!-- Line under every prompt. The held action runs when the user does not answer. -->
+    <string name="hook_prompt_default_note">If you do not answer, NightJar allows it.</string>
+    <!-- Text of the prompt on a locked screen. It shows no detail. -->
+    <string name="hook_prompt_public_text">NightJar needs your answer.</string>
+
+    <!-- Title: an eSIM change waits. -->
+    <string name="hook_prompt_esim_title">Allow this eSIM change?</string>
+    <!-- An app asked to download an eSIM profile. -->
+    <string name="hook_prompt_esim_download">An app asked to download an eSIM profile. You did not start this in Settings.</string>
+    <!-- An app asked to switch the active eSIM profile. -->
+    <string name="hook_prompt_esim_switch">An app asked to switch the eSIM profile. You did not start this in Settings.</string>
+    <!-- An eSIM change of an unknown kind. -->
+    <string name="hook_prompt_esim_other">An app asked to change the eSIM. You did not start this in Settings.</string>
+</resources>

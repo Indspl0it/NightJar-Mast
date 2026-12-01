@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Debug builds only. The app debug control lets the overload device tests publish synthetic
+  test events and switch the busy analyzer, through "adb shell content call". It is
+  exported so the shell can reach it, and every call checks that the Binder caller has the shell
+  UID or root. It writes nothing to the radio, the policy or the settings.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+  <application>
+    <provider
+      android:name="dev.nightjar.mast.app.debugcontrol.DebugControlProvider"
+      android:authorities="${applicationId}.app.debugcontrol"
+      android:exported="true" />
+    <!-- Debug builds only: the walkthrough harness opens one route by name. Shell use only. -->
+    <activity
+      android:name="dev.nightjar.mast.app.walkthrough.WalkthroughEntryActivity"
+      android:exported="true"
+      android:excludeFromRecents="true"
+      android:noHistory="true"
+      android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+  </application>
+
+</manifest>
