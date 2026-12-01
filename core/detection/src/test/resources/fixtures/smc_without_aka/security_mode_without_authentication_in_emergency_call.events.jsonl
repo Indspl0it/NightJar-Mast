@@ -1,0 +1,3 @@
+{"context":{"emergency_state":"emergency"}}
+{"seq":"1","tsElapsedNs":"1000000000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1700001000000","securityModeObserved":{"layer":"LAYER_NAS","netType":"NET_TYPE_NR_SA"}}
+{"seq":"2","tsElapsedNs":"1000005000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1700001000005","securityModeObserved":{"layer":"LAYER_NAS","netType":"NET_TYPE_NR_SA","accepted":false,"akaCompleted":false}}

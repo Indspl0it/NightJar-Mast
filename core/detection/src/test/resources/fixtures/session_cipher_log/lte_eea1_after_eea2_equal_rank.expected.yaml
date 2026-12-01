@@ -1,0 +1,18 @@
+# EEA2, then EEA1, then EEA3 on 001-01 LTE within two minutes. The three 4G ciphers have the
+# same rank, so none is weaker than another: each session is one plain information record.
+findings:
+  - analyzer: session_cipher_log
+    version: 4
+    reason: session_logged
+    severity: INFO
+    evidence_seqs: [1]
+  - analyzer: session_cipher_log
+    version: 4
+    reason: session_logged
+    severity: INFO
+    evidence_seqs: [2]
+  - analyzer: session_cipher_log
+    version: 4
+    reason: session_logged
+    severity: INFO
+    evidence_seqs: [3]

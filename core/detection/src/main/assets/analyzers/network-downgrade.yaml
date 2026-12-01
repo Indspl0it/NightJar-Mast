@@ -1,0 +1,141 @@
+# Network type downgrade detector.
+#
+# Contract for the Kotlin analyzer that this file names. The analyzer has three checks.
+#
+# Signal check:
+# - A finding needs a move of the serving network type from NR or LTE to GSM or UMTS, while the
+#   60 seconds before the move showed NR or LTE with RSRP at -110 dBm or better.
+#   dropped_to_2g          the move ends on GSM. Medium, never Strong.
+#   dropped_to_3g          the move ends on UMTS. Weak, information only. It never notifies.
+# - A loss of service (reason REASON_NO_SERVICE, a registration state without service, or a move
+#   to no network type) clears the signal history. The next move after it takes its start type
+#   only from a later report of this SIM, never from the from_net_type field of the change event.
+# - The analyzer strings are neutral about the target network type.
+#
+# Operator 2G check (moved here from the operator 2G rule, same logic):
+# - Each NetTypeChanged of this SIM to GSM, at a place where the phone did not learn that 2G is
+#   normal for the serving network. It needs no signal history. Both reasons are MEDIUM and
+#   never STRONG (a move to 2G is STRONG only with protocol proof, which other detectors give).
+#   on_2g_not_learned      the SIM is not roaming.
+#   on_2g_partner_roaming  the SIM is roaming and moves to a partner 2G cell.
+# - The learned 2G presence is the twoGPresence of the SIM context. The context reads an unknown
+#   presence as "not learned", so an unknown presence never removes a warning. There is no
+#   operator or country table. Where 2G is learned normal, the check gives nothing.
+# - Only a known change reason counts. REASON_UNSPECIFIED is unknown: a change that the user
+#   could have made is never raised. A change at any event confidence counts, because the runtime
+#   passes NetTypeChanged as a context event.
+# - The own-change state counts as known from the first event, as in the context record that the
+#   rule read before it moved here.
+# - The two reasons have their own gates (roaming_foreign_plmn, two_g_normal_here, attach_window),
+#   so the coverage_hole and second_sim_witness gates of the signal check never reach them. They
+#   have their own title and summary. The harmless causes and the steps of the analyzer strings
+#   cover both checks.
+# - The extra inputs of the old rule (obs.cell.serving, obs.reg.state, ctx.two_g_learned,
+#   ctx.journal) are optional here, so the signal check stays available on phones without them.
+#
+# 5G standalone check (moved here from the SIM ID hiding detector, same logic, same reason key):
+# - sa_pushed_to_nsa: a SIM that is registered on 5G standalone, and that can use it (SuciProvisioning
+#   sa_capable), moves to 5G non-standalone or LTE, while the 60 seconds before the move showed NR
+#   standalone RSRP at -105 dBm or better. Medium signal, incident type SIM_ID_REQUESTED: on 5G
+#   standalone the SIM hides its ID, so a push off it can expose the ID.
+# - sa_capable false is unknown standalone capability, not "cannot use 5G standalone". It gives no
+#   finding. A SIM change starts a new SIM load.
+# - The reason is quiet during any call (quiet_during_call) and during an emergency call: a voice
+#   call falls back from 5G standalone to LTE when the phone has no voice over 5G. This is a
+#   detector false-positive rule: the runner reads the call context. The move after the call ends
+#   is judged as usual.
+# - Its own gates: coverage_hole (both SIMs leave 5G standalone with poor RSRP history) and
+#   roaming_foreign_plmn. It has no downgrade tag, so two_g_normal_here never applies.
+# - Its inputs obs.cell.signal (NR RSRP history) and obs.sim.suci_profile (the capability) are
+#   optional here. Without them the check gives no finding (unknown is not a finding).
+#
+# Every check:
+# - The analyzer is quiet during an emergency call (quiet_during_emergency_call), because
+#   emergency calls often use 2G or 3G.
+# - No finding (never raise): a change that NightJar made (NetTypeChanged reason
+#   REASON_NIGHTJAR_ACTION, or an enforcement journal entry for this SIM within 120 seconds, or an
+#   open enforcement transaction) and a change that the user made (reason REASON_USER_POLICY).
+#   A device-wide event does not say which SIM moved, so it never moves this SIM.
+# - Unknown is not a finding for the signal check: an unknown source or target network type, no
+#   RSRP history, or an unknown own-change state gives no finding. An unknown reason
+#   (REASON_UNSPECIFIED) is checked against the enforcement journal, so a firmware-only source
+#   still works for the signal check.
+# - Context events are never dropped because of their confidence: EnforcementEvent and the reason
+#   of NetTypeChanged always reach the analyzer, so an own change is never missed. The analyzer
+#   applies min_confidence to signal check findings itself.
+# - Inputs: the network type source (design label obs.fw.network_type) is obs.net_type.current.
+#   The optional modem inputs (design labels obs.qmi.nas.serving_system and
+#   obs.f3.rrc.conn_release) are obs.reg.state and obs.rrc.redirect.
+# - Every move to GSM shares the phenomenon key downgrade.to_geran with the unsecured redirect
+#   detector, so a redirect followed by the drop counts once.
+id: network_downgrade
+version: 5
+feature_id: network_downgrade
+kind: consistency
+implementation: kotlin:dev.nightjar.mast.detection.analyzers.network_downgrade.NetworkDowngradeAnalyzer
+requires:
+  all: [obs.net_type.current, ctx.enforcement.own_net_type_change]
+optional: [obs.reg.state, obs.rrc.redirect, obs.cell.serving, obs.cell.signal, obs.sim.suci_profile, ctx.two_g_learned, ctx.journal]
+unavailable:
+  - state: unavailable
+    reason: "@string/network_downgrade_unavailable_no_source"
+  - state: needs_permission
+    reason: "@string/network_downgrade_unavailable_permission"
+  - state: degraded
+    reason: "@string/network_downgrade_unavailable_reduced"
+  - state: unverified
+    reason: "@string/network_downgrade_unavailable_unverified"
+min_install_level: L1
+tiers: [T1, T2, T3, T4, T5]
+consumes: [NetTypeChanged, RegistrationState, CellObserved, RrcEventObserved, EnforcementEvent, SuciProvisioning, SimChanged]
+min_confidence: MEDIUM
+default_enabled: true
+quiet_during_emergency_call: true
+severity_out: [LOW, INFO]
+signals:
+  - { key: dropped_to_2g, raw: LOW, class: MEDIUM, incident_type: FORCED_2G }
+  - { key: dropped_to_3g, raw: INFO, class: WEAK, incident_type: INFO_ONLY }
+  - key: on_2g_not_learned
+    raw: LOW
+    class: MEDIUM
+    incident_type: FORCED_2G
+    gates: [roaming_foreign_plmn, two_g_normal_here, attach_window]
+    strings: { title: "@string/network_downgrade_on_2g_title", summary: "@string/network_downgrade_on_2g_summary" }
+  - key: on_2g_partner_roaming
+    raw: LOW
+    class: MEDIUM
+    incident_type: FORCED_2G
+    gates: [roaming_foreign_plmn, two_g_normal_here, attach_window]
+    strings: { title: "@string/network_downgrade_on_2g_title", summary: "@string/network_downgrade_on_2g_roaming_summary" }
+  - key: sa_pushed_to_nsa
+    raw: LOW
+    class: MEDIUM
+    incident_type: SIM_ID_REQUESTED
+    gates: [coverage_hole, roaming_foreign_plmn]
+    quiet_during_emergency_call: true
+    quiet_during_call: true
+    strings: { title: "@string/network_downgrade_sa_push_title", summary: "@string/network_downgrade_sa_push_summary" }
+gates: [attach_window, roaming_foreign_plmn, two_g_normal_here, coverage_hole, second_sim_witness]
+fp_note: "@string/network_downgrade_fp_note"
+strings:
+  title: "@string/network_downgrade_title"
+  summary: "@string/network_downgrade_summary"
+  innocentCauses: ["@string/network_downgrade_innocent_1", "@string/network_downgrade_innocent_2", "@string/network_downgrade_innocent_roaming", "@string/network_downgrade_innocent_sa_gaps"]
+  whatToDo: ["@string/network_downgrade_todo_1", "@string/network_downgrade_todo_2", "@string/network_downgrade_todo_reconnect", "@string/network_downgrade_todo_sa_preferred"]
+  learnMore: "@string/network_downgrade_learn_more"
+sources:
+  - ref: "3GPP TS 36.331, RRC connection release with redirection to another radio access technology"
+    url: "https://www.3gpp.org/ftp/Specs/archive/36_series/36.331/"
+  - ref: "3GPP TS 23.272, circuit-switched fallback for voice calls"
+    url: "https://www.3gpp.org/ftp/Specs/archive/23_series/23.272/"
+  - ref: "Rayhunter 2G downgrade heuristic"
+  - ref: "3GPP TS 36.331, system information block type 7 (GERAN neighbours)"
+  - ref: "3GPP TS 33.501, subscription concealed identifier (SUCI) on 5G standalone"
+  - ref: "3GPP TS 23.502, EPS fallback for voice calls"
+changelog:
+  - { version: 1, date: "2026-11-22", change: "First version." }
+  - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
+  - { version: 3, date: "2026-11-27", change: "A move to no network type (airplane mode, SIM change, modem restart) now clears the signal history, so a quick return on 2G is not reported as a downgrade." }
+  - { version: 4, date: "2026-11-28", change: "The analyzer is quiet during an emergency call. The emergency_call_fallback reason and the emergency gate are removed." }
+  - { version: 5, date: "2026-11-30", change: "The operator 2G rule moved into this detector as the reasons on_2g_not_learned and on_2g_partner_roaming, and the move off 5G standalone moved here from the SIM ID hiding detector as the reason sa_pushed_to_nsa (quiet during any call). A loss of service now clears the signal history, and the next move after it takes its start type only from a later report. The operator 2G check keeps the roaming state of the last registration, so a stale roaming flag does not read as home." }
+budget_ms: 2

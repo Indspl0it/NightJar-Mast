@@ -1,0 +1,1 @@
+{"seq":"1","tsElapsedNs":"1000000000000","sim":0,"source":"SOURCE_OTA","confidence":"CONFIDENCE_HIGH","backend":"qualcomm","tsWallMs":"1700001000000","systemInfoObserved":{"sib":"SIB6","cell":{"netType":"NET_TYPE_LTE","mcc":"001","mnc":"01","tacOrLac":1,"cellId":"256","pci":1,"arfcn":1300},"legacyPriorityMax":6,"servingLtePriorityMax":4}}

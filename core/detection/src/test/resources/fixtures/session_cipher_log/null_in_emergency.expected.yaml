@@ -1,0 +1,3 @@
+# "NULL integrity and ciphering" during an emergency call. The null cipher reason is quiet
+# during an emergency call, so there is no finding.
+findings: []

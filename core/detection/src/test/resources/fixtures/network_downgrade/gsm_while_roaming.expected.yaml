@@ -1,0 +1,7 @@
+# A move to a partner GSM cell while roaming gives the roaming reason.
+findings:
+  - analyzer: network_downgrade
+    version: 5
+    reason: on_2g_partner_roaming
+    severity: LOW
+    evidence_seqs: [1]

@@ -1,0 +1,7 @@
+# The modem reports the insecure A5/2 anomaly string.
+findings:
+  - analyzer: null_cipher
+    version: 3
+    reason: null_security
+    severity: HIGH
+    evidence_seqs: [1]

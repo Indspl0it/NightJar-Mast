@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Pre-security redirect check: a cell sends the phone to 2G before encryption starts. -->
+  <string name="presecurity_redirect_title">Redirect to 2G before security mode</string>
+  <string name="presecurity_redirect_summary">Cell moved the phone to 2G before cipher started</string>
+  <!-- Usual harmless causes. -->
+  <string name="presecurity_redirect_innocent_1">2G fallback for calls at weak signal</string>
+  <string name="presecurity_redirect_innocent_2">Carrier with 2G voice service</string>
+  <!-- What the user can do. One instruction for each string. -->
+  <string name="presecurity_redirect_todo_1">Enable Block 2G</string>
+  <string name="presecurity_redirect_todo_2">On repeat, move to another area</string>
+  <!-- Why the check cannot run, or runs with less coverage, on this phone. -->
+  <string name="presecurity_redirect_unavailable_no_modem_logs">Modem logs not supplied by this phone</string>
+  <string name="presecurity_redirect_unavailable_unverified">Required modem log lines not confirmed on this phone. Check excluded from the verdict.</string>
+  <string name="presecurity_redirect_unavailable_degraded">No plain radio messages on this phone. Modem log lines only. Some cases can be missed.</string>
+  <!-- Note about usual harmless causes, shown with a finding. -->
+  <string name="presecurity_redirect_fp_note">A move to 2G during a call is often normal at weak 4G or 5G signal. Reported only when it came before security mode.</string>
+</resources>

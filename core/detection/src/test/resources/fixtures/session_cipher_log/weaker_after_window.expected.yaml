@@ -1,0 +1,13 @@
+# EEA2 on 001-01 LTE, then 31 days later EEA1. The best value is older than 30 days, so
+# EEA1 is only logged.
+findings:
+  - analyzer: session_cipher_log
+    version: 4
+    reason: session_logged
+    severity: INFO
+    evidence_seqs: [1]
+  - analyzer: session_cipher_log
+    version: 4
+    reason: session_logged
+    severity: INFO
+    evidence_seqs: [2]

@@ -1,0 +1,6 @@
+findings:
+  - analyzer: presecurity_redirect
+    version: 3
+    reason: release_to_3g_before_security
+    severity: HIGH
+    evidence_seqs: [1, 2]

@@ -1,0 +1,8 @@
+# A 2G cipher mode command with SC=0: no ciphering. The user label is "Cipher mode command
+# (no ciphering)".
+findings:
+  - analyzer: null_cipher
+    version: 3
+    reason: null_security
+    severity: HIGH
+    evidence_seqs: [1]

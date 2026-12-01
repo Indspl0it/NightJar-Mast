@@ -1,0 +1,44 @@
+# The phone modem found a fake 2G tower and refused to use it. The OPLUS key-log hook (LSPosed)
+# delivers each blocked-tower record as one FakeBsBlocked event with the ARFCN. Each valid record
+# makes one finding. An ARFCN outside the GSM range makes no finding. The key log gives no network
+# type (the hook sends it as unknown), and the modem check is a 2G check, so the network type is
+# not checked: a check on an unknown value would never fire.
+id: modem_fake_bts_blocked
+version: 4
+feature_id: modem_fake_bts_blocked
+kind: signature
+requires:
+  all: [obs.okl.type70, obs.cell.serving]
+min_install_level: L3
+tiers: [T1]
+consumes: [FakeBsBlocked]
+min_confidence: HIGH
+default_enabled: true
+severity_out: [HIGH]
+signals:
+  - { key: modem_blocked_fake_bts, raw: HIGH, class: STRONG, incident_type: FORCED_2G }
+predicate: "event.arfcn >= 0 && event.arfcn <= 1023"
+emit: { reason: modem_blocked_fake_bts, severity: HIGH }
+gates: [attach_window, second_sim_witness]
+strings:
+  title: "@string/modem_fake_bts_blocked_title"
+  summary: "@string/modem_fake_bts_blocked_summary"
+  innocentCauses:
+    - "@string/modem_fake_bts_blocked_innocent_1"
+  whatToDo:
+    - "@string/modem_fake_bts_blocked_todo_1"
+    - "@string/modem_fake_bts_blocked_todo_2"
+unavailable:
+  - { state: needs_install, reason: "@string/modem_fake_bts_blocked_unavailable_l3" }
+  - { state: unavailable, reason: "@string/modem_fake_bts_blocked_unavailable_oem" }
+  - { state: unverified, reason: "@string/modem_fake_bts_blocked_unavailable_unverified" }
+  - { state: degraded, reason: "@string/modem_fake_bts_blocked_unavailable_barring_off" }
+sources:
+  - ref: "OPLUS telephony key-log handler: key-log type 70 is a fake base station blocked by the modem, value is the ARFCN (firmware analysis of the reference phone)"
+  - ref: "Qualcomm GSM radio resource fake base station detection and cell barring (modem firmware strings of the reference phone)"
+  - ref: "3GPP TS 45.005, GSM ARFCN numbering (0 to 1023)"
+changelog:
+  - { version: 1, date: "2026-11-22", change: "First version." }
+  - { version: 2, date: "2026-11-24", change: "The network type is not checked. The key log gives none, so version 1 never fired." }
+  - { version: 3, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
+  - { version: 4, date: "2026-11-29", change: "The position capability is no longer required: the finding needs no location. The location permission state is removed with it." }

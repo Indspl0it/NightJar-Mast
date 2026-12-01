@@ -1,0 +1,14 @@
+# The signal check reports the drop from good NR to GSM. The change names a known reason
+# (redirect) and 2G is not learned at this place, so the operator 2G check reports the same move
+# too. Both findings share the phenomenon downgrade.to_geran, so the move counts once.
+findings:
+  - analyzer: network_downgrade
+    version: 5
+    reason: dropped_to_2g
+    severity: LOW
+    evidence_seqs: [14, 16]
+  - analyzer: network_downgrade
+    version: 5
+    reason: on_2g_not_learned
+    severity: LOW
+    evidence_seqs: [16]

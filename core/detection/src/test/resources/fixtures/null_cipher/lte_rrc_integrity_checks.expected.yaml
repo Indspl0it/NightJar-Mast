@@ -1,0 +1,4 @@
+# The LTE radio layer check lines: "EIA0 not valid ... Integrity algo = 2" and "Null integrity
+# is not valid: Integrity algo = 2, Ciphering = 2". Algorithm 2 is EIA2 and EEA2. The EIA0 check
+# line is the modem's own check, not a network offer. Nothing is emitted.
+findings: []

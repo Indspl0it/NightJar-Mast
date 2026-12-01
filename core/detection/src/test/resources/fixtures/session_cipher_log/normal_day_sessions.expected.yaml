@@ -1,0 +1,18 @@
+# An ordinary day: LTE with EEA2 and EEA3 (the same strength), then 5G standalone with NEA2.
+# Every activation is logged for information. No null_cipher and no weaker_than_seen.
+findings:
+  - analyzer: session_cipher_log
+    version: 4
+    reason: session_logged
+    severity: INFO
+    evidence_seqs: [2]
+  - analyzer: session_cipher_log
+    version: 4
+    reason: session_logged
+    severity: INFO
+    evidence_seqs: [4]
+  - analyzer: session_cipher_log
+    version: 4
+    reason: session_logged
+    severity: INFO
+    evidence_seqs: [5]

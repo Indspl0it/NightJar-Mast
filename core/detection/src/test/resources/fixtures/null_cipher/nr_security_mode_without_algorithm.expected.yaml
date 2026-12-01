@@ -1,0 +1,3 @@
+# "Received RRC Security Mode Command DLM" in 5G prints no algorithm number. An unknown
+# algorithm never makes a finding.
+findings: []

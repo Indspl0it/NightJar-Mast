@@ -1,0 +1,3 @@
+# 5G standalone check: the SIM profile does not say that the SIM can use 5G standalone. Unknown
+# capability gives no finding.
+findings: []

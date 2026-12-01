@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The detector that reports when the phone modem refuses a fake 2G cell. -->
+  <string name="modem_fake_bts_blocked_title">Modem blocked fake 2G cell</string>
+  <string name="modem_fake_bts_blocked_summary">Modem flagged a 2G cell as fake and did not use it</string>
+  <!-- Harmless causes of a finding. -->
+  <string name="modem_fake_bts_blocked_innocent_1">Real 2G cell with wrong parameters</string>
+  <!-- What the user can do. -->
+  <string name="modem_fake_bts_blocked_todo_1">Keep Block 2G on</string>
+  <string name="modem_fake_bts_blocked_todo_2">On repeat at this place, avoid it</string>
+  <!-- Why the detector cannot run. Device check shows one of these texts. -->
+  <string name="modem_fake_bts_blocked_unavailable_l3">Needs LSPosed</string>
+  <string name="modem_fake_bts_blocked_unavailable_oem">Not available on this phone</string>
+  <string name="modem_fake_bts_blocked_unavailable_unverified">Not tested on this phone</string>
+  <string name="modem_fake_bts_blocked_unavailable_barring_off">Modem fake-2G check is off. Turn it on.</string>
+</resources>

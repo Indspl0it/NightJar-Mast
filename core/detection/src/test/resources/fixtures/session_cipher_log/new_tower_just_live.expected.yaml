@@ -1,0 +1,13 @@
+# A new tower in a known tracking area uses the same cipher as the old one. Both sessions are
+# logged for information. No finding.
+findings:
+  - analyzer: session_cipher_log
+    version: 4
+    reason: session_logged
+    severity: INFO
+    evidence_seqs: [2]
+  - analyzer: session_cipher_log
+    version: 4
+    reason: session_logged
+    severity: INFO
+    evidence_seqs: [4]

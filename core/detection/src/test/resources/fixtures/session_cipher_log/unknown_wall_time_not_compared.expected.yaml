@@ -1,0 +1,13 @@
+# The phone clock is not known (no wall time on the events). The 30-day history cannot be
+# used, so EEA1 after EEA2 is logged and never compared.
+findings:
+  - analyzer: session_cipher_log
+    version: 4
+    reason: session_logged
+    severity: INFO
+    evidence_seqs: [1]
+  - analyzer: session_cipher_log
+    version: 4
+    reason: session_logged
+    severity: INFO
+    evidence_seqs: [2]

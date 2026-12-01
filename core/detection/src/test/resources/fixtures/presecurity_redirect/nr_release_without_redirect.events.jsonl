@@ -1,0 +1,2 @@
+{"seq":"1","tsElapsedNs":"1000000000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1700001000000","rrcEventObserved":{"kind":"KIND_CONNECTION_SETUP","netType":"NET_TYPE_NR_SA"}}
+{"seq":"2","tsElapsedNs":"1000300000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1700001000300","rrcEventObserved":{"kind":"KIND_CONNECTION_RELEASE","netType":"NET_TYPE_NR_SA","releaseReason":50}}

@@ -1,0 +1,3 @@
+# NightJar changed the network type 30 seconds before the move (an enforcement journal entry).
+# The operator 2G check makes nothing.
+findings: []

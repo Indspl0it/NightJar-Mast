@@ -1,0 +1,50 @@
+# A tower that tells phones to prefer 2G or 3G over 4G.
+#
+# One system information event of a cell carries two values:
+# - legacy_priority_max: the highest cell reselection priority of the GERAN (SIB7) and UTRA (SIB6)
+#   frequencies of the cell.
+# - serving_lte_priority_max: the highest LTE cell reselection priority in SIB3 and SIB5 of the
+#   same cell.
+# A finding needs both values, and the legacy priority must be higher than the LTE priority.
+# Equal priorities give no finding. A value that the cell does not send is unknown, and a
+# comparison with an unknown value is unknown, so it gives no finding. This keeps cells whose SIB5
+# has no LTE priority out (the European false alarm that the Rayhunter downgrade check fixed), and
+# it compares only priorities that are present.
+#
+# A broadcast preference for 2G is not protocol proof of an attack, so the signal class is MEDIUM,
+# never STRONG. Where 2G is normal for this network and area, the two_g_normal_here gate lowers the
+# verdict one step.
+id: sib_legacy_priority
+version: 2
+feature_id: sib_legacy_priority
+kind: signature
+requires: { all: [obs.sib.content] }
+consumes: [SystemInfoObserved]
+min_confidence: MEDIUM
+default_enabled: true
+tiers: [T2]
+min_install_level: L1
+severity_out: [HIGH]
+signals:
+  - { key: sib_legacy_priority, raw: HIGH, class: MEDIUM, incident_type: FORCED_2G }
+predicate: "event.legacy_priority_max > event.serving_lte_priority_max"
+emit: { reason: sib_legacy_priority, severity: HIGH }
+gates: [attach_window, roaming_foreign_plmn, two_g_normal_here, second_sim_witness]
+unavailable:
+  - { state: unavailable, reason: "@string/sib_legacy_priority_unavailable_ota" }
+strings:
+  title: "@string/sib_legacy_priority_title"
+  summary: "@string/sib_legacy_priority_summary"
+  innocentCauses:
+    - "@string/sib_legacy_priority_innocent_1"
+    - "@string/sib_legacy_priority_innocent_2"
+  whatToDo:
+    - "@string/sib_legacy_priority_todo_1"
+    - "@string/sib_legacy_priority_todo_2"
+sources:
+  - ref: "3GPP TS 36.331, SystemInformationBlockType3, 5, 6 and 7, cellReselectionPriority"
+  - ref: "Rayhunter, LTE SIB6 and SIB7 downgrade analyzer, version 2"
+    url: "https://github.com/EFForg/rayhunter"
+changelog:
+  - { version: 1, date: "2026-11-22", change: "First version." }
+  - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }

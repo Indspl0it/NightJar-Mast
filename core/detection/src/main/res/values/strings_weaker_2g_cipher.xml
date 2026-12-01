@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The detector that reports a cipher that is weaker than the network used before. -->
+  <string name="weaker_2g_cipher_title">Cipher downgrade</string>
+  <string name="weaker_2g_cipher_summary">Network used a weaker cipher than before</string>
+  <!-- Harmless causes of a finding. -->
+  <string name="weaker_2g_cipher_innocent_1">Older cells in the same network with weaker settings</string>
+  <!-- What the user can do. -->
+  <string name="weaker_2g_cipher_todo_1">Enable Block 2G</string>
+  <!-- Why the detector cannot run, or runs only in part. Device check shows one of these texts. -->
+  <string name="weaker_2g_cipher_unavailable_logs">Not available on this phone</string>
+  <string name="weaker_2g_cipher_unavailable_unverified">Not tested on this phone</string>
+  <string name="weaker_2g_cipher_unavailable_protected">Block 2G is on. 2G check not needed.</string>
+</resources>

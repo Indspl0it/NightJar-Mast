@@ -1,0 +1,3 @@
+# 5G standalone check: airplane mode, no service, then the phone registers on a roaming LTE network.
+# A loss of service comes between 5G standalone and LTE, so this is not a push off 5G standalone.
+findings: []

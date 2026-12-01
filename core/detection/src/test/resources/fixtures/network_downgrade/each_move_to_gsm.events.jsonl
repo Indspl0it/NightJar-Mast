@@ -1,0 +1,4 @@
+{"context":{"roaming":false,"two_g_normal_here":false}}
+{"seq":"1","tsElapsedNs":"1000000000000","sim":0,"source":"SOURCE_QMI","confidence":"CONFIDENCE_HIGH","backend":"test","tsWallMs":"1795211000000","schemaMinor":1,"netTypeChanged":{"fromNetType":"NET_TYPE_LTE","toNetType":"NET_TYPE_GSM","reason":"REASON_REDIRECT","domain":"DOMAIN_VOICE"}}
+{"seq":"2","tsElapsedNs":"1060000000000","sim":0,"source":"SOURCE_QMI","confidence":"CONFIDENCE_HIGH","backend":"test","tsWallMs":"1795211060000","schemaMinor":1,"netTypeChanged":{"fromNetType":"NET_TYPE_GSM","toNetType":"NET_TYPE_LTE","reason":"REASON_RESELECTION","domain":"DOMAIN_VOICE"}}
+{"seq":"3","tsElapsedNs":"1300000000000","sim":0,"source":"SOURCE_QMI","confidence":"CONFIDENCE_HIGH","backend":"test","tsWallMs":"1795211300000","schemaMinor":1,"netTypeChanged":{"fromNetType":"NET_TYPE_LTE","toNetType":"NET_TYPE_GSM","reason":"REASON_REDIRECT","domain":"DOMAIN_VOICE"}}

@@ -1,0 +1,8 @@
+# A key-log type 70 record as the hook delivers it: the ARFCN, no network type. The modem
+# check is a 2G check, so the record makes one finding.
+findings:
+  - analyzer: modem_fake_bts_blocked
+    version: 4
+    reason: modem_blocked_fake_bts
+    severity: HIGH
+    evidence_seqs: [1]

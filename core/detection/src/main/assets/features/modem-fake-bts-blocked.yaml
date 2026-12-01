@@ -1,0 +1,29 @@
+id: modem_fake_bts_blocked
+kind: detector
+category: fake_bs
+title: "@string/feature_modem_fake_bts_blocked_title"
+summary: "@string/feature_modem_fake_bts_blocked_summary"
+requires:
+  all: [obs.okl.type70, obs.cell.serving]
+min_install_level: L3
+tiers: [T1]
+status: feasible
+per_sim: true
+cost:
+  text: "@string/feature_detector_cost"
+  impact: none
+revert:
+  type: none
+  text: "@string/feature_detector_revert"
+restart_required: false
+presets:
+  watch: "on"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: false
+  group: common
+  order: 24
+analyzer_ids: [modem_fake_bts_blocked]
+safety_radio_write: false
+honest_limit: "@string/feature_modem_fake_bts_blocked_honest_limit"

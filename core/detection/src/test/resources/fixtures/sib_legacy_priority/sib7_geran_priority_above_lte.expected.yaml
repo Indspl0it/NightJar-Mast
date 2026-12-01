@@ -1,0 +1,6 @@
+findings:
+  - analyzer: sib_legacy_priority
+    version: 2
+    reason: sib_legacy_priority
+    severity: HIGH
+    evidence_seqs: [2]

@@ -1,0 +1,4 @@
+{"context":{"emergency_state":"emergency"}}
+{"seq":"1","tsElapsedNs":"1000000000000","sim":0,"source":"SOURCE_OTA","confidence":"CONFIDENCE_HIGH","backend":"qualcomm","tsWallMs":"1700001000000","rrcEventObserved":{"kind":"KIND_CONNECTION_SETUP","netType":"NET_TYPE_LTE"}}
+{"seq":"2","tsElapsedNs":"1000150000000","sim":0,"source":"SOURCE_OTA","confidence":"CONFIDENCE_HIGH","backend":"qualcomm","tsWallMs":"1700001000150","redirectObserved":{"sourceNetType":"NET_TYPE_LTE","targetNetType":"NET_TYPE_GSM","kind":"KIND_CONNECTION_RELEASE","preSecurity":true,"targetArfcns":[20]}}
+{"seq":"3","tsElapsedNs":"1000600000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1700001000600","netTypeChanged":{"fromNetType":"NET_TYPE_LTE","toNetType":"NET_TYPE_GSM","reason":"REASON_REDIRECT"}}

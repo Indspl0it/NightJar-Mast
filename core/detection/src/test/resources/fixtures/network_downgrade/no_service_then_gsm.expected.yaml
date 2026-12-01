@@ -1,0 +1,5 @@
+# Good LTE for two minutes, then a loss of service (reason no service), then GSM 25 seconds later.
+# The change to GSM still names LTE as its start type, but the loss of service cleared the signal
+# history and the stored type, so the move is not a downgrade from good LTE: no dropped_to_2g.
+# The change to GSM has no reason, so the operator 2G check makes nothing too.
+findings: []

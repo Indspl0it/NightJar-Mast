@@ -1,0 +1,3 @@
+# 5G standalone check: a voice call moves the SIM from 5G standalone to LTE (EPS fallback). The
+# reason is quiet during any call, so the move gives no finding.
+findings: []

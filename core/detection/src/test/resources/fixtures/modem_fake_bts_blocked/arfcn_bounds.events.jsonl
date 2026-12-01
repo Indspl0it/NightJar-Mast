@@ -1,0 +1,4 @@
+{"seq":"1","tsElapsedNs":"1000000000000","sim":0,"source":"SOURCE_OKL","confidence":"CONFIDENCE_HIGH","backend":"oplus","tsWallMs":"1700001000000","schemaMinor":1,"fakeBsBlocked":{"arfcn":0}}
+{"seq":"2","tsElapsedNs":"1010000000000","sim":0,"source":"SOURCE_OKL","confidence":"CONFIDENCE_HIGH","backend":"oplus","tsWallMs":"1700001010000","schemaMinor":1,"fakeBsBlocked":{"arfcn":1023}}
+{"seq":"3","tsElapsedNs":"1020000000000","sim":0,"source":"SOURCE_OKL","confidence":"CONFIDENCE_HIGH","backend":"oplus","tsWallMs":"1700001020000","schemaMinor":1,"fakeBsBlocked":{"arfcn":1024}}
+{"seq":"4","tsElapsedNs":"1030000000000","sim":0,"source":"SOURCE_OKL","confidence":"CONFIDENCE_HIGH","backend":"oplus","tsWallMs":"1700001030000","schemaMinor":1,"fakeBsBlocked":{"arfcn":-1}}

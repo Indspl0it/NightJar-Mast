@@ -1,0 +1,7 @@
+# The modem reports the "NULL integrity and ciphering" anomaly string.
+findings:
+  - analyzer: null_cipher
+    version: 3
+    reason: null_security
+    severity: HIGH
+    evidence_seqs: [1]

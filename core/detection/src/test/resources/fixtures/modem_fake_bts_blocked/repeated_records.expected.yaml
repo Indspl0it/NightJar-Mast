@@ -1,0 +1,12 @@
+# Each valid record makes its own finding, also for the same tower. The correlator folds them.
+findings:
+  - analyzer: modem_fake_bts_blocked
+    version: 4
+    reason: modem_blocked_fake_bts
+    severity: HIGH
+    evidence_seqs: [1]
+  - analyzer: modem_fake_bts_blocked
+    version: 4
+    reason: modem_blocked_fake_bts
+    severity: HIGH
+    evidence_seqs: [2]

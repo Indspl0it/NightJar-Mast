@@ -1,0 +1,30 @@
+id: presecurity_redirect
+kind: detector
+category: fake_bs
+title: "@string/feature_presecurity_redirect_title"
+summary: "@string/feature_presecurity_redirect_summary"
+requires:
+  all: [obs.rrc.redirect, obs.rrc.security_mode, ctx.two_g_learned]
+min_install_level: L1
+tiers: [T1, T2, T3]
+status: investigate
+per_sim: true
+cost:
+  text: "@string/feature_detector_cost"
+  impact: none
+revert:
+  type: none
+  text: "@string/feature_detector_revert"
+restart_required: false
+presets:
+  watch: "on"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: false
+  group: common
+  order: 38
+analyzer_ids: [presecurity_redirect]
+safety_radio_write: false
+honest_limit: "@string/feature_presecurity_redirect_honest_limit"
+false_positive: "@string/presecurity_redirect_fp_note"

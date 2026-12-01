@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The check that finds a cell that tells phones to prefer 2G or 3G over 4G. -->
+  <string name="sib_legacy_priority_title">2G priority above 4G</string>
+  <string name="sib_legacy_priority_summary">Cell ranks 2G above 4G (can push phones to 2G)</string>
+  <!-- Usual harmless causes. -->
+  <string name="sib_legacy_priority_innocent_1">Carrier prioritises 2G for voice</string>
+  <string name="sib_legacy_priority_innocent_2">Leftover settings after a network plan change</string>
+  <!-- What the user can do. One instruction for each text. -->
+  <string name="sib_legacy_priority_todo_1">Enable Block 2G</string>
+  <string name="sib_legacy_priority_todo_2">Check other alerts for this cell</string>
+  <!-- Why the check cannot run on this phone. The screen shows it under "Not available on this phone". -->
+  <string name="sib_legacy_priority_unavailable_ota">Needs plain modem logs of cell broadcasts. Not supplied by this phone.</string>
+</resources>

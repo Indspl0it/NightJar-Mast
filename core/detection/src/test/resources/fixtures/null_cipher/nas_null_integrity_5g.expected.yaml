@@ -1,0 +1,7 @@
+# A 5G NAS security mode command with null integrity (NIA0).
+findings:
+  - analyzer: null_cipher
+    version: 3
+    reason: null_security
+    severity: HIGH
+    evidence_seqs: [1]

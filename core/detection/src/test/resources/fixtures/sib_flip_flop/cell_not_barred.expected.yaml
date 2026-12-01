@@ -1,0 +1,5 @@
+# Normalized events 97, 108 and 109 of the LTE capture in the replay corpus: the cell check
+# ("CSP: cell_is_barred:0, plmn_match_has_failed:0") and system information acquired. The same
+# check again with medium confidence, on a strong serving cell. No value tag changes and no
+# barred frequency, so nothing is made.
+findings: []

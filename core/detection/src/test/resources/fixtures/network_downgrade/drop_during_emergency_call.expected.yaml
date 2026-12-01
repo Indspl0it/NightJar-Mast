@@ -1,0 +1,3 @@
+# A drop from 5G to 2G while an emergency call is active. The analyzer is quiet during an
+# emergency call, so there is no finding.
+findings: []

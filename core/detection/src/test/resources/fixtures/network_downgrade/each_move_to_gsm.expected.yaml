@@ -1,0 +1,13 @@
+# Operator 2G check: each move to GSM makes its own finding. The move back to LTE makes nothing.
+# The signal check makes nothing: there is no signal history before either move.
+findings:
+  - analyzer: network_downgrade
+    version: 5
+    reason: on_2g_not_learned
+    severity: LOW
+    evidence_seqs: [1]
+  - analyzer: network_downgrade
+    version: 5
+    reason: on_2g_not_learned
+    severity: LOW
+    evidence_seqs: [3]

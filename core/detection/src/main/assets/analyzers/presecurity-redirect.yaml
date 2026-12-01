@@ -1,0 +1,143 @@
+# Pre-security redirect to 2G or 3G.
+#
+# A tower can end a radio connection and send the phone to another network type. When it does
+# this before the radio link has security, nothing proves that the tower is genuine. A redirect to
+# 2G (GSM) or 3G (UMTS) at that point is the known way to push a phone onto a network without
+# mutual authentication.
+#
+# The analyzer decides the order itself. It does not trust the pre_security field of a redirect:
+# on the modem log path that field always reads false, because a release log line does not say
+# whether security came first. Only over-the-air messages give it in full. So the state machine
+# follows the connection:
+# - unknown (the start state): the analyzer has not seen the start of the current connection.
+#   Nothing is emitted here, whatever an event says: unknown order never reads as an attack.
+# - unsecured: a connection setup was seen, and no accepted access-layer security mode since.
+# - secured: the access-layer security mode was accepted on this connection.
+#
+# Transitions:
+# - A connection setup (RrcEventObserved) starts a new connection: unsecured, from every state.
+# - An access-layer security mode that is not refused moves unsecured to secured. A security mode
+#   failure (accepted false) never secures. A security mode command line alone carries no
+#   acceptance, so the modem log path secures on the activation or completion line after it.
+# - In unsecured, a release to 2G or 3G emits, whatever its pre_security field says. The
+#   connection is over, so the state goes back to unknown, and the 2G radio start that follows
+#   does not count a second time.
+# - In unsecured, a release that gives 2G or 3G a higher priority than every LTE frequency emits
+#   a medium signal. The phone moves later, at its next cell choice.
+# - In unsecured, the 2G radio start because of a redirect (no release line seen) emits
+#   corroboration only. Its modem log rule is still pending, so it never decides a verdict.
+# - unsecured ends after 60 seconds. Security normally follows the setup within a second, so a
+#   longer gap means a lost security line, and a later release must not read as pre-security.
+# - secured ends after 10 minutes without a new connection.
+#
+# Self-induced changes never raise: a network type change by the user's settings (USER_POLICY)
+# or by NightJar itself (NIGHTJAR_ACTION) has another reason than REDIRECT, so no transition
+# matches it. A redirect to LTE or NR, or from 2G back to LTE after a call, is not a downgrade
+# and never matches. A redirect after security is the normal call fallback and never matches.
+#
+# Known limit: a release that carries both a priority list and a redirect can reach the analyzer
+# as two events. When the release event comes first, the state is unknown before the priority
+# event, and only the release counts.
+#
+# Emergency calls, the attach window, roaming, a second SIM that sees the same event and places
+# where 2G is normal are context gates: the verdict engine lowers the verdict, the analyzer does
+# not hide the finding. Where 2G is not learned for this network and place, the 2G gate stays off.
+id: presecurity_redirect
+version: 3
+feature_id: presecurity_redirect
+kind: sequence
+requires:
+  all: [obs.rrc.redirect, obs.rrc.security_mode, ctx.two_g_learned]
+optional: [obs.ota.plaintext]
+min_install_level: L1
+tiers: [T1, T2, T3]
+consumes: [RrcEventObserved, RedirectObserved, NetTypeChanged, SecurityModeObserved]
+min_confidence: MEDIUM
+default_enabled: true
+quiet_during_emergency_call: true
+severity_out: [HIGH, LOW]
+states: [unknown, unsecured, secured]
+transitions:
+  # unknown
+  # 0: a connection setup starts a connection without security.
+  - from: unknown
+    on: RrcEventObserved
+    if: "event.kind == CONNECTION_SETUP"
+    to: unsecured
+
+  # unsecured
+  # 1: a release that sends the phone to 2G before security. Protocol proof.
+  - from: unsecured
+    on: RedirectObserved
+    if: "event.kind == CONNECTION_RELEASE && event.target_net_type == GSM"
+    emit: { reason: release_to_2g_before_security, severity: HIGH }
+    to: unknown
+  # 2: a release that sends the phone to 3G before security. Protocol proof.
+  - from: unsecured
+    on: RedirectObserved
+    if: "event.kind == CONNECTION_RELEASE && event.target_net_type == UMTS"
+    emit: { reason: release_to_3g_before_security, severity: HIGH }
+    to: unknown
+  # 3: a release before security that gives 2G or 3G a higher priority than every LTE
+  # frequency. The phone moves later, at its next cell choice, so this is a medium signal.
+  - from: unsecured
+    on: RedirectObserved
+    if: "event.kind == IDLE_MOBILITY_PRIORITY && (event.target_net_type == GSM || event.target_net_type == UMTS)"
+    emit: { reason: priority_to_2g_or_3g_before_security, severity: LOW }
+    to: unsecured
+  # 4: the access layer of LTE or NR has security. A refused security mode never secures.
+  - from: unsecured
+    on: SecurityModeObserved
+    if: "event.layer == AS && event.accepted != false && (event.net_type == LTE || event.net_type == NR_SA || event.net_type == NR_NSA)"
+    to: secured
+  # 5: the 2G radio started because of a redirect, and no access-layer security came first.
+  # Fed by a pending modem log rule: corroboration only. The connection is over.
+  - from: unsecured
+    on: NetTypeChanged
+    if: "event.reason == REDIRECT && event.to_net_type == GSM"
+    emit: { reason: moved_to_2g_before_security, severity: LOW }
+    to: unknown
+  # 6: a lost security line. The order of this connection is no longer known.
+  - from: unsecured
+    after: 60s
+    to: unknown
+
+  # secured
+  # 7: a connection setup starts a new connection without security.
+  - from: secured
+    on: RrcEventObserved
+    if: "event.kind == CONNECTION_SETUP"
+    to: unsecured
+  # 8: a secured state does not last. Ten minutes without a new connection ends it.
+  - from: secured
+    after: 10m
+    to: unknown
+signals:
+  - { key: release_to_2g_before_security, raw: HIGH, class: STRONG, incident_type: FORCED_2G }
+  - { key: release_to_3g_before_security, raw: HIGH, class: STRONG, incident_type: FORCED_2G }
+  - { key: priority_to_2g_or_3g_before_security, raw: LOW, class: MEDIUM, incident_type: FORCED_2G }
+  - { key: moved_to_2g_before_security, raw: LOW, class: CORROBORATION, incident_type: FORCED_2G }
+gates: [attach_window, roaming_foreign_plmn, two_g_normal_here, second_sim_witness]
+strings:
+  title: "@string/presecurity_redirect_title"
+  summary: "@string/presecurity_redirect_summary"
+  innocentCauses:
+    - "@string/presecurity_redirect_innocent_1"
+    - "@string/presecurity_redirect_innocent_2"
+  whatToDo:
+    - "@string/presecurity_redirect_todo_1"
+    - "@string/presecurity_redirect_todo_2"
+unavailable:
+  - { state: unavailable, reason: "@string/presecurity_redirect_unavailable_no_modem_logs" }
+  - { state: unverified, reason: "@string/presecurity_redirect_unavailable_unverified" }
+  - { state: degraded, reason: "@string/presecurity_redirect_unavailable_degraded" }
+fp_note: "@string/presecurity_redirect_fp_note"
+sources:
+  - ref: "3GPP TS 36.331, RRCConnectionRelease: redirectedCarrierInfo and idleModeMobilityControlInfo"
+  - ref: "3GPP TS 33.401, access-stratum security activation before a redirect"
+  - ref: "EFF Rayhunter, connection_redirect_2g_downgrade heuristic"
+    url: "https://github.com/EFForg/rayhunter"
+changelog:
+  - { version: 1, date: "2026-11-22", change: "First version." }
+  - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
+  - { version: 3, date: "2026-11-29", change: "The analyzer is quiet during an emergency call (quiet_during_emergency_call) instead of using the emergency session gate. Detection logic otherwise unchanged." }

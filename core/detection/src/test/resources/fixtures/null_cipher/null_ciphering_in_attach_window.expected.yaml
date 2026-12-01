@@ -1,0 +1,8 @@
+# Null ciphering inside the attach window. The finding is made and the attach window gate
+# fires on it.
+findings:
+  - analyzer: null_cipher
+    version: 3
+    reason: null_security
+    severity: HIGH
+    evidence_seqs: [1]

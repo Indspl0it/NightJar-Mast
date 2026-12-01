@@ -1,0 +1,29 @@
+id: null_cipher
+kind: detector
+category: cipher
+title: "@string/feature_null_cipher_title"
+summary: "@string/feature_null_cipher_summary"
+requires:
+  any: [obs.rrc.security_mode, obs.nas.security_mode, obs.nas.cipher_alg, obs.gsm.cipher_state, obs.hal3.security_algorithms]
+min_install_level: L1
+tiers: [T1, T2, T3, T4]
+status: investigate
+per_sim: true
+cost:
+  text: "@string/feature_detector_cost"
+  impact: none
+revert:
+  type: none
+  text: "@string/feature_detector_revert"
+restart_required: false
+presets:
+  watch: "on"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: false
+  group: common
+  order: 31
+analyzer_ids: [null_cipher]
+safety_radio_write: false
+honest_limit: "@string/feature_null_cipher_honest_limit"

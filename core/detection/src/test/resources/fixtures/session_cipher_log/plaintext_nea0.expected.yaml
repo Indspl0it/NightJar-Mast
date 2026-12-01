@@ -1,0 +1,8 @@
+# T2 plaintext 5G NAS security mode command with NEA0 and NIA0, outside an emergency call.
+# One information record.
+findings:
+  - analyzer: session_cipher_log
+    version: 4
+    reason: session_logged
+    severity: INFO
+    evidence_seqs: [1]

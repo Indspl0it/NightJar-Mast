@@ -1,0 +1,8 @@
+# Six synthetic system information value tag changes in 7.5 minutes, with no modification
+# paging. The fifth change makes the finding. The sixth one starts a new count that runs out.
+findings:
+  - analyzer: sib_flip_flop
+    version: 3
+    reason: sib_flip_flop
+    severity: LOW
+    evidence_seqs: [1, 2, 3, 4, 5]

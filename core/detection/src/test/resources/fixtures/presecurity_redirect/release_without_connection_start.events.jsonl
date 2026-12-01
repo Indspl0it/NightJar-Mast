@@ -1,0 +1,2 @@
+{"seq":"1","tsElapsedNs":"1000000000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1700001000000","redirectObserved":{"sourceNetType":"NET_TYPE_LTE","targetNetType":"NET_TYPE_GSM","kind":"KIND_CONNECTION_RELEASE"}}
+{"seq":"2","tsElapsedNs":"1000400000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1700001000400","netTypeChanged":{"fromNetType":"NET_TYPE_LTE","toNetType":"NET_TYPE_GSM","reason":"REASON_REDIRECT"}}

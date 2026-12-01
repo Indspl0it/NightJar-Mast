@@ -1,0 +1,8 @@
+# A synthetic line in the standard numbering: "Null integrity is valid: Integrity algo = 2,
+# Ciphering = 0". The radio layer cipher is EEA0. No emergency session.
+findings:
+  - analyzer: null_cipher
+    version: 3
+    reason: null_security
+    severity: HIGH
+    evidence_seqs: [1]

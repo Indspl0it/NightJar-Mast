@@ -1,0 +1,4 @@
+# "Initial Security Activation: copy comp K-RRC-enc. Ciphering Algo = 3": the modem cipher
+# code 3 is AES, so the map records EEA2. The null integrity check line of the same setup
+# follows. Nothing is emitted.
+findings: []

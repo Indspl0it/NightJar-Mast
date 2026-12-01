@@ -1,0 +1,6 @@
+findings:
+  - analyzer: smc_without_aka
+    version: 3
+    reason: smc_without_aka
+    severity: HIGH
+    evidence_seqs: [2]

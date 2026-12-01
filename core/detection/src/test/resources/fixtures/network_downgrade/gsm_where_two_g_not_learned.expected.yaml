@@ -1,0 +1,8 @@
+# A move from LTE to GSM on the home network, where 2G is not learned and the user and
+# NightJar did not cause it.
+findings:
+  - analyzer: network_downgrade
+    version: 5
+    reason: on_2g_not_learned
+    severity: LOW
+    evidence_seqs: [1]

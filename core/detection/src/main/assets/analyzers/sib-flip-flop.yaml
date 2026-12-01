@@ -1,0 +1,93 @@
+# A tower changes its broadcast setup (system information) again and again in a short time. Fast
+# changes keep the phone reading system information and drain the battery (an attack on SIB1).
+# The reason for a barred frequency on a strong signal was removed: real networks bar frequencies
+# as normal practice and the finding told the user nothing to do.
+#
+# The runtime builds this analyzer from this file alone (a DSL sequence, one machine per SIM).
+#
+# Inputs (modem log lines from the F3 map, as GenericEvent with a type):
+# - rrc.si_value_tag_changed: the LTE line "Value tags changed". The modem compares the value tag
+#   of the cell with the stored one. NR has no such line in the modem log, so this reason covers
+#   LTE cells only.
+# - rrc.si_modification_paging (LTE) and rrc.short_message (NR): the network announced a change.
+#   An announced change is a normal change, so the count starts again. An NR short message is
+#   also used for public warning bits, and it starts the count again too (fewer findings, never
+#   more).
+
+# Rules:
+# - sib_flip_flop: 5 value tag changes with no announced change in between, where no gap between
+#   two changes is longer than 10 minutes. Every 5 changes within 10 minutes match this rule. A
+#   run that is slower (up to 40 minutes for 5 changes) also matches. The research found 0 value
+#   tag changes per hour in normal use, so the wider rule adds little risk and misses no real run.
+#
+# DSL limits (documented decisions):
+# - The design asks for a rate analyzer. A rate analyzer compares with a learned baseline, and no
+#   baseline exists for system information changes. A fixed count in a time window is a sequence.
+# - One sequence has one current state. While a run of changes is counted, a strong-cell bar is
+#   not seen, and a change ends the strong-cell watch. This can miss a finding, never add one.
+# - The DSL cannot join the RSRP of the barred cell itself. The rule uses the serving cell
+#   measurement just before the bar.
+# - SystemInfoObserved from the over-the-air source (one tier only) carries the value tag, but the
+#   DSL cannot compare it with an earlier event. Only the modem log lines are used here.
+#
+# Inputs: the design labels map to catalog IDs. obs.rrc.si_change is obs.sib.change_rate,
+# obs.rrc.cell_barred and obs.rrc.sib are obs.sib.content, and obs.fw.signal is obs.cell.signal.
+id: sib_flip_flop
+version: 3
+feature_id: sib_flip_flop
+kind: sequence
+requires:
+  all: [obs.sib.change_rate, obs.sib.content]
+min_install_level: L1
+tiers: [T1, T2, T3]
+consumes: [GenericEvent]
+min_confidence: MEDIUM
+default_enabled: true
+severity_out: [LOW]
+signals:
+  - { key: sib_flip_flop, raw: LOW, class: MEDIUM, incident_type: UNTRUSTED_TOWER }
+gates: [second_sim_witness]
+states: [idle, changed_1, changed_2, changed_3, changed_4]
+transitions:
+  # A value tag change starts a run, also from the strong-cell watch.
+  - { from: idle, on: GenericEvent, if: "event.type == 'rrc.si_value_tag_changed'", to: changed_1 }
+  - { from: changed_1, on: GenericEvent, if: "event.type == 'rrc.si_value_tag_changed'", to: changed_2 }
+  - { from: changed_2, on: GenericEvent, if: "event.type == 'rrc.si_value_tag_changed'", to: changed_3 }
+  - { from: changed_3, on: GenericEvent, if: "event.type == 'rrc.si_value_tag_changed'", to: changed_4 }
+  - from: changed_4
+    on: GenericEvent
+    if: "event.type == 'rrc.si_value_tag_changed'"
+    emit: { reason: sib_flip_flop, severity: LOW }
+    to: idle
+  # An announced change starts the count again.
+  - { from: changed_1, on: GenericEvent, if: "event.type == 'rrc.si_modification_paging' || event.type == 'rrc.short_message'", to: idle }
+  - { from: changed_2, on: GenericEvent, if: "event.type == 'rrc.si_modification_paging' || event.type == 'rrc.short_message'", to: idle }
+  - { from: changed_3, on: GenericEvent, if: "event.type == 'rrc.si_modification_paging' || event.type == 'rrc.short_message'", to: idle }
+  - { from: changed_4, on: GenericEvent, if: "event.type == 'rrc.si_modification_paging' || event.type == 'rrc.short_message'", to: idle }
+  # A gap longer than 10 minutes ends the run.
+  - { from: changed_1, after: 10m, to: idle }
+  - { from: changed_2, after: 10m, to: idle }
+  - { from: changed_3, after: 10m, to: idle }
+  - { from: changed_4, after: 10m, to: idle }
+  # Strong-cell watch: a strong serving cell measurement starts it, a weak or unknown one ends it.
+  # The watch ends 60 seconds after it started. The next strong measurement starts it again.
+strings:
+  title: "@string/sib_flip_flop_title"
+  summary: "@string/sib_flip_flop_summary"
+  innocentCauses:
+    - "@string/sib_flip_flop_innocent_1"
+  whatToDo:
+    - "@string/sib_flip_flop_todo_1"
+# Install level L1. The over-the-air tier runs the analyzer. The other modem tiers stay unverified
+# until the modem log lines are checked on them. Tiers without the modem log cannot run it.
+unavailable:
+  - { state: unavailable, reason: "@string/sib_flip_flop_unavailable_no_modem_log" }
+  - { state: unverified, reason: "@string/sib_flip_flop_unavailable_unverified" }
+sources:
+  - ref: "3GPP TS 36.331: system information value tag, SI modification period and paging with systemInfoModification"
+  - ref: "3GPP TS 38.331: short message with systemInfoModification, cellBarred and intraFreqReselection"
+  - ref: "Research of this project: SI change, modification paging and barring lines in the modem log, and their rate in normal use"
+changelog:
+  - { version: 1, date: "2026-11-22", change: "First version." }
+  - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
+  - { version: 3, date: "2026-11-29", change: "The barred frequency on a strong signal reason is removed: real networks bar frequencies as normal practice." }

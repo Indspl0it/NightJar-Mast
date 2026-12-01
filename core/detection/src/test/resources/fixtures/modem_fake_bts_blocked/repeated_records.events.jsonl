@@ -1,0 +1,2 @@
+{"seq":"1","tsElapsedNs":"1000000000000","sim":0,"source":"SOURCE_OKL","confidence":"CONFIDENCE_HIGH","backend":"oplus","tsWallMs":"1700001000000","schemaMinor":1,"fakeBsBlocked":{"arfcn":62}}
+{"seq":"2","tsElapsedNs":"1005000000000","sim":0,"source":"SOURCE_OKL","confidence":"CONFIDENCE_HIGH","backend":"oplus","tsWallMs":"1700001005000","schemaMinor":1,"fakeBsBlocked":{"arfcn":62}}

@@ -1,0 +1,29 @@
+id: sib_flip_flop
+kind: detector
+category: fake_bs
+title: "@string/feature_sib_flip_flop_title"
+summary: "@string/feature_sib_flip_flop_summary"
+requires:
+  all: [obs.sib.change_rate, obs.sib.content, obs.cell.signal]
+min_install_level: L1
+tiers: [T1, T2, T3]
+status: investigate
+per_sim: true
+cost:
+  text: "@string/feature_detector_cost"
+  impact: none
+revert:
+  type: none
+  text: "@string/feature_detector_revert"
+restart_required: false
+presets:
+  watch: "on"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: false
+  group: common
+  order: 42
+analyzer_ids: [sib_flip_flop]
+safety_radio_write: false
+honest_limit: "@string/feature_sib_flip_flop_honest_limit"

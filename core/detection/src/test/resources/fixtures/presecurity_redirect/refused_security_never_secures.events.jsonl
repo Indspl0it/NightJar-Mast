@@ -1,0 +1,3 @@
+{"seq":"1","tsElapsedNs":"1000000000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1700001000000","rrcEventObserved":{"kind":"KIND_CONNECTION_SETUP","netType":"NET_TYPE_LTE"}}
+{"seq":"2","tsElapsedNs":"1000050000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1700001000050","securityModeObserved":{"layer":"LAYER_AS","netType":"NET_TYPE_LTE","intAlg":"INTEGRITY_ALG_EIA0","accepted":false}}
+{"seq":"3","tsElapsedNs":"1000100000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1700001000100","redirectObserved":{"sourceNetType":"NET_TYPE_LTE","targetNetType":"NET_TYPE_GSM","kind":"KIND_CONNECTION_RELEASE"}}

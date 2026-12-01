@@ -1,0 +1,18 @@
+# EEA2 at home, then a roaming network that uses EEA1 and A5/1. The history is per network, so
+# the weaker algorithms on the other network are only logged.
+findings:
+  - analyzer: session_cipher_log
+    version: 4
+    reason: session_logged
+    severity: INFO
+    evidence_seqs: [2]
+  - analyzer: session_cipher_log
+    version: 4
+    reason: session_logged
+    severity: INFO
+    evidence_seqs: [4]
+  - analyzer: session_cipher_log
+    version: 4
+    reason: session_logged
+    severity: INFO
+    evidence_seqs: [6]

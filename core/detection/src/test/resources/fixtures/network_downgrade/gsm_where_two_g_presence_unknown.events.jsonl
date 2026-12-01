@@ -1,0 +1,2 @@
+{"context":{"roaming":false}}
+{"seq":"1","tsElapsedNs":"1000000000000","sim":0,"source":"SOURCE_QMI","confidence":"CONFIDENCE_HIGH","backend":"test","tsWallMs":"1795211000000","schemaMinor":1,"netTypeChanged":{"fromNetType":"NET_TYPE_LTE","toNetType":"NET_TYPE_GSM","reason":"REASON_REDIRECT","domain":"DOMAIN_VOICE"}}

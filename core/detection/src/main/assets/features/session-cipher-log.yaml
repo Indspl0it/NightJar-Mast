@@ -1,0 +1,30 @@
+id: session_cipher_log
+kind: platform
+category: platform
+title: "@string/feature_session_cipher_log_title"
+summary: "@string/feature_session_cipher_log_summary"
+requires:
+  any: [obs.rrc.security_mode, obs.nas.security_mode, obs.nas.cipher_alg, obs.gsm.cipher_state, obs.hal3.security_algorithms]
+min_install_level: L1
+tiers: [T1, T2, T3, T4]
+status: investigate
+per_sim: true
+cost:
+  text: "@string/feature_platform_no_cost"
+  impact: none
+revert:
+  type: none
+  text: "@string/feature_platform_no_revert"
+restart_required: false
+presets:
+  watch: "on"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: false
+  group: common
+  order: 0
+analyzer_ids: [session_cipher_log]
+safety_radio_write: false
+honest_limit: "@string/feature_session_cipher_log_honest_limit"
+false_positive: "@string/session_cipher_log_fp_note"

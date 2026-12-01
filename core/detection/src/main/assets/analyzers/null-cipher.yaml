@@ -1,0 +1,53 @@
+# The network sets up a connection with a null ciphering or null integrity algorithm, or the
+# modem reports a null-security anomaly. Two things keep text tokens out: the decoders put only a
+# parsed algorithm value into enc_alg and int_alg (a log line that only contains a token such as
+# EIA0 is not evidence, and the modem's internal cipher codes are mapped to the standard numbering
+# first), and the predicate tests only those enum values. An unknown algorithm or anomaly makes no
+# finding. A null offer that the phone refused (accepted is false) still makes a finding: the
+# network offer is the evidence. The EIA0_REJECTED anomaly is the modem's own check line, not a
+# network offer, and makes no finding. During an emergency call the analyzer is quiet
+# (quiet_during_emergency_call), because the standard allows null security for emergency calls
+# only.
+id: null_cipher
+version: 3
+feature_id: null_cipher
+kind: signature
+requires:
+  any: [obs.rrc.security_mode, obs.nas.security_mode, obs.nas.cipher_alg, obs.gsm.cipher_state, obs.hal3.security_algorithms]
+min_install_level: L1
+tiers: [T1, T2, T3, T4]
+consumes: [SecurityModeObserved]
+# Modem-log and radio HAL 3 events are medium confidence. HIGH would make the detector blind on
+# every tier except the plaintext radio messages.
+min_confidence: MEDIUM
+default_enabled: true
+quiet_during_emergency_call: true
+severity_out: [HIGH]
+signals:
+  - { key: null_security, raw: HIGH, class: STRONG, incident_type: ENCRYPTION_OFF }
+predicate: "event.enc_alg == EEA0 || event.enc_alg == NEA0 || event.enc_alg == A5_0 || event.int_alg == EIA0 || event.int_alg == NIA0 || event.anomaly == SC_ZERO || event.anomaly == INSECURE_A5_2 || event.anomaly == NULL_INT_AND_CIPH"
+emit: { reason: null_security, severity: HIGH }
+gates: [attach_window]
+strings:
+  title: "@string/null_cipher_title"
+  summary: "@string/null_cipher_summary"
+  innocentCauses:
+    - "@string/null_cipher_innocent_1"
+  whatToDo:
+    - "@string/null_cipher_todo_1"
+    - "@string/null_cipher_todo_2"
+unavailable:
+  - { state: unavailable, reason: "@string/null_cipher_unavailable_logs" }
+  - { state: unverified, reason: "@string/null_cipher_unavailable_unverified" }
+  - { state: degraded, reason: "@string/null_cipher_unavailable_degraded" }
+sources:
+  - ref: "3GPP TS 33.401, LTE security mode command and the null algorithms EEA0 and EIA0"
+  - ref: "3GPP TS 33.501, 5G security mode command and the null algorithms NEA0 and NIA0"
+  - ref: "3GPP TS 44.018, GSM ciphering mode command (no ciphering) and the A5 algorithms"
+  - ref: "Android IRadio securityAlgorithmsUpdated (radio HAL 3)"
+  - ref: "Rayhunter null cipher heuristic: parse the algorithm value, never match a token in text"
+  - ref: "Modem message strings of the reference phone: LTE RRC algorithm numbers and the null-security anomaly strings"
+changelog:
+  - { version: 1, date: "2026-11-22", change: "First version." }
+  - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
+  - { version: 3, date: "2026-11-29", change: "The analyzer is quiet during an emergency call (quiet_during_emergency_call). It no longer needs the emergency context or the emergency session gate. Detection logic otherwise unchanged." }

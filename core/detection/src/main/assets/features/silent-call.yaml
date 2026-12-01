@@ -1,0 +1,30 @@
+id: silent_call
+kind: detector
+category: paging
+title: "@string/feature_silent_call_title"
+summary: "@string/feature_silent_call_summary"
+requires:
+  all: [obs.call.precise_state]
+min_install_level: L1
+tiers: [T1, T2, T3, T4, T5]
+status: feasible
+per_sim: true
+cost:
+  text: "@string/feature_detector_cost"
+  impact: none
+revert:
+  type: none
+  text: "@string/feature_detector_revert"
+restart_required: false
+presets:
+  watch: "on"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: false
+  group: common
+  order: 44
+analyzer_ids: [silent_call]
+safety_radio_write: false
+honest_limit: "@string/feature_silent_call_honest_limit"
+false_positive: "@string/silent_call_fp_note"

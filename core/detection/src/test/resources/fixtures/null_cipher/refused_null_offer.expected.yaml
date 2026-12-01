@@ -1,0 +1,8 @@
+# The phone refuses a null security offer. The network offer is the evidence, so the
+# finding is made.
+findings:
+  - analyzer: null_cipher
+    version: 3
+    reason: null_security
+    severity: HIGH
+    evidence_seqs: [1]

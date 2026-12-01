@@ -1,0 +1,9 @@
+# Three incoming calls in 8 minutes, each released before the phone rang (synthetic). The third
+# release makes one finding. The first incoming event is not evidence: the machine was in its
+# start state then.
+findings:
+  - analyzer: silent_call
+    version: 3
+    reason: silent_call_pattern
+    severity: LOW
+    evidence_seqs: [2, 3, 4, 5, 6]

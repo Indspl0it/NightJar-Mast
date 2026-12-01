@@ -1,0 +1,8 @@
+# The SIM registered as roaming abroad. Later the context roaming flag is stale and reads as home.
+# The move to GSM still gives the roaming reason from the last registration, not "not learned".
+findings:
+  - analyzer: network_downgrade
+    version: 5
+    reason: on_2g_partner_roaming
+    severity: LOW
+    evidence_seqs: [2]

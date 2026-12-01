@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The detector that reports a cell that changes its setup many times quickly. -->
+  <string name="sib_flip_flop_title">SIB flip-flop</string>
+  <string name="sib_flip_flop_summary">Cell changed its SIB many times in a short time</string>
+  <!-- Harmless causes of a finding. -->
+  <string name="sib_flip_flop_innocent_1">Network maintenance</string>
+  <!-- What the user can do. -->
+  <string name="sib_flip_flop_todo_1">Check other alerts for this cell</string>
+  <!-- Why the detector cannot run. Device check shows one of these texts. -->
+  <string name="sib_flip_flop_unavailable_no_modem_log">Needs modem log, not supplied by this phone</string>
+  <string name="sib_flip_flop_unavailable_unverified">Not tested on this phone</string>
+</resources>

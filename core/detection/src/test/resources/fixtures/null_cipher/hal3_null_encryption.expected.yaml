@@ -1,0 +1,8 @@
+# A radio HAL security algorithm report with encryption NEA0, not an unprotected emergency
+# connection.
+findings:
+  - analyzer: null_cipher
+    version: 3
+    reason: null_security
+    severity: HIGH
+    evidence_seqs: [1]

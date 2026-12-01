@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The detector that reports a connection that the network made without encryption. -->
+  <string name="null_cipher_title">Null cipher</string>
+  <string name="null_cipher_summary">Connection made without encryption (calls and texts readable)</string>
+  <!-- Harmless causes of a finding. -->
+  <string name="null_cipher_innocent_1">Emergency call (the only case allowed without encryption)</string>
+  <!-- What the user can do. -->
+  <string name="null_cipher_todo_1">In Protect, set this SIM to Lockdown</string>
+  <string name="null_cipher_todo_2">Avoid calls and texts at this place</string>
+  <!-- Why the detector cannot run. Device check shows one of these texts. -->
+  <string name="null_cipher_unavailable_logs">Not available on this phone</string>
+  <string name="null_cipher_unavailable_unverified">Not tested on this phone</string>
+  <string name="null_cipher_unavailable_degraded">Cipher settings visible for some network types only</string>
+</resources>

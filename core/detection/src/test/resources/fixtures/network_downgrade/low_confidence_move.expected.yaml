@@ -1,0 +1,8 @@
+# A move to GSM at LOW confidence still counts for the operator 2G check. A network type change is
+# a context event, and the runtime passes context events to the analyzer whatever their confidence.
+findings:
+  - analyzer: network_downgrade
+    version: 5
+    reason: on_2g_not_learned
+    severity: LOW
+    evidence_seqs: [1]

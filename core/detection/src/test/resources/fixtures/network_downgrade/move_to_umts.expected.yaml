@@ -1,0 +1,3 @@
+# A move to 3G is not part of the operator 2G check. The signal check makes nothing: there is no
+# signal history before the move.
+findings: []

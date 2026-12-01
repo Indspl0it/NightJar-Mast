@@ -1,0 +1,3 @@
+# Three missed incoming calls in 4 minutes that rang before they ended (released_before_alert is
+# false). Missed calls are normal.
+findings: []

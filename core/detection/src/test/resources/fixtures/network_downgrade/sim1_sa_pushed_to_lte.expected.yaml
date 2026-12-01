@@ -1,0 +1,8 @@
+# 5G standalone check (moved from the SIM ID hiding detector, same reason key): SIM 1 is on good NR
+# standalone, its profile says it can use it, and it moves to LTE with no own change.
+findings:
+  - analyzer: network_downgrade
+    version: 5
+    reason: sa_pushed_to_nsa
+    severity: LOW
+    evidence_seqs: [15, 16]

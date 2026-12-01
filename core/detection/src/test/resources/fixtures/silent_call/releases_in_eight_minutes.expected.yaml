@@ -1,0 +1,8 @@
+# Three incoming calls released before the phone rang, at 0, 4 and 8 minutes (synthetic). All
+# three come within 10 minutes of the first, so the third makes one finding.
+findings:
+  - analyzer: silent_call
+    version: 3
+    reason: silent_call_pattern
+    severity: LOW
+    evidence_seqs: [1, 2, 3]

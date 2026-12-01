@@ -1,0 +1,9 @@
+# The LTE AS line "Initial Security Activation ... Ciphering Algo = 3" decoded through the
+# F3 map table as EEA2 (internal code 3 = AES), with EIA2. One session_logged record:
+# layer AS, LTE, EEA2, on the test network 001-01.
+findings:
+  - analyzer: session_cipher_log
+    version: 4
+    reason: session_logged
+    severity: INFO
+    evidence_seqs: [1]

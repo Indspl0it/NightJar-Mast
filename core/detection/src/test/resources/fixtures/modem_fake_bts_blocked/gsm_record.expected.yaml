@@ -1,0 +1,7 @@
+# A record with the 2G network type and a BSIC makes one finding.
+findings:
+  - analyzer: modem_fake_bts_blocked
+    version: 4
+    reason: modem_blocked_fake_bts
+    severity: HIGH
+    evidence_seqs: [1]

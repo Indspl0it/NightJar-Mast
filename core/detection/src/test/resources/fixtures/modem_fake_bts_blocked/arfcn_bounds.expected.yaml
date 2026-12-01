@@ -1,0 +1,13 @@
+# ARFCN 0 and 1023 are inside the 2G range and make a finding each. 1024 and -1 are outside
+# the range and make none.
+findings:
+  - analyzer: modem_fake_bts_blocked
+    version: 4
+    reason: modem_blocked_fake_bts
+    severity: HIGH
+    evidence_seqs: [1]
+  - analyzer: modem_fake_bts_blocked
+    version: 4
+    reason: modem_blocked_fake_bts
+    severity: HIGH
+    evidence_seqs: [2]

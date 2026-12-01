@@ -1,0 +1,10 @@
+# The learned 2G presence is not known. The app context reads an unknown presence as "not
+# learned", so an unknown value never removes a warning: the move gives on_2g_not_learned.
+# (The old descriptor test harness read a missing value as unknown and expected nothing; the app
+# context functions and the SIM context never gave that answer.)
+findings:
+  - analyzer: network_downgrade
+    version: 5
+    reason: on_2g_not_learned
+    severity: LOW
+    evidence_seqs: [1]

@@ -1,0 +1,2 @@
+# 5G standalone check: the cells give no RSRP, so there is no signal history. No finding.
+findings: []

@@ -1,0 +1,63 @@
+# Security mode command without authentication.
+#
+# A network that starts NAS encryption with a key set that the phone does not have, and with no
+# authentication in the same procedure, did not prove that it is the real network. This is the
+# accept-without-authentication class of attack (CVE-2023-43551).
+#
+# How the decision is made:
+# - The modem looks up its own stored security contexts for the key set ID (KSI) of each NAS
+#   security mode command, and logs the result on the next debug line for the same SIM slot.
+# - The F3 map turns the failure results into a SecurityModeObserved event at the NAS layer with
+#   aka_completed set to false: "Sending security mode reject - SMC received without AKA" (5G),
+#   "No Partial/Full context exists for this KSI, send SMC Reject, need AKA" and "Partial Context
+#   does not exist for this KSI, Need AKA" (LTE, rejected), and "AKA was not performed. This is a
+#   HACK to support SMC w/o AKA" (LTE, accepted without authentication).
+# - The good results ("Partial native ctxt exists": authentication just ran, and "Matching full
+#   native context exists": a stored key set is used again after idle) never set aka_completed to
+#   false, so they make no finding.
+# - An event without aka_completed (no result line, for example a dropped debug line) is unknown
+#   and makes no finding. The predicate uses three-valued logic: unknown never passes.
+#
+# Limits of this version:
+# - The cross-check from the research (no authentication since the last deregistration and a KSI
+#   that is not stored) is not in this file. The guard language has no state for a set of stored
+#   KSIs, and the events carry no KSI. A missing result line therefore gives no finding.
+# - The failure lines are known from the message database only. No capture holds one yet.
+# - A phone that lost its saved keys (modem restart, SIM change) can reject a command that reuses
+#   an old key set. The attach_window gate covers this case after attach.
+# - 2G has no NAS security mode command. This detector does not cover 2G.
+id: smc_without_aka
+version: 3
+feature_id: smc_without_aka
+kind: signature
+requires:
+  all: [obs.nas.auth, obs.nas.security_mode, obs.nas.attach]
+unavailable:
+  - { state: unavailable, reason: "@string/smc_without_aka_unavailable_data" }
+  - { state: unverified, reason: "@string/smc_without_aka_unavailable_unverified" }
+min_install_level: L1
+tiers: [T1, T2, T3]
+consumes: [SecurityModeObserved]
+min_confidence: MEDIUM
+default_enabled: true
+quiet_during_emergency_call: true
+severity_out: [HIGH]
+predicate: "event.layer == NAS && event.aka_completed == false"
+emit: { reason: smc_without_aka, severity: HIGH }
+signals:
+  - { key: smc_without_aka, raw: HIGH, class: STRONG, incident_type: ENCRYPTION_OFF }
+gates: [attach_window]
+fp_note: "@string/smc_without_aka_fp_note"
+strings:
+  title: "@string/smc_without_aka_title"
+  summary: "@string/smc_without_aka_summary"
+  innocentCauses: ["@string/smc_without_aka_innocent_1", "@string/smc_without_aka_innocent_2"]
+  whatToDo: ["@string/smc_without_aka_todo_1", "@string/smc_without_aka_todo_2"]
+sources:
+  - ref: "3GPP TS 33.501, security mode command procedure and native security contexts (5G)"
+  - ref: "3GPP TS 24.301 and TS 33.401, NAS security mode control and key set identifier (LTE)"
+  - ref: "CVE-2023-43551, security mode command accepted without authentication"
+changelog:
+  - { version: 1, date: "2026-11-22", change: "First version." }
+  - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
+  - { version: 3, date: "2026-11-29", change: "The analyzer is quiet during an emergency call (quiet_during_emergency_call) instead of using the emergency session gate. Detection logic otherwise unchanged." }

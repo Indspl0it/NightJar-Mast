@@ -1,0 +1,2 @@
+{"seq":"1","tsElapsedNs":"1000000000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1700001000000","securityModeObserved":{"layer":"LAYER_NAS","netType":"NET_TYPE_NR_SA","imeisvRequested":true}}
+{"seq":"2","tsElapsedNs":"1300000000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1700001300000","securityModeObserved":{"layer":"LAYER_NAS","netType":"NET_TYPE_NR_SA"}}

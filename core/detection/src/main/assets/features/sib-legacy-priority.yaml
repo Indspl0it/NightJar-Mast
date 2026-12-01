@@ -1,0 +1,29 @@
+id: sib_legacy_priority
+kind: detector
+category: fake_bs
+title: "@string/feature_sib_legacy_priority_title"
+summary: "@string/feature_sib_legacy_priority_summary"
+requires:
+  all: [obs.sib.content]
+min_install_level: L1
+tiers: [T2]
+status: t2_only
+per_sim: true
+cost:
+  text: "@string/feature_detector_cost"
+  impact: none
+revert:
+  type: none
+  text: "@string/feature_detector_revert"
+restart_required: false
+presets:
+  watch: "on"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: false
+  group: common
+  order: 43
+analyzer_ids: [sib_legacy_priority]
+safety_radio_write: false
+honest_limit: "@string/feature_sib_legacy_priority_honest_limit"

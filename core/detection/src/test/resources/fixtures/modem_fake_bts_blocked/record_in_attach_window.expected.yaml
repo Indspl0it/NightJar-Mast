@@ -1,0 +1,7 @@
+# A record inside the attach window still makes the finding. The attach window gate fires on it.
+findings:
+  - analyzer: modem_fake_bts_blocked
+    version: 4
+    reason: modem_blocked_fake_bts
+    severity: HIGH
+    evidence_seqs: [1]
