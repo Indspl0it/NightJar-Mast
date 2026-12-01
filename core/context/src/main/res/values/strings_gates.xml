@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The "Could it be harmless?" line of each gate result. The name is the explanation key. -->
+    <string name="gate_context_unknown">NightJar does not know this part of the context yet. Thus it does not make this warning lower.</string>
+
+    <string name="gate_attach_window">The phone connected to the network a short time ago. At that time, networks often ask for the identity of the phone.</string>
+    <string name="gate_attach_window_not">The phone did not connect to the network again a short time ago.</string>
+
+    <string name="gate_roaming_foreign_plmn">The SIM was roaming on a foreign network. A foreign network can use different settings.</string>
+    <string name="gate_roaming_foreign_plmn_not">The SIM was not roaming on a foreign network.</string>
+
+    <string name="gate_two_g_normal_here">This phone often uses 2G on this network at this place. Thus a change to 2G can be normal here.</string>
+    <string name="gate_two_g_normal_here_not">This phone did not learn that 2G is normal on this network at this place.</string>
+
+    <string name="gate_coverage_hole">Both SIMs lost 4G and 5G at almost the same time, and the signal was weak before. This area can have bad coverage.</string>
+    <string name="gate_coverage_hole_not">The signal loss did not look like an area with bad coverage.</string>
+
+    <string name="gate_second_sim_witness">The other SIM, on a different network, saw the same thing near the same cells. Thus the cause can be the area and not one network.</string>
+    <string name="gate_second_sim_witness_not">The other SIM did not see the same thing near the same cells.</string>
+
+    <string name="gate_home_network">The SIM was on its home network.</string>
+    <string name="gate_home_network_not">The SIM was not on its home network.</string>
+
+    <string name="gate_not_recent_long_disconnect">The phone did not come back from a long signal loss in the last 10 minutes.</string>
+    <string name="gate_not_recent_long_disconnect_not">The phone came back from a long signal loss a short time ago. At that time, the network can ask for more data.</string>
+
+    <string name="gate_familiar_area">The phone knows this area from its own history.</string>
+    <string name="gate_familiar_area_not">The phone does not know this area from its own history.</string>
+</resources>
