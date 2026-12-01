@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="research_qmi_title">QMI console</string>
+    <string name="research_qmi_summary">Send QMI requests to the modem</string>
+    <string name="research_qmi_subtitle">Send QMI requests to the modem</string>
+    <string name="research_qmi_not_available">Needs the root bridge. Start it in Monitoring.</string>
+    <string name="research_qmi_no_catalogue">The message list cannot be read</string>
+    <string name="research_qmi_message">Message</string>
+    <string name="research_qmi_position">%1$d of %2$d</string>
+    <string name="research_qmi_read_only">0x%1$04X · Read</string>
+    <string name="research_qmi_writes">0x%1$04X · Changes the modem</string>
+    <string name="research_qmi_tlvs">Request TLVs</string>
+    <string name="research_qmi_tlvs_none">No TLVs.</string>
+    <string name="research_qmi_tlv_type">Type</string>
+    <string name="research_qmi_tlv_value">Value (hex)</string>
+    <string name="research_qmi_remove">Remove</string>
+    <string name="research_qmi_add_tlv">Add a TLV</string>
+    <string name="research_qmi_send">Send</string>
+    <string name="research_qmi_sending">Sending</string>
+    <string name="research_qmi_problem_message">Select a message</string>
+    <string name="research_qmi_problem_tlv">A TLV is not valid. The type is one byte. The value is hex with 2 characters a byte.</string>
+    <string name="research_qmi_problem_count">A request has at most 16 TLVs</string>
+    <string name="research_qmi_problem_large">A request has at most 4096 bytes of TLVs</string>
+    <string name="research_qmi_timeout">No answer in 5 seconds</string>
+    <string name="research_qmi_failed">The bridge could not send the request</string>
+    <string name="research_qmi_response">Answer: %1$s</string>
+    <string name="research_qmi_reveal">Show identifiers</string>
+    <string name="research_qmi_reveal_sub">Off for this visit</string>
+    <string name="research_qmi_bad_response">The answer does not have a valid TLV layout. Only the raw bytes are shown.</string>
+    <string name="research_qmi_tlv_header">TLV %1$s · %2$d bytes</string>
+    <string name="research_qmi_result_ok">Result: success</string>
+    <string name="research_qmi_result_error">Failure · %1$s</string>
+    <string name="research_qmi_raw">Raw answer</string>
+    <string name="research_qmi_write_note">This message changes the modem. Restore everything does not undo it.</string>
+    <string name="research_qmi_locked">Research mode is off. Start it to send this message.</string>
+    <string name="research_qmi_refused_ban">NightJar never changes the IMEI. The bridge did not send this message.</string>
+    <string name="research_qmi_refused_locked">Research mode is off on the bridge. It did not send this message.</string>
+    <string name="research_qmi_refused_not_allowed">Not on the read list. The bridge does not allow this message or these TLVs. It did not send the message.</string>
+    <string name="research_qmi_refused_busy">The bridge runs another modem read. It did not send this message.</string>
+    <string name="research_qmi_outcome_unknown">No answer from the bridge. The modem possibly applied the message.</string>
+    <string name="research_qmi_response_error">Error answer: %1$s</string>
+    <string name="research_qmi_problem_missing">This message needs a value for each required TLV.</string>
+    <string name="research_qmi_tlv_required">TLV %1$s · required</string>
+    <string name="research_qmi_option">%1$s %2$s</string>
+</resources>

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="research_probe_title">Probe this phone</string>
+    <string name="research_probe_summary">Find what this phone supports</string>
+    <string name="research_probe_page">Step %1$d of %2$d</string>
+    <string name="research_probe_page_start">Start</string>
+    <string name="research_probe_page_probe">Probe</string>
+    <string name="research_probe_page_results">Results</string>
+    <string name="research_probe_page_draft">Draft</string>
+    <string name="research_probe_page_save">Save</string>
+    <string name="research_probe_intro_title">Probes read only</string>
+    <string name="research_probe_intro_local">The result stays on this phone. NightJar does not upload it.</string>
+    <string name="research_probe_not_available">Needs the root bridge. Start it in Monitoring.</string>
+    <string name="research_probe_start">Start the probe</string>
+    <string name="research_probe_next">Next</string>
+    <string name="research_probe_run_title">Probe steps</string>
+    <string name="research_probe_step_qrtr">QRTR service map</string>
+    <string name="research_probe_step_diag">DIAG access</string>
+    <string name="research_probe_step_ota">Encryption of over-the-air logs</string>
+    <string name="research_probe_step_iradio">IRadio version</string>
+    <string name="research_probe_step_efs">EFS file tree</string>
+    <string name="research_probe_step_oem">OEM radio interface</string>
+    <string name="research_probe_status_waiting">Waiting</string>
+    <string name="research_probe_status_running">Checking…</string>
+    <string name="research_probe_status_found">Found</string>
+    <string name="research_probe_status_not_found">Not found</string>
+    <string name="research_probe_status_failed">No answer</string>
+    <string name="research_probe_cancel">Stop the probe</string>
+    <string name="research_probe_rerun">Probe again</string>
+    <string name="research_probe_caps_title">Capabilities</string>
+    <string name="research_probe_caps_none">The probe found no capability</string>
+    <string name="research_probe_cap_tier">Provided by: %1$s</string>
+    <string name="research_probe_cap_missing">Provided by: %1$s. Not available on this phone: %2$s</string>
+    <!-- Plain names of the capabilities that the probe reports. -->
+    <string name="research_probe_cap_qmi_console">QMI console</string>
+    <string name="research_probe_cap_raw_diag">Raw modem log</string>
+    <string name="research_probe_cap_modem_build">Modem build number</string>
+    <string name="research_probe_cap_ota_plaintext">Readable over-the-air messages</string>
+    <string name="research_probe_cap_efs_read">Modem file read</string>
+    <!-- The part of NightJar that provides a capability. -->
+    <string name="research_probe_tier_app">The app alone</string>
+    <string name="research_probe_tier_bridge">The root bridge</string>
+    <string name="research_probe_tier_boot">The boot module</string>
+    <string name="research_probe_tier_hook">The hook module</string>
+    <!-- Why a capability is not available. Each one completes "Not available on this phone: ". -->
+    <string name="research_probe_reason_no_qrtr">the modem lists no QMI service</string>
+    <string name="research_probe_reason_diag_closed">the modem log port does not answer</string>
+    <string name="research_probe_reason_no_build">the modem gives no build number</string>
+    <string name="research_probe_reason_not_sampled">the bridge does not sample over-the-air messages</string>
+    <string name="research_probe_reason_efs_closed">the modem does not let NightJar read its files</string>
+    <string name="research_probe_cap_no_reason">no reason given</string>
+    <string name="research_probe_cap_yes">Yes</string>
+    <string name="research_probe_cap_no">No</string>
+    <string name="research_probe_draft_title">Draft profile</string>
+    <string name="research_probe_lint_title">Checks</string>
+    <string name="research_probe_lint_ok">No problems found</string>
+    <string name="research_probe_lint_nv">The draft has NV write rules. Remove them.</string>
+    <string name="research_probe_lint_model">The phone model is missing</string>
+    <string name="research_probe_lint_caps">The draft has no capability</string>
+    <string name="research_probe_lint_error">Error: %1$s</string>
+    <string name="research_probe_lint_warning">Warning: %1$s</string>
+    <string name="research_probe_lint_not_available">The profile linter is not connected. Only the basic checks ran.</string>
+    <string name="research_probe_save">Save to a file</string>
+    <string name="research_probe_share">Share</string>
+    <string name="research_probe_share_title">Share the draft profile</string>
+    <string name="research_probe_saved">The draft is saved</string>
+    <string name="research_probe_save_failed">NightJar cannot write the file</string>
+    <string name="research_probe_done">Done</string>
+</resources>

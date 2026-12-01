@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="research_livelog_title">Live log</string>
+    <string name="research_livelog_summary">Modem messages</string>
+    <string name="research_livelog_not_available">Needs the root bridge. Start it in Monitoring.</string>
+    <string name="research_livelog_status_live">Live · %1$d of %2$d shown</string>
+    <string name="research_livelog_status_paused">Paused · %1$d of %2$d shown</string>
+    <string name="research_livelog_pause">Pause</string>
+    <string name="research_livelog_resume">Continue</string>
+    <string name="research_livelog_save">Save last 5 minutes</string>
+    <string name="research_livelog_save_not_available">Saving needs the root bridge. Start it in Monitoring.</string>
+    <string name="research_livelog_save_done">Saved: %1$s</string>
+    <string name="research_livelog_save_empty">Nothing recorded in the last 5 minutes</string>
+    <string name="research_livelog_save_failed_reason">Save failed: %1$s</string>
+    <string name="research_livelog_fail_recorder_off">recorder off</string>
+    <string name="research_livelog_fail_raw_log">raw modem log not available</string>
+    <string name="research_livelog_fail_busy">another save is running</string>
+    <string name="research_livelog_fail_not_started">writer did not start</string>
+    <string name="research_livelog_fail_timeout">writer timeout</string>
+    <string name="research_livelog_fail_no_slice">no slice listed</string>
+    <string name="research_livelog_fail_bridge">bridge gave no data</string>
+    <string name="research_livelog_fail_file">file write failed</string>
+    <string name="research_livelog_fail_store">database write failed</string>
+    <string name="research_livelog_fail_unknown">unexpected writer state</string>
+    <string name="research_livelog_fail_no_controller">no capture controller in this build</string>
+    <string name="research_livelog_show_ids">Show identifiers</string>
+    <string name="research_livelog_show_ids_sub">Off for this visit. Saved files keep their own masking.</string>
+    <string name="research_livelog_filters">Filters</string>
+    <string name="research_livelog_filters_sub">SIM · text · log code · regex</string>
+    <string name="research_livelog_sim_all">All</string>
+    <string name="research_livelog_sim">SIM %1$d</string>
+    <string name="research_livelog_text">Text</string>
+    <string name="research_livelog_code">Log code or SSID</string>
+    <string name="research_livelog_regex">Regular expression</string>
+    <string name="research_livelog_regex_invalid">The regular expression is not valid. It is not used.</string>
+    <string name="research_livelog_regex_slow">The regular expression took more than 10 ms on one line. It is not used.</string>
+    <string name="research_livelog_empty">No lines</string>
+    <string name="research_livelog_line_spoken">%1$s, SIM %2$s, %3$s, %4$s</string>
+    <string name="research_livelog_line_spoken_repeat">%1$s, SIM %2$s, %3$s, %4$s, repeated %5$d times</string>
+    <string name="research_livelog_repeat">×%1$d</string>
+    <string name="research_livelog_source_f3">F3</string>
+    <string name="research_livelog_source_meta">META</string>
+    <string name="research_livelog_source_qmi">QMI</string>
+    <string name="research_livelog_source_event">Event</string>
+</resources>

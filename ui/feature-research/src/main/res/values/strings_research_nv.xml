@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="research_nv_title">NV explorer</string>
+    <string name="research_nv_summary">Read and write modem files</string>
+    <string name="research_nv_subtitle">Read and write modem files</string>
+    <string name="research_nv_file">File</string>
+    <string name="research_nv_file_size">%1$s · %2$s</string>
+    <plurals name="research_nv_items">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <string name="research_nv_not_available">Needs the root bridge. Start it in Monitoring.</string>
+    <string name="research_nv_refresh">Read again</string>
+    <string name="research_nv_loading">Reading…</string>
+    <string name="research_nv_list_failed">The bridge cannot read this folder</string>
+    <string name="research_nv_read_failed">The bridge cannot read this file</string>
+    <string name="research_nv_fail_not_allowed">The bridge allow-list does not include this path. NightJar sent nothing to the modem.</string>
+    <string name="research_nv_fail_no_answer">The modem did not answer. Make sure that the root bridge runs, then read again.</string>
+    <string name="research_nv_fail_not_supported">This phone does not support modem file reads.</string>
+    <string name="research_nv_fail_not_found">This path is not on the modem.</string>
+    <string name="research_nv_fail_modem_refused">The modem refused the request.</string>
+    <string name="research_nv_fail_other">The read failed, or the reply from the modem is not valid.</string>
+    <string name="research_nv_empty">This folder is empty</string>
+    <string name="research_nv_folder">Folder</string>
+    <string name="research_nv_size_unknown">Size unknown</string>
+    <string name="research_nv_decoded">Value</string>
+    <string name="research_nv_no_encoding">The profile has no format for this item</string>
+    <string name="research_nv_too_short">The item is too short for its format</string>
+    <string name="research_nv_raw">Raw bytes</string>
+    <string name="research_nv_file_empty">The item is empty</string>
+    <string name="research_nv_truncated">Only the first part of the item is shown</string>
+    <string name="research_nv_no_profile">The device profile has no rule for this item</string>
+    <string name="research_nv_badge_profile">In the device profile</string>
+    <string name="research_nv_write_locked">Cannot write this item</string>
+</resources>

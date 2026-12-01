@@ -102,6 +102,7 @@ val nightjarProjects: Map<String, String> = linkedMapOf(
     ":ui:feature-incident" to "ui/feature-incident",
     ":ui:feature-health" to "ui/feature-health",
     ":ui:feature-settings" to "ui/feature-settings",
+    ":ui:feature-research" to "ui/feature-research",
     // Compile-only stubs for hidden Android APIs and the Xposed API
     ":hiddenapi-stubs" to "hiddenapi-stubs",
     ":xposed-stubs" to "xposed-stubs",

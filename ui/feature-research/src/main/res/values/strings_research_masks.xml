@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="research_masks_title">Log masks</string>
+    <string name="research_masks_summary">Select the modem logs to collect</string>
+    <string name="research_masks_subtitle">Select the modem logs to collect</string>
+    <string name="research_masks_loading">Reading</string>
+    <string name="research_masks_presets">Start from</string>
+    <string name="research_masks_preset_profile">Profile: %1$s</string>
+    <string name="research_masks_preset_template">File: %1$s</string>
+    <string name="research_masks_templates">OEM templates</string>
+    <string name="research_masks_templates_none">No template file is on this phone</string>
+    <plurals name="research_masks_import_done">
+        <item quantity="one">Imported. %1$d part of the file was not usable.</item>
+        <item quantity="other">Imported. %1$d parts of the file were not usable.</item>
+    </plurals>
+    <string name="research_masks_import_no_mask">The file has no log mask</string>
+    <string name="research_masks_import_too_large">The file is too large to read</string>
+    <string name="research_masks_import_failed">NightJar cannot read the file</string>
+    <string name="research_masks_draft">Draft mask</string>
+    <string name="research_masks_counts">%1$d log codes · %2$d SSIDs · %3$d events</string>
+    <string name="research_masks_estimate">About %1$s messages a second. %2$d log codes have no measured rate.</string>
+    <string name="research_masks_estimate_unknown">Rate: unknown on this phone</string>
+    <string name="research_masks_estimate_not_available">Rate estimate: needs the root bridge. Start it in Monitoring.</string>
+    <string name="research_masks_estimate_flood">This is more than the flood guard allows (1,500 a second). The bridge would stop this mask.</string>
+    <string name="research_masks_add">Add a range</string>
+    <string name="research_masks_kind_log">Log code</string>
+    <string name="research_masks_kind_ssid">F3 SSID</string>
+    <string name="research_masks_kind_event">Event</string>
+    <string name="research_masks_range">One value, or first-last</string>
+    <string name="research_masks_add_button">Add</string>
+    <string name="research_masks_problem_format">Write one value, or two values with a dash. Use 0x for hex.</string>
+    <string name="research_masks_problem_bounds">The range is not valid. A log code range must stay in one equipment ID.</string>
+    <string name="research_masks_problem_levels">Select one or more levels</string>
+    <string name="research_masks_level_low">Low</string>
+    <string name="research_masks_level_medium">Medium</string>
+    <string name="research_masks_level_high">High</string>
+    <string name="research_masks_level_error">Error</string>
+    <string name="research_masks_level_fatal">Fatal</string>
+    <string name="research_masks_ranges">Ranges in the draft</string>
+    <string name="research_masks_empty">The draft is empty</string>
+    <string name="research_masks_remove">Remove</string>
+    <string name="research_masks_apply">Apply this mask</string>
+    <string name="research_masks_put_back">Put the original mask back</string>
+    <string name="research_masks_apply_not_available">Needs the root bridge. Start it in Monitoring.</string>
+    <string name="research_masks_not_available">The template files cannot be read.</string>
+</resources>

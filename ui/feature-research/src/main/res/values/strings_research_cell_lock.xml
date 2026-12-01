@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The cell and band lock tool of Research. -->
+<resources>
+    <string name="research_lock_title">Cell and band lock</string>
+    <string name="research_lock_summary">Lock a SIM to one cell and band</string>
+    <string name="research_lock_subtitle">OEM radio service</string>
+    <string name="research_lock_not_available">Not available. The OEM radio service does not answer on this phone. It needs the LSPosed module.</string>
+    <string name="research_lock_sim">SIM</string>
+    <string name="research_lock_sim_name">SIM %1$d</string>
+    <string name="research_lock_net_type">Network type</string>
+    <string name="research_lock_net_lte">LTE</string>
+    <string name="research_lock_net_nr">NR</string>
+    <string name="research_lock_cell">Cell</string>
+    <string name="research_lock_arfcn">ARFCN</string>
+    <string name="research_lock_pci">PCI</string>
+    <string name="research_lock_band">Band</string>
+    <string name="research_lock_advanced">Advanced</string>
+    <string name="research_lock_scs">SCS code</string>
+    <string name="research_lock_mode">Lock mode</string>
+    <string name="research_lock_enforce">Enforce</string>
+    <string name="research_lock_gsm1900">GSM 1900 band</string>
+    <string name="research_lock_range">0 to %1$d</string>
+    <string name="research_lock_button">Lock</string>
+    <string name="research_lock_remove">Remove lock</string>
+    <string name="research_lock_hint">The lock applies at once. NightJar cannot read it back.</string>
+    <string name="research_lock_running">Sending</string>
+    <string name="research_lock_close">Close</string>
+    <string name="research_lock_audit_missing">NightJar could not store the audit row.</string>
+    <string name="research_lock_result_lock">Lock</string>
+    <string name="research_lock_result_unlock">Remove lock</string>
+    <string name="research_lock_out_applied_lock">The modem accepted the lock. NightJar cannot read the lock back.</string>
+    <string name="research_lock_out_applied_unlock">The modem accepted the removal. NightJar cannot read the lock back.</string>
+    <string name="research_lock_out_locked">Research mode is off. NightJar sent nothing.</string>
+    <string name="research_lock_out_not_available">The OEM radio service is not available. NightJar sent nothing.</string>
+    <string name="research_lock_out_refused">Refused. NightJar sent nothing.</string>
+    <string name="research_lock_out_not_sent">Not sent. The modem state did not change.</string>
+    <string name="research_lock_out_failed">The modem answered with an error. It can still hold the old state.</string>
+    <string name="research_lock_out_pending">No answer. The result is not known.</string>
+</resources>

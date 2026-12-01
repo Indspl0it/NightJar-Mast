@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "note": "Message IDs follow the public libqmi service definitions. readOnly marks Get and query messages that change nothing on the modem and cause no signalling.",
+  "services": [
+    {
+      "id": 2,
+      "name": "DMS",
+      "title": "Device management",
+      "messages": [
+        { "id": 32, "name": "Get Device Capabilities", "readOnly": true },
+        { "id": 33, "name": "Get Manufacturer", "readOnly": true },
+        { "id": 34, "name": "Get Model", "readOnly": true },
+        { "id": 35, "name": "Get Revision", "readOnly": true },
+        { "id": 36, "name": "Get MSISDN", "readOnly": true, "errorHints": [ { "error": 16, "text": "No MSISDN stored on the SIM." } ] },
+        { "id": 37, "name": "Get IDs", "readOnly": true },
+        { "id": 45, "name": "Get Operating Mode", "readOnly": true },
+        { "id": 46, "name": "Set Operating Mode", "readOnly": false, "mandatoryTlvs": [
+          { "type": 1, "name": "Operating mode", "size": 1, "options": [
+            { "value": 0, "label": "Online" }, { "value": 1, "label": "Low power" },
+            { "value": 2, "label": "Factory test" }, { "value": 3, "label": "Offline" },
+            { "value": 4, "label": "Reset" }, { "value": 5, "label": "Shutting down" },
+            { "value": 6, "label": "Persistent low power" }, { "value": 7, "label": "Mode-only low power" } ] } ] }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "NAS",
+      "title": "Network access",
+      "messages": [
+        { "id": 33, "name": "Network Scan", "readOnly": false },
+        { "id": 36, "name": "Get Serving System", "readOnly": true },
+        { "id": 51, "name": "Set System Selection Preference", "readOnly": false },
+        { "id": 52, "name": "Get System Selection Preference", "readOnly": true },
+        { "id": 67, "name": "Get Cell Location Info", "readOnly": true },
+        { "id": 77, "name": "Get System Info", "readOnly": true },
+        { "id": 79, "name": "Get Signal Info", "readOnly": true }
+      ]
+    },
+    {
+      "id": 11,
+      "name": "UIM",
+      "title": "SIM card",
+      "messages": [
+        { "id": 32, "name": "Read Transparent", "readOnly": true },
+        { "id": 33, "name": "Read Record", "readOnly": true },
+        { "id": 34, "name": "Write Transparent", "readOnly": false },
+        { "id": 47, "name": "Get Card Status", "readOnly": true }
+      ]
+    },
+    {
+      "id": 36,
+      "name": "PDC",
+      "title": "Modem configuration",
+      "messages": [
+        { "id": 34, "name": "Get Selected Config", "readOnly": true },
+        { "id": 35, "name": "Set Selected Config", "readOnly": false },
+        { "id": 36, "name": "List Configs", "readOnly": true },
+        { "id": 37, "name": "Delete Config", "readOnly": false },
+        { "id": 38, "name": "Load Config", "readOnly": false },
+        { "id": 39, "name": "Activate Config", "readOnly": false },
+        { "id": 40, "name": "Get Config Info", "readOnly": true }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "VOICE",
+      "title": "Voice calls",
+      "messages": [
+        { "id": 32, "name": "Dial Call", "readOnly": false },
+        { "id": 33, "name": "End Call", "readOnly": false },
+        { "id": 34, "name": "Answer Call", "readOnly": false },
+        { "id": 36, "name": "Get Call Info", "readOnly": true },
+        { "id": 47, "name": "Get All Call Info", "readOnly": true },
+        { "id": 65, "name": "Get Config", "readOnly": true }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+# NightJar analyzer plug-in: starter file.
+#
+# An analyzer plug-in is a declarative file. It names the events it reads, one condition and the
+# finding it makes. It cannot run code. NightJar checks the file when you import it, and shows each
+# problem with its line number.
+#
+# Edit the values below, then import the file in Research > Plug-ins.
+
+# A unique name in lower snake case. Use a prefix of your own, so that it never clashes with a
+# built-in analyzer.
+id: my_null_cipher_check
+
+# Increase the version each time you change the file. An import with the same name replaces the
+# stored plug-in only when the version is higher.
+version: 1
+
+# The feature that the analyzer belongs to. For a plug-in, use the same value as the id.
+feature_id: my_null_cipher_check
+
+# The analyzer kind. "signature" makes a finding each time one event matches the predicate below.
+kind: signature
+
+# The capabilities that the phone must have. "all" lists capabilities that must all be present.
+# "any" lists capabilities where one is enough. The plug-in list shows which ones this phone lacks.
+requires:
+  all: [ctx.journal]
+  any: [obs.rrc.security_mode, obs.nas.security_mode]
+
+# The lowest install level: L1 is the app with root, L2 adds the boot module, L3 adds LSPosed.
+min_install_level: L1
+
+# The event types that the analyzer reads. Use contract event names.
+consumes: [SecurityModeObserved]
+
+# Events with a lower confidence than this are ignored.
+min_confidence: MEDIUM
+
+# A plug-in never starts enabled.
+default_enabled: false
+
+# The severities that the analyzer can report.
+severity_out: [HIGH]
+
+# One entry per reason: its severity, its signal class and the incident type that it feeds.
+signals:
+  - { key: my_null_security, raw: HIGH, class: STRONG, incident_type: ENCRYPTION_OFF }
+
+# The condition. It reads fields of the event and compares them with constants. Loops and calls to
+# code are not possible.
+predicate: "event.enc_alg == EEA0 || event.int_alg == EIA0"
+
+# The finding that the analyzer makes when the predicate is true.
+emit: { reason: my_null_security, severity: HIGH }
+
+# Checks that run before a finding counts, for example the attach window check.
+gates: [attach_window]
+
+# True makes the analyzer quiet during an emergency call: its findings are dropped while the call lasts.
+quiet_during_emergency_call: true
+
+# Text keys for the screens. A plug-in has no text resources, so the screens show the id instead.
+strings:
+  title: "@string/my_null_cipher_check_title"
+  summary: "@string/my_null_cipher_check_summary"
+
+# Where the rule comes from. Name the document or capture that supports it.
+sources:
+  - ref: "3GPP TS 33.401, null ciphering and null integrity algorithms"
+
+# One line per version.
+changelog:
+  - { version: 1, date: "2026-11-22", change: "First version." }

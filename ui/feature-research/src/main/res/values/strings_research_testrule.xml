@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Test a rule: tools and screen -->
+    <string name="testrule_title">Rule test</string>
+    <string name="testrule_subtitle">Run a rule on lab traces</string>
+    <string name="testrule_tool_sub">Run a rule on lab traces and see what it finds</string>
+    <string name="testrule_corpus_tool">Corpus</string>
+    <string name="testrule_corpus_tool_sub">Test analyzers on labelled lab traces</string>
+    <string name="testrule_tab_corpus">Corpus</string>
+
+    <string name="testrule_dismiss">Close</string>
+
+    <!-- Corpus -->
+    <string name="testrule_corpus_not_available">The corpus store cannot be opened. Restart NightJar.</string>
+    <string name="testrule_corpus_import">Import trace</string>
+    <string name="testrule_corpus_import_help">Select a zip with one capture (.qmdl or .pcap) and one labels.json file.</string>
+    <string name="testrule_corpus_traces">Traces</string>
+    <string name="testrule_corpus_no_traces">No traces</string>
+    <string name="testrule_corpus_trace_sub">%1$s · %2$d attack · %3$d benign</string>
+    <string name="testrule_corpus_analyzers">Analyzers</string>
+    <string name="testrule_corpus_no_runner">The replay runner is not connected. Restart NightJar.</string>
+    <string name="testrule_corpus_run">Run corpus</string>
+    <string name="testrule_corpus_running">Replaying trace %1$d of %2$d</string>
+    <string name="testrule_corpus_results">Results</string>
+    <string name="testrule_corpus_no_results">No results. Import a trace, then run the corpus.</string>
+    <string name="testrule_corpus_col_analyzer">Analyzer</string>
+    <string name="testrule_corpus_col_precision">Precision</string>
+    <string name="testrule_corpus_col_recall">Recall</string>
+    <string name="testrule_corpus_counts">TP %1$d · FP %2$d · FN %3$d</string>
+    <string name="testrule_corpus_no_value">None</string>
+    <string name="testrule_corpus_row_spoken">%1$s. Precision %2$s. Recall %3$s. %4$s.</string>
+    <string name="testrule_corpus_export">Export report</string>
+    <string name="testrule_corpus_share_title">Share the corpus report</string>
+    <string name="testrule_corpus_share_failed">No app can receive the report.</string>
+    <string name="testrule_import_working">Importing the trace…</string>
+    <string name="testrule_import_done">Imported %1$s: %2$d attack and %3$d benign labels.</string>
+    <string name="testrule_import_duplicate">%1$s is already in the corpus. Nothing changed.</string>
+    <string name="testrule_import_failed">The trace could not be imported. Try again.</string>
+    <string name="testrule_import_bad_labels">labels.json is not valid:</string>
+    <string name="testrule_import_label_problem">Label %1$d: %2$s</string>
+    <string name="testrule_import_file_problem">File: %1$s</string>
+    <string name="testrule_run_done">The corpus run is complete.</string>
+    <string name="testrule_run_failed">No result was written.</string>
+    <string name="testrule_run_broken">These traces could not be replayed: %1$s</string>
+
+    <!-- Zip problems -->
+    <string name="testrule_zip_not_zip">The file is not a zip file.</string>
+    <string name="testrule_zip_read_failed">The file could not be read.</string>
+    <string name="testrule_zip_too_large">A file in the zip is too large: %1$s</string>
+    <string name="testrule_zip_too_many">The zip has too many files.</string>
+    <string name="testrule_zip_unsafe">The zip has a file name that is not safe: %1$s</string>
+    <string name="testrule_zip_no_capture">The zip has no .qmdl or .pcap capture.</string>
+    <string name="testrule_zip_two_captures">The zip has more than one capture.</string>
+    <string name="testrule_zip_no_labels">The zip has no labels.json file.</string>
+    <string name="testrule_zip_two_labels">The zip has more than one labels.json file.</string>
+    <string name="testrule_zip_empty_capture">The capture is empty.</string>
+    <string name="testrule_zip_labels_not_text">labels.json is not UTF-8 text.</string>
+    <string name="testrule_zip_unexpected">The zip has a file that is not a capture or labels.json: %1$s</string>
+
+    <!-- Label problems -->
+    <string name="testrule_label_not_json">The file is not valid JSON (%1$s).</string>
+    <string name="testrule_label_shape">The file must be a list of labels, or an object with origin and labels.</string>
+    <string name="testrule_label_origin">The origin is not known: %1$s</string>
+    <string name="testrule_label_none">The file has no labels.</string>
+    <string name="testrule_label_too_many">The file has more than 10000 labels.</string>
+    <string name="testrule_label_missing">The field %1$s is missing.</string>
+    <string name="testrule_label_type">The field %1$s has the wrong type.</string>
+    <string name="testrule_label_negative">The field %1$s is less than zero.</string>
+    <string name="testrule_label_order">to_ms is before from_ms.</string>
+    <string name="testrule_label_signal">A signal ID is not valid: %1$s</string>
+    <string name="testrule_label_attack_signal">An attack label needs at least one signal ID.</string>
+    <string name="testrule_label_unknown_field">The field %1$s is not known.</string>
+</resources>

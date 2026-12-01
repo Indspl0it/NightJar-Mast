@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plugins_tab">Plug-ins</string>
+    <string name="plugins_help">A plug-in is an analyzer file that you write. NightJar checks it when you import it. It runs when it is on.</string>
+    <string name="plugins_import">Import YAML</string>
+    <string name="plugins_template">New from template</string>
+    <string name="plugins_no_runtime">The plug-in runtime is not connected. NightJar checks and stores plug-ins, but they do not run. Restart NightJar.</string>
+    <string name="plugins_loading">Loading the plug-ins.</string>
+    <string name="plugins_empty">No plug-ins</string>
+    <string name="plugins_list">Local plug-ins</string>
+    <string name="plugins_row_sub">Version %1$d · On</string>
+    <string name="plugins_row_sub_off">Version %1$d · Off</string>
+    <string name="plugins_row_invalid">This file is not valid for this app version. It does not run.</string>
+    <string name="plugins_needs">Needs: %1$s</string>
+    <string name="plugins_needs_none">Needs no capabilities</string>
+    <string name="plugins_available">Available on this phone</string>
+    <string name="plugins_not_available">Not available on this phone. Missing: %1$s</string>
+    <string name="plugins_availability_unknown">Availability on this phone is not known</string>
+    <string name="plugins_on">Plug-in on</string>
+    <string name="plugins_export">Export</string>
+    <string name="plugins_delete">Delete</string>
+    <string name="plugins_close">Close</string>
+    <string name="plugins_working">Checking the file…</string>
+    <string name="plugins_done">Imported %1$s version %2$d. It runs.</string>
+    <string name="plugins_done_replaced">Imported %1$s version %2$d. It replaces version %3$d. It runs.</string>
+    <string name="plugins_invalid">The file is not valid:</string>
+    <string name="plugins_problem_line">Line %1$d: %2$s</string>
+    <string name="plugins_problem">%1$s</string>
+    <string name="plugins_not_newer">NightJar already has %1$s version %2$d. This file has version %3$d. Increase the version to replace the stored file.</string>
+    <string name="plugins_too_large">The file is larger than 256 KB.</string>
+    <string name="plugins_failed">The file could not be read. Try again.</string>
+    <string name="plugins_deleted">NightJar deleted the plug-in.</string>
+    <string name="plugins_delete_failed">The plug-in was not deleted. Try again.</string>
+    <string name="plugins_saved">NightJar saved the file.</string>
+    <string name="plugins_save_failed">The file was not saved. Try again.</string>
+    <string name="plugins_no_template">The starter file cannot be read. Reinstall NightJar.</string>
+    <string name="plugins_change_failed">The change was not saved. Try again.</string>
+</resources>

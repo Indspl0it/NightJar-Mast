@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mask lines of the log mask editor. -->
+<resources>
+    <string name="research_masks_trial_hint">The modem uses this mask until you put the original mask back. If you do not, the bridge puts it back when it stops.</string>
+    <string name="research_masks_trial_profile_only">You can apply only a mask set of the device profile, with no changes. The bridge does not accept a custom mask.</string>
+    <string name="research_masks_trial_running">Working with the modem.</string>
+    <string name="research_masks_trial_applied">The modem uses the mask now. Tap Put the original mask back when you are done.</string>
+    <string name="research_masks_trial_restored">Done. The original mask is back.</string>
+    <string name="research_masks_trial_refused">The bridge refused this mask. The original mask did not change.</string>
+    <string name="research_masks_trial_failed">The mask did not go to the modem. The modem can still use the old mask.</string>
+    <string name="research_masks_trial_restore_failed">The original mask did not come back. The bridge puts it back when it stops.</string>
+</resources>
