@@ -1,0 +1,3 @@
+# The same control-plane request in emergency mode, then an emergency services request. Both
+# are only log rows (Info). Neither makes a finding.
+findings: []

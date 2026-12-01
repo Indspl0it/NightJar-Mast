@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The check that finds a cell or a position that does not fit where this phone is. -->
+  <string name="location_mismatch_title">Location mismatch</string>
+  <string name="location_mismatch_summary">Cell or position does not fit the phone location</string>
+  <!-- The titles and summaries of the four reasons. -->
+  <string name="location_mismatch_far_title">Cell far from prior sightings</string>
+  <string name="location_mismatch_far_summary">This phone usually sees this cell in a different area</string>
+  <string name="location_mismatch_speed_title">Impossible speed between cells</string>
+  <string name="location_mismatch_speed_summary">Last serving cells too far apart for the elapsed time</string>
+  <string name="location_mismatch_position_title">Position sources disagree</string>
+  <string name="location_mismatch_position_summary">Network and GNSS positions differ greatly</string>
+  <string name="location_mismatch_nfw_title">Location sent to network</string>
+  <string name="location_mismatch_nfw_summary">Network location request while sources disagreed</string>
+  <!-- Usual harmless causes. -->
+  <string name="location_mismatch_innocent_old_record">Outdated cell record on this phone</string>
+  <string name="location_mismatch_innocent_moved">Carrier moved the cell</string>
+  <string name="location_mismatch_innocent_indoor">Indoor or city-canyon position drift</string>
+  <!-- What the user can do. -->
+  <string name="location_mismatch_todo_alone">No action for this alert alone</string>
+  <string name="location_mismatch_todo_other_alerts">Check other alerts for this cell</string>
+  <string name="location_mismatch_todo_check">Compare both positions on the map</string>
+  <string name="location_mismatch_todo_deny">On repeat, enable Do not answer network location requests</string>
+  <string name="location_mismatch_learn_more">The cell is compared with earlier sightings, and the positions the phone already holds are compared. No new position is requested. A fake cell can send false position data, so a large difference can mean a fake cell.</string>
+  <string name="location_mismatch_fp_note">Usual causes: outdated cell record, moved cell, weak GNSS indoors or between tall buildings.</string>
+  <!-- The cell card shows this text when the phone has no earlier record of the cell. -->
+  <string name="location_mismatch_no_prior">No record on this phone</string>
+  <!-- Why the check cannot run on this phone. -->
+  <string name="location_mismatch_unavailable_data">Location not supplied by this phone</string>
+  <string name="location_mismatch_unavailable_permission">Needs location permission</string>
+  <string name="location_mismatch_unavailable_needs_install">Needs root access</string>
+  <string name="location_mismatch_unavailable_unverified">Not tested on this phone. Run Device check.</string>
+  <string name="location_mismatch_unavailable_degraded">Location deliveries to the network not visible. Position comparison only.</string>
+</resources>

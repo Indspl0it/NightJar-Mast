@@ -1,0 +1,9 @@
+# Block 2G is committed and stays on. Then three polls of an LTE cell show no neighbour. Block 2G
+# hides only 2G neighbours, and an LTE cell keeps its LTE neighbours, so the protection does not
+# silence the detector: one no_neighbours finding.
+findings:
+  - analyzer: lonesome_cell
+    version: 4
+    reason: no_neighbours
+    severity: INFO
+    evidence_seqs: [5, 6, 7]

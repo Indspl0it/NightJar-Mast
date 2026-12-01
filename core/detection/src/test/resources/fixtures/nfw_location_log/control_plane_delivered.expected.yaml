@@ -1,0 +1,8 @@
+# A synthetic non-framework location record: control-plane request from the operator, no
+# emergency mode, location provided. It makes one finding.
+findings:
+  - analyzer: nfw_location_log
+    version: 3
+    reason: network_location_delivered
+    severity: LOW
+    evidence_seqs: [1]

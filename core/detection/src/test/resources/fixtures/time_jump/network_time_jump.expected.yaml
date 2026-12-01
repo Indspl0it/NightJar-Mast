@@ -1,0 +1,9 @@
+# A real time jump. A satellite fix comes in, so the phone clock follows satellite time. The cell
+# first sends a correct time, then a time 90 minutes in the past with a correct time zone: one
+# low-severity row. The same jump again 10 seconds later is held for an hour, so no second row.
+findings:
+  - analyzer: time_jump
+    version: 1
+    reason: nitz_odd
+    severity: LOW
+    evidence_seqs: [4]

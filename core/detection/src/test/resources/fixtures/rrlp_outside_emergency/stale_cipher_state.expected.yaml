@@ -1,0 +1,9 @@
+# A connection that is not ciphered, then an RRLP request 31 minutes later. The 30 minute timer
+# forgets the old state before the request is handled, so the request is medium, not strong.
+# The evidence still lists the old event: the runtime clears evidence only at the end of a step.
+findings:
+  - analyzer: rrlp_outside_emergency
+    version: 3
+    reason: rrlp_request_after_cipher
+    severity: HIGH
+    evidence_seqs: [1, 2]

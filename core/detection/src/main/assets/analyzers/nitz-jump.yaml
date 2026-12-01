@@ -1,0 +1,46 @@
+# A tower that moves the network time of the phone far from the local network-time clock.
+#
+# delta_to_local_ms is the difference between the time that the tower sent and the network-time
+# clock of the phone (or GNSS time). The app sends no time query of its own. A difference of more
+# than 120 s in either direction gives a finding. A value that is not known is unknown, and a
+# comparison with an unknown value gives no finding.
+#
+# A time zone change with no travel is not in this file yet. The time update event carries only the
+# new offset, and the guard context has no previous offset and no travel state, so a declarative
+# predicate cannot see the change. The time zone reason waits for a contract change that adds the
+# previous offset and a travel state to the time update event. The time jump needs no location, so
+# the location capability and its permission state come back with the time zone reason.
+#
+# Operators often send wrong network time, so the signal class is WEAK: context only, never an
+# incident alone. Roaming in a foreign network and the attach window are gated.
+id: nitz_jump
+version: 2
+feature_id: nitz_jump
+kind: signature
+requires: { all: [obs.time.nitz] }
+consumes: [NetworkTimeObserved]
+min_confidence: MEDIUM
+default_enabled: true
+tiers: [T1, T2, T3, T4, T5]
+min_install_level: L1
+severity_out: [LOW]
+signals:
+  - { key: network_time_jump, raw: LOW, class: WEAK, incident_type: UNTRUSTED_TOWER }
+predicate: "event.delta_to_local_ms > 120000 || event.delta_to_local_ms < -120000"
+emit: { reason: network_time_jump, severity: LOW }
+gates: [roaming_foreign_plmn, attach_window]
+unavailable:
+  - { state: unavailable, reason: "@string/nitz_jump_unavailable_data" }
+strings:
+  title: "@string/nitz_jump_title"
+  summary: "@string/nitz_jump_summary"
+  innocentCauses:
+    - "@string/nitz_jump_innocent_1"
+  whatToDo:
+    - "@string/nitz_jump_todo_1"
+sources:
+  - ref: "3GPP TS 24.008, MM INFORMATION, network time and time zone"
+  - ref: "3GPP TS 24.301, EMM INFORMATION, network time and time zone"
+changelog:
+  - { version: 1, date: "2026-11-22", change: "First version." }
+  - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }

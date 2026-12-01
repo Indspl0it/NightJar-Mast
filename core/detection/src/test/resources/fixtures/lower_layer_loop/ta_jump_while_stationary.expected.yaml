@@ -1,0 +1,8 @@
+# Two satellite fixes at the same place: the phone is stationary. The timing advance of the same
+# LTE cell goes from 3 to 21 in 2 seconds.
+findings:
+  - analyzer: lower_layer_loop
+    version: 6
+    reason: ta_jump_no_motion
+    severity: LOW
+    evidence_seqs: [3, 4]

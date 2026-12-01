@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The check that finds a hidden network message that asks the phone for its location. -->
+  <string name="ni_supl_init_title">SUPL INIT request for location</string>
+  <string name="ni_supl_init_summary">Hidden network message requested the phone location</string>
+  <!-- Usual harmless causes. -->
+  <string name="ni_supl_init_innocent_1">Carrier locating the phone for emergency services</string>
+  <!-- What the user can do. -->
+  <string name="ni_supl_init_todo_1">Enable Do not answer network location requests</string>
+  <!-- Why the check cannot run on this phone. -->
+  <string name="ni_supl_init_unavailable_data">Location request messages and Android location reports not supplied by this phone</string>
+</resources>

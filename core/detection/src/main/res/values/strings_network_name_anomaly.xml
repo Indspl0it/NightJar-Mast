@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The detector that reports a malformed network name. -->
+  <string name="network_name_anomaly_title">Malformed network name</string>
+  <!-- %1$s is the network name as shown. %2$d is the length of the name in characters. -->
+  <string name="network_name_anomaly_summary">Malformed network name: %1$s (%2$d characters)</string>
+  <!-- Harmless causes of a finding. -->
+  <string name="network_name_anomaly_innocent_operator">Carrier sends odd names after updates</string>
+  <!-- What the user can do. -->
+  <string name="network_name_anomaly_todo_update">Keep the phone updated</string>
+  <string name="network_name_anomaly_todo_avoid">On repeat, mark the cell untrusted</string>
+  <!-- Why the detector cannot run, or runs only in part. Device check shows one of these texts. -->
+  <string name="network_name_anomaly_unavailable_phone">Not available on this phone</string>
+  <string name="network_name_anomaly_unavailable_unverified">Not tested on this phone</string>
+  <string name="network_name_anomaly_unavailable_degraded">Decoded name only. Raw length and encoding errors not visible.</string>
+</resources>

@@ -1,0 +1,3 @@
+# Four radio link failures in 5 minutes on one LTE cell with a median RSRP of -88 dBm. Radio link
+# failures do not count in this detector: the jamming detector reports a burst of them. Nothing.
+findings: []

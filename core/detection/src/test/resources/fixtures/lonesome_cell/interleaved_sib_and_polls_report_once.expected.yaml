@@ -1,0 +1,9 @@
+# An empty SIB4 and SIB5 of one cell give one sib_no_neighbours finding. Then cell polls of another
+# serving cell (with neighbours) come between more empty SIB4 and SIB5 records of the first cell.
+# The SIB check keeps its own reported cells, so the polls do not reset it: still one finding.
+findings:
+  - analyzer: lonesome_cell
+    version: 4
+    reason: sib_no_neighbours
+    severity: INFO
+    evidence_seqs: [2, 3]

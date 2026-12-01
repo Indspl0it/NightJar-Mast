@@ -1,0 +1,4 @@
+# The last satellite fix is more than 10 minutes old, and the later fix is a fused fix, not a
+# satellite fix. The phone clock may follow the network then, so a network time 90 minutes away
+# is not checked. No row.
+findings: []

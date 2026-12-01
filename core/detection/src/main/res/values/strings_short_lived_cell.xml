@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The check that finds a new cell that served briefly in a place the user visits often. -->
+  <string name="short_lived_cell_title">New cell at a familiar place</string>
+  <string name="short_lived_cell_summary">New cell at a familiar place, then gone</string>
+  <!-- Usual harmless causes. -->
+  <string name="short_lived_cell_innocent_1">Temporary cell for an event or road works</string>
+  <string name="short_lived_cell_innocent_2">Network upgrade</string>
+  <!-- What the user can do. -->
+  <string name="short_lived_cell_todo_1">No action for this alert alone</string>
+  <!-- Why the check cannot run on this phone. -->
+  <string name="short_lived_cell_unavailable_data">Needs cell data, location and cell history. Not supplied by this phone.</string>
+  <string name="short_lived_cell_unavailable_permission">Needs location permission</string>
+</resources>

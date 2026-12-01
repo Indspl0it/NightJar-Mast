@@ -1,0 +1,3 @@
+# A phone-started SUPL session of an app, a user-plane LPP request, and a network-started SUPL
+# request with low confidence. None of them makes a finding.
+findings: []

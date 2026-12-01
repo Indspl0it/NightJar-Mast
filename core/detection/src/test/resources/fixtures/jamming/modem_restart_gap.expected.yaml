@@ -1,0 +1,4 @@
+# NightJar restarts the modem after a good signal. The monitoring has a gap for the restart
+# (modem restart reason), and the phone reports no service for about 70 seconds. This is a
+# restart that NightJar ran, so there is no finding.
+findings: []

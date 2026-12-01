@@ -1,0 +1,4 @@
+# The user turns airplane mode on after a good signal and turns it off 50 seconds later. The
+# phone has no service while the radio is off and searches for 40 seconds after it. No finding
+# for the loss, and none in the two minutes after the radio change.
+findings: []

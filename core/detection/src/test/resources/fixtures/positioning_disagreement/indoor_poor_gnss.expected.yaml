@@ -1,0 +1,3 @@
+# Indoors, the satellite fix is poor (250 to 300 m) and 3 km off the network position. A reference
+# fix less precise than 100 m is skipped, so there is nothing to compare with. No record.
+findings: []

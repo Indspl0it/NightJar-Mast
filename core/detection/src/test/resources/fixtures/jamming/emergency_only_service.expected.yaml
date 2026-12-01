@@ -1,0 +1,3 @@
+# The SIM drops to emergency-only service (an emergency call can still start) and stays there
+# for 70 seconds. Emergency-only service is not a loss of service, so there is no finding.
+findings: []

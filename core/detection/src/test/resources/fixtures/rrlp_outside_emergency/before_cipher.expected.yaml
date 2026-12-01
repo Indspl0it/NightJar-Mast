@@ -1,0 +1,8 @@
+# A 2G connection that is not ciphered (no Ciphering Mode Complete), then a synthetic RRLP
+# Measure Position Request, with no emergency session. It makes a strong finding.
+findings:
+  - analyzer: rrlp_outside_emergency
+    version: 3
+    reason: rrlp_request_before_cipher
+    severity: HIGH
+    evidence_seqs: [1, 2]

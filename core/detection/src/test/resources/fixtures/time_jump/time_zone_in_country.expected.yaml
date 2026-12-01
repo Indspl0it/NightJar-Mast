@@ -1,0 +1,3 @@
+# The offset of the country (UTC+5:30), and later a network time two hours from the phone clock
+# without a satellite fix: the clock follows the network then, so no row.
+findings: []

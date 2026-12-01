@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="good_radio_deregistration_title">Network deregistration at strong signal</string>
+    <string name="good_radio_deregistration_summary">Network deregistered the SIM at strong signal, no cause given</string>
+    <string name="good_radio_deregistration_innocent_maintenance">Network maintenance</string>
+    <string name="good_radio_deregistration_innocent_billing">Billing or SIM fault</string>
+    <string name="good_radio_deregistration_todo_reconnect">Toggle airplane mode</string>
+    <string name="good_radio_deregistration_todo_watch">On repeat at this cell, mark it untrusted</string>
+    <string name="good_radio_deregistration_reason_nocause">No cause sent</string>
+    <string name="good_radio_deregistration_reason_cause">Cause code %1$d</string>
+    <string name="good_radio_deregistration_reason_suspect_cell">Cell is part of an open suspect-cell alert</string>
+    <string name="good_radio_deregistration_na_tier">Network cause not exposed on this phone</string>
+    <string name="good_radio_deregistration_learn_more">Signal strength is checked before the network deregisters the SIM. Strong signal with no cause can mean a fake cell. Airplane mode, SIM changes and NightJar changes do not alert.</string>
+    <string name="good_radio_deregistration_fp_note">Usual causes: network maintenance, billing faults.</string>
+    <string name="good_radio_deregistration_unavailable_unsupported">Service state and signal strength not exposed on this phone</string>
+    <string name="good_radio_deregistration_unavailable_needs_install">Needs root access</string>
+    <string name="good_radio_deregistration_unavailable_needs_permission">Needs phone state permission</string>
+    <string name="good_radio_deregistration_unavailable_unverified">Not tested on this phone. Run Device check.</string>
+</resources>

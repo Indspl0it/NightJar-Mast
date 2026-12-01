@@ -1,0 +1,15 @@
+# Synthetic requests of each other kind: a location report request before and after security,
+# a logged-measurement setting after security (nothing), a report request without location
+# (nothing), and a measurement setting with location before security. Only the requests before
+# security make a finding.
+findings:
+  - analyzer: location_measurement_request
+    version: 3
+    reason: location_report_request_pre_security
+    severity: HIGH
+    evidence_seqs: [1]
+  - analyzer: location_measurement_request
+    version: 3
+    reason: location_in_reports_pre_security
+    severity: HIGH
+    evidence_seqs: [5]

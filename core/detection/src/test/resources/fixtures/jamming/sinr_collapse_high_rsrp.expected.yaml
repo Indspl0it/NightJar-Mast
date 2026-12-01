@@ -1,0 +1,8 @@
+# A strong LTE signal (about -80 dBm) with SINR of -3 or -4 dB for 12 seconds, on the same cell.
+# One finding at the sample that completes 10 seconds, once; the next sample gives no second one.
+findings:
+  - analyzer: jamming
+    version: 5
+    reason: sinr_collapse_high_rsrp
+    severity: LOW
+    evidence_seqs: [1, 2, 3, 4, 5, 6]

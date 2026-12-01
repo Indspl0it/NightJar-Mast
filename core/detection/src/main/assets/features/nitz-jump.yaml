@@ -1,0 +1,29 @@
+id: nitz_jump
+kind: detector
+category: fake_bs
+title: "@string/feature_nitz_jump_title"
+summary: "@string/feature_nitz_jump_summary"
+requires:
+  all: [obs.time.nitz]
+min_install_level: L1
+tiers: [T1, T2, T3, T4, T5]
+status: feasible
+per_sim: true
+cost:
+  text: "@string/feature_detector_cost"
+  impact: none
+revert:
+  type: none
+  text: "@string/feature_detector_revert"
+restart_required: false
+presets:
+  watch: "on"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: false
+  group: common
+  order: 30
+analyzer_ids: [nitz_jump, time_jump]
+safety_radio_write: false
+honest_limit: "@string/feature_nitz_jump_honest_limit"

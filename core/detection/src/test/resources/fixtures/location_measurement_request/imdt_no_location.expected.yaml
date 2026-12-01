@@ -1,0 +1,4 @@
+# Measurement settings as in the reference phone captures (the modem log shows
+# "iMDT : include loc_info is set to 0") on 5G and LTE, one of them before security, one with
+# the location flag not known, and a connection setup. No location is asked, so nothing is made.
+findings: []

@@ -1,0 +1,30 @@
+id: location_measurement_request
+kind: detector
+category: location
+title: "@string/feature_location_measurement_request_title"
+summary: "@string/feature_location_measurement_request_summary"
+requires:
+  all: [obs.rrc.measurement_config, obs.rrc.mdt_config, obs.rrc.ue_info_request, obs.rrc.security_mode]
+min_install_level: L1
+tiers: [T1, T2, T3]
+status: investigate
+per_sim: true
+cost:
+  text: "@string/feature_detector_cost"
+  impact: none
+revert:
+  type: none
+  text: "@string/feature_detector_revert"
+restart_required: false
+presets:
+  watch: "on"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: false
+  group: common
+  order: 21
+analyzer_ids: [location_measurement_request]
+safety_radio_write: false
+honest_limit: "@string/feature_location_measurement_request_honest_limit"
+false_positive: "@string/location_measurement_request_fp_note"

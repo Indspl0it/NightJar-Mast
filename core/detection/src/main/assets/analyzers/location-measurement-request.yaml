@@ -1,0 +1,89 @@
+# Radio requests that make the phone report measurements with its location.
+#
+# Three kinds of request carry location, all as RrcEventObserved:
+# - KIND_MEASUREMENT_CONFIG with include_location_info true: a measurement report configuration
+#   that asks for location in the reports (LTE includeLocationInfo-r10, NR includeLocationInfo).
+#   include_location_info false gives no finding. The modem log line for NR prints the flag on
+#   every measurement report, and the value is 0 in all benign captures.
+# - KIND_LOGGED_MDT_CONFIG: a logged measurement configuration. Logged measurements store the
+#   location when the phone has one, so every such configuration counts.
+# - KIND_UE_INFORMATION_REQUEST with include_location_info true. The request alone is not
+#   evidence: commercial networks send it for random access reports, and a benign capture holds a
+#   request for a random access report only. For this kind the decoder sets
+#   include_location_info to true only when the request asks for a location-bearing report (radio
+#   link failure, logged measurement or connection failure report), to false for a request that
+#   asks only for other reports, and leaves it absent when the requested reports are not known.
+#
+# Absent include_location_info is unknown, and a comparison with an unknown value is unknown, so
+# it gives no finding. Events with an unknown confidence give no finding (min_confidence).
+#
+# Only a request before access stratum security makes a finding (STRONG, raw severity HIGH): the
+# standards let the network send these requests only after security, so a request before security
+# is protocol proof of a misbehaving tower. The same request after security is normal operator
+# coverage data collection (drive tests), needs no action from the user and makes no finding.
+# No descriptor-wide signal_class or incident_type: the signals list covers every reason, so an
+# unknown reason is dropped and counted, never raised.
+#
+# min_confidence is MEDIUM: on T1 and T3 the events come from modem logs, which are never more
+# than MEDIUM, so HIGH would make the analyzer blind on every tier except T2.
+# This analyzer reads no context events. An emergency session and the attach window are context
+# gates, which the verdict engine applies.
+#
+# Inputs: the design labels obs.rrc.meas_config_location, obs.rrc.mdt and obs.rrc.security_state
+# are the catalog IDs obs.rrc.measurement_config, obs.rrc.mdt_config and obs.rrc.security_mode.
+id: location_measurement_request
+version: 3
+feature_id: location_measurement_request
+kind: sequence
+requires:
+  all: [obs.rrc.measurement_config, obs.rrc.mdt_config, obs.rrc.ue_info_request, obs.rrc.security_mode]
+consumes: [RrcEventObserved]
+min_confidence: MEDIUM
+default_enabled: true
+quiet_during_emergency_call: true
+tiers: [T1, T2, T3]
+min_install_level: L1
+severity_out: [HIGH]
+signals:
+  - { key: location_in_reports_pre_security, raw: HIGH, class: STRONG, incident_type: LOCATION_REQUESTED }
+  - { key: logged_measurements_pre_security, raw: HIGH, class: STRONG, incident_type: LOCATION_REQUESTED }
+  - { key: location_report_request_pre_security, raw: HIGH, class: STRONG, incident_type: LOCATION_REQUESTED }
+states: [watching]
+transitions:
+  - from: watching
+    on: RrcEventObserved
+    if: "event.kind == MEASUREMENT_CONFIG && event.include_location_info == true && event.pre_security"
+    emit: { reason: location_in_reports_pre_security, severity: HIGH }
+    to: watching
+  - from: watching
+    on: RrcEventObserved
+    if: "event.kind == LOGGED_MDT_CONFIG && event.pre_security"
+    emit: { reason: logged_measurements_pre_security, severity: HIGH }
+    to: watching
+  - from: watching
+    on: RrcEventObserved
+    if: "event.kind == UE_INFORMATION_REQUEST && event.include_location_info == true && event.pre_security"
+    emit: { reason: location_report_request_pre_security, severity: HIGH }
+    to: watching
+gates: [attach_window]
+unavailable:
+  - { state: unavailable, reason: "@string/location_measurement_request_unavailable_unsupported" }
+  - { state: needs_install, reason: "@string/location_measurement_request_unavailable_needs_install" }
+  - { state: unverified, reason: "@string/location_measurement_request_unavailable_unverified" }
+strings:
+  title: "@string/location_measurement_request_title"
+  summary: "@string/location_measurement_request_summary"
+  innocentCauses:
+    - "@string/location_measurement_request_innocent_1"
+    - "@string/location_measurement_request_innocent_2"
+  whatToDo: ["@string/location_measurement_request_todo_1"]
+  learnMore: "@string/location_measurement_request_learn_more"
+fp_note: "@string/location_measurement_request_fp_note"
+sources:
+  - ref: "3GPP TS 36.331 and TS 38.331, includeLocationInfo, LoggedMeasurementConfiguration and UEInformationRequest"
+  - ref: "3GPP TS 37.320, minimization of drive tests"
+  - ref: "Modem log research on the reference phone: a random access report request alone is benign"
+changelog:
+  - { version: 1, date: "2026-11-22", change: "First version." }
+  - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
+  - { version: 3, date: "2026-11-29", change: "The three information reasons after security are removed: normal operator behaviour, no action for the user." }

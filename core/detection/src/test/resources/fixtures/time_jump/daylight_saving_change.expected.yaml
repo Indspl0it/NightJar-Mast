@@ -1,0 +1,5 @@
+# A daylight saving change in a country with code 262 (UTC+1, UTC+2 in summer). With a recent
+# satellite fix the cell first sends UTC+1 with no daylight saving, then UTC+2 with 1 hour of
+# daylight saving, then UTC+1 again. The network time stays within 2 seconds of the satellite
+# time: the wall clock moves by one hour, but the network time in UTC does not jump. No row.
+findings: []

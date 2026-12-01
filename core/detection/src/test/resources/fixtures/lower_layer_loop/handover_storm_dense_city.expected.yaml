@@ -1,0 +1,3 @@
+# A dense city: four cells in two minutes, each with two link failures and three random access
+# failures. The totals are high, but no single cell reaches its limit. Nothing.
+findings: []

@@ -1,0 +1,4 @@
+# The network position is 5.5 km from the other fixes, twice. The satellite fixes are low
+# confidence (never seen by the analyzer) and the other fixes are fused, which mixes the network
+# and the satellites, so it is not an independent reference. Nothing to compare with. No record.
+findings: []

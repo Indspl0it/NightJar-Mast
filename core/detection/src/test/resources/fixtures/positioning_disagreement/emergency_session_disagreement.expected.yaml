@@ -1,0 +1,4 @@
+# The same two far pairs as in the fire fixture, but during an emergency call. The analyzer is
+# quiet during an emergency call, so the finding and the record are dropped. The emergency
+# location delivery gives none either.
+findings: []

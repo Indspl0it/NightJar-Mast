@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The check that finds a 2G cell that asks for the exact position of the phone. -->
+  <string name="rrlp_outside_emergency_title">2G RRLP position request</string>
+  <string name="rrlp_outside_emergency_summary">2G cell requested the exact phone position</string>
+  <!-- Usual harmless causes. -->
+  <string name="rrlp_outside_emergency_innocent_1">Emergency calls on 2G use this request</string>
+  <!-- What the user can do. -->
+  <string name="rrlp_outside_emergency_todo_1">Enable Block 2G</string>
+  <string name="rrlp_outside_emergency_todo_2">Enable Do not answer network location requests</string>
+  <!-- Why the check cannot run on this phone. -->
+  <string name="rrlp_outside_emergency_unavailable_data">Needs 2G location requests, 2G cipher state and emergency call state. Not supplied by this phone.</string>
+  <string name="rrlp_outside_emergency_unavailable_unverified">Location request data not tested for this modem. Check off.</string>
+</resources>

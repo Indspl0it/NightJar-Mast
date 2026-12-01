@@ -1,0 +1,8 @@
+# No satellite fix is near in time, so the reference is the Wi-Fi fix (25 m). The network position
+# (500 m) is 6.6 km east of it, twice in a row. One position_disagreement with the Wi-Fi reference.
+findings:
+  - analyzer: positioning_disagreement
+    version: 2
+    reason: position_disagreement
+    severity: INFO
+    evidence_seqs: [1, 2, 3, 4]

@@ -1,0 +1,3 @@
+# The signal values are absent (the sentinel value), so the history is not known. No service
+# for 40 seconds after an unknown signal is not a finding.
+findings: []

@@ -1,0 +1,4 @@
+# The user takes the SIM out after a good signal. The registration records say no SIM is
+# present and give no service for over two minutes. A SIM the user removed is not jamming, so
+# there is no finding.
+findings: []

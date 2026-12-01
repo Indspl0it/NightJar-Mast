@@ -1,0 +1,8 @@
+# The modem log shows a network name 200 octets long. The longest well formed name is 128 octets,
+# so the name is malformed: one low-severity row.
+findings:
+  - analyzer: network_name_anomaly
+    version: 5
+    reason: network_name_malformed
+    severity: LOW
+    evidence_seqs: [1]

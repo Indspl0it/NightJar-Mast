@@ -1,0 +1,85 @@
+# Deregistration with good radio: the network takes the SIM off service while the signal is strong
+# and no reject, user action or NightJar action explains it.
+#
+# The Kotlin analyzer does this (the guard language has no median, cannot read the detach cause
+# into the finding and cannot read the suspect cells):
+# - Good signal: the median RSRP of the serving-cell readings of the prior 60 s is at least
+#   -100 dBm. An absent or out-of-range reading is not known and is skipped. Neighbour cells do
+#   not count.
+# - Loss: NO_SERVICE, DEREGISTERED, LIMITED_SERVICE or EMERGENCY_ONLY with the SIM present. DENIED
+#   is not a loss (the reject detectors own a rejected registration). Every loss clears the
+#   readings, so the next finding needs a new good history.
+# - Minimum duration: a loss counts only when it lasts at least 15 s. There is no timer: the next
+#   event of the SIM (service state, signal, cell, or another consumed event) decides by event
+#   time. When that event is 15 s or more after the loss, the finding comes with that event.
+#   When service comes back first (registered, or denied), or a suppressing event below comes
+#   first, there is no finding. So a short "no service" during a normal move from 5G to LTE gives
+#   no finding.
+# - Suppressed by a reject in the prior 5 s, or by a radio power change (airplane mode), a SIM
+#   change, a NightJar action from the journal or an own network type change in the prior 60 s.
+#   A mobile data toggle changes data_registered only, so it gives no finding.
+# - A network detach or deregistration (a reject with procedure DETACH_NW or DEREGISTRATION_NW)
+#   is the event this detector looks for, so it does not suppress. Its cause is used when the
+#   registration event has no detach_cause.
+# - The finding carries the network cause as its one format argument (detail string
+#   good_radio_deregistration_reason_cause), or no argument when there is no cause (detail string
+#   good_radio_deregistration_reason_nocause). On T4 and T5 the phone often gives no cause.
+# - dereg_good_radio_suspect_cell instead of dereg_good_radio when the serving cell is a cell of an
+#   open tower incident of this SIM (SimContext.suspectCells). It carries the suspect_cell tag.
+#   Unknown suspect cells give the plain reason.
+# - Unknown is not a finding: no finding in the first minute after start, after a time jump
+#   backwards or after a state that does not parse, because a suppressing event could be missing.
+#   Events below MEDIUM confidence give no reading and no finding. When such an event reaches the
+#   analyzer as a suppressing event, it still suppresses.
+#
+# min_confidence is MEDIUM: on T1 and T3 the events can come from modem logs, which are never
+# more than MEDIUM.
+# Inputs: the design label obs.signal.strength is the catalog ID obs.cell.signal. obs.radio.power,
+# ctx.journal and ctx.enforcement.own_net_type_change give the suppression inputs. obs.nas.reject
+# and obs.sim.identity are optional: without them RejectReceived and SimChanged do not arrive, and
+# a rejected registration is DENIED, which is not a loss in this list.
+id: good_radio_deregistration
+version: 5
+feature_id: jamming
+kind: consistency
+implementation: kotlin:dev.nightjar.mast.detection.analyzers.good_radio_deregistration.GoodRadioDeregistrationAnalyzer
+requires:
+  all: [obs.reg.state, obs.cell.signal, obs.cell.serving, obs.radio.power, ctx.journal, ctx.enforcement.own_net_type_change]
+optional: [obs.nas.reject, obs.sim.identity]
+consumes: [CellObserved, RegistrationState, RejectReceived, RadioPowerChanged, SimChanged, EnforcementEvent, NetTypeChanged, ModemCrash, MonitoringGap]
+min_confidence: MEDIUM
+default_enabled: true
+tiers: [T1, T2, T3, T4, T5]
+min_install_level: L1
+severity_out: [LOW]
+signals:
+  - { key: dereg_good_radio, raw: LOW, class: MEDIUM, incident_type: SERVICE_DROPPED }
+  - { key: dereg_good_radio_suspect_cell, raw: LOW, class: MEDIUM, incident_type: SERVICE_DROPPED }
+# second_sim_witness only lowers: the other SIM, on another home network, lost service at the
+# same time, so the cause is wide. It never raises and never makes a finding.
+# attach_window also fires in the 2 minutes after service returns from a loss of 30 minutes or
+# more (for example after a flight), the harmless cause of a deregistration. not_recent_long_disconnect fires in the
+# opposite case, so it is a guard condition only and never a gate here.
+gates: [attach_window, coverage_hole, second_sim_witness]
+unavailable:
+  - { state: unavailable, reason: "@string/good_radio_deregistration_unavailable_unsupported" }
+  - { state: needs_install, reason: "@string/good_radio_deregistration_unavailable_needs_install" }
+  - { state: needs_permission, reason: "@string/good_radio_deregistration_unavailable_needs_permission" }
+  - { state: unverified, reason: "@string/good_radio_deregistration_unavailable_unverified" }
+  - { state: degraded, reason: "@string/good_radio_deregistration_na_tier" }
+strings:
+  title: "@string/good_radio_deregistration_title"
+  summary: "@string/good_radio_deregistration_summary"
+  innocentCauses: ["@string/good_radio_deregistration_innocent_maintenance", "@string/good_radio_deregistration_innocent_billing"]
+  whatToDo: ["@string/good_radio_deregistration_todo_reconnect", "@string/good_radio_deregistration_todo_watch"]
+  learnMore: "@string/good_radio_deregistration_learn_more"
+fp_note: "@string/good_radio_deregistration_fp_note"
+sources:
+  - ref: "3GPP TS 24.301 and TS 24.501, network-initiated detach and deregistration"
+  - ref: "Modem log research on the reference phone: detach indications with no network cause"
+changelog:
+  - { version: 1, date: "2026-11-22", change: "First version." }
+  - { version: 2, date: "2026-11-23", change: "Kotlin analyzer: median signal history, the network detach cause in the finding, the suspect cell reason, and a network detach no longer hides the finding." }
+  - { version: 3, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
+  - { version: 4, date: "2026-11-27", change: "A modem restart, a modem crash or a monitoring gap now clears the signal history and holds back a loss of service finding for a short time, because the loss is then caused by the restart." }
+  - { version: 5, date: "2026-11-30", change: "A loss of service counts only when it lasts at least 15 s, judged by event time at the next event of the SIM. A short loss during a normal move between network types gives no finding." }

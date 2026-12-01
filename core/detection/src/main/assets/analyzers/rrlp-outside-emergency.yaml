@@ -1,0 +1,109 @@
+# A 2G tower asks the phone for its position with an RRLP Measure Position Request.
+#
+# On a real network this request normally comes only with an emergency call. The analyzer is quiet
+# during an emergency call (quiet_during_emergency_call), so such a request never counts as an
+# attack. The emergency fields of the LocationRequest event are not used.
+#
+# The state machine follows the 2G ciphering state:
+# - unknown: the ciphering state is not known. This is the start state.
+# - not_ciphered: proof that the connection has no ciphering: a GSM security mode event with
+#   ciphering off, or a request that the producer marks as before security.
+# - ciphered: a GSM security mode event reported that ciphering is on.
+# A request in not_ciphered, or a request marked as before security, gives
+# rrlp_request_before_cipher (STRONG). A request in unknown or ciphered gives
+# rrlp_request_after_cipher (MEDIUM). STRONG always means protocol proof that ciphering was off,
+# never only that the ciphering state was not seen. A change of network type, or 30 minutes without
+# a new ciphering report, returns the machine to unknown, because 2G ciphering belongs to one
+# connection.
+#
+# A ciphering value that the event does not give causes no transition. A location request with an
+# unknown protocol gives no finding.
+id: rrlp_outside_emergency
+version: 3
+feature_id: rrlp_outside_emergency
+kind: sequence
+requires: { all: [obs.loc.cp_request, obs.gsm.cipher_state] }
+consumes: [LocationRequest, SecurityModeObserved, NetTypeChanged]
+min_confidence: MEDIUM
+default_enabled: true
+quiet_during_emergency_call: true
+tiers: [T1, T2, T3]
+min_install_level: L1
+severity_out: [HIGH]
+signals:
+  - { key: rrlp_request_before_cipher, raw: HIGH, class: STRONG, incident_type: LOCATION_REQUESTED }
+  - { key: rrlp_request_after_cipher, raw: HIGH, class: MEDIUM, incident_type: LOCATION_REQUESTED }
+states: [unknown, not_ciphered, ciphered]
+transitions:
+  - from: unknown
+    on: SecurityModeObserved
+    if: "event.net_type == GSM && event.ciphering_on == true"
+    to: ciphered
+  - from: unknown
+    on: SecurityModeObserved
+    if: "event.net_type == GSM && event.ciphering_on == false"
+    to: not_ciphered
+  - from: unknown
+    on: LocationRequest
+    if: "event.protocol == RRLP && event.pre_security"
+    emit: { reason: rrlp_request_before_cipher, severity: HIGH }
+    to: not_ciphered
+  - from: unknown
+    on: LocationRequest
+    if: "event.protocol == RRLP"
+    emit: { reason: rrlp_request_after_cipher, severity: HIGH }
+    to: unknown
+  - from: not_ciphered
+    on: SecurityModeObserved
+    if: "event.net_type == GSM && event.ciphering_on == true"
+    to: ciphered
+  - from: not_ciphered
+    on: LocationRequest
+    if: "event.protocol == RRLP"
+    emit: { reason: rrlp_request_before_cipher, severity: HIGH }
+    to: not_ciphered
+  - from: not_ciphered
+    on: NetTypeChanged
+    to: unknown
+  - from: not_ciphered
+    after: 30m
+    to: unknown
+  - from: ciphered
+    on: SecurityModeObserved
+    if: "event.net_type == GSM && event.ciphering_on == false"
+    to: not_ciphered
+  - from: ciphered
+    on: LocationRequest
+    if: "event.protocol == RRLP && event.pre_security"
+    emit: { reason: rrlp_request_before_cipher, severity: HIGH }
+    to: not_ciphered
+  - from: ciphered
+    on: LocationRequest
+    if: "event.protocol == RRLP"
+    emit: { reason: rrlp_request_after_cipher, severity: HIGH }
+    to: ciphered
+  - from: ciphered
+    on: NetTypeChanged
+    to: unknown
+  - from: ciphered
+    after: 30m
+    to: unknown
+gates: []
+unavailable:
+  - { state: unavailable, reason: "@string/rrlp_outside_emergency_unavailable_data" }
+  - { state: unverified, reason: "@string/rrlp_outside_emergency_unavailable_unverified" }
+strings:
+  title: "@string/rrlp_outside_emergency_title"
+  summary: "@string/rrlp_outside_emergency_summary"
+  innocentCauses:
+    - "@string/rrlp_outside_emergency_innocent_1"
+  whatToDo:
+    - "@string/rrlp_outside_emergency_todo_1"
+    - "@string/rrlp_outside_emergency_todo_2"
+sources:
+  - ref: "3GPP TS 44.031, RRLP Measure Position Request"
+  - ref: "3GPP TS 44.018, GSM ciphering mode command and complete"
+changelog:
+  - { version: 1, date: "2026-11-22", change: "First version." }
+  - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
+  - { version: 3, date: "2026-11-29", change: "The analyzer is quiet during an emergency call (quiet_during_emergency_call). It no longer needs the emergency context or the emergency session gate. Detection logic otherwise unchanged." }

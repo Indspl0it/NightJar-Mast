@@ -1,0 +1,13 @@
+# No ciphering state is known. An RRLP request marked as before security is strong. A network
+# type change forgets the state. The next RRLP request, without the mark, is medium.
+findings:
+  - analyzer: rrlp_outside_emergency
+    version: 3
+    reason: rrlp_request_before_cipher
+    severity: HIGH
+    evidence_seqs: [1]
+  - analyzer: rrlp_outside_emergency
+    version: 3
+    reason: rrlp_request_after_cipher
+    severity: HIGH
+    evidence_seqs: [3]

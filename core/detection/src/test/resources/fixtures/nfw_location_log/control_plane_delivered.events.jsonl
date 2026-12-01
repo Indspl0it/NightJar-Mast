@@ -1,0 +1,1 @@
+{"seq":"1","tsElapsedNs":"1000000000000","sim":0,"source":"SOURCE_NFW","confidence":"CONFIDENCE_HIGH","backend":"framework","tsWallMs":"1795201000000","schemaMinor":1,"locationRequest":{"protocol":"PROTOCOL_LPP_CP","requestorType":"REQUESTOR_TYPE_CARRIER","requestorMasked":"op***001","responded":true,"locationGranularity":"LOCATION_GRANULARITY_GNSS"}}

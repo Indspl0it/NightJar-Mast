@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The detector that reports a network time or time zone that does not fit the country or the satellite time. -->
+  <string name="time_jump_title">Network time anomaly</string>
+  <string name="time_jump_summary">Cell time or time zone disagrees with the country or GNSS time</string>
+  <!-- Harmless causes of a finding. -->
+  <string name="time_jump_innocent_operator">Carrier sends a wrong time zone after maintenance</string>
+  <!-- What the user can do. -->
+  <string name="time_jump_todo_none">No action for this alert alone</string>
+  <!-- Why the detector cannot run, or runs only in part. Device check shows one of these texts. -->
+  <string name="time_jump_unavailable_data">Network time not supplied by this phone</string>
+  <string name="time_jump_unavailable_degraded">Partial network time data. Some checks off.</string>
+</resources>

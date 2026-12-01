@@ -1,0 +1,3 @@
+# An LTE security mode, an LTE positioning request and an RRLP request with low confidence.
+# None of them makes a finding.
+findings: []

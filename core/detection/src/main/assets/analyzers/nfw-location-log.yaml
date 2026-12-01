@@ -1,0 +1,44 @@
+# The network asks for the phone location and the phone sends it. Every LocationRequest event
+# (framework location deliveries and modem control-plane sessions) is kept in the event log. A
+# finding needs a delivered response to a request that is not an emergency request, and that
+# comes from the operator or over a control-plane protocol. A refused request makes no finding.
+# An emergency request makes no finding: the log row is kept as information only. An unknown
+# requestor type over a protocol that is not control plane makes no finding.
+id: nfw_location_log
+version: 3
+feature_id: nfw_location_log
+kind: signature
+requires:
+  all: [obs.loc.nfw]
+optional: [obs.loc.cp_request]
+min_install_level: L1
+tiers: [T1, T2, T3, T4, T5]
+consumes: [LocationRequest]
+min_confidence: MEDIUM
+default_enabled: true
+quiet_during_emergency_call: true
+severity_out: [LOW]
+signals:
+  - { key: network_location_delivered, raw: LOW, class: MEDIUM, incident_type: LOCATION_REQUESTED }
+predicate: "event.responded && !event.emergency && !event.in_emergency_mode && (event.requestor_type == CARRIER || event.protocol == LPP_CP || event.protocol == RRLP || event.protocol == CP_OTHER)"
+emit: { reason: network_location_delivered, severity: LOW }
+gates: []
+strings:
+  title: "@string/nfw_location_log_title"
+  summary: "@string/nfw_location_log_summary"
+  innocentCauses:
+    - "@string/nfw_location_log_innocent_1"
+  whatToDo:
+    - "@string/nfw_location_log_todo_1"
+unavailable:
+  - { state: needs_install, reason: "@string/nfw_location_log_unavailable_lsposed" }
+  - { state: unavailable, reason: "@string/nfw_location_log_unavailable_phone" }
+  - { state: unverified, reason: "@string/nfw_location_log_unavailable_unverified" }
+sources:
+  - ref: "Android GnssVisibilityControl and the non-framework location access notification (NfwNotification)"
+  - ref: "3GPP TS 36.355 (LPP) and TS 44.031 (RRLP), control-plane positioning"
+  - ref: "Modem message strings of the reference phone: LPP and RRLP control-plane and user-plane session lines"
+changelog:
+  - { version: 1, date: "2026-11-22", change: "First version." }
+  - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
+  - { version: 3, date: "2026-11-29", change: "The analyzer is quiet during an emergency call (quiet_during_emergency_call). It no longer needs the emergency context or the emergency session gate. Detection logic otherwise unchanged." }

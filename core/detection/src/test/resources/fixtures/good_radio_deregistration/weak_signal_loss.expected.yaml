@@ -1,0 +1,3 @@
+# The signal is weak (-118 to -124 dBm) and then service ends. This is a coverage hole, not an
+# attack. Nothing.
+findings: []

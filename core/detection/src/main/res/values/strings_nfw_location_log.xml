@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The detector that reports when the network asks for the phone location and receives it. -->
+  <string name="nfw_location_log_title">Network location request</string>
+  <string name="nfw_location_log_summary">Carrier network requested device location and received it</string>
+  <!-- Harmless causes of a finding. -->
+  <string name="nfw_location_log_innocent_1">Carrier locating the phone for emergency services</string>
+  <!-- What the user can do. -->
+  <string name="nfw_location_log_todo_1">Enable Do not answer network location requests</string>
+  <!-- Log row labels for one location request. -->
+  <string name="nfw_location_log_delivered">Location sent</string>
+  <string name="nfw_location_log_refused">Request refused</string>
+  <string name="nfw_location_log_emergency">Emergency request</string>
+  <!-- Why the detector cannot run. Device check shows one of these texts. -->
+  <string name="nfw_location_log_unavailable_lsposed">Needs LSPosed</string>
+  <string name="nfw_location_log_unavailable_phone">Not available on this phone</string>
+  <string name="nfw_location_log_unavailable_unverified">Not tested on this phone</string>
+</resources>

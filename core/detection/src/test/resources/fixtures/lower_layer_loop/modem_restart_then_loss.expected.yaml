@@ -1,0 +1,4 @@
+# The modem restarts at 1030 s with a good signal. The phone then reports three radio link
+# failures in the next 70 seconds, inside the settle time of the restart. The restart causes the
+# failures. Nothing.
+findings: []

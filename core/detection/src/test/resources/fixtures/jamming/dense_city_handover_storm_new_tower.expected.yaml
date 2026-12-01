@@ -1,0 +1,4 @@
+# A dense city street: a new tower has just gone live near a known place, and the phone changes
+# cell every 3 seconds. SINR dips to -3 dB on a strong signal, but never for 10 seconds in a row
+# (the longest dip lasts 6 seconds). No loss of service, no link failure. No finding.
+findings: []

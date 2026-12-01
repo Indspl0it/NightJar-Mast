@@ -1,0 +1,48 @@
+# A network-initiated location request (SUPL INIT) that reaches the phone as a hidden message.
+#
+# One source, one reason, raw LOW and class MEDIUM:
+# - supl_init_location_request: a location request with the SUPL network-initiated protocol, as the
+#   Android location reports (non-framework location) or the modem log give it. This covers SUPL
+#   INIT over SIP push or SMS.
+# An unknown protocol gives no finding.
+#
+# During an emergency call the analyzer is quiet (quiet_during_emergency_call): the network can
+# locate the phone for emergency services.
+id: ni_supl_init
+version: 3
+feature_id: nfw_location_log
+kind: sequence
+requires: { all: [obs.loc.nfw] }
+optional: [obs.loc.supl_ni]
+consumes: [LocationRequest]
+min_confidence: MEDIUM
+default_enabled: true
+quiet_during_emergency_call: true
+tiers: [T1, T2, T3, T4, T5]
+min_install_level: L1
+severity_out: [LOW]
+signals:
+  - { key: supl_init_location_request, raw: LOW, class: MEDIUM, incident_type: LOCATION_REQUESTED }
+states: [watching]
+transitions:
+  - from: watching
+    on: LocationRequest
+    if: "event.protocol == SUPL_NI"
+    emit: { reason: supl_init_location_request, severity: LOW }
+    to: watching
+gates: []
+unavailable:
+  - { state: unavailable, reason: "@string/ni_supl_init_unavailable_data" }
+strings:
+  title: "@string/ni_supl_init_title"
+  summary: "@string/ni_supl_init_summary"
+  innocentCauses:
+    - "@string/ni_supl_init_innocent_1"
+  whatToDo:
+    - "@string/ni_supl_init_todo_1"
+sources:
+  - ref: "OMA Secure User Plane Location (SUPL), SUPL INIT message and its push delivery"
+changelog:
+  - { version: 1, date: "2026-11-22", change: "First version." }
+  - { version: 2, date: "2026-11-26", change: "The WAP push source is removed. The detector reads location requests only." }
+  - { version: 3, date: "2026-11-29", change: "The analyzer is quiet during an emergency call (quiet_during_emergency_call) instead of using the emergency session gate. Detection logic otherwise unchanged. The analyzer follows the switch of the location delivery log." }

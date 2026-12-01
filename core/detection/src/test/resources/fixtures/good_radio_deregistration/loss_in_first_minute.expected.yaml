@@ -1,0 +1,3 @@
+# The loss comes 40 seconds after the analyzer saw its first event. A user action or a reject could
+# be missing from before that, so unknown is not a finding. Nothing.
+findings: []

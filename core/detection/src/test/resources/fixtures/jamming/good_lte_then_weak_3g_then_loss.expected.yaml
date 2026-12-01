@@ -1,0 +1,4 @@
+# Three samples of a good LTE signal, then the phone moves to a weak 3G cell (RSSI about -110 dBm,
+# no RSRP), then it is out of service for 20 seconds. The 3G serving cell clears the old LTE
+# samples, so the loss has no good history: no no_service_good_signal finding.
+findings: []

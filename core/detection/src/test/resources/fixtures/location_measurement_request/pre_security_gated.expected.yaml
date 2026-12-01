@@ -1,0 +1,8 @@
+# A logged-measurement setting before security while the phone attaches. The analyzer makes
+# the finding. The attach window gate fires on it.
+findings:
+  - analyzer: location_measurement_request
+    version: 3
+    reason: logged_measurements_pre_security
+    severity: HIGH
+    evidence_seqs: [1]

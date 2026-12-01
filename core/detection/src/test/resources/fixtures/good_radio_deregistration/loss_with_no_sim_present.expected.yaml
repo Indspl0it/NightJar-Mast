@@ -1,0 +1,3 @@
+# The loss says the SIM is not present (removed or not read). Without a SIM there is no
+# registration to lose. Nothing.
+findings: []

@@ -1,0 +1,3 @@
+# The radio came back from airplane mode less than 2 minutes before. The failures are part of
+# the reconnection and make nothing.
+findings: []

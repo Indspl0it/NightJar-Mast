@@ -1,0 +1,55 @@
+# A new tower that served briefly in a place this phone knows well, then was not seen again.
+#
+# The Kotlin analyzer compares the serving tower with this phone's own history of the place:
+# - A place (the place key of the phone's coarse location) is familiar after 5 or more visits
+#   over 7 or more days. This rule is separate from tower familiarity.
+# - new_cell_familiar_place: a tower never seen at a familiar place serves, disappears within
+#   2 hours, and is not seen again on the next 3 visits to that place. The analyzer emits the
+#   finding after those visits, with the time of the first sighting.
+# - A tower that is seen again on a later visit gives no finding and joins the known towers of
+#   that place.
+# The history comes only from this phone. No tower is looked up on a server.
+#
+# Unknown never gives a finding: a place that is not familiar yet, an unknown location, an
+# unknown tower, or a monitoring gap during the visits that follow gives no finding. A visit
+# without one usable serving report of the SIM (airplane mode, no service) does not count as a
+# visit. A serving report during an emergency call is not used: the call can camp the phone on
+# any tower. The analyzer reads the call state of the app's one call context from the SIM context.
+#
+# A short-lived new tower is weak evidence, so the reason is WEAK and informational. It gives an
+# incident only together with stronger signals. Roaming in a foreign network is gated.
+id: short_lived_cell
+version: 4
+feature_id: short_lived_cell
+kind: consistency
+implementation: kotlin:dev.nightjar.mast.detection.analyzers.short_lived_cell.ShortLivedCellAnalyzer
+requires: { all: [obs.cell.serving, obs.loc.position, data.cell_history] }
+consumes: [CellObserved, PositionObserved, MonitoringGap]
+min_confidence: MEDIUM
+quiet_during_emergency_call: true
+default_enabled: true
+tiers: [T1, T2, T3, T4, T5]
+min_install_level: L1
+severity_out: [INFO]
+signals:
+  - { key: new_cell_familiar_place, raw: INFO, class: WEAK, incident_type: UNTRUSTED_TOWER }
+gates: [roaming_foreign_plmn]
+unavailable:
+  - { state: unavailable, reason: "@string/short_lived_cell_unavailable_data" }
+  - { state: needs_permission, reason: "@string/short_lived_cell_unavailable_permission" }
+strings:
+  title: "@string/short_lived_cell_title"
+  summary: "@string/short_lived_cell_summary"
+  innocentCauses:
+    - "@string/short_lived_cell_innocent_1"
+    - "@string/short_lived_cell_innocent_2"
+  whatToDo:
+    - "@string/short_lived_cell_todo_1"
+sources:
+  - ref: "SeaGlass: towers that appear briefly where the usual towers are well known"
+    url: "https://seaglass.cs.washington.edu/"
+changelog:
+  - { version: 1, date: "2026-11-22", change: "First version." }
+  - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
+  - { version: 3, date: "2026-11-27", change: "Fewer false alarms: a tower of a network that the place does not know well yet (a SIM change or a trip abroad: fewer than 5 visits over 7 days of that network) joins the known towers, more than 2 new towers in one visit are a spread over the place and join the known towers." }
+  - { version: 4, date: "2026-11-30", change: "A visit without service does not count as a visit. An emergency call is known from the call context of the app." }

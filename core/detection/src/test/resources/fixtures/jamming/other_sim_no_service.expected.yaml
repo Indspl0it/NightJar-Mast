@@ -1,0 +1,3 @@
+# Only SIM 2 (slot 1) loses service after a good signal; SIM 1 (slot 0) stays registered. The
+# lane of SIM 1 never sees the events of SIM 2, so SIM 1 gives no finding.
+findings: []

@@ -1,0 +1,4 @@
+# A tower with country code 404 (one zone, UTC+5:30) sends a time zone of UTC+8. The time-jump
+# analyzer reports this (fixture time_jump/time_zone_wrong_country). The network name detector
+# checks only names, so it makes no row.
+findings: []

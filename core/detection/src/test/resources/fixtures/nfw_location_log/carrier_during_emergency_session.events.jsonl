@@ -1,0 +1,2 @@
+{"context":{"in_emergency":true}}
+{"seq":"1","tsElapsedNs":"5000000000000","sim":0,"source":"SOURCE_NFW","confidence":"CONFIDENCE_HIGH","backend":"framework","tsWallMs":"1795205000000","schemaMinor":1,"locationRequest":{"protocol":"PROTOCOL_RRLP","requestorType":"REQUESTOR_TYPE_CARRIER","responded":true,"locationGranularity":"LOCATION_GRANULARITY_GNSS"}}

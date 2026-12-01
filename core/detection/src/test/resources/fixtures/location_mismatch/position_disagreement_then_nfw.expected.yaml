@@ -1,0 +1,14 @@
+# The satellite fix (8 m) is at one place; the network position (800 m) is 5.5 km away, twice in a
+# row within 30 seconds. One position_disagreement. A carrier location delivery to the network
+# while it is open gives one nfw_position_context with the same incident; a second one gives none.
+findings:
+  - analyzer: location_mismatch
+    version: 2
+    reason: position_disagreement
+    severity: INFO
+    evidence_seqs: [1, 2, 3, 4]
+  - analyzer: location_mismatch
+    version: 2
+    reason: nfw_position_context
+    severity: INFO
+    evidence_seqs: [1, 2, 3, 4, 5]

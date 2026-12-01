@@ -1,0 +1,2 @@
+{"context":{"attach_window":true}}
+{"seq":"1","tsElapsedNs":"5000000000000","sim":0,"source":"SOURCE_OTA","confidence":"CONFIDENCE_HIGH","backend":"qualcomm","tsWallMs":"1795205000000","schemaMinor":1,"rrcEventObserved":{"kind":"KIND_LOGGED_MDT_CONFIG","netType":"NET_TYPE_LTE","preSecurity":true}}

@@ -1,0 +1,3 @@
+{"context":{"in_emergency":true}}
+{"seq":"1","tsElapsedNs":"6000000000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1795206000000","schemaMinor":1,"securityModeObserved":{"netType":"NET_TYPE_GSM","cipheringOn":false,"csDomain":true,"emergencyBearer":true}}
+{"seq":"2","tsElapsedNs":"6003000000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1795206003000","schemaMinor":1,"locationRequest":{"protocol":"PROTOCOL_RRLP","emergency":true,"responded":true,"locationGranularity":"LOCATION_GRANULARITY_GNSS"}}

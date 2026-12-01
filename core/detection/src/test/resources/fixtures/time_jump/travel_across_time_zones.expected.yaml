@@ -1,0 +1,4 @@
+# Travel inside one country with several time zones (code 310). With satellite fixes, the cell in
+# the east sends UTC-5, and five hours later a cell in the west sends UTC-8. Both offsets are
+# valid in the country and the network time stays within 1 second of the satellite time. No row.
+findings: []

@@ -1,0 +1,7 @@
+# A network-started SUPL session seen in the non-framework location record. It makes one finding.
+findings:
+  - analyzer: ni_supl_init
+    version: 3
+    reason: supl_init_location_request
+    severity: LOW
+    evidence_seqs: [1]

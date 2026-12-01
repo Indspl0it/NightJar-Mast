@@ -1,0 +1,3 @@
+# Fixes that cannot be used: not valid, a position of 0,0, and an accuracy of 0 (unknown). Every
+# satellite fix is unusable and no network fix has a reference. No record.
+findings: []

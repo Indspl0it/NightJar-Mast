@@ -1,0 +1,60 @@
+# Lonesome cell: the serving tower announces no nearby towers, or its area code differs from the
+# area code of every nearby tower that reports one.
+# The Kotlin analyzer counts consecutive polls with an empty neighbour list while registered.
+# With plain modem logs it also reads the neighbour lists in the system information messages.
+# Unknown is not a finding: tower or neighbour data with an unknown confidence gives no finding.
+# No finding (never raise) shortly after a change that NightJar made (2 minutes) or while its
+# transaction is open. A lasting network-type lock (Block 2G, Block 3G, the network hint policy,
+# a 2G or 3G cell avoidance) can hide only 2G and 3G neighbours, so it holds back the neighbour
+# checks only on a 2G or 3G serving cell. With Block 2G on, an LTE or NR cell is still checked.
+# Other lasting changes hide no neighbour, and no lasting change hides the SIB check. The SIB
+# check keeps its own reported cells. The analyzer reads EnforcementEvent and the own network
+# type change state for this. An unknown own-change state gives no finding.
+# No finding in the first minute after a break of the radio link: a loss of service, a radio or
+# airplane mode change, a SIM change or a monitoring gap.
+# Context events are never dropped because of their confidence: EnforcementEvent always reaches
+# the analyzer. The analyzer applies min_confidence to the tower data and to findings itself.
+# The analyzer is quiet during an emergency call (quiet_during_emergency_call).
+# Inputs: the design labels obs.fw.cell_info.neighbours and obs.ota.plaintext.lte_sib are the
+# catalog IDs obs.cell.neighbours and obs.sib.content.
+id: lonesome_cell
+version: 4
+feature_id: lonesome_cell
+kind: consistency
+implementation: kotlin:dev.nightjar.mast.detection.analyzers.lonesome_cell.LonesomeCellAnalyzer
+requires: { all: [obs.cell.neighbours, ctx.enforcement.own_net_type_change] }
+optional: [obs.sib.content]
+consumes: [CellObserved, SystemInfoObserved, RegistrationState, EnforcementEvent, RadioPowerChanged, SimChanged, MonitoringGap]
+min_confidence: MEDIUM
+default_enabled: true
+quiet_during_emergency_call: true
+severity_out: [INFO]
+signals:
+  - { key: no_neighbours, raw: INFO, class: WEAK, incident_type: UNTRUSTED_TOWER }
+  - { key: area_code_differs, raw: INFO, class: WEAK, incident_type: UNTRUSTED_TOWER }
+  - { key: sib_no_neighbours, raw: INFO, class: WEAK, incident_type: UNTRUSTED_TOWER }
+tiers: [T1, T2, T3, T4, T5]
+min_install_level: L1
+gates: [attach_window]
+strings:
+  title: "@string/lonesome_cell_title"
+  summary: "@string/lonesome_cell_summary"
+  innocentCauses: ["@string/lonesome_cell_innocent_1", "@string/lonesome_cell_innocent_2"]
+  whatToDo: ["@string/lonesome_cell_todo_1"]
+  learnMore: "@string/lonesome_cell_learn_more"
+fp_note: "@string/lonesome_cell_fp_note"
+unavailable:
+  - { state: unavailable, reason: "@string/lonesome_cell_unavailable_unsupported" }
+  - { state: needs_install, reason: "@string/lonesome_cell_unavailable_needs_install" }
+  - { state: needs_permission, reason: "@string/lonesome_cell_unavailable_needs_permission" }
+  - { state: unverified, reason: "@string/lonesome_cell_unavailable_unverified" }
+  - { state: degraded, reason: "@string/lonesome_cell_unavailable_degraded" }
+sources:
+  - ref: "SnoopSnitch cell consistency checks: neighbour list and area code"
+  - ref: "3GPP TS 36.331, system information block types 4 and 5"
+changelog:
+  - { version: 1, date: "2026-11-22", change: "First version." }
+  - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
+  - { version: 3, date: "2026-11-27", change: "Fewer false alarms: no finding in the first minute after a loss of service, an airplane or radio mode change, a SIM change or a monitoring gap (the modem has not measured neighbours yet), and neighbours of another network are not compared for the area code check." }
+  - { version: 4, date: "2026-11-30", change: "Only a network-type lock on a 2G or 3G serving cell hides the neighbour checks, so Block 2G on a newer cell no longer silences the detector; the SIB check keeps its own reported cells." }
+budget_ms: 2

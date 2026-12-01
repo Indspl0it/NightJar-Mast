@@ -1,0 +1,3 @@
+# Three link failures, but every signal reading is the "not reported" value. A good signal is
+# not proven, so nothing.
+findings: []

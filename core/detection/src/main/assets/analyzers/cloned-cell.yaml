@@ -1,0 +1,41 @@
+# Cloned cell: one tower ID seen on two channels within 30 minutes.
+# The Kotlin analyzer keeps a bounded sliding map of tower ID to channel and physical cell ID.
+# Framework sentinel values and secondary-cell records without a tower ID are ignored.
+# Events with an unknown confidence are never accepted (min_confidence), so unknown input
+# gives no finding.
+id: cloned_cell
+version: 3
+feature_id: cloned_cell
+kind: consistency
+implementation: kotlin:dev.nightjar.mast.detection.analyzers.cloned_cell.ClonedCellAnalyzer
+requires: { all: [obs.cell.serving] }
+consumes: [CellObserved]
+min_confidence: MEDIUM
+default_enabled: true
+severity_out: [HIGH]
+signals:
+  - { key: cloned_cell, raw: HIGH, class: STRONG, incident_type: UNTRUSTED_TOWER }
+tiers: [T1, T2, T3, T4, T5]
+min_install_level: L1
+gates: [attach_window, second_sim_witness]
+strings:
+  title: "@string/cloned_cell_title"
+  summary: "@string/cloned_cell_summary"
+  innocentCauses: ["@string/cloned_cell_innocent_1"]
+  whatToDo: ["@string/cloned_cell_todo_1", "@string/cloned_cell_todo_2"]
+  learnMore: "@string/cloned_cell_learn_more"
+fp_note: "@string/cloned_cell_fp_note"
+unavailable:
+  - { state: unavailable, reason: "@string/cloned_cell_unavailable_unsupported" }
+  - { state: needs_install, reason: "@string/cloned_cell_unavailable_needs_install" }
+  - { state: needs_permission, reason: "@string/cloned_cell_unavailable_needs_permission" }
+  - { state: unverified, reason: "@string/cloned_cell_unavailable_unverified" }
+  - { state: degraded, reason: "@string/cloned_cell_unavailable_degraded" }
+sources:
+  - ref: "SnoopSnitch cell consistency check: same cell identity on another channel or physical cell ID"
+  - ref: "3GPP TS 36.331 and TS 38.331, cell identity and physical cell identity"
+changelog:
+  - { version: 1, date: "2026-11-22", change: "First version." }
+  - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
+  - { version: 3, date: "2026-11-29", change: "The analyzer gives no time deadline, because only an event can change its state. Detection logic unchanged." }
+budget_ms: 2

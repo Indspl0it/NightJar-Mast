@@ -1,0 +1,3 @@
+# The two no-service records come from a modem log line at low confidence. A guess is not
+# enough to say the SIM lost service, so there is no finding.
+findings: []

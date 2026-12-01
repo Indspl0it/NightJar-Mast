@@ -1,0 +1,8 @@
+# A tower with country code 404 (one zone, UTC+5:30) sends a time zone of UTC+8: one low-severity
+# row. The same row that the network name detector made before the reason moved here.
+findings:
+  - analyzer: time_jump
+    version: 1
+    reason: nitz_odd
+    severity: LOW
+    evidence_seqs: [2]

@@ -1,0 +1,1 @@
+{"seq":"1","tsElapsedNs":"100000000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_HIGH","backend":"qualcomm","tsWallMs":"1795210598764","schemaMinor":1,"cellObserved":{"cell":{"netType":"NET_TYPE_LTE","mcc":"001","mnc":"01","tacOrLac":1,"cellId":"256"},"serving":true,"registered":true,"rsrp":-90,"nameLen":200}}

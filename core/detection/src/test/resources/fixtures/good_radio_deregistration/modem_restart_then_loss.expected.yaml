@@ -1,0 +1,3 @@
+# The modem restarts (NightJar or the phone did it) while the signal is good, and the SIM has no
+# service until the modem is back. The restart causes the loss. Nothing.
+findings: []

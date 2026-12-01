@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cloned_cell_title">Duplicate cell ID</string>
+    <string name="cloned_cell_summary">Same cell ID on different channels (possible cell copy)</string>
+    <string name="cloned_cell_innocent_1">Carrier moved the cell to a new channel</string>
+    <string name="cloned_cell_todo_1">Mark the cell untrusted</string>
+    <string name="cloned_cell_todo_2">Note the place on the map</string>
+    <string name="cloned_cell_learn_more">One cell ID belongs to one cell per network. Cell IDs and channels are compared over 30 min. One ID on two channels can mean a cell copy.</string>
+    <string name="cloned_cell_fp_note">A network change can move a cell to a new channel. Looks the same.</string>
+    <string name="cloned_cell_unavailable_unsupported">Cell details not exposed on this phone</string>
+    <string name="cloned_cell_unavailable_needs_install">Needs root access</string>
+    <string name="cloned_cell_unavailable_needs_permission">Needs location permission. Android hides cell details without it.</string>
+    <string name="cloned_cell_unavailable_unverified">Not tested on this phone. Run Device check.</string>
+    <string name="cloned_cell_unavailable_degraded">Partial cell details on this phone. Copies can be missed.</string>
+</resources>

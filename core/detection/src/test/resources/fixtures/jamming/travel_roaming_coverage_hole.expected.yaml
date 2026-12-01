@@ -1,0 +1,4 @@
+# A drive on a roaming network: a new tower at every sample, a signal that falls from -95 to
+# -112 dBm, then a minute without service. The signal history is not good (median -104 dBm), so
+# this is a coverage hole and not a finding.
+findings: []

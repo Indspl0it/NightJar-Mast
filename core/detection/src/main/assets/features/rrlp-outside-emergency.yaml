@@ -1,0 +1,29 @@
+id: rrlp_outside_emergency
+kind: detector
+category: location
+title: "@string/feature_rrlp_outside_emergency_title"
+summary: "@string/feature_rrlp_outside_emergency_summary"
+requires:
+  all: [obs.loc.cp_request, obs.gsm.cipher_state]
+min_install_level: L1
+tiers: [T1, T2, T3]
+status: investigate
+per_sim: true
+cost:
+  text: "@string/feature_detector_cost"
+  impact: none
+revert:
+  type: none
+  text: "@string/feature_detector_revert"
+restart_required: false
+presets:
+  watch: "on"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: false
+  group: common
+  order: 40
+analyzer_ids: [rrlp_outside_emergency]
+safety_radio_write: false
+honest_limit: "@string/feature_rrlp_outside_emergency_honest_limit"

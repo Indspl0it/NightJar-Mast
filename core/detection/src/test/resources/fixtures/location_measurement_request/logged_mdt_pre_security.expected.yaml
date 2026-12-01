@@ -1,0 +1,8 @@
+# A synthetic logged-measurement setting before radio security, right after a connection setup.
+# It makes a strong finding.
+findings:
+  - analyzer: location_measurement_request
+    version: 3
+    reason: logged_measurements_pre_security
+    severity: HIGH
+    evidence_seqs: [2]

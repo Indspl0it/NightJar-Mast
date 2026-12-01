@@ -1,0 +1,8 @@
+# Four samples of a good LTE signal, then four radio link failures in 30 seconds. The third one
+# makes one rlf_burst finding; the fourth one gives no second finding in the same 5 minutes.
+findings:
+  - analyzer: jamming
+    version: 5
+    reason: rlf_burst
+    severity: LOW
+    evidence_seqs: [5, 6, 7, 1, 2, 3, 4]

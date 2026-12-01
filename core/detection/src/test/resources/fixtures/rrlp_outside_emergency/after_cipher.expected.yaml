@@ -1,0 +1,7 @@
+# A ciphered 2G connection, then an RRLP request. It makes a medium finding.
+findings:
+  - analyzer: rrlp_outside_emergency
+    version: 3
+    reason: rrlp_request_after_cipher
+    severity: HIGH
+    evidence_seqs: [1, 2]

@@ -1,0 +1,4 @@
+# An ordinary few minutes on one cell with good signal: one link failure, two random access
+# failures, four system information re-reads and a timing advance that moves by one step.
+# Every count is below its limit. Nothing.
+findings: []

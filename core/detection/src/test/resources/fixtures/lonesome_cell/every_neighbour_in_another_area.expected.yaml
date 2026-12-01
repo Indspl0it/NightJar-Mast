@@ -1,0 +1,6 @@
+findings:
+  - analyzer: lonesome_cell
+    version: 4
+    reason: area_code_differs
+    severity: INFO
+    evidence_seqs: [2, 3, 4]
