@@ -1,0 +1,3 @@
+# Tier 4: the radio HAL reports the IMSI inside the phone's own detach request. The tower did
+# not ask for it. Nothing is emitted.
+findings: []

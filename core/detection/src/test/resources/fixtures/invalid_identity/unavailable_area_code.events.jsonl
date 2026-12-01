@@ -1,0 +1,2 @@
+{"context":{"home_plmn":"999-99"}}
+{"seq":"1","tsElapsedNs":"1000000000000","sim":0,"source":"SOURCE_FW","confidence":"CONFIDENCE_HIGH","backend":"aosp","tsWallMs":"1700001000000","cellObserved":{"cell":{"netType":"NET_TYPE_LTE","pci":7,"arfcn":1300},"serving":true}}

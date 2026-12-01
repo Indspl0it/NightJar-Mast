@@ -1,0 +1,7 @@
+# A radio HAL identifier disclosure of the IMEI with no security, not emergency.
+findings:
+  - analyzer: imei_before_security
+    version: 3
+    reason: imei_requested_pre_security
+    severity: HIGH
+    evidence_seqs: [1]

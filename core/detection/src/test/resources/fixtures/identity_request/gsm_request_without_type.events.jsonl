@@ -1,0 +1,4 @@
+{"context":{"attach_window":false,"home_network":true}}
+{"seq":"1","tsElapsedNs":"1000000000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1700001000000","schemaMinor":1,"registrationState":{"state":"STATE_SEARCHING","netType":"NET_TYPE_GSM","plmnMcc":"001","plmnMnc":"01"}}
+{"seq":"2","tsElapsedNs":"1002000000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1700001002000","schemaMinor":1,"identityRequested":{"netType":"NET_TYPE_GSM","layer":"LAYER_GSM_MM"}}
+{"seq":"3","tsElapsedNs":"1004000000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1700001004000","schemaMinor":1,"identityRequested":{"netType":"NET_TYPE_GSM","layer":"LAYER_GSM_MM"}}

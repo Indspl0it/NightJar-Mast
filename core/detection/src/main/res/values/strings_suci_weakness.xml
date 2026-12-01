@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The detector that reports a SIM that does not conceal its ID on 5G. -->
+  <string name="suci_weakness_title">SUCI null scheme</string>
+  <string name="suci_weakness_summary">SIM sends its ID on 5G unprotected</string>
+  <!-- Harmless causes of a finding. -->
+  <string name="suci_weakness_innocent_1">Many carriers do not conceal the SIM ID yet</string>
+  <string name="suci_weakness_innocent_2">Older SIM without concealment settings</string>
+  <!-- What the user can do. -->
+  <string name="suci_weakness_todo_1">Ask the carrier whether the SIM can conceal its ID on 5G</string>
+  <string name="suci_weakness_todo_2">If not, ask the carrier for a new SIM</string>
+  <!-- The usual harmless causes, shown next to a finding. -->
+  <string name="suci_weakness_fp_note">Most carriers do not conceal the SIM ID yet. One result alone is not an attack.</string>
+  <!-- The SIM report line for ID hiding. Unknown is never shown as off. -->
+  <string name="suci_weakness_report_hiding_off">ID concealment: off</string>
+  <string name="suci_weakness_report_hiding_on">ID concealment: on</string>
+  <string name="suci_weakness_report_hiding_unknown">ID concealment: unknown</string>
+  <!-- Why the detector cannot run. Device check shows one of these texts. -->
+  <string name="suci_weakness_unavailable_no_source">SIM ID settings not exposed on this phone</string>
+  <string name="suci_weakness_unavailable_permission">Needs phone permission</string>
+  <string name="suci_weakness_unavailable_unverified">Not tested on this phone</string>
+</resources>

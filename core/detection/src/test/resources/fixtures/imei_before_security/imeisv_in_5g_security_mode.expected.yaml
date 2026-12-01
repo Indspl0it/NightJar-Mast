@@ -1,0 +1,3 @@
+# A 5G security mode command that asks for the IMEISV (imeisv_req=1, key set 3), then a
+# second one that does not. The IMEISV inside a 4G or 5G security mode command is normal.
+findings: []

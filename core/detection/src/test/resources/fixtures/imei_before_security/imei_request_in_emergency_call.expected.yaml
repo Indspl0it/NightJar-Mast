@@ -1,0 +1,3 @@
+# An IMEI request before security during an emergency call. The analyzer is quiet during an
+# emergency call, so there is no finding.
+findings: []

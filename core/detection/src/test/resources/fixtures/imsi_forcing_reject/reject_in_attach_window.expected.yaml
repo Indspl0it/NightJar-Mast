@@ -1,0 +1,2 @@
+# An attach reject with cause 3 inside the attach window. A reject alone gives no finding.
+findings: []

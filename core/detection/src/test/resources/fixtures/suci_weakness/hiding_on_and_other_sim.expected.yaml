@@ -1,0 +1,3 @@
+# The SIM 0 lane. SIM 0 hides its ID (a scheme with a key): no report. The null scheme of SIM 1 is
+# not this SIM. A null scheme on SIM 0 at low confidence is below the minimum: no report.
+findings: []

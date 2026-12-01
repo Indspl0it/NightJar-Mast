@@ -1,0 +1,9 @@
+# The EMM line prints identity_type=2 (IMEI) before any security mode integrity check
+# passes. The event has no security state. The test replays it with the tracked SIM
+# security state NONE.
+findings:
+  - analyzer: imei_before_security
+    version: 3
+    reason: imei_requested_pre_security
+    severity: HIGH
+    evidence_seqs: [1]

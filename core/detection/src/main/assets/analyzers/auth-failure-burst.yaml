@@ -1,0 +1,130 @@
+# Authentication failure burst counter.
+#
+# Three reasons make a finding:
+# - auth_failure_burst: the phone sent three Authentication Failure messages on one SIM, each
+#   within 10 minutes of the one before (any cause: MAC failure, synch failure, non-EPS
+#   authentication unacceptable, or unknown). A burst of failed checks is how a fake tower probes
+#   the SIM sequence number (SQN), which links the SIM to earlier sessions, so the card is the
+#   SIM identity card.
+# - auth_reject: the network sent an Authentication Reject, in any state. The network refuses the
+#   SIM, so the phone loses service. The state returns to idle.
+# - sync_failure_seen: one failure followed by an Authentication Response before the next
+#   failure. This is the normal resynchronisation of a SIM that was used in another phone or
+#   that fell out of step. It is an Info record only.
+#
+# State machine, one per SIM:
+#   idle        start. A failure moves to failed_1.
+#   failed_1    a response means normal resynchronisation: sync_failure_seen, back to idle. A
+#               second failure moves to failed_2. After 10 minutes, back to idle.
+#   failed_2    a third failure makes auth_failure_burst and moves to bursting. A response moves
+#               back to idle with no finding. After 10 minutes, back to failed_1, so the newest
+#               failure starts the next window.
+#   bursting    more failures give no new finding. After 10 minutes, back to idle. So a burst
+#               gives at most one finding in 10 minutes.
+# The sequence matcher keeps the time of the current state only, so the span from the first to
+# the third failure can be up to 20 minutes.
+#
+# EMM and 5GMM print one line for each sent failure, with no
+# cause. The detector counts every sent failure and does not need the cause. A failure that the
+# phone did not send is not an event.
+# The daily-count rule of the design (more than 5 times the authentication failure baseline)
+# needs a baseline metric. A sequence descriptor cannot read one, so it is not in this version.
+#
+# No descriptor-wide signal_class or incident_type: the signals list covers every reason, so an
+# unknown reason is dropped and counted, never raised.
+# min_confidence is MEDIUM: on T1 and T3 the events come from modem logs, which are never more
+# than MEDIUM, so HIGH would make the analyzer blind on every tier except T2.
+id: auth_failure_burst
+version: 3
+feature_id: auth_failure_burst
+kind: sequence
+requires: { all: [obs.nas.auth] }
+optional: [obs.ota.plaintext]
+consumes: [NasProcedureObserved]
+min_confidence: MEDIUM
+default_enabled: true
+tiers: [T1, T2, T3]
+min_install_level: L1
+severity_out: [LOW, INFO]
+signals:
+  - { key: auth_failure_burst, raw: LOW, class: MEDIUM, incident_type: SIM_ID_REQUESTED }
+  - { key: auth_reject, raw: LOW, class: MEDIUM, incident_type: LOCKED_OUT }
+  - { key: sync_failure_seen, raw: INFO, class: WEAK, incident_type: INFO_ONLY }
+states: [idle, failed_1, failed_2, bursting]
+transitions:
+  - from: idle
+    on: NasProcedureObserved
+    if: "event.procedure == AUTH_REJECT"
+    emit: { reason: auth_reject, severity: LOW }
+    to: idle
+  - from: idle
+    on: NasProcedureObserved
+    if: "event.procedure == AUTH_FAILURE"
+    to: failed_1
+  - from: failed_1
+    on: NasProcedureObserved
+    if: "event.procedure == AUTH_REJECT"
+    emit: { reason: auth_reject, severity: LOW }
+    to: idle
+  - from: failed_1
+    on: NasProcedureObserved
+    if: "event.procedure == AUTH_RESPONSE"
+    emit: { reason: sync_failure_seen, severity: INFO }
+    to: idle
+  - from: failed_1
+    on: NasProcedureObserved
+    if: "event.procedure == AUTH_FAILURE"
+    to: failed_2
+  - from: failed_1
+    after: 10m
+    to: idle
+  - from: failed_2
+    on: NasProcedureObserved
+    if: "event.procedure == AUTH_REJECT"
+    emit: { reason: auth_reject, severity: LOW }
+    to: idle
+  - from: failed_2
+    on: NasProcedureObserved
+    if: "event.procedure == AUTH_FAILURE"
+    emit: { reason: auth_failure_burst, severity: LOW }
+    to: bursting
+  - from: failed_2
+    on: NasProcedureObserved
+    if: "event.procedure == AUTH_RESPONSE"
+    to: idle
+  - from: failed_2
+    after: 10m
+    to: failed_1
+  - from: bursting
+    on: NasProcedureObserved
+    if: "event.procedure == AUTH_REJECT"
+    emit: { reason: auth_reject, severity: LOW }
+    to: idle
+  - from: bursting
+    after: 10m
+    to: idle
+gates: [attach_window, roaming_foreign_plmn]
+unavailable:
+  - { state: unavailable, reason: "@string/auth_failure_burst_na_tier" }
+  - { state: needs_install, reason: "@string/auth_failure_burst_na_needs_install" }
+  - { state: unverified, reason: "@string/auth_failure_burst_na_unverified" }
+strings:
+  title: "@string/auth_failure_burst_title"
+  summary: "@string/auth_failure_burst_summary"
+  innocentCauses:
+    - "@string/auth_failure_burst_innocent_resync"
+    - "@string/auth_failure_burst_innocent_sim"
+  whatToDo:
+    - "@string/auth_failure_burst_todo_leave"
+    - "@string/auth_failure_burst_todo_watch"
+  learnMore: "@string/auth_failure_burst_learn_more"
+fp_note: "@string/auth_failure_burst_fp_note"
+sources:
+  - ref: "3GPP TS 24.008, TS 24.301 and TS 24.501, Authentication Failure causes 20, 21 and 26"
+  - ref: "3GPP TS 24.301 and TS 24.501, Authentication Reject"
+  - ref: "3GPP TS 33.102, sequence number (SQN) resynchronisation"
+  - ref: "Modem log research on the reference phone: one synch failure, then success, is normal resynchronisation"
+changelog:
+  - { version: 1, date: "2026-11-24", change: "First version." }
+  - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
+  - { version: 3, date: "2026-11-29", change: "Authentication reject reason moved in from the authentication reject loop detector, which is removed." }

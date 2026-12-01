@@ -1,0 +1,8 @@
+# The LTE message library drops an unprotected identity request for the IMEI before the
+# security mode command. No security context is active. Outside the attach window.
+findings:
+  - analyzer: imei_before_security
+    version: 3
+    reason: imei_requested_pre_security
+    severity: HIGH
+    evidence_seqs: [1]

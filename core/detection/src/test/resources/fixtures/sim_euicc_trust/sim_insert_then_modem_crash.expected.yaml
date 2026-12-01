@@ -1,0 +1,7 @@
+# A SIM insert, then a modem crash 20 seconds later.
+findings:
+  - analyzer: sim_euicc_trust
+    version: 3
+    reason: sim_change_then_crash
+    severity: HIGH
+    evidence_seqs: [1, 2]

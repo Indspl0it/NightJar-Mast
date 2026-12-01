@@ -1,0 +1,4 @@
+{"context":{"attach_window":false}}
+{"seq":"1","tsElapsedNs":"1000000000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1700001000000","schemaMinor":1,"identityRequested":{"netType":"NET_TYPE_NR_SA","layer":"LAYER_NAS","identityType":"IDENTITY_TYPE_SUCI"}}
+{"seq":"2","tsElapsedNs":"1001000000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1700001001000","schemaMinor":1,"identityRequested":{"netType":"NET_TYPE_NR_SA","layer":"LAYER_NAS","identityType":"IDENTITY_TYPE_SUCI"}}
+{"seq":"3","tsElapsedNs":"1003000000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1700001003000","schemaMinor":1,"rejectReceived":{"netType":"NET_TYPE_NR_SA","procedure":"PROCEDURE_REGISTRATION","cause":27}}

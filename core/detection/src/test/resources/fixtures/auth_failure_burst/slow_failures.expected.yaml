@@ -1,0 +1,3 @@
+# Three synch failures, 11 minutes apart. The 10 minute timer ends each one before the next
+# one comes, so they never count as one burst.
+findings: []

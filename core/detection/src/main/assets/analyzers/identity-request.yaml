@@ -1,0 +1,252 @@
+# Identity request state machine.
+#
+# A tower asks the phone for its permanent SIM identity: the IMSI, or on 5G the concealed SUCI.
+# The state machine follows the attach or registration around the request:
+#   unattached / disconnected  no procedure in progress
+#   attach_req                 attach, registration, tracking area or location update requested,
+#                              or authentication started
+#   identity_req               the tower asked for the SIM identity, no authentication yet
+#   auth_ok                    security mode complete, or the phone is registered
+#
+# Reasons (see "signals"):
+#   without_attach              request with no attach request first, or more than 5 s after it.
+#                               Strong. Inside the attach window the attach_window gate lowers it.
+#   after_auth                  request after security is complete. Medium: it is not before
+#                               security, so it is Strong only through a later consequence.
+#   identify_then_drop          request, then a reject or a loss of normal service (disconnected,
+#                               deregistered, no service, denied, searching or limited service, but
+#                               not emergency only) with no authentication, while the SIM is on its
+#                               home network. Strong.
+#   identify_then_drop_roaming  the same while roaming, or when the home network state is unknown.
+#                               Medium.
+#   no_followup                 50 events after the request with no authentication or drop.
+#                               Information only.
+#
+# Rules:
+# - Only identity types IMSI and SUCI count. IMEI and IMEISV belong to the equipment identity
+#   detector.
+#   An unknown identity type (for example a 2G modem log line, which has no type) gives no finding.
+# - An unknown guard value is false, so unknown data never makes a finding.
+# - The home network test uses homeNetwork(): the SIM identity (home network from the SIM) against
+#   the current registration.
+# - Roaming and the attach window are gates. They lower the verdict and never hide the finding.
+#   An emergency call makes the analyzer quiet (quiet_during_emergency_call).
+id: identity_request
+version: 3
+feature_id: identity_request
+kind: sequence
+# Inputs: the identity requests come from the modem logs (tiers 1 to 3) or from the Android radio
+# HAL identifier disclosure reports (tier 4). The registration state and the SIM identity come from
+# every tier. The attach, authentication, security mode and reject inputs of the modem logs make
+# the state machine more accurate where they exist. On tier 4 the registration state of Android
+# takes their place, and a disclosure inside the phone's own attach, registration or update
+# request marks the start of an attach.
+requires:
+  all: [obs.reg.state, obs.sim.identity]
+  any: [obs.nas.identity_request, obs.hal3.identifier_disclosure]
+optional: [obs.nas.attach, obs.nas.auth, obs.nas.security_mode, obs.nas.reject]
+unavailable:
+  - { state: unavailable, reason: "@string/identity_request_unavailable_logs" }
+  - { state: needs_install, reason: "@string/identity_request_unavailable_install" }
+  - { state: unverified, reason: "@string/identity_request_unavailable_unverified" }
+  - { state: degraded, reason: "@string/identity_request_unavailable_reduced" }
+min_install_level: L1
+tiers: [T1, T2, T3, T4]
+consumes: [IdentityRequested, NasProcedureObserved, SecurityModeObserved, RegistrationState, RejectReceived]
+min_confidence: MEDIUM
+default_enabled: true
+quiet_during_emergency_call: true
+severity_out: [HIGH, LOW, INFO]
+states: [unattached, attach_req, identity_req, auth_ok, disconnected]
+transitions:
+  # A radio HAL disclosure inside the phone's own attach, registration or update request is the
+  # start of an attach, not a request from the tower. A disclosure inside a detach request is the
+  # end of the connection. In every state these two come before the request transitions, so they
+  # never make a finding. A modem log request has no procedure context and skips them.
+  # unattached
+  - from: unattached
+    on: IdentityRequested
+    if: "event.procedure_context == ATTACH || event.procedure_context == REGISTRATION || event.procedure_context == TAU || event.procedure_context == LAU"
+    to: attach_req
+  - from: unattached
+    on: IdentityRequested
+    if: "event.procedure_context == DETACHED"
+    to: disconnected
+  - from: unattached
+    on: NasProcedureObserved
+    if: "event.procedure == ATTACH_REQUEST || event.procedure == REGISTRATION_REQUEST || event.procedure == TAU_REQUEST || event.procedure == LU_REQUEST"
+    to: attach_req
+  - from: unattached
+    on: IdentityRequested
+    if: "event.identity_type == IMSI || event.identity_type == SUCI"
+    emit: { reason: without_attach, severity: HIGH }
+    to: identity_req
+  - from: unattached
+    on: SecurityModeObserved
+    if: "event.accepted == true"
+    to: auth_ok
+  - from: unattached
+    on: RegistrationState
+    if: "event.state == REGISTERED_HOME || event.state == REGISTERED_ROAMING || event.state == CONNECTED || event.state == IDLE"
+    to: auth_ok
+  # attach_req
+  - from: attach_req
+    on: IdentityRequested
+    if: "event.procedure_context == ATTACH || event.procedure_context == REGISTRATION || event.procedure_context == TAU || event.procedure_context == LAU"
+    to: attach_req
+  - from: attach_req
+    on: IdentityRequested
+    if: "event.procedure_context == DETACHED"
+    to: disconnected
+  - from: attach_req
+    on: IdentityRequested
+    after: 5s
+    if: "event.identity_type == IMSI || event.identity_type == SUCI"
+    emit: { reason: without_attach, severity: HIGH }
+    to: identity_req
+  - from: attach_req
+    on: IdentityRequested
+    if: "event.identity_type == IMSI || event.identity_type == SUCI"
+    to: identity_req
+  - from: attach_req
+    on: SecurityModeObserved
+    if: "event.accepted == true"
+    to: auth_ok
+  - from: attach_req
+    on: RegistrationState
+    if: "event.state == REGISTERED_HOME || event.state == REGISTERED_ROAMING || event.state == CONNECTED || event.state == IDLE"
+    to: auth_ok
+  - from: attach_req
+    on: RegistrationState
+    if: "event.state == DISCONNECTED || event.state == DEREGISTERED || event.state == NO_SERVICE || event.state == DENIED"
+    to: disconnected
+  - from: attach_req
+    on: RejectReceived
+    to: disconnected
+  - from: attach_req
+    after: 2m
+    to: unattached
+  # identity_req
+  - from: identity_req
+    on: IdentityRequested
+    if: "event.procedure_context == ATTACH || event.procedure_context == REGISTRATION || event.procedure_context == TAU || event.procedure_context == LAU"
+    to: attach_req
+  - from: identity_req
+    on: IdentityRequested
+    if: "event.procedure_context == DETACHED"
+    to: disconnected
+  - from: identity_req
+    on: NasProcedureObserved
+    if: "event.procedure == AUTH_REQUEST || event.procedure == AUTH_RESPONSE"
+    to: attach_req
+  - from: identity_req
+    on: SecurityModeObserved
+    if: "event.accepted == true"
+    to: auth_ok
+  - from: identity_req
+    on: RegistrationState
+    if: "event.state == REGISTERED_HOME || event.state == REGISTERED_ROAMING || event.state == CONNECTED || event.state == IDLE"
+    to: auth_ok
+  - from: identity_req
+    on: RegistrationState
+    if: "(event.state == DISCONNECTED || event.state == DEREGISTERED || event.state == NO_SERVICE || event.state == DENIED || event.state == SEARCHING || event.state == LIMITED_SERVICE) && homeNetwork()"
+    emit: { reason: identify_then_drop, severity: HIGH }
+    to: disconnected
+  - from: identity_req
+    on: RegistrationState
+    if: "event.state == DISCONNECTED || event.state == DEREGISTERED || event.state == NO_SERVICE || event.state == DENIED || event.state == SEARCHING || event.state == LIMITED_SERVICE"
+    emit: { reason: identify_then_drop_roaming, severity: LOW }
+    to: disconnected
+  - from: identity_req
+    on: RejectReceived
+    if: "homeNetwork()"
+    emit: { reason: identify_then_drop, severity: HIGH }
+    to: disconnected
+  - from: identity_req
+    on: RejectReceived
+    emit: { reason: identify_then_drop_roaming, severity: LOW }
+    to: disconnected
+  - from: identity_req
+    after: "50 events"
+    emit: { reason: no_followup, severity: INFO }
+    to: unattached
+  - from: identity_req
+    after: 10m
+    to: unattached
+  # auth_ok
+  - from: auth_ok
+    on: IdentityRequested
+    if: "event.procedure_context == ATTACH || event.procedure_context == REGISTRATION || event.procedure_context == TAU || event.procedure_context == LAU"
+    to: attach_req
+  - from: auth_ok
+    on: IdentityRequested
+    if: "event.procedure_context == DETACHED"
+    to: disconnected
+  - from: auth_ok
+    on: IdentityRequested
+    if: "event.identity_type == IMSI || event.identity_type == SUCI"
+    emit: { reason: after_auth, severity: HIGH }
+    to: auth_ok
+  - from: auth_ok
+    on: NasProcedureObserved
+    if: "event.procedure == ATTACH_REQUEST || event.procedure == REGISTRATION_REQUEST || event.procedure == TAU_REQUEST || event.procedure == LU_REQUEST"
+    to: attach_req
+  - from: auth_ok
+    on: RegistrationState
+    if: "event.state == DISCONNECTED || event.state == DEREGISTERED || event.state == NO_SERVICE || event.state == DENIED"
+    to: disconnected
+  - from: auth_ok
+    on: RejectReceived
+    to: disconnected
+  # disconnected
+  - from: disconnected
+    on: IdentityRequested
+    if: "event.procedure_context == ATTACH || event.procedure_context == REGISTRATION || event.procedure_context == TAU || event.procedure_context == LAU"
+    to: attach_req
+  - from: disconnected
+    on: IdentityRequested
+    if: "event.procedure_context == DETACHED"
+    to: disconnected
+  - from: disconnected
+    on: NasProcedureObserved
+    if: "event.procedure == ATTACH_REQUEST || event.procedure == REGISTRATION_REQUEST || event.procedure == TAU_REQUEST || event.procedure == LU_REQUEST"
+    to: attach_req
+  - from: disconnected
+    on: IdentityRequested
+    if: "event.identity_type == IMSI || event.identity_type == SUCI"
+    emit: { reason: without_attach, severity: HIGH }
+    to: identity_req
+  - from: disconnected
+    on: SecurityModeObserved
+    if: "event.accepted == true"
+    to: auth_ok
+  - from: disconnected
+    on: RegistrationState
+    if: "event.state == REGISTERED_HOME || event.state == REGISTERED_ROAMING || event.state == CONNECTED || event.state == IDLE"
+    to: auth_ok
+signals:
+  - { key: without_attach, raw: HIGH, class: STRONG, incident_type: SIM_ID_REQUESTED }
+  - { key: after_auth, raw: HIGH, class: MEDIUM, incident_type: SIM_ID_REQUESTED }
+  - { key: identify_then_drop, raw: HIGH, class: STRONG, incident_type: SIM_ID_REQUESTED }
+  - { key: identify_then_drop_roaming, raw: LOW, class: MEDIUM, incident_type: SIM_ID_REQUESTED }
+  - { key: no_followup, raw: INFO, class: WEAK, incident_type: INFO_ONLY }
+gates: [attach_window, roaming_foreign_plmn]
+fp_note: "@string/identity_request_fp_note"
+strings:
+  title: "@string/identity_request_title"
+  summary: "@string/identity_request_summary"
+  innocentCauses: ["@string/identity_request_innocent_1", "@string/identity_request_innocent_2"]
+  whatToDo: ["@string/identity_request_todo_1", "@string/identity_request_todo_2"]
+  learnMore: "@string/identity_request_learn_more"
+sources:
+  - ref: "3GPP TS 24.301, identification procedure (LTE)"
+    url: "https://www.3gpp.org/ftp/Specs/archive/24_series/24.301/"
+  - ref: "3GPP TS 24.501, identification procedure and SUCI (5G)"
+    url: "https://www.3gpp.org/ftp/Specs/archive/24_series/24.501/"
+  - ref: "EFF Rayhunter, imsi_requested analyzer, version 5"
+    url: "https://github.com/EFForg/rayhunter"
+changelog:
+  - { version: 1, date: "2026-11-22", change: "First version." }
+  - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
+  - { version: 3, date: "2026-11-29", change: "The analyzer is quiet during an emergency call (quiet_during_emergency_call) instead of using the emergency session gate. Detection logic otherwise unchanged." }
+budget_ms: 2

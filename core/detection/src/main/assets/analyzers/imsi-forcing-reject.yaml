@@ -1,0 +1,112 @@
+# A network reject or detach with a reason that forces the phone to send its permanent identity or
+# to stop using the network.
+#
+# Forcing causes: 3, 6, 7, 8, 9, 11, 12, 13, 14, 15, 27 and 35. This is the union of the Attach
+# Reject list (3, 6-8, 11-15, 35), the TAU Reject list (3, 6, 7, 9, 11, 12, 14), the Service Reject
+# list (3, 6, 7, 9, 11, 12) and their 5GMM Registration and Service Reject equivalents (27, N1 mode
+# not allowed, is the 5GMM form of 14). The check does not need the procedure: the modem reject
+# indication carries the cause and the network type but not the message type, and a guard cannot
+# test for an unknown procedure. The cost: a TAU or Service Reject with a cause that only the
+# Attach Reject list has (8, 13, 14, 15 or 35) also gives a finding. A message type on the modem
+# reject indication would remove this cost. A network detach with "re-attach not required" also counts.
+# Cause 21 (synch failure) and other causes give no finding. A cause of 0 is not sent and gives no
+# finding.
+#
+# States:
+# - idle: a forcing reject gives no finding. A reject alone is normal network behaviour; only the
+#   reject causes after an identity request matter (see identity_requested).
+# - identity_requested: entered on an identity request for the IMSI or SUCI. A forcing reject in
+#   the next 2 minutes gives reject_after_identity_request (raw HIGH, class STRONG). After 2 minutes
+#   without a reject the analyzer goes back to idle.
+# An unknown identity type, cause or detach kind gives no transition.
+#
+# - service_lost: entered from idle when Android reports the registration as denied or as limited
+#   service. A report that the phone is registered again goes back to idle. An IMSI or SUCI request
+#   goes to identity_requested. A forcing reject gives no finding.
+#
+# Limited service (all tiers, and the only path on tier 5, where Android gives no reject cause): a
+# denied or limited service report is the visible result of a reject, but it has no cause, so it
+# gives limited_service (raw INFO, class CORROBORATION). The finding is a log row: a corroboration
+# class never raises a verdict on its own. Out of coverage gives the same report, so the row stays
+# information only. One loss gives one row: more reports give no row until the phone is registered
+# again. Inside the identity window each report gives a row, because the window ends after 2
+# minutes. On tiers with reject causes the reject finding comes as well.
+#
+# Not in this file: the reason "reject rate at least 5 times the baseline" needs a rate analyzer
+# with its own descriptor.
+id: imsi_forcing_reject
+version: 3
+feature_id: identity_request
+kind: sequence
+# The registration state comes from Android on every tier. Identity requests add the STRONG reason; the reject causes are its evidence. Without reject causes (tier 5) only the limited service
+# row is made.
+requires: { all: [obs.reg.state] }
+optional: [obs.nas.reject, obs.nas.identity_request]
+consumes: [RejectReceived, IdentityRequested, RegistrationState]
+min_confidence: MEDIUM
+default_enabled: true
+tiers: [T1, T2, T3, T4, T5]
+min_install_level: L1
+severity_out: [HIGH, INFO]
+signals:
+  - { key: reject_after_identity_request, raw: HIGH, class: STRONG, incident_type: LOCKED_OUT }
+  - { key: limited_service, raw: INFO, class: CORROBORATION, incident_type: INFO_ONLY }
+states: [idle, identity_requested, service_lost]
+transitions:
+  - from: idle
+    on: IdentityRequested
+    if: "event.identity_type == IMSI || event.identity_type == SUCI"
+    to: identity_requested
+  - from: identity_requested
+    on: IdentityRequested
+    if: "event.identity_type == IMSI || event.identity_type == SUCI"
+    to: identity_requested
+  - from: identity_requested
+    on: RejectReceived
+    if: "(event.cause == 3 || event.cause == 6 || event.cause == 7 || event.cause == 8) || (event.cause == 9 || event.cause == 11 || event.cause == 12 || event.cause == 13) || (event.cause == 14 || event.cause == 15 || event.cause == 27 || event.cause == 35) || (event.procedure == DETACH_NW && event.reattach_required == false)"
+    emit: { reason: reject_after_identity_request, severity: HIGH }
+    to: idle
+  - from: identity_requested
+    on: RegistrationState
+    if: "event.state == DENIED || event.state == LIMITED_SERVICE"
+    emit: { reason: limited_service, severity: INFO }
+    to: identity_requested
+  - from: identity_requested
+    after: 2m
+    to: idle
+  - from: idle
+    on: RegistrationState
+    if: "event.state == DENIED || event.state == LIMITED_SERVICE"
+    emit: { reason: limited_service, severity: INFO }
+    to: service_lost
+  # service_lost: one limited service row for each loss. More denied or limited service reports
+  # give no row until Android reports the phone as registered again.
+  - from: service_lost
+    on: RegistrationState
+    if: "event.state == REGISTERED_HOME || event.state == REGISTERED_ROAMING"
+    to: idle
+  - from: service_lost
+    on: IdentityRequested
+    if: "event.identity_type == IMSI || event.identity_type == SUCI"
+    to: identity_requested
+gates: [attach_window, roaming_foreign_plmn, second_sim_witness]
+unavailable:
+  - { state: unavailable, reason: "@string/imsi_forcing_reject_unavailable_cause" }
+  - { state: degraded, reason: "@string/imsi_forcing_reject_unavailable_reduced" }
+strings:
+  title: "@string/imsi_forcing_reject_title"
+  summary: "@string/imsi_forcing_reject_summary"
+  innocentCauses:
+    - "@string/imsi_forcing_reject_innocent_1"
+  whatToDo:
+    - "@string/imsi_forcing_reject_todo_1"
+    - "@string/imsi_forcing_reject_todo_2"
+sources:
+  - ref: "3GPP TS 24.301, EMM cause values and the Attach, TAU and Service Reject and Detach Request messages"
+  - ref: "3GPP TS 24.501, 5GMM cause values and the Registration and Service Reject messages"
+  - ref: "EFF Rayhunter, NAS reject blind spot noted in the Devilray research"
+    url: "https://github.com/EFForg/rayhunter"
+changelog:
+  - { version: 1, date: "2026-11-22", change: "First version." }
+  - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
+  - { version: 3, date: "2026-11-29", change: "The plain reject reason (a forcing reject with no identity request before it) is removed: a reject alone is normal network behaviour. Only a reject after an identity request gives a finding, and its evidence holds the reject cause." }

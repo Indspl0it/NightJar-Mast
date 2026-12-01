@@ -1,0 +1,8 @@
+# An IMEI request before security inside the attach window. The finding is made and the
+# attach window gate fires on it.
+findings:
+  - analyzer: imei_before_security
+    version: 3
+    reason: imei_requested_pre_security
+    severity: HIGH
+    evidence_seqs: [1]

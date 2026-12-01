@@ -1,0 +1,3 @@
+# "OEM Set attach_rej_9_counter to 0": an OEM counter reset, not a reject. No reject event
+# comes from it. Nothing is emitted.
+findings: []

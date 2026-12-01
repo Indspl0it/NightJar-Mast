@@ -1,0 +1,8 @@
+# A radio HAL identifier disclosure (not emergency, identity request message) for the IMSI.
+# The same state machine runs on it.
+findings:
+  - analyzer: identity_request
+    version: 3
+    reason: without_attach
+    severity: HIGH
+    evidence_seqs: [1]

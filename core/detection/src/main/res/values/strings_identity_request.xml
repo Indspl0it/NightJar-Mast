@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Identity request state machine. One title and summary serve every reason, so they do not say before or after security. -->
+    <string name="identity_request_title">IMSI request</string>
+    <string name="identity_request_summary">IMSI requested by cell (can be used to track the phone)</string>
+    <!-- Usual harmless causes, in the order to show. -->
+    <string name="identity_request_innocent_1">Long offline period</string>
+    <string name="identity_request_innocent_2">Roaming partner at first contact</string>
+    <!-- Steps for the user, in order. -->
+    <string name="identity_request_todo_1">Enable Block 2G if 2G is not needed</string>
+    <string name="identity_request_todo_2">Leave the area on repeat</string>
+    <string name="identity_request_fp_note">Usual cause: first connection after a long offline period or abroad.</string>
+    <string name="identity_request_learn_more">Each connection is tracked. An IMSI request at connection start is normal. Alert when it comes with no attach request, after security is active, or just before the cell drops the phone. NightJar can detect and react to this, not refuse it.</string>
+    <!-- Reasons why the check cannot run, or runs with less data. -->
+    <string name="identity_request_unavailable_logs">Not available on this phone</string>
+    <string name="identity_request_unavailable_install">Needs root access to modem logs</string>
+    <string name="identity_request_unavailable_unverified">Modem logs not tested on this phone. Results can be less accurate.</string>
+    <string name="identity_request_unavailable_reduced">IMSI requests visible, surrounding steps not. Results can be less accurate.</string>
+</resources>

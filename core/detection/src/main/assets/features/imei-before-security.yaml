@@ -1,0 +1,29 @@
+id: imei_before_security
+kind: detector
+category: identity
+title: "@string/feature_imei_before_security_title"
+summary: "@string/feature_imei_before_security_summary"
+requires:
+  any: [obs.nas.identity_request, obs.hal3.identifier_disclosure]
+min_install_level: L1
+tiers: [T1, T2, T3, T4]
+status: investigate
+per_sim: true
+cost:
+  text: "@string/feature_detector_cost"
+  impact: none
+revert:
+  type: none
+  text: "@string/feature_detector_revert"
+restart_required: false
+presets:
+  watch: "on"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: false
+  group: common
+  order: 14
+analyzer_ids: [imei_before_security]
+safety_radio_write: false
+honest_limit: "@string/feature_imei_before_security_honest_limit"

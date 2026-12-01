@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The check that finds cells that ask for the IMSI more often than usual. -->
+  <string name="imsi_exposure_ratio_title">IMSI request rate over baseline</string>
+  <string name="imsi_exposure_ratio_summary">IMSI requests above the normal rate for this carrier</string>
+  <!-- Usual harmless causes. -->
+  <string name="imsi_exposure_ratio_innocent_1">Network maintenance resetting many phones</string>
+  <string name="imsi_exposure_ratio_innocent_2">Travel to a new area</string>
+  <!-- What the user can do. -->
+  <string name="imsi_exposure_ratio_todo_1">Enable Block 2G if 2G is not needed</string>
+  <!-- The check shows this text while it learns the usual rate for this SIM and carrier. -->
+  <string name="imsi_exposure_ratio_learning">Baseline: learning</string>
+  <!-- Why the check cannot run on this phone. -->
+  <string name="imsi_exposure_ratio_unavailable_data">Needs modem data for identity requests, rejects and connections. Not supplied by this phone.</string>
+  <string name="imsi_exposure_ratio_unavailable_unverified">Connection count not tested for this modem. Check off.</string>
+</resources>

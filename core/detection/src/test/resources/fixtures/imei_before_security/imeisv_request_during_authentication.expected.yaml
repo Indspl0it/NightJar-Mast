@@ -1,0 +1,7 @@
+# An IMEISV request after authentication starts and before security mode completes.
+findings:
+  - analyzer: imei_before_security
+    version: 3
+    reason: imei_requested_pre_security
+    severity: HIGH
+    evidence_seqs: [1]

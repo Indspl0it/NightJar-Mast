@@ -1,0 +1,8 @@
+# Tier 1: the modem reject with cause 15, then Android reports the registration as denied.
+# The reject alone gives no finding. The denied report adds one information row.
+findings:
+  - analyzer: imsi_forcing_reject
+    version: 3
+    reason: limited_service
+    severity: INFO
+    evidence_seqs: [2]

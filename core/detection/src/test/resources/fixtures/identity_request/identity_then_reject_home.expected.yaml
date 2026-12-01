@@ -1,0 +1,8 @@
+# On the home network the tower asks for the IMSI, then rejects the attach with no
+# authentication. The finding is high.
+findings:
+  - analyzer: identity_request
+    version: 3
+    reason: identify_then_drop
+    severity: HIGH
+    evidence_seqs: [1, 2, 3]

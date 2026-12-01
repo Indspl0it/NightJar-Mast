@@ -1,0 +1,8 @@
+# Tier 4: Android reports the phone as registered, then ten minutes later the radio HAL
+# reports the IMSI in an identity response. The request came after the connection was set up.
+findings:
+  - analyzer: identity_request
+    version: 3
+    reason: after_auth
+    severity: HIGH
+    evidence_seqs: [1, 2]

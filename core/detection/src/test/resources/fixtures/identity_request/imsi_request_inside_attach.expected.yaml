@@ -1,0 +1,3 @@
+# A usual first attach: attach request, IMSI request one second later, authentication,
+# security mode, registered. Nothing is emitted.
+findings: []

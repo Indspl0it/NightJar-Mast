@@ -1,0 +1,2 @@
+{"context":{"attach_window":true}}
+{"seq":"1","tsElapsedNs":"8000000000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_HIGH","backend":"qualcomm","tsWallMs":"1795208000000","schemaMinor":1,"nasProcedureObserved":{"procedure":"PROCEDURE_AUTH_REJECT","netType":"NET_TYPE_LTE"}}

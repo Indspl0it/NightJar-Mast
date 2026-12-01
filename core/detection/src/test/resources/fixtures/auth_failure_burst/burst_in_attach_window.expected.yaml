@@ -1,0 +1,8 @@
+# The same three failures while the phone attaches. The analyzer still makes the finding. The
+# attach window gate fires on it, so the verdict engine can weigh it down.
+findings:
+  - analyzer: auth_failure_burst
+    version: 3
+    reason: auth_failure_burst
+    severity: LOW
+    evidence_seqs: [1, 2, 3]

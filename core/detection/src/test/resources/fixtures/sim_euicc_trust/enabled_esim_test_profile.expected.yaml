@@ -1,0 +1,7 @@
+# The eUICC enabled a profile of class test.
+findings:
+  - analyzer: sim_euicc_trust
+    version: 3
+    reason: euicc_test_profile_enabled
+    severity: HIGH
+    evidence_seqs: [1]

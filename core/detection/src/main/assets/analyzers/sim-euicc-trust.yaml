@@ -1,0 +1,67 @@
+# SIM and eUICC trust check.
+#
+# Contract for the Kotlin analyzer that this file names:
+# - Carrier privileges (CarrierPrivilegeObserved): the producer compares the certificate hash of
+#   the SIM access rule with data.carrier_signers. A known public test hash (aosp_test_key) gives
+#   carrier_priv_test_key. Any other signer gives nothing: the app has no list of operator
+#   signers, so an unknown signer is no evidence (the reason carrier_priv_unknown_signer was
+#   removed).
+#   One package gives each reason once per SIM; a new SIM in the slot starts the check again.
+# - SIM change, then modem crash: a SIM insert, a new ICCID or IMSI, or an eSIM switch (SimChanged)
+#   followed by a modem crash (ModemCrash to the crashed state, or a coredump) within 60 seconds
+#   gives sim_change_then_crash, with both events as evidence. One SIM change gives it once.
+# - eUICC test profiles (SimChanged with profile class test): an enabled or active test profile
+#   gives euicc_test_profile_enabled; a test profile that was added or disabled gives
+#   euicc_test_profile_present. One profile (SIM serial hash) gives each reason once.
+# - SIM events and carrier privileges of a SIM go to the lane of that SIM. A device-wide carrier
+#   privilege event goes only to the lane of the lowest SIM. A device-wide modem crash reaches
+#   every lane, and each lane checks its own SIM change.
+#
+# Context gates: none lower the STRONG signals. The attach window lowers the two MEDIUM signals.
+# No descriptor-wide signal_class or incident_type: the signals list covers every reason.
+# min_confidence is MEDIUM.
+#
+# Inputs: the design labels obs.sim.carrier_privileges, obs.sim.change, obs.euicc.profiles and
+# obs.modem.crash are the catalog IDs obs.carrier.privileges, obs.sim.identity, obs.esim.profiles
+# and the modem crash sources. The carrier privilege part is required. The SIM change, eUICC and
+# crash parts are optional: without them their events never arrive. When the eUICC list needs a
+# privileged permission, the degraded state shows the module text.
+id: sim_euicc_trust
+version: 3
+feature_id: sim_euicc_trust
+kind: consistency
+implementation: kotlin:dev.nightjar.mast.detection.analyzers.sim_euicc_trust.SimEuiccTrustAnalyzer
+requires:
+  all: [obs.carrier.privileges, data.carrier_signers]
+optional: [obs.sim.identity, obs.esim.profiles, obs.modem.remoteproc, obs.modem.crash_ring, obs.modem.devcoredump]
+min_install_level: L1
+tiers: [T1, T2, T3, T4, T5]
+consumes: [CarrierPrivilegeObserved, SimChanged, ModemCrash]
+min_confidence: MEDIUM
+default_enabled: true
+severity_out: [HIGH, LOW]
+signals:
+  - { key: carrier_priv_test_key, raw: HIGH, class: STRONG, incident_type: SIM_COMMAND, gates: [] }
+  - { key: sim_change_then_crash, raw: HIGH, class: STRONG, incident_type: SIM_COMMAND, gates: [] }
+  - { key: euicc_test_profile_enabled, raw: HIGH, class: STRONG, incident_type: SIM_COMMAND, gates: [] }
+  - { key: euicc_test_profile_present, raw: LOW, class: MEDIUM, incident_type: SIM_COMMAND, gates: [attach_window] }
+gates: [attach_window]
+unavailable:
+  - { state: degraded, reason: "@string/sim_euicc_trust_na_module" }
+  - { state: unavailable, reason: "@string/sim_euicc_trust_unavailable_unsupported" }
+  - { state: unverified, reason: "@string/sim_euicc_trust_unavailable_unverified" }
+strings:
+  title: "@string/sim_euicc_trust_title"
+  summary: "@string/sim_euicc_trust_summary"
+  innocentCauses: ["@string/sim_euicc_trust_innocent_carrier_app", "@string/sim_euicc_trust_innocent_dev"]
+  whatToDo: ["@string/sim_euicc_trust_todo_remove", "@string/sim_euicc_trust_todo_uninstall"]
+  learnMore: "@string/sim_euicc_trust_learn_more"
+fp_note: "@string/sim_euicc_trust_fp_note"
+sources:
+  - ref: "Android carrier privileges and UICC access rules (ARA-M)"
+  - ref: "GSMA TS.48 eUICC test profiles"
+  - ref: "Research on SIM-based attacks through SIM access rules and test keys"
+changelog:
+  - { version: 1, date: "2026-11-24", change: "First version." }
+  - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
+  - { version: 3, date: "2026-11-29", change: "The unknown signer reason is removed: the app has no list of operator signers, so a signer that is not on a list is no evidence. The public test key reason stays." }

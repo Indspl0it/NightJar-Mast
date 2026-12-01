@@ -1,0 +1,8 @@
+# The same request and reject, but the home network state is not known. An unknown state
+# never reads as the home network, so the finding is low.
+findings:
+  - analyzer: identity_request
+    version: 3
+    reason: identify_then_drop_roaming
+    severity: LOW
+    evidence_seqs: [1, 2, 3]

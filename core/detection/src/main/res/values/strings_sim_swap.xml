@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SIM swap and subscriber identity change. Never put a SIM serial number or subscriber identity in these strings. -->
+    <string name="sim_swap_title">SIM changed</string>
+    <string name="sim_swap_summary">SIM or SIM identity changed (if not you, number possibly ported)</string>
+    <!-- Usual harmless causes, in the order to show. -->
+    <string name="sim_swap_innocent_1">New SIM inserted or eSIM added</string>
+    <string name="sim_swap_innocent_2">Carrier SIM replacement or new eSIM profile</string>
+    <!-- Steps for the user, in order. -->
+    <string name="sim_swap_todo_1">Confirm the change was yours</string>
+    <string name="sim_swap_todo_2">If not, contact the carrier</string>
+    <!-- Label on the information row for an eSIM profile change. -->
+    <string name="sim_swap_was_this_you">User-initiated?</string>
+    <string name="sim_swap_fp_note">Usual causes: new SIM, new eSIM, carrier SIM replacement.</string>
+    <string name="sim_swap_learn_more">Each SIM is compared with the last SIM in the same slot. Only a hash of the SIM data is kept, never the numbers. An attacker can port the number to a new SIM. The phone then loses service, and calls and codes go to the attacker.</string>
+    <!-- Reasons why the check cannot run, or runs with less data. -->
+    <string name="sim_swap_unavailable_no_source">SIM data not exposed on this phone. SIM changes not detectable.</string>
+    <string name="sim_swap_unavailable_permission">Needs phone state permission</string>
+    <string name="sim_swap_unavailable_reduced">SIM changes visible, service state not. Results can be less accurate.</string>
+    <string name="sim_swap_unavailable_unverified">SIM data not tested on this phone. Results can be less accurate.</string>
+</resources>

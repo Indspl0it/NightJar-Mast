@@ -1,0 +1,4 @@
+{"context":{"attach_window":false}}
+{"seq":"1","tsElapsedNs":"1000000000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_LOW","backend":"qualcomm","tsWallMs":"1700001000000","schemaMinor":1,"genericEvent":{"type":"nas.reject_ind"}}
+{"seq":"2","tsElapsedNs":"1000010000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1700001000010","schemaMinor":1,"rejectReceived":{"netType":"NET_TYPE_GSM","cause":21}}
+{"seq":"3","tsElapsedNs":"1004000000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1700001004000","schemaMinor":1,"identityRequested":{"netType":"NET_TYPE_GSM","layer":"LAYER_GSM_MM"}}

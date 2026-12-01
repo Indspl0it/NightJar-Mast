@@ -1,0 +1,8 @@
+# An app signed with a key outside the known operator list gives no finding: the app has no list of
+# signers. A test profile that was added but not enabled is a medium signal.
+findings:
+  - analyzer: sim_euicc_trust
+    version: 3
+    reason: euicc_test_profile_present
+    severity: LOW
+    evidence_seqs: [2]

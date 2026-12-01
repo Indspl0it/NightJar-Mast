@@ -1,0 +1,4 @@
+# Tier 4: the radio HAL reports the IMSI inside the phone's own attach request, then inside the
+# identity response one second later, then Android reports the phone as registered. This is a
+# usual first attach. Nothing is emitted.
+findings: []

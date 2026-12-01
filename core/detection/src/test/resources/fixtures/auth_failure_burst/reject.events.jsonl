@@ -1,0 +1,2 @@
+{"seq":"1","tsElapsedNs":"3000000000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1795203000000","schemaMinor":1,"nasProcedureObserved":{"procedure":"PROCEDURE_AUTH_REQUEST","netType":"NET_TYPE_LTE"}}
+{"seq":"2","tsElapsedNs":"3000300000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1795203000300","schemaMinor":1,"nasProcedureObserved":{"procedure":"PROCEDURE_AUTH_REJECT","netType":"NET_TYPE_LTE"}}

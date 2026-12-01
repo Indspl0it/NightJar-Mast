@@ -1,0 +1,93 @@
+# SIM swap and subscriber identity change monitor.
+#
+# Contract for the Kotlin analyzer that this file names:
+# - The analyzer keeps state per SIM slot. It compares each SimChanged event with the last known
+#   SIM serial hash and subscriber identity hash for the same slot. It never stores or shows the
+#   identifiers themselves, only the hashes from the event.
+# - The reasons and their classes are in "signals" below:
+#   identity_changed_after_outage  the SIM serial hash or the subscriber identity hash changes in
+#                                  a slot after at least 300 seconds of no service with a SIM
+#                                  present. Information only: the row asks "Was this you?".
+#   identity_changed               the SIM serial hash or the subscriber identity hash changes in
+#                                  a slot without such an outage. Information only, the same row.
+#                                  A real operator side SIM swap shows as a lockout, which the
+#                                  sim_invalid_lockout detector reports.
+#   esim_profile_change            an eSIM profile is added or enabled and the user started the
+#                                  change, or the source does not say who started it. Weak,
+#                                  information only: the row asks "Was this you?".
+#   esim_profile_change_not_user   an eSIM profile is added or enabled and the source says the
+#                                  user did not start it. Medium.
+#   The descriptor format has one title and summary for all reasons, so the strings are neutral
+#   about the kind of change.
+# - Outage timer: a RegistrationState with state NO_SERVICE, SEARCHING, DENIED, LIMITED_SERVICE,
+#   EMERGENCY_ONLY or DEREGISTERED and sim_present true starts or continues the outage. A state
+#   with service, sim_present false, or STATE_UNSPECIFIED ends it. The outage counts only when it
+#   lasts at least 300 seconds and the identity change comes before service returns or within
+#   60 seconds after it. Without obs.reg.state the analyzer never claims an outage and uses
+#   identity_changed.
+# - No finding (never raise):
+#   the first SIM seen in a slot after install or after a data wipe (no earlier hash to compare),
+#   a SIM removal, an eSIM profile disable or delete, an event with the same hashes as the last
+#   known state, and any reject.
+# - Unknown is not a finding, and never reads as safe: a SimChanged event with CHANGE_UNSPECIFIED,
+#   or with an empty hash where the change kind needs one, gives no finding and keeps the last
+#   known hashes. An absent user_initiated value gives esim_profile_change (an information row
+#   that asks the user), never no row.
+# - Bounds: one state record per SIM slot, at most 4 slots. A time jump backwards ends the outage.
+# - Context events are never dropped because of their confidence: SimChanged and the
+#   sim_present value of RegistrationState always reach the analyzer. The analyzer applies
+#   min_confidence to findings itself.
+# - Inputs: the subscription source (design label obs.fw.subscription) and the QMI card status
+#   (design label obs.qmi.uim.card_status) are both obs.sim.identity. The eUICC source (design
+#   label obs.fw.euicc) is obs.esim.profiles.
+id: sim_swap
+version: 4
+feature_id: sim_swap
+kind: consistency
+implementation: kotlin:dev.nightjar.mast.detection.analyzers.sim_swap.SimSwapAnalyzer
+requires:
+  all: [obs.sim.identity, obs.esim.profiles]
+optional: [obs.reg.state]
+unavailable:
+  - state: unavailable
+    reason: "@string/sim_swap_unavailable_no_source"
+  - state: needs_permission
+    reason: "@string/sim_swap_unavailable_permission"
+  - state: degraded
+    reason: "@string/sim_swap_unavailable_reduced"
+  - state: unverified
+    reason: "@string/sim_swap_unavailable_unverified"
+min_install_level: L1
+tiers: [T1, T2, T3, T4, T5]
+consumes: [SimChanged, RegistrationState]
+min_confidence: MEDIUM
+default_enabled: true
+severity_out: [LOW, INFO]
+signals:
+  - { key: identity_changed_after_outage, raw: INFO, class: WEAK, incident_type: INFO_ONLY }
+  - { key: identity_changed, raw: INFO, class: WEAK, incident_type: INFO_ONLY }
+  - { key: esim_profile_change, raw: INFO, class: WEAK, incident_type: INFO_ONLY }
+  - { key: esim_profile_change_not_user, raw: LOW, class: MEDIUM, incident_type: SIM_COMMAND }
+gates: [attach_window]
+fp_note: "@string/sim_swap_fp_note"
+strings:
+  title: "@string/sim_swap_title"
+  summary: "@string/sim_swap_summary"
+  innocentCauses: ["@string/sim_swap_innocent_1", "@string/sim_swap_innocent_2"]
+  whatToDo: ["@string/sim_swap_todo_1", "@string/sim_swap_todo_2"]
+  learnMore: "@string/sim_swap_learn_more"
+sources:
+  - ref: "MITRE ATT&CK Mobile, SIM card swap detection"
+    url: "https://attack.mitre.org/techniques/T1451/"
+  - ref: "3GPP TS 24.301, EMM cause values 3 and 6"
+    url: "https://www.3gpp.org/ftp/Specs/archive/24_series/24.301/"
+  - ref: "Android SubscriptionManager reference"
+    url: "https://developer.android.com/reference/android/telephony/SubscriptionManager"
+  - ref: "Android EuiccManager reference"
+    url: "https://developer.android.com/reference/android/telephony/euicc/EuiccManager"
+changelog:
+  - { version: 1, date: "2026-11-22", change: "First version." }
+  - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
+  - { version: 3, date: "2026-11-29", change: "A SIM or subscriber identity change is an information row (Was this you?), no longer a strong finding: the user swaps SIMs and multi-IMSI SIMs change identity abroad. The reject after change reason is removed: the SIM lockout detector finds a lockout by its own rules." }
+  - { version: 4, date: "2026-11-30", change: "The hashes of each SIM slot now stay after a restart of the phone, so a SIM swapped while the phone is off shows at the next start. The reasons and the detection logic are unchanged." }
+budget_ms: 2

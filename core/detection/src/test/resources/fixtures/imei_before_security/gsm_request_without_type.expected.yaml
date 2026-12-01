@@ -1,0 +1,3 @@
+# The 2G modem log prints the identity request with no identity type, then ciphering
+# starts with no IMEISV request. 2G is type-blind in modem logs. Nothing is emitted.
+findings: []

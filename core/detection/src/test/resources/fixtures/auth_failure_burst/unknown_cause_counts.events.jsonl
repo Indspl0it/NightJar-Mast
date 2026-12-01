@@ -1,0 +1,3 @@
+{"seq":"1","tsElapsedNs":"1000000000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1795200000000","schemaMinor":1,"nasProcedureObserved":{"procedure":"PROCEDURE_AUTH_FAILURE","netType":"NET_TYPE_NR_SA"}}
+{"seq":"2","tsElapsedNs":"1200000000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1795200200000","schemaMinor":1,"nasProcedureObserved":{"procedure":"PROCEDURE_AUTH_FAILURE","netType":"NET_TYPE_NR_SA"}}
+{"seq":"3","tsElapsedNs":"1400000000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1795200400000","schemaMinor":1,"nasProcedureObserved":{"procedure":"PROCEDURE_AUTH_FAILURE","netType":"NET_TYPE_NR_SA"}}

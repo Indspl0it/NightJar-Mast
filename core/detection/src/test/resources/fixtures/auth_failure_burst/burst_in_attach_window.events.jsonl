@@ -1,0 +1,4 @@
+{"context":{"attach_window":true}}
+{"seq":"1","tsElapsedNs":"1000000000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1795200000000","schemaMinor":1,"nasProcedureObserved":{"procedure":"PROCEDURE_AUTH_FAILURE","netType":"NET_TYPE_LTE","authFailureCause":"AUTH_FAILURE_CAUSE_MAC_FAILURE"}}
+{"seq":"2","tsElapsedNs":"1060000000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1795200060000","schemaMinor":1,"nasProcedureObserved":{"procedure":"PROCEDURE_AUTH_FAILURE","netType":"NET_TYPE_LTE","authFailureCause":"AUTH_FAILURE_CAUSE_MAC_FAILURE"}}
+{"seq":"3","tsElapsedNs":"1120000000000","sim":0,"source":"SOURCE_F3","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1795200120000","schemaMinor":1,"nasProcedureObserved":{"procedure":"PROCEDURE_AUTH_FAILURE","netType":"NET_TYPE_LTE","authFailureCause":"AUTH_FAILURE_CAUSE_MAC_FAILURE"}}

@@ -1,0 +1,6 @@
+findings:
+  - analyzer: sim_invalid_lockout
+    version: 3
+    reason: sim_invalid_after_reject
+    severity: HIGH
+    evidence_seqs: [1, 2, 3]

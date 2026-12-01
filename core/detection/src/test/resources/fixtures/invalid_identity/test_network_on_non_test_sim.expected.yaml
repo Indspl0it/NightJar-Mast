@@ -1,0 +1,6 @@
+findings:
+  - analyzer: invalid_identity
+    version: 3
+    reason: test_plmn
+    severity: LOW
+    evidence_seqs: [1]

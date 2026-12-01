@@ -1,0 +1,30 @@
+id: sim_swap
+kind: detector
+category: sim_stk
+title: "@string/feature_sim_swap_title"
+summary: "@string/feature_sim_swap_summary"
+requires:
+  all: [obs.sim.identity, obs.esim.profiles]
+min_install_level: L1
+tiers: [T1, T2, T3, T4, T5]
+status: feasible
+per_sim: true
+cost:
+  text: "@string/feature_detector_cost"
+  impact: none
+revert:
+  type: none
+  text: "@string/feature_detector_revert"
+restart_required: false
+presets:
+  watch: "on"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: false
+  group: common
+  order: 48
+analyzer_ids: [sim_swap]
+safety_radio_write: false
+honest_limit: "@string/feature_sim_swap_honest_limit"
+false_positive: "@string/sim_swap_fp_note"

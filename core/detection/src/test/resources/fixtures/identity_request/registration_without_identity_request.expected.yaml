@@ -1,0 +1,3 @@
+# An airplane mode cycle on the default log mask: registration with no identity request.
+# Nothing is emitted.
+findings: []

@@ -1,0 +1,30 @@
+id: auth_failure_burst
+kind: detector
+category: reject
+title: "@string/feature_auth_failure_burst_title"
+summary: "@string/feature_auth_failure_burst_summary"
+requires:
+  all: [obs.nas.auth]
+min_install_level: L1
+tiers: [T1, T2, T3]
+status: investigate
+per_sim: true
+cost:
+  text: "@string/feature_detector_cost"
+  impact: none
+revert:
+  type: none
+  text: "@string/feature_detector_revert"
+restart_required: false
+presets:
+  watch: "on"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: false
+  group: common
+  order: 0
+analyzer_ids: [auth_failure_burst]
+safety_radio_write: false
+honest_limit: "@string/feature_auth_failure_burst_honest_limit"
+false_positive: "@string/auth_failure_burst_fp_note"

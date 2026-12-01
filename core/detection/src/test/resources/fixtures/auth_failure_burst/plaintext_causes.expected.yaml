@@ -1,0 +1,9 @@
+# T2 plaintext EMM Authentication Failure messages with the causes 20 (MAC failure), 21 (synch
+# failure) and 26 (non-EPS authentication unacceptable), read from the message. Every cause
+# counts, so the third failure makes the finding.
+findings:
+  - analyzer: auth_failure_burst
+    version: 3
+    reason: auth_failure_burst
+    severity: LOW
+    evidence_seqs: [1, 2, 3]

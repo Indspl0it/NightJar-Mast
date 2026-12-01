@@ -1,0 +1,2 @@
+# An IMSI request below the minimum confidence of the descriptor. Nothing is emitted.
+findings: []

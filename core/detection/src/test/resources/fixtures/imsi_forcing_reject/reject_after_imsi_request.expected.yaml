@@ -1,0 +1,8 @@
+# The modem reject indication (packet domain, cause 7) comes 20 seconds after an IMSI
+# identity request on the same SIM. The finding is strong.
+findings:
+  - analyzer: imsi_forcing_reject
+    version: 3
+    reason: reject_after_identity_request
+    severity: HIGH
+    evidence_seqs: [1, 2]

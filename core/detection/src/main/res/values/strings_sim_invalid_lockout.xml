@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SIM lockout by the network. -->
+    <string name="sim_invalid_lockout_title">SIM blocked by network</string>
+    <string name="sim_invalid_lockout_summary">SIM blocked at good signal</string>
+    <!-- Usual harmless causes, in the order to show. -->
+    <string name="sim_invalid_lockout_innocent_1">Billing or SIM fault</string>
+    <string name="sim_invalid_lockout_innocent_2">Foreign SIMs rejected by the network</string>
+    <!-- Steps for the user, in order. -->
+    <string name="sim_invalid_lockout_todo_1">Restart the radio on another band</string>
+    <string name="sim_invalid_lockout_todo_2">If it persists, contact the carrier</string>
+    <string name="sim_invalid_lockout_fp_note">Usual causes: billing fault, SIM fault, network rejecting the SIM.</string>
+    <string name="sim_invalid_lockout_learn_more">Looks for an unprotected network reject, then checks for loss of normal service within the next minute at good signal. Protected rejects do not alert. Changes started by NightJar or the user do not alert.</string>
+    <!-- Reasons why the check cannot run, or runs with less data. -->
+    <string name="sim_invalid_lockout_unavailable_no_source">Service state and signal strength not exposed on this phone. Check cannot run.</string>
+    <string name="sim_invalid_lockout_unavailable_permission">Needs phone state and location permissions</string>
+    <string name="sim_invalid_lockout_unavailable_reduced">Service state visible, modem rejects not. Informational only.</string>
+    <string name="sim_invalid_lockout_unavailable_unverified">Data source not tested on this phone. Results can be less accurate.</string>
+</resources>

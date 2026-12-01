@@ -1,0 +1,3 @@
+# A device identity request does not count as a SIM identity request. The attach reject with
+# cause 3 alone gives no finding.
+findings: []

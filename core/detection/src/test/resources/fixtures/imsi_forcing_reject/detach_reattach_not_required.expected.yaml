@@ -1,0 +1,2 @@
+# A network detach with "re-attach not required" and no cause. A reject alone gives no finding.
+findings: []

@@ -1,0 +1,2 @@
+{"seq":"1","tsElapsedNs":"100000000000","sim":1,"source":"SOURCE_FW","confidence":"CONFIDENCE_HIGH","backend":"aosp","tsWallMs":"1795210598764","schemaMinor":1,"simChanged":{"change":"CHANGE_ESIM_PROFILE_ENABLED","esim":true,"profileClass":"PROFILE_CLASS_OPERATIONAL","userInitiated":true}}
+{"seq":"2","tsElapsedNs":"200000000000","sim":1,"source":"SOURCE_FW","confidence":"CONFIDENCE_HIGH","backend":"aosp","tsWallMs":"1795210698764","schemaMinor":1,"simChanged":{"change":"CHANGE_ESIM_PROFILE_DISABLED","esim":true,"userInitiated":true}}

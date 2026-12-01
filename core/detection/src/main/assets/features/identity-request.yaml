@@ -1,0 +1,30 @@
+id: identity_request
+kind: detector
+category: identity
+title: "@string/feature_identity_request_title"
+summary: "@string/feature_identity_request_summary"
+requires:
+  all: [obs.nas.identity_request, obs.nas.attach, obs.nas.auth, obs.nas.security_mode, obs.nas.reject, obs.sim.identity, obs.reg.state]
+min_install_level: L1
+tiers: [T1, T2, T3]
+status: investigate
+per_sim: true
+cost:
+  text: "@string/feature_detector_cost"
+  impact: none
+revert:
+  type: none
+  text: "@string/feature_detector_revert"
+restart_required: false
+presets:
+  watch: "on"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: false
+  group: common
+  order: 13
+analyzer_ids: [identity_request, imsi_exposure_ratio, imsi_forcing_reject]
+safety_radio_write: false
+honest_limit: "@string/feature_identity_request_honest_limit"
+false_positive: "@string/identity_request_fp_note"

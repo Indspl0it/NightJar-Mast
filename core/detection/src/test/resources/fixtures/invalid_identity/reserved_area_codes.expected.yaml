@@ -1,0 +1,16 @@
+findings:
+  - analyzer: invalid_identity
+    version: 3
+    reason: reserved_tac
+    severity: LOW
+    evidence_seqs: [1]
+  - analyzer: invalid_identity
+    version: 3
+    reason: reserved_lac
+    severity: LOW
+    evidence_seqs: [2]
+  - analyzer: invalid_identity
+    version: 3
+    reason: reserved_tac
+    severity: LOW
+    evidence_seqs: [3]

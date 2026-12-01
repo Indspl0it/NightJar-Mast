@@ -1,0 +1,13 @@
+# An IMSI request, then Android reports limited service, then the modem reject with cause 7
+# inside the 2 minute window. The limited service row comes first, then the strong finding.
+findings:
+  - analyzer: imsi_forcing_reject
+    version: 3
+    reason: limited_service
+    severity: INFO
+    evidence_seqs: [1, 2]
+  - analyzer: imsi_forcing_reject
+    version: 3
+    reason: reject_after_identity_request
+    severity: HIGH
+    evidence_seqs: [1, 2, 3]

@@ -1,0 +1,6 @@
+findings:
+  - analyzer: sim_swap
+    version: 4
+    reason: identity_changed
+    severity: INFO
+    evidence_seqs: [3]

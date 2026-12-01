@@ -1,0 +1,3 @@
+# A 2G ciphering mode command that asks for the IMEISV. Real 2G networks do this as normal
+# practice, so there is no finding.
+findings: []

@@ -1,0 +1,3 @@
+# Network detaches with an unknown re-attach flag, then with "re-attach required". Nothing
+# is emitted.
+findings: []

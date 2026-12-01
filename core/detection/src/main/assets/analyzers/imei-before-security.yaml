@@ -1,0 +1,58 @@
+# A tower that asks for the phone serial number (IMEI or IMEISV) before NAS security is active.
+#
+# One reason:
+# - imei_requested_pre_security (STRONG): an identity request for IMEI or IMEISV while the security
+#   state is NONE or AUTH_IN_PROGRESS. The state comes from the event, or from the security state
+#   that the runtime tracks (securityState()). One known "not secure" value is enough. When both
+#   are unknown, the guard is unknown and gives no finding.
+# A 2G ciphering command that asks for the IMEISV gives no finding: real 2G networks do this as
+# normal practice (the former imeisv_in_2g_security reason is removed). The same for an IMEISV
+# request inside a 4G or 5G security mode command.
+# The identity type is the normalized type. The F3 map converts the per-network-type codes (4G and
+# 2G IMEI 2 and IMEISV 3, 5G IMEI 3 and IMEISV 5) before an event reaches this file. 2G prints no
+# identity type in modem logs, so 2G requests come only from plaintext radio logs or the Android
+# security reports.
+id: imei_before_security
+version: 3
+feature_id: imei_before_security
+kind: sequence
+# Either source of identity requests is enough: decoded NAS from the modem, or the Android identifier
+# disclosure reports (tier 4 runs fully on those).
+requires: { any: [obs.nas.identity_request, obs.hal3.identifier_disclosure] }
+optional: [obs.nas.security_mode]
+consumes: [IdentityRequested]
+min_confidence: MEDIUM
+default_enabled: true
+quiet_during_emergency_call: true
+tiers: [T1, T2, T3, T4]
+min_install_level: L1
+severity_out: [HIGH]
+signals:
+  - { key: imei_requested_pre_security, raw: HIGH, class: STRONG, incident_type: SIM_ID_REQUESTED }
+states: [watching]
+transitions:
+  - from: watching
+    on: IdentityRequested
+    if: "(event.identity_type == IMEI || event.identity_type == IMEISV) && (event.security_state == NONE || event.security_state == AUTH_IN_PROGRESS || securityState() == NONE || securityState() == AUTH_IN_PROGRESS)"
+    emit: { reason: imei_requested_pre_security, severity: HIGH }
+    to: watching
+gates: [attach_window, roaming_foreign_plmn]
+unavailable:
+  - { state: unavailable, reason: "@string/imei_before_security_unavailable_logs" }
+  - { state: unverified, reason: "@string/imei_before_security_unavailable_unverified" }
+strings:
+  title: "@string/imei_before_security_title"
+  summary: "@string/imei_before_security_summary"
+  innocentCauses:
+    - "@string/imei_before_security_innocent_1"
+  whatToDo:
+    - "@string/imei_before_security_todo_1"
+    - "@string/imei_before_security_todo_2"
+sources:
+  - ref: "3GPP TS 24.301, identity request and security mode command (IMEISV request)"
+  - ref: "3GPP TS 24.501, identity request (identity type coding for 5G)"
+  - ref: "3GPP TS 24.008, identity request for 2G"
+changelog:
+  - { version: 1, date: "2026-11-22", change: "First version." }
+  - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
+  - { version: 3, date: "2026-11-29", change: "The 2G IMEISV in ciphering command reason is removed: real 2G networks do this as normal practice." }

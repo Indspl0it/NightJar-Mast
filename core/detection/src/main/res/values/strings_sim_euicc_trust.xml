@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Incident title: the SIM gave an app carrier privileges. -->
+  <string name="sim_euicc_trust_title">SIM carrier privileges granted</string>
+  <!-- Incident summary. Value 1 is the SIM slot number. Value 2 is the app name. -->
+  <string name="sim_euicc_trust_summary">SIM slot %1$d grants carrier privileges: %2$s</string>
+  <!-- Reason line: the SIM access rule uses a public test key. -->
+  <string name="sim_euicc_trust_reason_test_key">SIM access rule: public test key (anyone can sign with it)</string>
+  <!-- Reason line: the modem restarted right after the SIM change. -->
+  <string name="sim_euicc_trust_reason_crash">Modem restart right after SIM insert</string>
+  <!-- Reason line: an eSIM test profile is installed. -->
+  <string name="sim_euicc_trust_reason_test_profile">eSIM test profile installed</string>
+  <!-- Could it be harmless: carrier apps. -->
+  <string name="sim_euicc_trust_innocent_carrier_app">Carrier app (normal)</string>
+  <!-- Could it be harmless: developer test SIMs. -->
+  <string name="sim_euicc_trust_innocent_dev">Developer test SIM</string>
+  <!-- What to do: remove the SIM. -->
+  <string name="sim_euicc_trust_todo_remove">Remove the SIM if unexpected</string>
+  <!-- What to do: uninstall the app. The value is the app name. -->
+  <string name="sim_euicc_trust_todo_uninstall">Uninstall %1$s if unknown</string>
+  <!-- Learn more text. -->
+  <string name="sim_euicc_trust_learn_more">A SIM can grant an app carrier privileges, which allow changing network settings. Checks the signing key of the access rule, eSIM profiles, and modem restarts after a SIM change.</string>
+  <!-- Note about usual harmless causes. -->
+  <string name="sim_euicc_trust_fp_note">Carrier apps normally have this access. A new carrier app can use a key not on the list yet.</string>
+  <!-- Detail note: the eSIM profile list needs the boot module. -->
+  <string name="sim_euicc_trust_na_module">eSIM profile list needs the boot module. SIM access check runs.</string>
+  <!-- Why the check cannot run: the phone does not report carrier privileges. -->
+  <string name="sim_euicc_trust_unavailable_unsupported">Carrier privilege grants not reported on this phone</string>
+  <!-- Why the check cannot run: the source is not examined on this phone yet. -->
+  <string name="sim_euicc_trust_unavailable_unverified">Not tested on this phone. Run Device check.</string>
+  <!-- Feature title. -->
+  <string name="feature_sim_euicc_trust_title">SIM and eSIM trust</string>
+  <!-- Feature summary. -->
+  <string name="feature_sim_euicc_trust_summary">Carrier privileges granted by test key, and eSIM test profiles</string>
+  <!-- Feature honest limit. -->
+  <string name="feature_sim_euicc_trust_honest_limit">Android-reported access only. SIM commands that the modem does not report stay hidden.</string>
+</resources>

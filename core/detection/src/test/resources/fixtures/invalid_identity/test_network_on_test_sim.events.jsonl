@@ -1,0 +1,1 @@
+{"seq":"1","tsElapsedNs":"1000000000000","sim":0,"source":"SOURCE_FW","confidence":"CONFIDENCE_HIGH","backend":"aosp","tsWallMs":"1700001000000","cellObserved":{"cell":{"netType":"NET_TYPE_LTE","mcc":"001","mnc":"01","tacOrLac":1,"cellId":"256","pci":1,"arfcn":1300},"serving":true}}

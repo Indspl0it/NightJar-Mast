@@ -1,0 +1,8 @@
+# On a roaming network the tower asks for the IMSI, then the phone loses the connection
+# with no authentication. The finding is low.
+findings:
+  - analyzer: identity_request
+    version: 3
+    reason: identify_then_drop_roaming
+    severity: LOW
+    evidence_seqs: [1, 2, 3]

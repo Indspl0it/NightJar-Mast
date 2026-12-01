@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The check that finds a network reject with a reason that forces the phone to send its ID or stop. -->
+  <string name="imsi_forcing_reject_title">SIM reject</string>
+  <string name="imsi_forcing_reject_summary">Reject cause that forces an IMSI send or network stop</string>
+  <!-- Usual harmless causes. -->
+  <string name="imsi_forcing_reject_innocent_1">Billing or SIM fault</string>
+  <!-- What the user can do. One instruction for each sentence. -->
+  <string name="imsi_forcing_reject_todo_1">Toggle airplane mode</string>
+  <string name="imsi_forcing_reject_todo_2">If it persists, contact the carrier</string>
+  <!-- Why the check cannot run, or runs with less data, on this phone. -->
+  <string name="imsi_forcing_reject_unavailable_cause">Not available on this phone</string>
+  <string name="imsi_forcing_reject_unavailable_reduced">Partial reject data on this phone. Some rejects can be missed.</string>
+</resources>

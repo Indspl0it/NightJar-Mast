@@ -1,0 +1,3 @@
+# The 2G modem log prints the identity request with no identity type. An unknown type
+# never makes a finding.
+findings: []

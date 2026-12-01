@@ -1,0 +1,3 @@
+# The reject comes 130 seconds after the IMSI request, which is more than the 2 minute
+# window. A reject alone gives no finding.
+findings: []

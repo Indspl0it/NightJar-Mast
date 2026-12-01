@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="second_sim_witness_same">Other SIM on %1$s saw the same event. Possibly network-wide.</string>
+    <string name="second_sim_witness_different">Other SIM not affected</string>
+    <string name="second_sim_witness_unknown_same_network">Both SIMs on the same network. No cross-check possible.</string>
+    <string name="second_sim_witness_na_single_sim">Needs a second SIM on a different network</string>
+</resources>

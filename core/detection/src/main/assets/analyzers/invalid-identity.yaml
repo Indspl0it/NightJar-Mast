@@ -1,0 +1,47 @@
+# A serving cell announces an identity that real networks do not use. The Kotlin analyzer checks
+# each CellObserved event: an MCC that is not in the ITU-T E.212 list, the test network 001-01 on a
+# SIM that is not a test SIM, a reserved TAC or LAC, or a cell ID of 0 or above the range of its
+# network type. The MNC is not checked. A framework "unavailable" value is unknown, not invalid,
+# and makes no finding. Each reason is weak: it never makes an incident alone.
+id: invalid_identity
+version: 3
+feature_id: invalid_identity
+kind: signature
+implementation: kotlin:dev.nightjar.mast.detection.analyzers.invalid_identity.InvalidIdentityAnalyzer
+requires:
+  all: [obs.cell.serving, data.country_profile]
+min_install_level: L1
+tiers: [T1, T2, T3, T4, T5]
+consumes: [CellObserved]
+min_confidence: MEDIUM
+default_enabled: true
+severity_out: [LOW]
+signals:
+  - { key: test_plmn, raw: LOW, class: WEAK, incident_type: UNTRUSTED_TOWER }
+  - { key: unknown_mcc, raw: LOW, class: WEAK, incident_type: UNTRUSTED_TOWER }
+  - { key: reserved_tac, raw: LOW, class: WEAK, incident_type: UNTRUSTED_TOWER }
+  - { key: reserved_lac, raw: LOW, class: WEAK, incident_type: UNTRUSTED_TOWER }
+  - { key: zero_cell_id, raw: LOW, class: WEAK, incident_type: UNTRUSTED_TOWER }
+  - { key: cell_id_out_of_range, raw: LOW, class: WEAK, incident_type: UNTRUSTED_TOWER }
+gates: [roaming_foreign_plmn]
+strings:
+  title: "@string/invalid_identity_title"
+  summary: "@string/invalid_identity_summary"
+  innocentCauses:
+    - "@string/invalid_identity_innocent_1"
+  whatToDo:
+    - "@string/invalid_identity_todo_1"
+unavailable:
+  - { state: needs_permission, reason: "@string/invalid_identity_unavailable_permission" }
+  - { state: unavailable, reason: "@string/invalid_identity_unavailable_data" }
+  - { state: unverified, reason: "@string/invalid_identity_unavailable_unverified" }
+  - { state: degraded, reason: "@string/invalid_identity_unavailable_degraded" }
+sources:
+  - ref: "ITU-T E.212, list of mobile country codes"
+  - ref: "3GPP TS 23.003, reserved location area and tracking area codes (0000 and FFFE)"
+  - ref: "3GPP TS 36.331 (28-bit E-UTRA cell identity) and TS 38.331 (36-bit NR cell identity)"
+  - ref: "Android CellInfo.UNAVAILABLE: the framework value for a field that the modem did not report"
+changelog:
+  - { version: 1, date: "2026-11-22", change: "First version." }
+  - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
+  - { version: 3, date: "2026-11-27", change: "The country codes 534 and 535 are now in the list of assigned codes, so a phone on a network with these codes gets no false finding." }

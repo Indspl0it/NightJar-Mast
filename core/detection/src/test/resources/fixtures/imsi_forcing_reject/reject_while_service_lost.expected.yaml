@@ -1,0 +1,8 @@
+# Android reports limited service, then the modem reject with cause 15 comes. The reject
+# alone gives no finding.
+findings:
+  - analyzer: imsi_forcing_reject
+    version: 3
+    reason: limited_service
+    severity: INFO
+    evidence_seqs: [1]

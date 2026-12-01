@@ -1,0 +1,2 @@
+# A forcing reject below the minimum confidence of the descriptor. Nothing is emitted.
+findings: []

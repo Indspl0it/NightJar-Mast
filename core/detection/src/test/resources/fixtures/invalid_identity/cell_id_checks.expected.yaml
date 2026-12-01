@@ -1,0 +1,11 @@
+findings:
+  - analyzer: invalid_identity
+    version: 3
+    reason: cell_id_out_of_range
+    severity: LOW
+    evidence_seqs: [1]
+  - analyzer: invalid_identity
+    version: 3
+    reason: cell_id_out_of_range
+    severity: LOW
+    evidence_seqs: [2]

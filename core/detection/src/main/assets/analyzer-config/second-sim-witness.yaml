@@ -1,0 +1,61 @@
+# Second-SIM witness rules.
+#
+# For a signal on one SIM, the witness query checks whether the other SIM, on a different
+# operator, shows the same behaviour at the same time. The result is same, different or unknown.
+# The gate evaluation reads the result, and the verdict engine lowers a network-wide incident by
+# one step when the result is same. The witness never raises a verdict. A different result is
+# shown as context only. The witness record has the class CORROBORATION: it is never counted as a
+# signal, and it is attached to the incident that it qualifies.
+#
+# Independence: the two SIMs are independent witnesses only when both are registered and their
+# home networks (MCC and MNC) differ. Both SIMs on the same home network give unknown, because
+# one network fault reaches both. One SIM, or a second SIM that is not registered, gives unknown,
+# and the gate is not active (detail string second_sim_witness_na_single_sim).
+#
+# Unknown never lowers: an unknown result, an unknown operator or a missing event from the other
+# SIM gives unknown, and unknown leaves the incident as it is.
+#
+# Rules match on the signal key (the reason of the finding). A signal key that no rule lists is
+# recorded only and never lowered, so a new or renamed signal can never be lowered by mistake.
+# Every key here is a key that a detector descriptor in this module emits (network-downgrade,
+# jamming, good-radio-deregistration, sib-flip-flop, null-cipher, imei-before-security,
+# smc-without-aka). When a detector renames a key, this file must change in the same change, else
+# its signals are only recorded.
+#
+# Match kinds (the witness query implements them):
+# - net_type_change_or_service_loss: the other SIM has a network type change to an older network
+#   type, or a loss of service, within the window before or after the signal.
+# - same_change_own_cell: the other SIM sees the same kind of change on a tower of its own
+#   operator within the window before or after the signal.
+# - same_behaviour: the other SIM has a signal with the same key within the window. This kind
+#   records the result only.
+# lowers false means: record the result and never lower. Targeted protocol evidence (a null
+# cipher, security without authentication, an identity request before security) is never lowered
+# by a witness.
+id: second_sim_witness
+kind: witness_config
+version: 1
+independence: different_home_network
+max_lowering_steps: 1
+unlisted_signal: record_only
+rules:
+  - id: network_wide_service
+    signals: [dropped_to_2g, no_service_good_signal, dereg_good_radio]
+    match: net_type_change_or_service_loss
+    window: 120s
+    lowers: true
+  - id: network_wide_cell_change
+    signals: [sib_flip_flop]
+    match: same_change_own_cell
+    window: 10m
+    lowers: true
+  - id: targeted_protocol_evidence
+    signals: [null_security, smc_without_aka, imei_requested_pre_security]
+    match: same_behaviour
+    window: 120s
+    lowers: false
+strings:
+  same: "@string/second_sim_witness_same"
+  different: "@string/second_sim_witness_different"
+  unknown_same_network: "@string/second_sim_witness_unknown_same_network"
+  not_available: "@string/second_sim_witness_na_single_sim"

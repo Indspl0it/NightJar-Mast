@@ -1,0 +1,3 @@
+# The security state is not known from the event or the runtime. An unknown state never
+# makes a finding.
+findings: []

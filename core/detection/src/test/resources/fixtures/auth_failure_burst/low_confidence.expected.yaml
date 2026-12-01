@@ -1,0 +1,3 @@
+# Three failures with low and unknown confidence. The analyzer needs medium confidence, so it
+# never sees them.
+findings: []

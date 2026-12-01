@@ -1,0 +1,5 @@
+{"context":{"attach_window":false}}
+{"seq":"1","tsElapsedNs":"1000000000000","sim":0,"source":"SOURCE_FW","confidence":"CONFIDENCE_HIGH","backend":"aosp","tsWallMs":"1700001000000","schemaMinor":1,"registrationState":{"state":"STATE_SEARCHING","netType":"NET_TYPE_LTE","plmnMcc":"001","plmnMnc":"01"}}
+{"seq":"2","tsElapsedNs":"1005000000000","sim":0,"source":"SOURCE_FW","confidence":"CONFIDENCE_HIGH","backend":"aosp","tsWallMs":"1700001005000","schemaMinor":1,"registrationState":{"state":"STATE_EMERGENCY_ONLY","netType":"NET_TYPE_LTE","plmnMcc":"001","plmnMnc":"01"}}
+{"seq":"3","tsElapsedNs":"1010000000000","sim":0,"source":"SOURCE_FW","confidence":"CONFIDENCE_HIGH","backend":"aosp","tsWallMs":"1700001010000","schemaMinor":1,"registrationState":{"state":"STATE_NO_SERVICE","netType":"NET_TYPE_LTE","plmnMcc":"001","plmnMnc":"01"}}
+{"seq":"4","tsElapsedNs":"1020000000000","sim":0,"source":"SOURCE_FW","confidence":"CONFIDENCE_HIGH","backend":"aosp","tsWallMs":"1700001020000","schemaMinor":1,"registrationState":{"state":"STATE_REGISTERED_ROAMING","netType":"NET_TYPE_LTE","plmnMcc":"001","plmnMnc":"01"}}

@@ -1,0 +1,8 @@
+# An IMSI request inside an attach, then 50 events with no authentication and no drop.
+# The finding is information only. A finding lists at most the last 16 events.
+findings:
+  - analyzer: identity_request
+    version: 3
+    reason: no_followup
+    severity: INFO
+    evidence_seqs: [37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52]

@@ -1,0 +1,14 @@
+# Tier 5: Android reports limited service, then limited service again, then denied, then
+# registered, then limited service again. No reject cause is available. One information row
+# for each loss of service: the reports before the phone is registered again give no row.
+findings:
+  - analyzer: imsi_forcing_reject
+    version: 3
+    reason: limited_service
+    severity: INFO
+    evidence_seqs: [1]
+  - analyzer: imsi_forcing_reject
+    version: 3
+    reason: limited_service
+    severity: INFO
+    evidence_seqs: [5]

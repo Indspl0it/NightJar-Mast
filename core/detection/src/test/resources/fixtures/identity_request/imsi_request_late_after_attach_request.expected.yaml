@@ -1,0 +1,8 @@
+# The IMSI request comes six seconds after the attach request, which is more than the
+# five-second limit.
+findings:
+  - analyzer: identity_request
+    version: 3
+    reason: without_attach
+    severity: HIGH
+    evidence_seqs: [1, 2]

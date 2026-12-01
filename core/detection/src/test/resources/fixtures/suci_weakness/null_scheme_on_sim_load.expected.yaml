@@ -1,0 +1,6 @@
+findings:
+  - analyzer: suci_weakness
+    version: 4
+    reason: suci_null_scheme
+    severity: INFO
+    evidence_seqs: [1]

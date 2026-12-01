@@ -1,0 +1,10 @@
+# The 2G resynchronisation of the reference phone capture: "MM Received AUTHENTICATION_REQUEST",
+# "MM sent AUTHENTICATION FAILURE" (synch failure), then "MM sent AUTHENTICATION RESPONSE", and one
+# more successful authentication later. Only the Info record sync_failure_seen is made. Its
+# evidence is the failure, the next request and the response.
+findings:
+  - analyzer: auth_failure_burst
+    version: 3
+    reason: sync_failure_seen
+    severity: INFO
+    evidence_seqs: [2, 3, 4]

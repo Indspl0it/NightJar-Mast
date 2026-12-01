@@ -1,0 +1,10 @@
+# Four Authentication Failure messages with cause MAC failure in 6 minutes on SIM 1, LTE, each
+# after a new Authentication Request. The third failure makes one finding. The fourth one is
+# part of the same burst and makes no second finding. The evidence is every authentication
+# event since the first failure, up to the third failure.
+findings:
+  - analyzer: auth_failure_burst
+    version: 3
+    reason: auth_failure_burst
+    severity: LOW
+    evidence_seqs: [2, 3, 4, 5, 6]

@@ -1,0 +1,8 @@
+# One Authentication Reject after a request, with no failure before it. The reject makes a
+# finding at once. The request before it is not evidence: the machine was in its start state.
+findings:
+  - analyzer: auth_failure_burst
+    version: 3
+    reason: auth_reject
+    severity: LOW
+    evidence_seqs: [2]

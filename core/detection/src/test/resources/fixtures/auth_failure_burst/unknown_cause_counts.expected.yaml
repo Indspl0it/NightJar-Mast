@@ -1,0 +1,8 @@
+# Three failures with no cause in the modem log (EMM and 5GMM print no cause). An unknown
+# cause still counts.
+findings:
+  - analyzer: auth_failure_burst
+    version: 3
+    reason: auth_failure_burst
+    severity: LOW
+    evidence_seqs: [1, 2, 3]

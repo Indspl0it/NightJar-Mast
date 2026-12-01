@@ -1,0 +1,106 @@
+# SIM lockout by the network.
+#
+# Contract for the Kotlin analyzer that this file names:
+# - A finding needs this order on one SIM: a reject from the network that is not integrity
+#   protected, then within 60 seconds a registration state of DENIED, LIMITED_SERVICE or
+#   EMERGENCY_ONLY, while the serving cell shows RSRP at -100 dBm or better.
+#   The finding carries the SIM and the reject cause when it is known.
+# - The reasons and their classes are in "signals" below:
+#   sim_invalid_after_reject   the reject cause marks the SIM as not valid (cause 3 illegal UE,
+#                              6 illegal ME, 7 EPS services not allowed, 8 EPS and non-EPS
+#                              services not allowed). Medium, never Strong: limited service with
+#                              good signal has more harmless causes than a Strong signal allows.
+#   denied_after_reject        an other reject cause, then the denied or limited state. Weak.
+#   denied_reject_not_seen     the denied or limited state with good signal, but no modem reject
+#                              data is available (firmware-only phones). Weak, information only.
+#                              It never notifies and never opens a lockout incident.
+#   The descriptor format has one title and summary for all reasons, so the strings do not name
+#   the reject cause.
+# - No finding (never raise):
+#   a reject that is integrity protected (the real network sent it, usually for a billing or
+#   subscription problem), a move to NO_SERVICE or SEARCHING (loss of coverage, not a lockout),
+#   a state change in the 60 seconds after a SIM change (SimChanged) or after a radio power
+#   change (RadioPowerChanged, for example airplane mode), and a state change in the 60 seconds
+#   after a NightJar action on this SIM (an EnforcementEvent or a journal entry, for example a
+#   radio restart for recovery).
+# - Unknown is not a finding: no RSRP in the 60 seconds before the state change (for example on
+#   GSM, which gives no RSRP), an RSRP below -100 dBm, a state of STATE_UNSPECIFIED, an unknown
+#   SIM slot, or an unknown own-action state gives no finding.
+# - Context events are never dropped because of their confidence: EnforcementEvent, SimChanged
+#   and RadioPowerChanged always reach the analyzer, so an own action or a SIM change is never
+#   missed. The analyzer applies min_confidence to findings itself. During an emergency call the
+#   analyzer is quiet (quiet_during_emergency_call), because EMERGENCY_ONLY is normal then.
+# - Inputs: the registration state (design labels obs.fw.service_state and
+#   obs.qmi.nas.serving_system) is obs.reg.state. The signal (design label obs.fw.signal) is
+#   obs.cell.signal. The optional reject source (design label obs.qmi.nas.reject) is
+#   obs.nas.reject. Without obs.nas.reject only denied_reject_not_seen can occur.
+# - A finding feeds the recovery action for a locked-out SIM.
+id: sim_invalid_lockout
+version: 3
+feature_id: sim_invalid_lockout
+kind: sequence
+implementation: kotlin:dev.nightjar.mast.detection.analyzers.sim_invalid_lockout.SimInvalidLockoutAnalyzer
+requires:
+  all: [obs.reg.state, obs.cell.signal, ctx.journal]
+optional: [obs.nas.reject]
+unavailable:
+  - state: unavailable
+    reason: "@string/sim_invalid_lockout_unavailable_no_source"
+  - state: needs_permission
+    reason: "@string/sim_invalid_lockout_unavailable_permission"
+  - state: degraded
+    reason: "@string/sim_invalid_lockout_unavailable_reduced"
+  - state: unverified
+    reason: "@string/sim_invalid_lockout_unavailable_unverified"
+min_install_level: L1
+tiers: [T1, T2, T3, T4, T5]
+# The states and transitions show the main path for one SIM. The Kotlin analyzer owns the full
+# logic. Guard expressions cannot give these checks, so only the analyzer does them: the RSRP of
+# the 60 seconds before the state change, the enforcement journal, the SIM slot, and the
+# firmware-only reason denied_reject_not_seen (it needs the knowledge that obs.nas.reject is
+# missing).
+states: [idle, sim_invalid_reject, other_reject, locked_out]
+transitions:
+  - { from: idle, on: RejectReceived, if: "!event.protected && (event.cause == 3 || event.cause == 6 || event.cause == 7 || event.cause == 8)", to: sim_invalid_reject }
+  - { from: idle, on: RejectReceived, if: "!event.protected && event.cause != 3 && event.cause != 6 && event.cause != 7 && event.cause != 8", to: other_reject }
+  - { from: sim_invalid_reject, on: RegistrationState, if: "(event.state == DENIED || event.state == LIMITED_SERVICE || event.state == EMERGENCY_ONLY) && !seen(SimChanged, 60s) && !seen(RadioPowerChanged, 60s) && !seen(EnforcementEvent, 60s)", emit: { reason: sim_invalid_after_reject, severity: HIGH }, to: locked_out }
+  - { from: other_reject, on: RegistrationState, if: "(event.state == DENIED || event.state == LIMITED_SERVICE || event.state == EMERGENCY_ONLY) && !seen(SimChanged, 60s) && !seen(RadioPowerChanged, 60s) && !seen(EnforcementEvent, 60s)", emit: { reason: denied_after_reject, severity: LOW }, to: locked_out }
+  - { from: sim_invalid_reject, after: 60s, to: idle }
+  - { from: other_reject, after: 60s, to: idle }
+  - { from: sim_invalid_reject, on: SimChanged, to: idle }
+  - { from: other_reject, on: SimChanged, to: idle }
+  - { from: sim_invalid_reject, on: RadioPowerChanged, to: idle }
+  - { from: other_reject, on: RadioPowerChanged, to: idle }
+  - { from: sim_invalid_reject, on: EnforcementEvent, to: idle }
+  - { from: other_reject, on: EnforcementEvent, to: idle }
+  - { from: locked_out, on: RegistrationState, if: "event.state == REGISTERED_HOME || event.state == REGISTERED_ROAMING", to: idle }
+  - { from: locked_out, on: SimChanged, to: idle }
+consumes: [RejectReceived, RegistrationState, CellObserved, SimChanged, RadioPowerChanged, EnforcementEvent]
+min_confidence: MEDIUM
+default_enabled: true
+quiet_during_emergency_call: true
+severity_out: [HIGH, LOW, INFO]
+signals:
+  - { key: sim_invalid_after_reject, raw: HIGH, class: MEDIUM, incident_type: LOCKED_OUT }
+  - { key: denied_after_reject, raw: LOW, class: WEAK, incident_type: LOCKED_OUT }
+  - { key: denied_reject_not_seen, raw: INFO, class: WEAK, incident_type: INFO_ONLY }
+gates: [attach_window, roaming_foreign_plmn, second_sim_witness]
+fp_note: "@string/sim_invalid_lockout_fp_note"
+strings:
+  title: "@string/sim_invalid_lockout_title"
+  summary: "@string/sim_invalid_lockout_summary"
+  innocentCauses: ["@string/sim_invalid_lockout_innocent_1", "@string/sim_invalid_lockout_innocent_2"]
+  whatToDo: ["@string/sim_invalid_lockout_todo_1", "@string/sim_invalid_lockout_todo_2"]
+  learnMore: "@string/sim_invalid_lockout_learn_more"
+sources:
+  - ref: "3GPP TS 24.301, EMM cause values and the handling of reject messages without integrity protection"
+    url: "https://www.3gpp.org/ftp/Specs/archive/24_series/24.301/"
+  - ref: "3GPP TS 24.008, mobility management cause values"
+    url: "https://www.3gpp.org/ftp/Specs/archive/24_series/24.008/"
+  - ref: "Shaik et al., Practical attacks against privacy and availability in 4G/LTE mobile communication systems"
+    url: "https://arxiv.org/abs/1510.07563"
+changelog:
+  - { version: 1, date: "2026-11-22", change: "First version." }
+  - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
+  - { version: 3, date: "2026-11-29", change: "The analyzer is quiet during an emergency call (quiet_during_emergency_call). It no longer needs the emergency context or the emergency session gate. Detection logic otherwise unchanged. The analyzer gives no time deadline." }
+budget_ms: 2

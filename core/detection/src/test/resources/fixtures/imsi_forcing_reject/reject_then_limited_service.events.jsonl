@@ -1,0 +1,4 @@
+{"context":{"attach_window":false}}
+{"seq":"1","tsElapsedNs":"1000000000000","sim":0,"source":"SOURCE_QMI","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1700001000000","schemaMinor":1,"rejectReceived":{"netType":"NET_TYPE_LTE","cause":15}}
+{"seq":"2","tsElapsedNs":"1001000000000","sim":0,"source":"SOURCE_FW","confidence":"CONFIDENCE_HIGH","backend":"aosp","tsWallMs":"1700001001000","schemaMinor":1,"registrationState":{"state":"STATE_DENIED","netType":"NET_TYPE_LTE","plmnMcc":"001","plmnMnc":"01"}}
+{"seq":"3","tsElapsedNs":"1030000000000","sim":0,"source":"SOURCE_FW","confidence":"CONFIDENCE_HIGH","backend":"aosp","tsWallMs":"1700001030000","schemaMinor":1,"registrationState":{"state":"STATE_REGISTERED_HOME","netType":"NET_TYPE_LTE","plmnMcc":"001","plmnMnc":"01"}}

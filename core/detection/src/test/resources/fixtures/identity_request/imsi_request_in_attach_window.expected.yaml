@@ -1,0 +1,9 @@
+# An LTE modem log identity request for the IMSI, inside two minutes after airplane mode
+# is set to off. The finding is made and the attach window gate fires on it, so the
+# verdict engine keeps the incident at information only.
+findings:
+  - analyzer: identity_request
+    version: 3
+    reason: without_attach
+    severity: HIGH
+    evidence_seqs: [1]

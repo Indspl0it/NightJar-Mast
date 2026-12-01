@@ -1,0 +1,3 @@
+# Android reports searching, emergency only, no service, then registered while roaming.
+# None of these is a denied or limited service report. Nothing is emitted.
+findings: []

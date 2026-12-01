@@ -1,0 +1,8 @@
+# A 5G security mode command passes its integrity check, then the tower asks for the
+# concealed SIM identity on the same SIM. The request comes after security is complete.
+findings:
+  - analyzer: identity_request
+    version: 3
+    reason: after_auth
+    severity: HIGH
+    evidence_seqs: [1, 2]

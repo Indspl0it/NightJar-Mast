@@ -1,0 +1,8 @@
+# The phone asks to attach, then loses the connection. Nineteen seconds later, with no
+# new attach request, a tower asks for the IMSI. Home network, outside the attach window.
+findings:
+  - analyzer: identity_request
+    version: 3
+    reason: without_attach
+    severity: HIGH
+    evidence_seqs: [1, 2, 3]

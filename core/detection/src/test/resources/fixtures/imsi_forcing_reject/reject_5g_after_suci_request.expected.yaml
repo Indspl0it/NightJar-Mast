@@ -1,0 +1,8 @@
+# Two 5G requests for the concealed SIM identity, then a registration reject with cause 27
+# (N1 mode not allowed). The finding is strong.
+findings:
+  - analyzer: imsi_forcing_reject
+    version: 3
+    reason: reject_after_identity_request
+    severity: HIGH
+    evidence_seqs: [1, 2, 3]

@@ -1,0 +1,30 @@
+id: sim_invalid_lockout
+kind: detector
+category: reject
+title: "@string/feature_sim_invalid_lockout_title"
+summary: "@string/feature_sim_invalid_lockout_summary"
+requires:
+  all: [obs.reg.state, obs.cell.signal, ctx.journal]
+min_install_level: L1
+tiers: [T1, T2, T3, T4, T5]
+status: feasible
+per_sim: true
+cost:
+  text: "@string/feature_detector_cost"
+  impact: none
+revert:
+  type: none
+  text: "@string/feature_detector_revert"
+restart_required: false
+presets:
+  watch: "on"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: false
+  group: common
+  order: 45
+analyzer_ids: [sim_invalid_lockout]
+safety_radio_write: false
+honest_limit: "@string/feature_sim_invalid_lockout_honest_limit"
+false_positive: "@string/sim_invalid_lockout_fp_note"

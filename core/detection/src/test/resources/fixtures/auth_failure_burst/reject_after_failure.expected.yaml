@@ -1,0 +1,8 @@
+# A MAC failure, a new request, then an Authentication Reject (5G). The reject makes a finding
+# at once, with the failure and the request after it as evidence.
+findings:
+  - analyzer: auth_failure_burst
+    version: 3
+    reason: auth_reject
+    severity: LOW
+    evidence_seqs: [2, 3, 4]

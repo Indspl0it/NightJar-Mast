@@ -1,0 +1,60 @@
+# SIM ID hiding weakness.
+#
+# Contract for the Kotlin analyzer that this file names:
+# - SIM report, one time per SIM load (reason suci_null_scheme), from the SuciProvisioning event:
+#   - "ID hiding: on" only when scheme_id != 0 AND hn_key_present is true.
+#   - "ID hiding: off" when scheme_id == 0, or when hn_key_present is false. Only "off" gives the
+#     suci_null_scheme finding. This is information only. It never makes an incident and never
+#     notifies.
+#   - "ID hiding: unknown" when no SuciProvisioning event arrived for this SIM load (the read
+#     failed, the SUCI file is missing, or the tier has no SIM profile). The producer must not emit
+#     SuciProvisioning when the read fails, so default field values never read as "off".
+#     Unknown is never "off" and never "on".
+# - A SimChanged event of this SIM starts a new SIM load, which can report again. A device-wide
+#   event never counts.
+# - min_confidence is MEDIUM: the input comes from QMI and the framework, never OTA. SimChanged is a
+#   context event and always reaches the analyzer.
+# - The move off 5G standalone (reason sa_pushed_to_nsa, quiet during any call) is a check of the
+#   network_downgrade detector now. The reason key did not change.
+# - Inputs: obs.sim.suci_profile (design label obs.qmi.uim.suci_calc_info) gives SuciProvisioning.
+#   Without it the analyzer does not run and the SIM report shows "ID hiding: unknown".
+id: suci_weakness
+version: 4
+feature_id: network_downgrade
+kind: consistency
+implementation: kotlin:dev.nightjar.mast.detection.analyzers.suci_weakness.SuciWeaknessAnalyzer
+requires:
+  all: [obs.sim.suci_profile]
+unavailable:
+  - state: unavailable
+    reason: "@string/suci_weakness_unavailable_no_source"
+  - state: needs_permission
+    reason: "@string/suci_weakness_unavailable_permission"
+  - state: unverified
+    reason: "@string/suci_weakness_unavailable_unverified"
+min_install_level: L1
+tiers: [T1, T2, T3, T4, T5]
+consumes:
+  - SuciProvisioning
+  - SimChanged
+min_confidence: MEDIUM
+default_enabled: true
+severity_out: [INFO]
+signals:
+  - { key: suci_null_scheme, raw: INFO, class: WEAK, incident_type: INFO_ONLY }
+gates: []
+fp_note: "@string/suci_weakness_fp_note"
+strings:
+  title: "@string/suci_weakness_title"
+  summary: "@string/suci_weakness_summary"
+  innocentCauses: ["@string/suci_weakness_innocent_1", "@string/suci_weakness_innocent_2"]
+  whatToDo: ["@string/suci_weakness_todo_1", "@string/suci_weakness_todo_2"]
+sources:
+  - ref: "3GPP TS 33.501, subscription concealed identifier (SUCI): null scheme, Profile A and Profile B"
+  - ref: "3GPP TS 31.102, EF SUCI_Calc_Info in the USIM 5GS directory"
+  - ref: "3GPP TS 23.003, SUCI format and protection scheme identifiers"
+changelog:
+  - { version: 1, date: "2026-11-22", change: "First version." }
+  - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
+  - { version: 3, date: "2026-11-29", change: "The analyzer no longer keeps its own call window. The runner leaves out the sa_pushed_to_nsa finding during a call and during an emergency call (quiet_during_call, quiet_during_emergency_call). The analyzer follows the network downgrade switch." }
+  - { version: 4, date: "2026-11-30", change: "The move off 5G standalone (sa_pushed_to_nsa) moved to the network type downgrade detector. This analyzer keeps the null scheme report." }

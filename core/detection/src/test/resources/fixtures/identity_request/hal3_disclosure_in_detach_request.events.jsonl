@@ -1,0 +1,2 @@
+{"context":{"attach_window":false,"home_network":true}}
+{"seq":"1","tsElapsedNs":"1000000000000","sim":0,"source":"SOURCE_HAL3","confidence":"CONFIDENCE_MEDIUM","backend":"aosp","tsWallMs":"1700001000000","schemaMinor":1,"identityRequested":{"identityType":"IDENTITY_TYPE_IMSI","protected":false,"securityState":"SECURITY_STATE_NONE","netType":"NET_TYPE_LTE","layer":"LAYER_NAS","procedureContext":"PROCEDURE_CONTEXT_DETACHED","responded":true}}

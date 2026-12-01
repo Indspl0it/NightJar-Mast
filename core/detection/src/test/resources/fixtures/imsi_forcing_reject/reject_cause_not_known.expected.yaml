@@ -1,0 +1,2 @@
+# Rejects with no cause. No reject cause has the value 0, so nothing is emitted.
+findings: []

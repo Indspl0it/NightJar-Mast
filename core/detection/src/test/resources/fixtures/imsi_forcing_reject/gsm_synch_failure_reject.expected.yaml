@@ -1,0 +1,3 @@
+# "CM_REG_REJECT_IND reject_domain=1, reject_cause=21" on 2G: MM synch failure. Cause 21 is not
+# a forcing cause. Nothing is emitted.
+findings: []
