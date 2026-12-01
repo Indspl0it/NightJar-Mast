@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Words of the NightJar interface that the Guide legend explains. Keys start with design_legend_. -->
+<resources>
+    <string name="design_legend_all_clear">Secure</string>
+    <string name="design_legend_all_clear_text">NightJar monitors and sees nothing that needs a look.</string>
+    <string name="design_legend_worth_a_look">Suspicious</string>
+    <string name="design_legend_worth_a_look_text">Something is unusual. It can be harmless. Read the signals.</string>
+    <string name="design_legend_likely_attack">Threat</string>
+    <string name="design_legend_likely_attack_text">The signals fit a fake cell or a downgrade.</string>
+    <string name="design_legend_note">Info</string>
+    <string name="design_legend_note_text">An event for your records. It needs no action.</string>
+    <string name="design_legend_live">Live</string>
+    <string name="design_legend_live_text">NightJar gets data from the modem now.</string>
+    <string name="design_legend_limited">Limited</string>
+    <string name="design_legend_limited_text">NightJar gets only part of the data. Some checks cannot run.</string>
+    <string name="design_legend_not_watching">Not monitored</string>
+    <string name="design_legend_not_watching_text">NightJar gets no modem data now. Nothing is checked until it returns.</string>
+    <string name="design_legend_starting">Starting</string>
+    <string name="design_legend_starting_text">NightJar is starting its data sources. The first values come soon.</string>
+    <string name="design_legend_not_visible">Not visible</string>
+    <string name="design_legend_not_visible_text">This phone does not give NightJar this data. It is a limit, not a fault.</string>
+    <string name="design_legend_trusted">Trusted</string>
+    <string name="design_legend_trusted_text">A cell you marked as trusted.</string>
+    <string name="design_legend_known">Known</string>
+    <string name="design_legend_known_text">A cell this phone used before.</string>
+    <string name="design_legend_new">New</string>
+    <string name="design_legend_new_text">A cell this phone did not see before.</string>
+    <string name="design_legend_untrusted">Untrusted</string>
+    <string name="design_legend_untrusted_text">A cell you marked as untrusted. NightJar avoids it while the mark stays.</string>
+    <string name="design_legend_cell">Cell</string>
+    <string name="design_legend_cell_text">One radio transmitter that the phone connects to. One site can hold many cells.</string>
+    <string name="design_legend_applied">Applied</string>
+    <string name="design_legend_applied_text">The change is in place and NightJar read the value back.</string>
+    <string name="design_legend_held">Held</string>
+    <string name="design_legend_held_text">The change waits, for example during a call.</string>
+    <string name="design_legend_failed">Failed</string>
+    <string name="design_legend_failed_text">The write failed. The old value is still in place.</string>
+    <string name="design_legend_paused">Paused</string>
+    <string name="design_legend_paused_text">You paused this function.</string>
+    <string name="design_legend_off">Off</string>
+    <string name="design_legend_off_text">The function is off.</string>
+    <string name="design_legend_root">Root</string>
+    <string name="design_legend_root_text">Access that lets NightJar read the modem.</string>
+    <string name="design_legend_boot_module">Boot module</string>
+    <string name="design_legend_boot_module_text">A module that starts the NightJar bridge when the phone starts.</string>
+    <string name="design_legend_lsposed">LSPosed</string>
+    <string name="design_legend_lsposed_text">A module framework. NightJar uses it for call and SMS events.</string>
+</resources>

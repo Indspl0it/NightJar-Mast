@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Strings of the glossary and evidence rows in :ui:design.
+  Keys start with design_glossary_ or design_evidence_.
+  3GPP short forms, full names and message names stay in English (translatable="false").
+-->
+<resources>
+    <!-- Glossary: tap action and sheet. 1 = the short form, for example "RRC". -->
+    <string name="design_glossary_show_meaning">Show the meaning</string>
+    <string name="design_glossary_sheet_title">Meaning of %1$s</string>
+
+    <string name="design_glossary_rrc" translatable="false">RRC</string>
+    <string name="design_glossary_rrc_name" translatable="false">Radio Resource Control</string>
+    <string name="design_glossary_rrc_text">The protocol that starts and stops the radio link between the phone and the cell.</string>
+
+    <string name="design_glossary_nas" translatable="false">NAS</string>
+    <string name="design_glossary_nas_name" translatable="false">Non-Access Stratum</string>
+    <string name="design_glossary_nas_text">The messages between your phone and the core network. They control registration, identity and security.</string>
+
+    <string name="design_glossary_plmn" translatable="false">PLMN</string>
+    <string name="design_glossary_plmn_name" translatable="false">Public Land Mobile Network</string>
+    <string name="design_glossary_plmn_text">One mobile network. The MCC and the MNC together identify it.</string>
+
+    <string name="design_glossary_mcc" translatable="false">MCC</string>
+    <string name="design_glossary_mcc_name" translatable="false">Mobile Country Code</string>
+    <string name="design_glossary_mcc_text">A code of three digits. It identifies the country of a mobile network.</string>
+
+    <string name="design_glossary_mnc" translatable="false">MNC</string>
+    <string name="design_glossary_mnc_name" translatable="false">Mobile Network Code</string>
+    <string name="design_glossary_mnc_text">A code of two or three digits. It identifies the carrier in a country.</string>
+
+    <string name="design_glossary_tac" translatable="false">TAC</string>
+    <string name="design_glossary_tac_name" translatable="false">Tracking Area Code</string>
+    <string name="design_glossary_tac_text">The code of a group of 4G and 5G cells. Your phone tells the network when this code changes.</string>
+
+    <string name="design_glossary_lac" translatable="false">LAC</string>
+    <string name="design_glossary_lac_name" translatable="false">Location Area Code</string>
+    <string name="design_glossary_lac_text">The code of a group of 2G and 3G cells. Your phone tells the network when this code changes.</string>
+
+    <string name="design_glossary_arfcn" translatable="false">ARFCN</string>
+    <string name="design_glossary_arfcn_name" translatable="false">Absolute Radio Frequency Channel Number</string>
+    <string name="design_glossary_arfcn_text">The number of the radio channel that a cell uses. It shows the frequency band.</string>
+
+    <string name="design_glossary_pci" translatable="false">PCI</string>
+    <string name="design_glossary_pci_name" translatable="false">Physical Cell Identity</string>
+    <string name="design_glossary_pci_text">A short number that a 4G or 5G cell sends. Cells near each other use different numbers. Cells far apart can use the same number.</string>
+
+    <string name="design_glossary_bsic" translatable="false">BSIC</string>
+    <string name="design_glossary_bsic_name" translatable="false">Base Station Identity Code</string>
+    <string name="design_glossary_bsic_text">A short code that a 2G cell sends. The phone uses it to tell near cells apart.</string>
+
+    <string name="design_glossary_ta" translatable="false">TA</string>
+    <string name="design_glossary_ta_name" translatable="false">Timing Advance</string>
+    <string name="design_glossary_ta_text">A value that shows the approximate distance between the phone and the cell.</string>
+
+    <string name="design_glossary_eea0" translatable="false">EEA0</string>
+    <string name="design_glossary_eea0_name" translatable="false">EPS Encryption Algorithm 0</string>
+    <string name="design_glossary_eea0_text">No encryption on the 4G or 5G radio link. A person with radio equipment can read the data.</string>
+
+    <string name="design_glossary_eea1" translatable="false">EEA1</string>
+    <string name="design_glossary_eea1_name" translatable="false">EPS Encryption Algorithm 1 (SNOW 3G)</string>
+    <string name="design_glossary_eea1_text">Encryption of the 4G or 5G radio link with the SNOW 3G cipher.</string>
+
+    <string name="design_glossary_eea2" translatable="false">EEA2</string>
+    <string name="design_glossary_eea2_name" translatable="false">EPS Encryption Algorithm 2 (AES)</string>
+    <string name="design_glossary_eea2_text">Encryption of the 4G or 5G radio link with the AES cipher.</string>
+
+    <string name="design_glossary_eea3" translatable="false">EEA3</string>
+    <string name="design_glossary_eea3_name" translatable="false">EPS Encryption Algorithm 3 (ZUC)</string>
+    <string name="design_glossary_eea3_text">Encryption of the 4G or 5G radio link with the ZUC cipher.</string>
+
+    <string name="design_glossary_a5" translatable="false">A5</string>
+    <string name="design_glossary_a5_name" translatable="false">A5 ciphers for 2G</string>
+    <string name="design_glossary_a5_text">The family of 2G ciphers. A5/0 is no encryption. Researchers can break A5/1 and A5/2. A5/3 is stronger.</string>
+
+    <string name="design_glossary_sc0" translatable="false">SC=0</string>
+    <string name="design_glossary_sc0_name" translatable="false">Start encryption: no</string>
+    <string name="design_glossary_sc0_text">The 2G cell told the phone not to use encryption. A person with radio equipment can hear calls and read SMS on this link.</string>
+
+    <string name="design_glossary_suci" translatable="false">SUCI</string>
+    <string name="design_glossary_suci_name" translatable="false">Subscription Concealed Identifier</string>
+    <string name="design_glossary_suci_text">The encrypted form of your SIM identity on 5G. When the network uses the null scheme, the identity is not encrypted.</string>
+
+    <string name="design_glossary_imsi" translatable="false">IMSI</string>
+    <string name="design_glossary_imsi_name" translatable="false">International Mobile Subscriber Identity</string>
+    <string name="design_glossary_imsi_text">The permanent number of your SIM. A fake cell can ask for it to track the phone.</string>
+
+    <string name="design_glossary_imei" translatable="false">IMEI</string>
+    <string name="design_glossary_imei_name" translatable="false">International Mobile Equipment Identity</string>
+    <string name="design_glossary_imei_text">The permanent number of your phone hardware. A fake cell can ask for it to track the phone.</string>
+
+    <!-- Evidence rows: what TalkBack reads for the direction icon. -->
+    <string name="design_evidence_from_network">From the network</string>
+    <string name="design_evidence_from_phone">From this phone</string>
+    <string name="design_evidence_by_nightjar">Action by NightJar</string>
+    <string name="design_evidence_direction_unknown">Sender unknown</string>
+    <!-- TalkBack state of the row that the incident is about. -->
+    <string name="design_evidence_key_event">Key event of this incident</string>
+    <!-- Raw event list: column headings. -->
+    <string name="design_evidence_col_time">Time</string>
+    <string name="design_evidence_col_source">Source</string>
+    <string name="design_evidence_col_event">Event</string>
+    <!-- Raw event list: source column word when the event names no protocol layer. -->
+    <string name="design_evidence_source_network">network</string>
+    <string name="design_evidence_source_phone">phone</string>
+    <string name="design_evidence_source_nightjar">NightJar</string>
+    <!-- What TalkBack reads for the source column. 1 = direction, for example "From the network". 2 = source, for example "GSM RR". -->
+    <string name="design_evidence_source_spoken">%1$s · %2$s</string>
+
+    <!-- Evidence rows: 3GPP message names. -->
+    <string name="design_evidence_title_rrc_release" translatable="false">RRC Connection Release</string>
+    <string name="design_evidence_title_location_update" translatable="false">Location Updating Request</string>
+    <string name="design_evidence_title_identity_request" translatable="false">Identity Request</string>
+    <!-- 1 = the identity that the network asks for, for example "IMSI". -->
+    <string name="design_evidence_title_identity_request_for" translatable="false">Identity Request · %1$s</string>
+    <string name="design_evidence_title_identity_response" translatable="false">Identity Response</string>
+    <string name="design_evidence_title_cipher_mode" translatable="false">Ciphering Mode Command</string>
+    <!-- Title of a policy action when the source gives no title. -->
+    <string name="design_evidence_title_policy_action">NightJar changed a setting</string>
+    <!-- Layer name of a policy action when the source gives no layer. -->
+    <string name="design_evidence_layer_policy">Policy</string>
+    <!-- Title of an event type that this app version does not know. -->
+    <string name="design_evidence_title_other">Other modem event</string>
+
+    <!-- Evidence rows: technical line and key and value rows. -->
+    <string name="design_evidence_time_unknown">Time unknown</string>
+    <!-- 1 = a number of bytes. -->
+    <string name="design_evidence_size_bytes">%1$s B</string>
+    <string name="design_evidence_value_unknown">Unknown</string>
+    <string name="design_evidence_field_type">Event type</string>
+    <plurals name="design_evidence_more_fields">
+        <item quantity="one">And %d more field</item>
+        <item quantity="other">And %d more fields</item>
+    </plurals>
+
+</resources>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Time charts: legends, axis labels and TalkBack summary sentences. -->
+
+    <string name="design_chart_time_now">now</string>
+
+    <!-- Lists in summaries: "A, B and C". -->
+    <string name="design_chart_time_list_item">%1$s, %2$s</string>
+    <string name="design_chart_time_list_pair">%1$s and %2$s</string>
+    <plurals name="design_chart_time_list_more">
+        <item quantity="one">%d more</item>
+        <item quantity="other">%d more</item>
+    </plurals>
+    <plurals name="design_chart_time_more_items">
+        <item quantity="one">%d more item.</item>
+        <item quantity="other">%d more items.</item>
+    </plurals>
+
+    <!-- Durations. -->
+    <string name="design_chart_time_duration_under_minute">less than 1 minute</string>
+    <plurals name="design_chart_time_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <plurals name="design_chart_time_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <string name="design_chart_time_hours_minutes">%1$s %2$s</string>
+    <string name="design_chart_time_short_under_minute">&lt;1m</string>
+    <string name="design_chart_time_short_minutes">%1$dm</string>
+    <string name="design_chart_time_short_hours">%1$dh</string>
+    <string name="design_chart_time_short_hours_minutes">%1$dh %2$dm</string>
+
+</resources>

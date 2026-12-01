@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Charts of the design system: signal bars, day rows, day ladder, month calendar, network share, hour rate bars, use strip, coverage bars, schedule week bars, attack example strip. -->
+
+    <!-- Signal bars. -->
+    <string name="design_chart_kit_signal_bars_none">Signal history: no readings in this period</string>
+    <string name="design_chart_kit_signal_bars_range">from %1$s to %2$s dBm</string>
+    <string name="design_chart_kit_signal_bars_latest">Signal history of %1$d minutes: latest %2$s dBm, %3$s</string>
+    <string name="design_chart_kit_signal_bars_no_latest">Signal history of %1$d minutes: no reading now, %2$s</string>
+
+    <!-- Day rows. -->
+    <string name="design_chart_kit_day_rows_none">No days to show</string>
+    <plurals name="design_chart_kit_day_rows_summary">
+        <item quantity="one">Network by day: %2$s</item>
+        <item quantity="other">Network by day, %1$d days from %2$s to %3$s.</item>
+    </plurals>
+    <string name="design_chart_kit_day_rows_no_incidents">No incidents.</string>
+    <plurals name="design_chart_kit_day_rows_incidents">
+        <item quantity="one">%d incident.</item>
+        <item quantity="other">%d incidents.</item>
+    </plurals>
+
+    <!-- Day ladder. -->
+    <string name="design_chart_kit_day_ladder_none">No SIM to show</string>
+    <string name="design_chart_kit_day_ladder_no_data">no data</string>
+    <string name="design_chart_kit_day_ladder_mostly">mostly on %1$s</string>
+    <string name="design_chart_kit_day_ladder_sim">%1$s: %2$s.</string>
+
+    <!-- Network share key and month calendar. -->
+    <string name="design_chart_kit_share_under_one" formatted="false">&lt;1%</string>
+    <string name="design_chart_kit_share_percent">%1$d%%</string>
+    <string name="design_chart_kit_share_none">No network time recorded</string>
+    <string name="design_chart_kit_not_installed">Not installed</string>
+    <string name="design_chart_kit_share_not_watching">Not monitored</string>
+    <string name="design_chart_kit_share_summary">Time on each network: %1$s</string>
+    <string name="design_chart_kit_calendar_none">No days recorded</string>
+    <string name="design_chart_kit_calendar_summary">%1$d days from %2$s to %3$s.</string>
+    <plurals name="design_chart_kit_calendar_incidents">
+        <item quantity="one">1 day with an incident: %2$s.</item>
+        <item quantity="other">%1$d days with an incident, the first on %2$s.</item>
+    </plurals>
+
+    <!-- Use strip, coverage bars and hour rate bars. -->
+    <string name="design_chart_kit_use_none">No use of this cell in the last 14 days</string>
+    <string name="design_chart_kit_use_summary">Use of this cell on %1$d of the last 14 days, %2$s in all, most on %3$s.</string>
+    <string name="design_chart_kit_coverage_none">No coverage recorded in the last 7 days</string>
+    <string name="design_chart_kit_coverage_summary">NightJar monitored %1$d%% of the last 7 days.</string>
+    <string name="design_chart_kit_rate_summary">%1$d events in the day, the most at %2$s.</string>
+
+    <!-- Schedule week bars and attack example strip. -->
+    <string name="design_chart_kit_level_watch">Detect</string>
+    <string name="design_chart_kit_level_guard">Prevent</string>
+    <string name="design_chart_kit_level_lockdown">Lockdown</string>
+    <string name="design_chart_kit_schedule_none">No days in the schedule</string>
+    <string name="design_chart_kit_schedule_default_only">The level is %1$s all week.</string>
+    <plurals name="design_chart_kit_schedule_windows">
+        <item quantity="one">The level is %2$s except in 1 window.</item>
+        <item quantity="other">The level is %2$s except in %1$d windows.</item>
+    </plurals>
+    <string name="design_chart_kit_attack_example">Example of a rule on an attack. Times: %1$s.</string>
+
+    <!-- Mini map. -->
+    <string name="design_chart_kit_map_scale_m">%1$d m</string>
+    <string name="design_chart_kit_map_scale_km">%1$d km</string>
+    <string name="design_chart_kit_map_centre_known">Known cell</string>
+    <string name="design_chart_kit_map_centre_untrusted">Untrusted cell</string>
+    <string name="design_chart_kit_map_centre_new">New cell</string>
+    <string name="design_chart_kit_map_summary">%1$s. The position is an estimate within %2$s.</string>
+    <string name="design_chart_kit_map_summary_no_estimate">%1$s. The position has no estimate.</string>
+</resources>

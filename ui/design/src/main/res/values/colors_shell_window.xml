@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      The window background that shows before the first frame of the app and behind the splash
+      screen. It equals the `bg` token of the light palette. The night variant equals the dark
+      palette, so a phone in light mode never shows a dark flash at start.
+    -->
+    <color name="nj_window_background">#F9F9FF</color>
+    <!-- The disc behind the splash icon: the brand navy of the launcher icon, in both modes. -->
+    <color name="nj_splash_icon_background">#23395A</color>
+</resources>

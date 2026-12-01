@@ -89,6 +89,7 @@ val nightjarProjects: Map<String, String> = linkedMapOf(
     // Device profiles and replay harness
     ":profiles" to "profiles",
     // User interface
+    ":ui:design" to "ui/design",
     // Compile-only stubs for hidden Android APIs and the Xposed API
     ":hiddenapi-stubs" to "hiddenapi-stubs",
     ":xposed-stubs" to "xposed-stubs",

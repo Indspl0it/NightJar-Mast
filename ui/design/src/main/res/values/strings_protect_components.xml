@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the protect and sheet components in :ui:design. Keys start with design_protect_. -->
+<resources>
+    <!-- Protection levels. Segment labels of the level control. -->
+    <string name="design_protect_level_watch">Detect</string>
+    <string name="design_protect_level_guard">Prevent</string>
+    <string name="design_protect_level_lockdown">Lockdown</string>
+    <!-- One-line meaning of each protection level, under the level control. -->
+    <string name="design_protect_level_watch_line">Detect alerts you. It does not change the radio.</string>
+    <string name="design_protect_level_guard_line">Blocks risky networks. Alerts on attacks.</string>
+    <string name="design_protect_level_lockdown_line">Lockdown allows only encrypted 4G and 5G. Calls may drop.</string>
+    <!-- Line under the level control when the app cannot read the current level. -->
+    <string name="design_protect_level_unknown_line">Protection level not readable.</string>
+
+    <!-- TalkBack action label of a shield row that opens the shield details. -->
+    <string name="design_protect_shield_value_on">On</string>
+    <string name="design_protect_shield_value_off">Off</string>
+    <!-- Shield name when the shield has no title. -->
+    <string name="design_protect_shield_untitled">Protection</string>
+
+    <!-- Shield sheet: button that closes the sheet. -->
+    <string name="design_protect_done">Done</string>
+
+    <!-- Lockdown sheet title. 1 = SIM slot number. -->
+    <string name="design_protect_lockdown_title_sim">Lockdown · SIM %1$d</string>
+    <!-- Lockdown sheet title when the SIM slot is not known. -->
+    <string name="design_protect_lockdown_title">Lockdown</string>
+    <string name="design_protect_lockdown_title_phone">Lockdown</string>
+    <!-- Lockdown sheet: what lockdown does. -->
+    <string name="design_protect_lockdown_line">Only encrypted 4G and 5G. Calls may drop.</string>
+    <!-- Lockdown sheet: heading of the list of things that continue to work. -->
+    <string name="design_protect_lockdown_keeps">Keeps working</string>
+    <!-- Lockdown sheet: heading of the list of things that stop. -->
+    <string name="design_protect_lockdown_stops">Stops</string>
+    <!-- Lockdown sheet: honest limit under the two lists. -->
+    <!-- Spoken item of the list of things that continue to work. 1 = the item. -->
+    <string name="design_protect_lockdown_keeps_item_cd">Keeps working: %1$s</string>
+    <!-- Spoken item of the list of things that stop. 1 = the item. -->
+    <string name="design_protect_lockdown_stops_item_cd">Stops: %1$s</string>
+    <!-- Lockdown sheet: heading of the duration chips. -->
+    <string name="design_protect_lockdown_duration">Duration</string>
+    <!-- Lockdown sheet: line when no duration is selected. -->
+    <string name="design_protect_lockdown_choose_duration">Select a duration.</string>
+    <!-- Lockdown sheet: main button. -->
+    <string name="design_protect_lockdown_action">Lock down</string>
+    <!-- Button that closes a sheet and changes nothing. -->
+    <string name="design_protect_cancel">Cancel</string>
+
+    <!-- Export sheet title. -->
+    <string name="design_protect_export_title">Export</string>
+    <!-- Export sheet: section labels. -->
+    <string name="design_protect_export_range">Range</string>
+    <string name="design_protect_export_format">Format</string>
+    <string name="design_protect_export_privacy">Privacy</string>
+    <!-- Export formats. -->
+    <string name="design_protect_export_summary">Summary</string>
+    <string name="design_protect_export_evidence">Evidence pack</string>
+    <string name="design_protect_export_full_log">Full log</string>
+    <string name="design_protect_export_summary_ext" translatable="false">PDF</string>
+    <string name="design_protect_export_evidence_ext" translatable="false">PCAP</string>
+    <string name="design_protect_export_full_log_ext" translatable="false">TXT</string>
+    <!-- Export formats: what each file holds. -->
+    <string name="design_protect_export_summary_sub">Verdict, steps, signals, cell</string>
+    <string name="design_protect_export_full_log_sub">Every event in the range</string>
+    <string name="design_protect_export_evidence_sub">Raw modem messages</string>
+    <!-- Export sheet: switch that removes identifiers from the file. -->
+    <string name="design_protect_export_mask">Hide SIM and phone IDs</string>
+    <!-- Line under the identifier switch when it is on. -->
+    <string name="design_protect_export_mask_on">Recommended</string>
+    <!-- Line under the identifier switch when it is off. -->
+    <string name="design_protect_export_mask_off">The file shows the SIM and phone IDs.</string>
+    <!-- Export sheet: switch that adds the estimated cell area to the file. -->
+    <string name="design_protect_export_location">Include cell area</string>
+    <!-- Line under the cell area switch. -->
+    <string name="design_protect_export_location_line">Estimated area of each cell. No GPS fixes.</string>
+    <!-- Export sheet: limit line at the bottom. -->
+    <!-- Export sheet: line when the file size is not known. -->
+    <string name="design_protect_export_size_unknown">Size not known yet.</string>
+    <!-- Export sheet: line when no format is selected. -->
+    <string name="design_protect_export_choose_format">Select a format.</string>
+    <!-- Export sheet: main button. -->
+    <string name="design_protect_export_share">Share</string>
+
+    <!-- Spoken names of the cell pins on the map. -->
+    <string name="design_protect_pin_known">Known cell</string>
+    <string name="design_protect_pin_new">New cell, not seen before</string>
+    <string name="design_protect_pin_alert">Cell linked to an alert</string>
+    <!-- Badge on a new cell pin. -->
+    <string name="design_protect_pin_new_badge">NEW</string>
+    <string name="design_protect_pin_untrusted">Untrusted cell</string>
+    <string name="design_protect_pin_place">Saved place</string>
+    <plurals name="design_protect_pin_cluster">
+        <item quantity="one">%d cell</item>
+        <item quantity="other">%d cells</item>
+    </plurals>
+    <string name="design_protect_pin_cluster_untrusted">One is untrusted</string>
+
+    <!-- Shield setting sheet. -->
+    <string name="design_protect_shield_setting_default">Level default</string>
+    <string name="design_protect_shield_scope">Applies to</string>
+    <string name="design_protect_shield_per_sim">Per SIM</string>
+    <string name="design_protect_shield_now">Now</string>
+    <string name="design_protect_shield_stock">Stock</string>
+    <string name="design_protect_shield_last_changes">Last changes</string>
+    <!-- Shield setting sheet: label above the Level default, On and Off group. -->
+    <string name="design_protect_shield_setting">Setting</string>
+    <!-- Shield setting sheet: link from the last changes to the full change log. -->
+    <string name="design_protect_shield_change_log">Change log</string>
+    <!-- Lockdown sheet: heading of the allowed-radio preview, and its aside. -->
+    <string name="design_protect_lockdown_radio">Allowed radio</string>
+    <string name="design_protect_lockdown_radio_aside">after lockdown</string>
+    <!-- Allowed-radio matrix: column headers. -->
+    <string name="design_protect_matrix_sim">SIM</string>
+    <string name="design_protect_matrix_encryption">Encryption</string>
+    <string name="design_protect_matrix_wifi_calling">Wi-Fi calling</string>
+    <!-- Allowed-radio matrix: legend. -->
+    <string name="design_protect_matrix_allowed">Allowed</string>
+    <string name="design_protect_matrix_blocked">Blocked</string>
+    <string name="design_protect_matrix_connected">Connected</string>
+    <string name="design_protect_matrix_struck">Struck = blocked</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark mode: the `bg` token of the dark palette. -->
+    <color name="nj_window_background">#111318</color>
+</resources>

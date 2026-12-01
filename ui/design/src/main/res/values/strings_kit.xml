@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the kit primitives in :ui:design. Keys start with design_kit_. -->
+<resources>
+    <!-- Content description of the top bar back button. -->
+    <string name="design_kit_back">Back</string>
+    <!-- Content description and click label of the sheet scrim. A tap closes the sheet. -->
+    <string name="design_kit_close">Close</string>
+    <!-- TalkBack label of a nav bar item with unread items. 1 = item label, 2 = unread count. -->
+    <plurals name="design_kit_nav_unread">
+        <item quantity="one">%1$s, %2$d unread</item>
+        <item quantity="other">%1$s, %2$d unread</item>
+    </plurals>
+    <!-- Nav badge text when the unread count is more than 99. -->
+    <string name="design_kit_badge_overflow" translatable="false">99+</string>
+    <!-- TalkBack state of an open disclosure. -->
+    <string name="design_kit_expanded">Expanded</string>
+    <!-- TalkBack state of a closed disclosure. -->
+    <string name="design_kit_collapsed">Collapsed</string>
+    <!-- Network type chip labels. These are technical names and stay the same in all languages. -->
+    <string name="design_kit_net_5g" translatable="false">5G</string>
+    <string name="design_kit_net_4g" translatable="false">4G</string>
+    <string name="design_kit_net_3g" translatable="false">3G</string>
+    <string name="design_kit_net_2g" translatable="false">2G</string>
+    <!-- Network type chip label when the phone did not report the network type. -->
+    <string name="design_kit_net_unknown">Unknown</string>
+    <!-- TalkBack label of the network type chip. 1 = network type, for example 4G. -->
+    <string name="design_kit_net_type_cd">Network type %1$s</string>
+    <!-- Dash shown in place of a value that is not measured. -->
+    <string name="design_kit_no_value" translatable="false">—</string>
+    <!-- Visible change line under a big stat, after a neutral arrow. 1 = size of the change. -->
+    <string name="design_kit_delta_from_last_week">%1$s from last week</string>
+    <!-- Visible and spoken text when the value did not change. -->
+    <string name="design_kit_delta_same">Same as last week</string>
+    <!-- Spoken change when the value went up. 1 = size of the change. -->
+    <string name="design_kit_delta_up_cd">Up %1$s from last week</string>
+    <!-- Spoken change when the value went down. 1 = size of the change. -->
+    <string name="design_kit_delta_down_cd">Down %1$s from last week</string>
+
+    <!-- Status badge words of a row. -->
+    <string name="design_kit_status_applied">Applied</string>
+    <string name="design_kit_status_held">Held</string>
+    <string name="design_kit_status_failed">Failed</string>
+    <string name="design_kit_status_paused">Paused</string>
+    <string name="design_kit_status_not_on_phone">Not on this phone</string>
+</resources>

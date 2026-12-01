@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Foreground layer of the adaptive launcher icon: a nightjar bird perched on a slim mast, with a
+  signal arc on each side. The drawing stays inside the central 66 dp that every launcher shape
+  keeps. The same layer is the splash screen icon.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="108dp"
+  android:height="108dp"
+  android:viewportWidth="108"
+  android:viewportHeight="108">
+  <!-- Mast: the pole and its three cross bars. -->
+  <path
+    android:pathData="M54,49 V81 M49.5,81 H58.5 M50.8,59 H57.2 M49.8,69 H58.2"
+    android:strokeColor="#A6C8FF"
+    android:strokeWidth="3.2"
+    android:strokeLineCap="round"
+    android:strokeLineJoin="round" />
+  <!-- Signal arcs on both sides of the mast. -->
+  <path
+    android:pathData="M38.5,52.5 A15,15 0 0 0 38.5,67.5 M31.5,48 A22,22 0 0 0 31.5,72 M69.5,52.5 A15,15 0 0 1 69.5,67.5 M76.5,48 A22,22 0 0 1 76.5,72"
+    android:strokeColor="#A6C8FF"
+    android:strokeAlpha="0.75"
+    android:strokeWidth="3"
+    android:strokeLineCap="round" />
+  <!-- Foot of the bird on the mast top. -->
+  <path
+    android:pathData="M53.4,46.2 L54,49"
+    android:strokeColor="#E2E6EE"
+    android:strokeWidth="1.6"
+    android:strokeLineCap="round" />
+  <!-- Body of the bird. -->
+  <path
+    android:fillColor="#E2E6EE"
+    android:pathData="M33,38.4 L35.6,36.6 Q38,32.4 43,32.2 Q48.6,32 52.6,34.8 Q60.5,37.8 78,43.4 Q78.8,44.6 77.4,45.3 Q66,45.2 57,46.4 Q47,47.6 40.6,44 Q36.2,41.8 35.4,39.6 Z" />
+  <!-- Wing line. -->
+  <path
+    android:pathData="M45.5,38.4 Q58.5,40.2 74,44.4"
+    android:strokeColor="#23395A"
+    android:strokeWidth="1.5"
+    android:strokeLineCap="round" />
+  <!-- Eye. -->
+  <path
+    android:fillColor="#23395A"
+    android:pathData="M40.6,36 m-1.45,0 a1.45,1.45 0 1,0 2.9,0 a1.45,1.45 0 1,0 -2.9,0" />
+</vector>

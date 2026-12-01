@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spoken names of the verdict glyphs. Text always appears next to a glyph. -->
+    <string name="glyph_ok">Secure</string>
+    <string name="glyph_warn">Suspicious</string>
+    <string name="glyph_bad">Threat</string>
+    <string name="glyph_info">Info</string>
+    <string name="glyph_fail">Failed</string>
+    <string name="glyph_none">None</string>
+</resources>

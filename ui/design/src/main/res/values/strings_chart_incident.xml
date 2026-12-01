@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the incident charts in :ui:design. Keys start with design_chart_incident_. -->
+<!-- Most strings are parts of TalkBack summary sentences. Arguments are times (14:02), numbers or names. -->
+<resources>
+    <!-- Legend label of every unknown span. Same words as the other charts. -->
+    <string name="design_chart_incident_unknown">Unknown on this phone</string>
+
+    <!-- Ends a sentence. 1 = the sentence text. Not added when the text already ends with an end mark. -->
+    <string name="design_chart_incident_sentence">%1$s.</string>
+    <!-- Lists inside a sentence. 1 = the list so far, 2 = the next item. -->
+    <string name="design_chart_incident_list_more">%1$s, %2$s</string>
+    <!-- Last item of a list. 1 = the list so far, 2 = the last item. -->
+    <string name="design_chart_incident_list_last">%1$s and %2$s</string>
+
+</resources>

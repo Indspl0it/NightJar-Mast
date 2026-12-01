@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Monochrome layer of the adaptive launcher icon (themed icons). One colour: the system tints it.
+  The eye is a hole in the body of the bird.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="108dp"
+  android:height="108dp"
+  android:viewportWidth="108"
+  android:viewportHeight="108">
+  <path
+    android:pathData="M54,49 V81 M49.5,81 H58.5 M50.8,59 H57.2 M49.8,69 H58.2"
+    android:strokeColor="#FFFFFF"
+    android:strokeWidth="3.2"
+    android:strokeLineCap="round"
+    android:strokeLineJoin="round" />
+  <path
+    android:pathData="M38.5,52.5 A15,15 0 0 0 38.5,67.5 M31.5,48 A22,22 0 0 0 31.5,72 M69.5,52.5 A15,15 0 0 1 69.5,67.5 M76.5,48 A22,22 0 0 1 76.5,72"
+    android:strokeColor="#FFFFFF"
+    android:strokeWidth="3"
+    android:strokeLineCap="round" />
+  <path
+    android:pathData="M53.4,46.2 L54,49"
+    android:strokeColor="#FFFFFF"
+    android:strokeWidth="1.6"
+    android:strokeLineCap="round" />
+  <path
+    android:fillColor="#FFFFFF"
+    android:fillType="evenOdd"
+    android:pathData="M33,38.4 L35.6,36.6 Q38,32.4 43,32.2 Q48.6,32 52.6,34.8 Q60.5,37.8 78,43.4 Q78.8,44.6 77.4,45.3 Q66,45.2 57,46.4 Q47,47.6 40.6,44 Q36.2,41.8 35.4,39.6 Z M42.05,36 A1.45,1.45 0 1 0 39.15,36 A1.45,1.45 0 1 0 42.05,36 Z" />
+</vector>
