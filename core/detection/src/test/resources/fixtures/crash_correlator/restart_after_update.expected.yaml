@@ -1,0 +1,8 @@
+# The modem restarted and its build is different afterwards: an update after a restart, not an
+# attack. Only the information row is made.
+findings:
+  - analyzer: crash_correlator
+    version: 4
+    reason: restart_after_update
+    severity: INFO
+    evidence_seqs: [3, 2]

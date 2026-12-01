@@ -1,0 +1,3 @@
+# A quiet phone on a normal day: ten minutes of cell reports and metadata frames from the modem log,
+# and not one NAS event. The log stream is alive, so there is no record.
+findings: []

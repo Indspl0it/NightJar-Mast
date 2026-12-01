@@ -1,0 +1,8 @@
+# The user put in another SIM. Its forwarding was set by the old owner or the operator, not by a
+# change on this phone: the first answer is a new baseline, an information row only.
+findings:
+  - analyzer: call_forwarding_watchdog
+    version: 3
+    reason: forwarding_active_at_baseline
+    severity: INFO
+    evidence_seqs: [3]

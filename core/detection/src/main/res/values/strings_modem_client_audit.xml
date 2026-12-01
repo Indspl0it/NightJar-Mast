@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Incident title: a process that is not on the list opened a channel to the modem. -->
+  <string name="modem_client_audit_title">Unknown modem client</string>
+  <!-- Incident summary. The value is the app or process name. -->
+  <string name="modem_client_audit_summary">Direct modem connection: %1$s</string>
+  <!-- Title of the reason: an app sent a radio command through the phone service. -->
+  <string name="modem_client_audit_ril_title">Unknown RIL caller</string>
+  <!-- Summary of the radio command reason. The value is the app name. -->
+  <string name="modem_client_audit_ril_summary">Modem command via RIL: %1$s</string>
+  <!-- Could it be harmless: a tool that the user installed. -->
+  <string name="modem_client_audit_innocent_tool">User-installed diagnostic or carrier tool</string>
+  <!-- What to do: check the app. The value is the app name. -->
+  <string name="modem_client_audit_todo_review">Uninstall %1$s if not trusted</string>
+  <!-- What to do: export the evidence. -->
+  <string name="modem_client_audit_todo_report">Export the evidence</string>
+  <!-- Learn more text. -->
+  <string name="modem_client_audit_learn_more">Only a few system services need a direct modem connection. An app with one can read or change radio settings. Each process is compared with the allow-list for this phone model.</string>
+  <!-- Note about usual harmless causes. -->
+  <string name="modem_client_audit_fp_note">A system update can add a service that is not on the list yet.</string>
+  <!-- Detail note: without LSPosed, NightJar cannot see radio commands that apps send through the phone service. -->
+  <string name="modem_client_audit_na_lsposed">RIL commands from apps need the LSPosed module. Modem connection scan runs.</string>
+  <!-- Why the check cannot run: the phone has no Qualcomm modem channels to scan. -->
+  <string name="modem_client_audit_na_tier">No scannable modem channels on this phone</string>
+  <!-- Why the check cannot run: root access is not installed. -->
+  <string name="modem_client_audit_unavailable_needs_install">Needs root access</string>
+  <!-- Why the check cannot run: the scan is not examined on this phone yet. -->
+  <string name="modem_client_audit_unavailable_unverified">Not tested on this phone. Run Device check.</string>
+  <!-- Feature title. -->
+  <string name="feature_modem_client_audit_title">Modem clients</string>
+  <!-- Feature summary. -->
+  <string name="feature_modem_client_audit_summary">Apps with a direct modem connection</string>
+  <!-- Feature honest limit. -->
+  <string name="feature_modem_client_audit_honest_limit">Scans at boot, app start and modem restart. Connections opened and closed between scans not visible.</string>
+</resources>

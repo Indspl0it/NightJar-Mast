@@ -1,0 +1,7 @@
+# An event of the replayed SIM is recorded as a device event is.
+findings:
+  - analyzer: egress_observation
+    version: 3
+    reason: egress_seen
+    severity: INFO
+    evidence_seqs: [1]

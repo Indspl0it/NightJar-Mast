@@ -1,0 +1,9 @@
+# The user turned forwarding on with a dialer code. The answer after the code updates the known
+# state and gives an information row only. The same answer at the next periodic query is no
+# change: no second row.
+findings:
+  - analyzer: call_forwarding_watchdog
+    version: 3
+    reason: forwarding_changed_by_user
+    severity: INFO
+    evidence_seqs: [2]

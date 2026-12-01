@@ -1,0 +1,8 @@
+# The carrier pushed a new configuration: one information row with the changed key. It is a log
+# row only and raises no incident.
+findings:
+  - analyzer: carrier_remote_mgmt_log
+    version: 4
+    reason: carrier_config_changed
+    severity: INFO
+    evidence_seqs: [1]

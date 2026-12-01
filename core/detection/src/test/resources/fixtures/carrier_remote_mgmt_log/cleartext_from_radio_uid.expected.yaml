@@ -1,0 +1,7 @@
+# The radio UID sends traffic on port 80: one low-severity row that keeps the host.
+findings:
+  - analyzer: carrier_remote_mgmt_log
+    version: 4
+    reason: cleartext_http_system_uid
+    severity: LOW
+    evidence_seqs: [1]

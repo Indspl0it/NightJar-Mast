@@ -1,0 +1,2 @@
+# Only allow-listed processes hold modem channels, as on a clean reference phone.
+findings: []

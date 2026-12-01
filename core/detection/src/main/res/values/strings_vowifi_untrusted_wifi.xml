@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The detector that reports Wi-Fi calling over a Wi-Fi network that the phone does not know well. -->
+  <string name="vowifi_untrusted_wifi_title">VoWiFi on unfamiliar Wi-Fi</string>
+  <string name="vowifi_untrusted_wifi_summary">Wi-Fi calling over a network this phone rarely used</string>
+  <!-- Harmless causes of a finding. -->
+  <string name="vowifi_untrusted_wifi_innocent_1">New home, work or hotel Wi-Fi (familiar after use on 3 different days)</string>
+  <!-- What the user can do. -->
+  <string name="vowifi_untrusted_wifi_todo_1">Confirm the Wi-Fi network is known</string>
+  <string name="vowifi_untrusted_wifi_todo_2">Disable Wi-Fi calling on this network</string>
+  <!-- Why the detector cannot run. Device check shows one of these texts. -->
+  <string name="vowifi_untrusted_wifi_unavailable_permission">Needs location permission to see the Wi-Fi name</string>
+  <string name="vowifi_untrusted_wifi_unavailable_no_ims">Wi-Fi calling state not exposed on this phone</string>
+</resources>

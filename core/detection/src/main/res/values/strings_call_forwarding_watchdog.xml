@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The check that finds call forwarding that the network turned on without the user. -->
+  <string name="call_forwarding_watchdog_title">Call forwarding changed</string>
+  <string name="call_forwarding_watchdog_summary">Calls forwarded to another number, not set in NightJar</string>
+
+  <!-- Usual harmless causes. -->
+  <string name="call_forwarding_watchdog_innocent_1">Set by user or carrier outside NightJar</string>
+
+  <!-- What the user can do. One instruction for each text. -->
+  <string name="call_forwarding_watchdog_todo_1">Disable call forwarding</string>
+  <string name="call_forwarding_watchdog_todo_2">Contact the carrier</string>
+
+  <!-- Information only: the first check for this SIM found call forwarding already on. -->
+  <string name="call_forwarding_watchdog_baseline_active_title">Call forwarding on</string>
+  <string name="call_forwarding_watchdog_baseline_active_summary">Forwarding already on at first check of this SIM</string>
+
+  <!-- Information only: forwarding changed while the user used the phone. -->
+  <string name="call_forwarding_watchdog_by_user_title">Call forwarding changed</string>
+  <string name="call_forwarding_watchdog_by_user_summary">Forwarding changed by user</string>
+
+  <!-- The health screen shows this text when the carrier refuses the forwarding query. -->
+  <string name="call_forwarding_watchdog_unsupported">Carrier does not support the forwarding query</string>
+
+  <!-- Why the check cannot run on this phone. -->
+  <string name="call_forwarding_watchdog_unavailable_query">Forwarding query not supported on this phone</string>
+  <string name="call_forwarding_watchdog_unavailable_permission">Phone permission not granted</string>
+</resources>

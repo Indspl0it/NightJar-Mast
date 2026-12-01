@@ -1,0 +1,54 @@
+# Log of remote management by the carrier. Every reason is information only (incident type
+# INFO_ONLY, class WEAK), so no reason requests a notification. The Kotlin analyzer records:
+# - carrier_config_changed: the carrier configuration changed. The row keeps each changed key as
+#   a tag (at most 32). The event, which is the evidence of the row, keeps the value before and
+#   after: flags and numbers as they are, other values as a short hash.
+# - oma_dm_session: traffic to the device management server from a system or carrier UID (needs
+#   the boot module for traffic data).
+# - rcs_reprovision_untrusted: an RCS auto-configuration fetch while on a foreign PLMN or on a
+#   Wi-Fi network that is not familiar (used on fewer than 3 separate days).
+# - cleartext_http_system_uid: port 80 traffic from the system, radio or a carrier-privileged UID
+#   (needs the boot module). The row keeps the host.
+# The OMA CP and visual voicemail parts of the design are withdrawn: NightJar apps do not talk to
+# each other, and there is no WAP push part.
+# An unknown key value, UID or network trust state makes no row for that reason.
+# Without the boot module the traffic parts show carrier_remote_mgmt_log_na_module.
+id: carrier_remote_mgmt_log
+version: 4
+feature_id: carrier_remote_mgmt_log
+kind: consistency
+implementation: kotlin:dev.nightjar.mast.detection.analyzers.carrier_remote_mgmt_log.CarrierRemoteMgmtLogAnalyzer
+requires:
+  all: [obs.carrier.mgmt]
+optional: [obs.egress.nflog, obs.ims.registration]
+min_install_level: L1
+tiers: [T1, T2, T3, T4, T5]
+consumes: [CarrierMgmtSession, EgressObserved, CarrierPrivilegeObserved, ImsStatus]
+min_confidence: MEDIUM
+default_enabled: true
+severity_out: [LOW, INFO]
+signals:
+  - { key: carrier_config_changed, raw: INFO, class: WEAK, incident_type: INFO_ONLY }
+  - { key: oma_dm_session, raw: INFO, class: WEAK, incident_type: INFO_ONLY }
+  - { key: rcs_reprovision_untrusted, raw: LOW, class: WEAK, incident_type: INFO_ONLY }
+  - { key: cleartext_http_system_uid, raw: LOW, class: WEAK, incident_type: INFO_ONLY }
+gates: []
+strings:
+  title: "@string/carrier_remote_mgmt_log_title"
+  summary: "@string/carrier_remote_mgmt_log_summary"
+  innocentCauses:
+    - "@string/carrier_remote_mgmt_log_innocent_normal"
+  whatToDo:
+    - "@string/carrier_remote_mgmt_log_todo_review"
+unavailable:
+  - { state: degraded, reason: "@string/carrier_remote_mgmt_log_na_module" }
+  - { state: unavailable, reason: "@string/carrier_remote_mgmt_log_unavailable_phone" }
+  - { state: unverified, reason: "@string/carrier_remote_mgmt_log_unavailable_unverified" }
+sources:
+  - ref: "Android CarrierConfigManager and ACTION_CARRIER_CONFIG_CHANGED"
+  - ref: "OMA device management and GSMA RCS auto-configuration"
+changelog:
+  - { version: 1, date: "2026-11-22", change: "First version." }
+  - { version: 2, date: "2026-11-23", change: "A carrier config push row keeps each changed key as a tag. The values stay in the event." }
+  - { version: 3, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
+  - { version: 4, date: "2026-11-29", change: "The analyzer gives no time deadline, because only an event can change its state. Detection logic unchanged." }

@@ -1,0 +1,8 @@
+# A modem crash on a known cell, confirmed by the modem build after it. The evidence is the
+# crash, then the ring-buffer slice of the last 120 seconds (the serving cell).
+findings:
+  - analyzer: crash_correlator
+    version: 4
+    reason: modem_restart
+    severity: LOW
+    evidence_seqs: [3, 2]

@@ -1,0 +1,7 @@
+# A new app with carrier privileges makes one finding. The same app again makes nothing.
+findings:
+  - analyzer: egress_observation
+    version: 3
+    reason: egress_seen
+    severity: INFO
+    evidence_seqs: [1]

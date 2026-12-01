@@ -1,0 +1,29 @@
+id: carrier_remote_mgmt_log
+kind: platform
+category: platform
+title: "@string/feature_carrier_remote_mgmt_log_title"
+summary: "@string/feature_carrier_remote_mgmt_log_summary"
+requires:
+  all: [obs.carrier.mgmt]
+min_install_level: L1
+tiers: [T1, T2, T3, T4, T5]
+status: feasible
+per_sim: true
+cost:
+  text: "@string/feature_platform_no_cost"
+  impact: none
+revert:
+  type: none
+  text: "@string/feature_platform_no_revert"
+restart_required: false
+presets:
+  watch: "on"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: false
+  group: common
+  order: 2
+analyzer_ids: [carrier_remote_mgmt_log, egress_observation]
+safety_radio_write: false
+honest_limit: "@string/feature_carrier_remote_mgmt_log_honest_limit"

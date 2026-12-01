@@ -1,0 +1,11 @@
+findings:
+  - analyzer: pipeline_health
+    version: 4
+    reason: diag_silent
+    severity: INFO
+    evidence_seqs: [1]
+  - analyzer: pipeline_health
+    version: 4
+    reason: diag_silent
+    severity: INFO
+    evidence_seqs: [3]

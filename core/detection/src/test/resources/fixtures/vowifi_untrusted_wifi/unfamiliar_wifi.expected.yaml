@@ -1,0 +1,9 @@
+# Calls over Wi-Fi registered on a synthetic network "CafeFree" that the phone used on fewer
+# than 3 separate days, so it is not familiar (wifi_trusted is false). The network name hash is
+# left out. It makes one Info row.
+findings:
+  - analyzer: vowifi_untrusted_wifi
+    version: 2
+    reason: vowifi_untrusted
+    severity: INFO
+    evidence_seqs: [1]

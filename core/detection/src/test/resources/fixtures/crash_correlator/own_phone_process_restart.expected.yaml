@@ -1,0 +1,10 @@
+# The user taps "Restart phone process". NightJar sends the start marker, stops the phone process
+# (the system logs its death one second later) and sends the end marker when the new process
+# runs. The death is NightJar's own action: only the information row, no telephony_app_crash.
+# The evidence is the death, then the ring slice (the serving cell and the start marker).
+findings:
+  - analyzer: crash_correlator
+    version: 4
+    reason: restart_self
+    severity: INFO
+    evidence_seqs: [3, 1, 2]

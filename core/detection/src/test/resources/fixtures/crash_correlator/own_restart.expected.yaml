@@ -1,0 +1,9 @@
+# NightJar restarted the radio 4 seconds before the modem went down. The restart is its own
+# action, so only the information row is made: no signal. The evidence is the crash, then the ring
+# slice (the serving cell and the two journal entries).
+findings:
+  - analyzer: crash_correlator
+    version: 4
+    reason: restart_self
+    severity: INFO
+    evidence_seqs: [4, 1, 2, 3]

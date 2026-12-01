@@ -1,0 +1,29 @@
+id: vowifi_untrusted_wifi
+kind: detector
+category: telemetry_ims
+title: "@string/feature_vowifi_untrusted_wifi_title"
+summary: "@string/feature_vowifi_untrusted_wifi_summary"
+requires:
+  all: [obs.ims.registration, obs.fw.wifi_ssid, data.trusted_wifi]
+min_install_level: L1
+tiers: [T1, T2, T3, T4, T5]
+status: feasible
+per_sim: true
+cost:
+  text: "@string/feature_detector_cost"
+  impact: none
+revert:
+  type: none
+  text: "@string/feature_detector_revert"
+restart_required: false
+presets:
+  watch: "on"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: false
+  group: common
+  order: 56
+analyzer_ids: [vowifi_untrusted_wifi]
+safety_radio_write: false
+honest_limit: "@string/feature_vowifi_untrusted_wifi_honest_limit"

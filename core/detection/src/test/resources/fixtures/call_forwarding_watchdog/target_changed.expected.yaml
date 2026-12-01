@@ -1,0 +1,13 @@
+# Forwarding was already active at the first answer (an information row only). A later answer shows
+# another target without the user: a strong signal.
+findings:
+  - analyzer: call_forwarding_watchdog
+    version: 3
+    reason: forwarding_active_at_baseline
+    severity: INFO
+    evidence_seqs: [1]
+  - analyzer: call_forwarding_watchdog
+    version: 3
+    reason: forwarding_changed
+    severity: HIGH
+    evidence_seqs: [2]

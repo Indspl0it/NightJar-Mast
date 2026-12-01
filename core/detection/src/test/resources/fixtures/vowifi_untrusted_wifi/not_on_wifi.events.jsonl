@@ -1,0 +1,4 @@
+{"seq":"1","tsElapsedNs":"3000000000000","sim":0,"source":"SOURCE_FW","confidence":"CONFIDENCE_HIGH","backend":"framework","tsWallMs":"1795203000000","schemaMinor":1,"imsStatus":{"registered":true,"tech":"TECH_LTE","volteEnabled":true}}
+{"seq":"2","tsElapsedNs":"3060000000000","sim":0,"source":"SOURCE_FW","confidence":"CONFIDENCE_HIGH","backend":"framework","tsWallMs":"1795203060000","schemaMinor":1,"imsStatus":{"registered":true,"tech":"TECH_NR","volteEnabled":true}}
+{"seq":"3","tsElapsedNs":"3120000000000","sim":0,"source":"SOURCE_FW","confidence":"CONFIDENCE_HIGH","backend":"framework","tsWallMs":"1795203120000","schemaMinor":1,"imsStatus":{"tech":"TECH_IWLAN","vowifiEnabled":true}}
+{"seq":"4","tsElapsedNs":"3180000000000","sim":0,"source":"SOURCE_FW","confidence":"CONFIDENCE_LOW","backend":"framework","tsWallMs":"1795203180000","schemaMinor":1,"imsStatus":{"registered":true,"tech":"TECH_IWLAN","vowifiEnabled":true}}

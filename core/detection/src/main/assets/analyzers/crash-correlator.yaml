@@ -1,0 +1,122 @@
+# Modem crash correlator: ties each modem restart or telephony crash to the last events before it.
+#
+# Contract for the Kotlin analyzer that this file names:
+# - It keeps a ring buffer of normalized events per SIM in its checkpointed state: the last 120 s or
+#   4,000 events, whichever is smaller. The buffer survives a modem restart and an app restart. The
+#   snapshot is frozen at the time of the ModemCrash event.
+# - On every modem restart or telephony crash, the finding names the last serving cell, the last
+#   RRC or NAS event, the last call or SIP event, the last SIM event and the
+#   ring-buffer slice. A value that the buffer does not hold is recorded as unknown.
+# - Same cell: the same NCI, ECI or CI, or the same ARFCN, PCI and TAC when the cell ID is unknown.
+#   An unknown last serving cell never matches, so it never gives the repeat reason.
+# - Reasons:
+#   modem_restart                   a modem restart. MEDIUM, raw LOW.
+#   modem_restart_repeat_same_cell  a restart on a cell that had a restart in the last 24 hours.
+#                                   MEDIUM, raw LOW: for a phone that stays at home, every cell is
+#                                   the same cell, so two real modem bugs at home must not raise
+#                                   an alert. It comes together with modem_restart in one
+#                                   incident.
+#   telephony_app_crash             a crash of the phone process or the IMS service.
+#                                   MEDIUM, raw LOW.
+#   restart_rate_high               3 or more modem restarts in 24 hours on any cells. MEDIUM,
+#                                   raw HIGH (the cells differ, so it is not strong).
+# - Every restart signal carries the crash ID of its ModemCrash. The verdict engine counts one
+#   signal key per crash ID, so each restart counts once.
+# - Self-caused restarts are suppressed, never raised: a journal entry for the controlled modem
+#   restart action or another NightJar radio action in the 30 s before the restart, a device reboot
+#   (the boot ID changed), or a modem build change across the restart (an update). These give only
+#   an info timeline row (crash_correlator_reason_self or crash_correlator_reason_update): the
+#   reasons restart_self and restart_after_update, raw INFO, class CORROBORATION, incident type
+#   INFO_ONLY, so they never raise a verdict.
+# - telephony_app_crash is suppressed only by a NightJar restart action: a crash or death of the
+#   phone process or the IMS service in the 30 s after its start or end marker (enforcement events
+#   of the feature restart), or while it runs, gives only the restart_self info row. Other NightJar
+#   changes, also automatic reactions, do not stop the phone process: a crash after them is raised.
+# - Every signal goes on the bus whatever the verdict, so the crash cell quarantine action can
+#   react to it.
+# - No context gate lowers a crash.
+# - Context events are never dropped because of their confidence: EnforcementEvent
+#   and ModemBuildInfo always reach the analyzer. min_confidence applies to
+#   the modem data and to findings.
+# - With modem log data (bridge tiers) the ring buffer holds modem events. Without it (framework
+#   tiers) it holds framework events only, and the detail shows crash_correlator_na_tier for the
+#   modem log part.
+# - The analyzer is read-only. It never changes the coredump mode and never starts a crash.
+# - Inputs: the design labels obs.modem.crash, obs.modem.coredump and obs.fw.app_crash are the
+#   catalog IDs obs.modem.crash_ring, obs.modem.devcoredump and obs.process.crash. The sysfs
+#   remoteproc state is obs.modem.remoteproc. Optional labels map to obs.rrc.security_mode
+#   (obs.as.security_mode), obs.call.precise_state (obs.ims.call_state), obs.sim.identity
+#   (obs.sim.change).
+#
+# No descriptor-wide signal_class or incident_type: the signals list covers every reason, so an
+# unknown reason is dropped and counted, never raised.
+# min_confidence is MEDIUM.
+id: crash_correlator
+version: 4
+feature_id: crash_correlator
+kind: health
+implementation: kotlin:dev.nightjar.mast.detection.analyzers.crash_correlator.CrashCorrelatorAnalyzer
+requires:
+  all: [obs.cell.serving, ctx.journal]
+  any: [obs.modem.remoteproc, obs.modem.crash_ring, obs.modem.devcoredump, obs.process.crash]
+optional:
+  - obs.nas.reject
+  - obs.nas.identity_request
+  - obs.rrc.security_mode
+  - obs.call.precise_state
+  - obs.sim.identity
+  - obs.modem.build
+consumes:
+  - ModemCrash
+  - ProcessCrash
+  - CellObserved
+  - RrcEventObserved
+  - NasProcedureObserved
+  - RejectReceived
+  - IdentityRequested
+  - SecurityModeObserved
+  - CallStateChanged
+  - ImsStatus
+  - SimChanged
+  - ModemBuildInfo
+  - EnforcementEvent
+min_confidence: MEDIUM
+default_enabled: true
+tiers: [T1, T2, T3, T4, T5]
+min_install_level: L1
+severity_out: [HIGH, LOW, INFO]
+signals:
+  - { key: modem_restart, raw: LOW, class: MEDIUM, incident_type: MODEM_CRASHED }
+  - { key: modem_restart_repeat_same_cell, raw: LOW, class: MEDIUM, incident_type: MODEM_CRASHED }
+  - { key: telephony_app_crash, raw: LOW, class: MEDIUM, incident_type: MODEM_CRASHED }
+  - { key: restart_rate_high, raw: HIGH, class: MEDIUM, incident_type: MODEM_CRASHED }
+  - { key: restart_self, raw: INFO, class: CORROBORATION, incident_type: INFO_ONLY }
+  - { key: restart_after_update, raw: INFO, class: CORROBORATION, incident_type: INFO_ONLY }
+  - { key: restart_unseen, raw: INFO, class: CORROBORATION, incident_type: INFO_ONLY }
+gates: []
+unavailable:
+  - { state: unavailable, reason: "@string/crash_correlator_unavailable_unsupported" }
+  - { state: needs_install, reason: "@string/crash_correlator_unavailable_needs_install" }
+  - { state: degraded, reason: "@string/crash_correlator_na_tier" }
+strings:
+  title: "@string/crash_correlator_title"
+  summary: "@string/crash_correlator_summary"
+  innocentCauses:
+    - "@string/crash_correlator_innocent_bug"
+    - "@string/crash_correlator_innocent_update"
+    - "@string/crash_correlator_innocent_heat"
+  whatToDo:
+    - "@string/crash_correlator_todo_avoid"
+    - "@string/crash_correlator_todo_update"
+    - "@string/crash_correlator_todo_report"
+fp_note: "@string/crash_correlator_fp_note"
+sources:
+  - ref: "Linux remoteproc sysfs state interface and devcoredump uevents"
+  - ref: "Android DropBox crash entries for system apps"
+  - ref: "Android event log process lines (am_crash, am_anr, am_proc_died) for crashes and kills"
+  - ref: "Research on baseband attacks: a malformed message from a fake tower can crash the modem"
+changelog:
+  - { version: 1, date: "2026-11-23", change: "First version." }
+  - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
+  - { version: 3, date: "2026-11-29", change: "A second restart on the same cell in 24 hours is Low (it was High): the same cell is often the home cell. The modem crash detector is merged into this one." }
+  - { version: 4, date: "2026-11-30", change: "A telephony app crash in the 30 s after a NightJar restart action (its start or end marker) gives only the restart_self info row. Other NightJar changes do not suppress it." }

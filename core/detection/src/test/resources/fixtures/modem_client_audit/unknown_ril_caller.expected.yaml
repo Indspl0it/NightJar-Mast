@@ -1,0 +1,7 @@
+# The phone service sent a RIL vendor command for a caller that is not on the allow-list.
+findings:
+  - analyzer: modem_client_audit
+    version: 3
+    reason: unexpected_ril_caller
+    severity: INFO
+    evidence_seqs: [1]

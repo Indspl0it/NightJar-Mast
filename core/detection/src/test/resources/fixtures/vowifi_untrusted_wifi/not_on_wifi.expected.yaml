@@ -1,0 +1,3 @@
+# Calls registered over LTE and over 5G, Wi-Fi calling that is not registered, and a Wi-Fi
+# registration with low confidence. None of them is stored.
+findings: []

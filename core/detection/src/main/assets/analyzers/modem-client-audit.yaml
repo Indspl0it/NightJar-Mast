@@ -1,0 +1,70 @@
+# Unknown processes that open a direct channel to the modem (modem client audit).
+#
+# Contract for the Kotlin analyzer that this file names:
+# - Input: ModemClientSeen. The root scan (obs.audit.modem_clients) reports each process that
+#   holds a QRTR socket (address family 42), a DIAG or QMI device node, or a binder reference to
+#   an OEM radio hook service. The LSPosed hook (obs.audit.ril_callers) reports each RIL vendor or
+#   OEM hook request that the phone process sends for a calling UID.
+# - The producer matches each process against the allow-list of the device profile, by
+#   executable path and SELinux context, never by name alone, and sets allow_listed. The
+#   NightJar bridge is on that list. The analyzer never matches names itself, so no process name
+#   is in this code.
+# - A client that is not allow-listed on a QRTR, DIAG, QMI or OEM hook channel gives
+#   unexpected_modem_client. A RIL vendor command for a caller that is not allow-listed gives
+#   unexpected_ril_caller. An unspecified channel gives nothing.
+# - The scan runs at an event (boot, an app start, a modem restart) and never on a timer. The
+#   same client (reason, UID and process) gives at most
+#   one finding in 24 hours. After a reboot the elapsed clock starts again and the client is
+#   reported again. The table keeps at most 128 clients; the oldest entry goes first.
+# - A device-wide event reaches every SIM lane, so only the lane of the lowest SIM records it.
+# - The CPU budget of the scan itself belongs to the producer.
+#
+# No descriptor-wide signal_class or incident_type: the signals list covers every reason. No
+# context gates apply. min_confidence is MEDIUM.
+#
+# Inputs: the design labels obs.sys.modem_clients and oem.hook.ril_callers are the catalog IDs
+# obs.audit.modem_clients (root scan, L1) and obs.audit.ril_callers (LSPosed, L3). Either one
+# runs the analyzer. Without LSPosed the scan part runs and the degraded state shows the
+# LSPosed text.
+id: modem_client_audit
+version: 3
+feature_id: modem_client_audit
+kind: consistency
+implementation: kotlin:dev.nightjar.mast.detection.analyzers.modem_client_audit.ModemClientAuditAnalyzer
+requires:
+  any: [obs.audit.modem_clients, obs.audit.ril_callers]
+min_install_level: L1
+tiers: [T1, T2, T3, T4, T5]
+consumes: [ModemClientSeen]
+min_confidence: MEDIUM
+default_enabled: true
+severity_out: [INFO]
+signals:
+  - { key: unexpected_modem_client, raw: INFO, class: WEAK, incident_type: INFO_ONLY }
+  - key: unexpected_ril_caller
+    raw: INFO
+    class: WEAK
+    incident_type: INFO_ONLY
+    strings:
+      title: "@string/modem_client_audit_ril_title"
+      summary: "@string/modem_client_audit_ril_summary"
+gates: []
+unavailable:
+  - { state: degraded, reason: "@string/modem_client_audit_na_lsposed" }
+  - { state: unavailable, reason: "@string/modem_client_audit_na_tier" }
+  - { state: needs_install, reason: "@string/modem_client_audit_unavailable_needs_install" }
+  - { state: unverified, reason: "@string/modem_client_audit_unavailable_unverified" }
+strings:
+  title: "@string/modem_client_audit_title"
+  summary: "@string/modem_client_audit_summary"
+  innocentCauses: ["@string/modem_client_audit_innocent_tool"]
+  whatToDo: ["@string/modem_client_audit_todo_review", "@string/modem_client_audit_todo_report"]
+  learnMore: "@string/modem_client_audit_learn_more"
+fp_note: "@string/modem_client_audit_fp_note"
+sources:
+  - ref: "Linux QRTR sockets (address family 42) and the Qualcomm DIAG and QMI device nodes"
+  - ref: "Research on modem access from untrusted apps through the Qualcomm modem interface"
+changelog:
+  - { version: 1, date: "2026-11-24", change: "First version." }
+  - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
+  - { version: 3, date: "2026-11-29", change: "The finding is an information row for the Device check list, no longer a strong alert: a phone with a generic profile has no full allow-list, so every vendor daemon looked like an intruder." }

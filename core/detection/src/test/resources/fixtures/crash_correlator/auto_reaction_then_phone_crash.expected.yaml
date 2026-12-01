@@ -1,0 +1,10 @@
+# NightJar avoids a suspect cell on its own (an automatic reaction, committed 4 seconds before),
+# then the phone process crashes. The reaction does not stop the phone process, so the crash is a
+# real finding: telephony_app_crash. Only a restart action of NightJar gives the info row.
+# The evidence is the crash, then the ring slice (the serving cell and the two journal entries).
+findings:
+  - analyzer: crash_correlator
+    version: 4
+    reason: telephony_app_crash
+    severity: LOW
+    evidence_seqs: [4, 1, 2, 3]

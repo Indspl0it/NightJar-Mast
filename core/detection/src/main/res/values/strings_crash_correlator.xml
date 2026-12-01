@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Incident title of a modem restart. -->
+  <string name="crash_correlator_title">Modem restart</string>
+  <!-- Incident summary. The value is the name of the cell that the phone used. -->
+  <string name="crash_correlator_summary">Unexpected modem restart on %1$s</string>
+  <!-- Could it be harmless: software bug. -->
+  <string name="crash_correlator_innocent_bug">Modem software bug</string>
+  <!-- Could it be harmless: an update. -->
+  <string name="crash_correlator_innocent_update">System or modem update</string>
+  <!-- Could it be harmless: heat or battery. -->
+  <string name="crash_correlator_innocent_heat">Overheating or low battery</string>
+  <!-- What to do: avoid the cell. -->
+  <string name="crash_correlator_todo_avoid">Mark the cell untrusted</string>
+  <!-- What to do: update the phone. -->
+  <string name="crash_correlator_todo_update">Install the latest system update</string>
+  <!-- What to do: export and report. -->
+  <string name="crash_correlator_todo_report">Export the evidence and report it</string>
+  <!-- Reason line: a second restart on the same cell. -->
+  <string name="crash_correlator_reason_repeat">Second restart on this cell within 24 h</string>
+  <!-- Reason line: a telephony app crashed. The value is the app or service name. -->
+  <string name="crash_correlator_reason_app">Crash: %1$s</string>
+  <!-- Reason line: 3 or more restarts in 24 hours. -->
+  <string name="crash_correlator_reason_rate">3 or more modem restarts in 24 h</string>
+  <!-- Timeline info row: restarts that came while NightJar was not running and have no event. The value is the number. -->
+  <string name="crash_correlator_reason_unseen">Modem restarts while NightJar was not running: %1$d</string>
+  <!-- Timeline info row: NightJar caused the restart. -->
+  <string name="crash_correlator_reason_self">Restart requested by NightJar</string>
+  <!-- Timeline info row: the restart came with an update. -->
+  <string name="crash_correlator_reason_update">Restart after system or modem update</string>
+  <!-- Detail note when this phone gives no modem log data. -->
+  <string name="crash_correlator_na_tier">No modem log data. Restart seen, last modem events not.</string>
+  <!-- Why the check cannot run: the phone does not report modem restarts. -->
+  <string name="crash_correlator_unavailable_unsupported">Modem restarts not reported on this phone</string>
+  <!-- Why the check cannot run: root access is not installed. -->
+  <string name="crash_correlator_unavailable_needs_install">Needs root access</string>
+  <!-- Note about usual harmless causes. -->
+  <string name="crash_correlator_fp_note">A single restart is usually a software bug. Two on one cell in a day are rare.</string>
+</resources>

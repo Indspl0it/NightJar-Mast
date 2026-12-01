@@ -1,0 +1,13 @@
+# Each new destination of a watched app makes one finding. The same destination again makes
+# nothing, also when the host name differs only in case. A new port is a new destination.
+findings:
+  - analyzer: egress_observation
+    version: 3
+    reason: egress_seen
+    severity: INFO
+    evidence_seqs: [1]
+  - analyzer: egress_observation
+    version: 3
+    reason: egress_seen
+    severity: INFO
+    evidence_seqs: [3]

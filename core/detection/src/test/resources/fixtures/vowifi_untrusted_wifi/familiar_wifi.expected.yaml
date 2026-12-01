@@ -1,0 +1,3 @@
+# Calls over Wi-Fi on a network that the phone used on at least 3 separate days, so it is
+# familiar (wifi_trusted is true). Nothing is stored.
+findings: []

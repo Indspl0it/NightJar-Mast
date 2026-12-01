@@ -1,0 +1,6 @@
+findings:
+  - analyzer: call_forwarding_watchdog
+    version: 3
+    reason: forwarding_changed
+    severity: HIGH
+    evidence_seqs: [2]

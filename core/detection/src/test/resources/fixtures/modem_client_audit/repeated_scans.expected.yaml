@@ -1,0 +1,13 @@
+# The scan repeats every 10 minutes. The same client gives one finding in 24 hours, also on
+# another modem channel, and one more after 24 hours.
+findings:
+  - analyzer: modem_client_audit
+    version: 3
+    reason: unexpected_modem_client
+    severity: INFO
+    evidence_seqs: [1]
+  - analyzer: modem_client_audit
+    version: 3
+    reason: unexpected_modem_client
+    severity: INFO
+    evidence_seqs: [4]

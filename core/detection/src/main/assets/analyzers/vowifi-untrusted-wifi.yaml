@@ -1,0 +1,54 @@
+# Wi-Fi calling (IMS over IWLAN) is registered through a Wi-Fi network that the phone does not
+# know well. The phone then builds its tunnel to the operator over that network, and a hostile
+# Wi-Fi network can see the key exchange, which can expose the SIM identity. This is information
+# only: it never makes an incident.
+#
+# The runtime builds this analyzer from this file alone (a DSL signature over ImsStatus).
+#
+# Rules:
+# - A finding needs an ImsStatus with registered true, tech IWLAN and wifi_trusted false.
+# - wifi_trusted is true only for a familiar Wi-Fi network: the phone used it on at least 3
+#   separate days (the table of familiar Wi-Fi networks). The user never marks a Wi-Fi network as
+#   trusted. When the familiar-network data is not known, the event carries false, so an unknown
+#   network is reported as unfamiliar (information only, never an alarm).
+# - An unknown tech (TECH_UNSPECIFIED) is not IWLAN, so it gives no finding.
+# - Each ImsStatus that matches gives one information row. The correlator counts repeats of one
+#   reason one time.
+#
+# Inputs: the design label obs.fw.ims_registration is the catalog ID obs.ims.registration.
+id: vowifi_untrusted_wifi
+version: 2
+feature_id: vowifi_untrusted_wifi
+kind: signature
+requires:
+  all: [obs.ims.registration, obs.fw.wifi_ssid, data.trusted_wifi]
+min_install_level: L1
+tiers: [T1, T2, T3, T4, T5]
+consumes: [ImsStatus]
+min_confidence: MEDIUM
+default_enabled: true
+severity_out: [INFO]
+predicate: "event.registered && event.tech == IWLAN && !event.wifi_trusted"
+emit: { reason: vowifi_untrusted, severity: INFO }
+signals:
+  - { key: vowifi_untrusted, raw: INFO, class: WEAK, incident_type: INFO_ONLY }
+gates: []
+strings:
+  title: "@string/vowifi_untrusted_wifi_title"
+  summary: "@string/vowifi_untrusted_wifi_summary"
+  innocentCauses:
+    - "@string/vowifi_untrusted_wifi_innocent_1"
+  whatToDo:
+    - "@string/vowifi_untrusted_wifi_todo_1"
+    - "@string/vowifi_untrusted_wifi_todo_2"
+# Install level L1 on every tier. Android shows the Wi-Fi network name only with the location
+# permission. A phone without the IMS state cannot run the analyzer.
+unavailable:
+  - { state: needs_permission, reason: "@string/vowifi_untrusted_wifi_unavailable_permission" }
+  - { state: unavailable, reason: "@string/vowifi_untrusted_wifi_unavailable_no_ims" }
+sources:
+  - ref: "3GPP TS 33.402 and TS 24.302: untrusted non-3GPP access, ePDG and IKEv2 with EAP-AKA identity"
+  - ref: "3GPP TS 33.402: the phone sends its identity in IKE_AUTH before the ePDG is authenticated, so an active attacker on the Wi-Fi network can learn it"
+changelog:
+  - { version: 1, date: "2026-11-22", change: "First version." }
+  - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }

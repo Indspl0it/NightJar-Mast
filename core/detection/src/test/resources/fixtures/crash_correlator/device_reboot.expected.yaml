@@ -1,0 +1,3 @@
+# The elapsed clock starts again after the crash: the whole phone restarted. The waiting restart is
+# dropped and nothing is raised.
+findings: []

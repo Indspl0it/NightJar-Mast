@@ -1,0 +1,7 @@
+# The system repeats the same configuration broadcast within one minute. It makes one row, not three.
+findings:
+  - analyzer: carrier_remote_mgmt_log
+    version: 4
+    reason: carrier_config_changed
+    severity: INFO
+    evidence_seqs: [1]
