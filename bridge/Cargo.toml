@@ -1,0 +1,84 @@
+# Root bridge Cargo workspace.
+#
+# One crate per concern lives under crates/<name>/. Fuzz crates sit next to
+# the crate they test and stay outside the workspace.
+#
+# Every third-party dependency is declared once, here. Member crates use
+# `name.workspace = true` and may only add features. Adding a new third-party
+# crate is a deliberate contract change, reviewed on its own.
+
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+exclude = ["crates/*/fuzz"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+[workspace.dependencies]
+# Encoding and IPC
+prost = { version = "0.14.4", default-features = false, features = ["std", "derive"] }
+prost-build = "0.14.4"
+protoc-bin-vendored = "3.1.0"
+crossbeam-channel = "0.5.17"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+thiserror = "2.0.21"
+
+# Operating system access
+memmap2 = "0.9.12"
+rustix = { version = "1.1.6", default-features = false, features = ["std"] }
+libc = "0.2.191"
+seccompiler = "0.5.0"
+signal-hook = { version = "0.3.17", default-features = false, features = ["iterator"] }
+
+# Checksums, compression and signatures
+sha2 = "0.11.1"
+crc32c = "0.6.9"
+crc = "3.4.0"
+flate2 = "1.1.11"
+ed25519-dalek = "3.0.0"
+
+# Logging
+log = "0.4.35"
+android_logger = "0.15.1"
+
+# Tests, benchmarks and fuzzing
+proptest = "1.12.0"
+criterion = "0.8.2"
+libfuzzer-sys = "0.4.13"
+arbitrary = { version = "1.5.0", features = ["derive"] }
+
+# Members opt in with `[lints] workspace = true`.
+# The bridge parses untrusted modem data as root. Input must never cause a
+# panic, and unsafe code must explain itself. clippy.toml relaxes the panic
+# lints inside test code only.
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"
+arithmetic_side_effects = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+disallowed_types = "deny"
+disallowed_methods = "deny"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "unwind"
+# Strip symbols and debug info: the shipped binary holds no symbol table. ci/elf-check.sh checks it.
+strip = true
+debug = "line-tables-only"
+overflow-checks = true

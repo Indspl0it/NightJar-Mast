@@ -1,0 +1,51 @@
+# The bridge never opens network sockets and never runs arbitrary commands.
+# These bans make clippy fail when code tries. Command execution is allowed
+# only inside nj-exec, through a scoped #[allow(clippy::disallowed_methods)]
+# on each fixed command.
+
+msrv = "1.99"
+
+# Panic lints stay strict in production code. Tests may unwrap.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
+
+disallowed-types = [
+    { path = "std::net::TcpStream", reason = "the bridge never opens network sockets" },
+    { path = "std::net::TcpListener", reason = "the bridge never opens network sockets" },
+    { path = "std::net::UdpSocket", reason = "the bridge never opens network sockets" },
+    { path = "std::net::Incoming", reason = "the bridge never opens network sockets" },
+    { path = "std::net::IntoIncoming", reason = "the bridge never opens network sockets" },
+    { path = "std::net::Shutdown", reason = "the bridge never opens network sockets" },
+    { path = "std::net::SocketAddr", reason = "the bridge never opens network sockets" },
+    { path = "std::net::SocketAddrV4", reason = "the bridge never opens network sockets" },
+    { path = "std::net::SocketAddrV6", reason = "the bridge never opens network sockets" },
+    { path = "std::net::IpAddr", reason = "the bridge never opens network sockets" },
+    { path = "std::net::Ipv4Addr", reason = "the bridge never opens network sockets" },
+    { path = "std::net::Ipv6Addr", reason = "the bridge never opens network sockets" },
+    { path = "std::net::AddrParseError", reason = "the bridge never opens network sockets" },
+    { path = "tokio::net::TcpStream", reason = "the bridge never opens network sockets", allow-invalid = true },
+    { path = "tokio::net::TcpListener", reason = "the bridge never opens network sockets", allow-invalid = true },
+    { path = "tokio::net::TcpSocket", reason = "the bridge never opens network sockets", allow-invalid = true },
+    { path = "tokio::net::UdpSocket", reason = "the bridge never opens network sockets", allow-invalid = true },
+]
+
+disallowed-methods = [
+    { path = "std::process::Command::new", reason = "only nj-exec runs fixed commands" },
+    { path = "libc::execv", reason = "only nj-exec runs fixed commands", allow-invalid = true },
+    { path = "libc::execve", reason = "only nj-exec runs fixed commands", allow-invalid = true },
+    { path = "libc::execvp", reason = "only nj-exec runs fixed commands", allow-invalid = true },
+    { path = "libc::execvpe", reason = "only nj-exec runs fixed commands", allow-invalid = true },
+    { path = "libc::execl", reason = "only nj-exec runs fixed commands", allow-invalid = true },
+    { path = "libc::execle", reason = "only nj-exec runs fixed commands", allow-invalid = true },
+    { path = "libc::execlp", reason = "only nj-exec runs fixed commands", allow-invalid = true },
+    { path = "libc::fexecve", reason = "only nj-exec runs fixed commands", allow-invalid = true },
+    { path = "libc::system", reason = "only nj-exec runs fixed commands", allow-invalid = true },
+    { path = "libc::fork", reason = "only nj-exec runs fixed commands", allow-invalid = true },
+    { path = "libc::vfork", reason = "only nj-exec runs fixed commands", allow-invalid = true },
+    { path = "libc::posix_spawn", reason = "only nj-exec runs fixed commands", allow-invalid = true },
+    { path = "libc::posix_spawnp", reason = "only nj-exec runs fixed commands", allow-invalid = true },
+    # Crates without nj-qmi cannot resolve this path, so it is marked allow-invalid like libc.
+    { path = "nj_qmi::catalog::WriterKey::claim", reason = "only the guarded writer claims the QMI writer key", allow-invalid = true },
+]

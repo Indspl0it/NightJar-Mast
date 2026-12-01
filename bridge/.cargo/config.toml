@@ -1,0 +1,21 @@
+# Cross-compilation settings for the Android targets (API level 34).
+#
+# The linker names below are the clang wrappers that ship in the Android NDK,
+# in toolchains/llvm/prebuilt/<host>/bin. Put that folder on PATH, or set the
+# standard Cargo variables, which take priority over this file:
+#
+#   CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=<ndk-bin>/aarch64-linux-android34-clang
+#   CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER=<ndk-bin>/x86_64-linux-android34-clang
+#
+# On Windows the NDK wrappers end in .cmd, so set the variables to the full
+# .cmd path. cargo-ndk sets these variables itself.
+
+[target.aarch64-linux-android]
+linker = "aarch64-linux-android34-clang"
+
+[target.x86_64-linux-android]
+linker = "x86_64-linux-android34-clang"
+
+[env]
+# Read by build scripts that need the Android platform level.
+ANDROID_PLATFORM = { value = "34", force = false }

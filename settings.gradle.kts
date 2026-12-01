@@ -66,6 +66,7 @@ val nightjarProjects: Map<String, String> = linkedMapOf(
     // Quality: debug tooling, shared test harness, static checks
     // Device abstraction layer and vendor backends
     // Root bridge: Kotlin launcher and packaging of the Rust binary (the Rust workspace shares the folder)
+    ":bridge" to "bridge",
     // LSPosed module
     // Boot module (shell scripts and files, no Kotlin). The release workflow runs :module:zip.
     // The only module allowed an HTTP client

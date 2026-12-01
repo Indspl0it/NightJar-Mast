@@ -1,0 +1,8 @@
+# Pinned toolchain for the root bridge. Every developer and CI job uses this
+# exact version. Raise it on purpose, in its own commit, after a release has
+# been out for at least two weeks.
+[toolchain]
+channel = "1.99.1"
+profile = "minimal"
+components = ["rustfmt", "clippy"]
+targets = ["aarch64-linux-android", "x86_64-linux-android"]

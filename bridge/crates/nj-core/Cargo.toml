@@ -1,0 +1,18 @@
+[package]
+name = "nj-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Traits, records, errors and clock fit shared by all bridge crates"
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+nj-proto = { path = "../nj-proto" }
+thiserror.workspace = true
+log.workspace = true
