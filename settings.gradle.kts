@@ -78,6 +78,8 @@ val nightjarProjects: Map<String, String> = linkedMapOf(
     ":backend:qualcomm" to "backend/qualcomm",
     ":backend:aosp" to "backend/aosp",
     ":backend:iradio3" to "backend/iradio3",
+    ":backend:samsung" to "backend/samsung",
+    ":backend:mediatek" to "backend/mediatek",
     ":backend:bridgeclient" to "backend/bridgeclient",
     // Root bridge: Kotlin launcher and packaging of the Rust binary (the Rust workspace shares the folder)
     ":bridge" to "bridge",
