@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="check_timeline">Timeline</string>
+    <string name="check_loading">Reading the check.</string>
+    <string name="check_unavailable">No check data on this build.</string>
+    <string name="check_joined">%1$s (%2$s)</string>
+    <string name="check_sim">SIM %1$d</string>
+
+    <!-- Hero. -->
+    <string name="check_hero_clear">Secure</string>
+    <string name="check_hero_look">Suspicious</string>
+    <string name="check_hero_attack">Threat</string>
+    <string name="check_hero_not_visible">Not visible</string>
+    <string name="check_hero_not_visible_sub">No detector of this check can run on this phone.</string>
+    <string name="check_hero_off">Off</string>
+    <string name="check_hero_off_sub">All detectors of this check are off.</string>
+    <string name="check_verdict_info">Info</string>
+    <plurals name="check_hero_detectors">
+        <item quantity="one">%1$d of %2$d detector running</item>
+        <item quantity="other">%1$d of %2$d detectors running</item>
+    </plurals>
+
+    <!-- What the check watches. -->
+    <string name="check_watches_title">What it monitors</string>
+    <string name="check_watch_encryption_1">Whether the network encrypts and protects your calls, texts and data.</string>
+    <string name="check_watch_encryption_2">It flags a cell that turns encryption or integrity protection off.</string>
+    <string name="check_watch_network_1">The radio type of each SIM: 2G, 3G, 4G or 5G.</string>
+    <string name="check_watch_network_2">It flags a move to 2G that the phone did not choose.</string>
+    <string name="check_watch_identity_1">How often the network asks for the permanent SIM identity.</string>
+    <string name="check_watch_identity_2">A cell that asks before it authenticates is the usual sign of an IMSI catcher.</string>
+    <string name="check_watch_location_1">Requests from the network for the position of the phone.</string>
+    <string name="check_watch_location_2">It flags requests that no call or data session explains.</string>
+    <string name="check_watch_cell_1">The cell that serves each SIM, and whether it is known.</string>
+    <string name="check_watch_cell_2">It flags a cell that does not fit its area or has no history.</string>
+    <string name="check_watch_service_1">Whether the SIM stays registered on the network.</string>
+    <string name="check_watch_service_2">It flags a service drop that has no cause on the phone.</string>
+    <string name="check_watch_sim_1">Commands that reach the SIM card.</string>
+    <string name="check_watch_sim_2">It flags hidden commands that the user did not start.</string>
+    <string name="check_watch_forwarding_1">The call forwarding settings of each SIM.</string>
+    <string name="check_watch_forwarding_2">It flags a change that did not come from the phone.</string>
+    <string name="check_watch_modem_1">Modem restarts and crashes.</string>
+
+    <!-- Rate chart. -->
+    <string name="check_rate_title">Requests per 3 hours</string>
+    <string name="check_rate_window">7 days</string>
+    <string name="check_rate_sim">SIM %1$d</string>
+    <string name="check_rate_note">Bars: requests. Band: usual range for this hour.</string>
+    <string name="check_rate_learning">SIM %1$d: learning the usual rate (%2$d days so far).</string>
+
+    <!-- Detectors. -->
+    <string name="check_group_running">Running</string>
+    <string name="check_group_off">Off</string>
+    <string name="check_group_unavailable">Not on this phone</string>
+    <string name="check_state_running">Running</string>
+    <string name="check_detector_untitled">Detector</string>
+    <string name="check_source_modem_logs">Modem logs</string>
+    <string name="check_source_android_radio">Android radio</string>
+    <string name="check_source_security_events">Security notices</string>
+    <string name="check_source_framework">Framework</string>
+    <string name="check_reason_plaintext_logs">needs plaintext modem logs</string>
+    <string name="check_reason_lsposed">needs LSPosed</string>
+    <string name="check_reason_boot_module">needs the boot module</string>
+    <string name="check_reason_not_on_phone">not on this phone</string>
+    <plurals name="check_enable_title">
+        <item quantity="one">LSPosed enables %1$d of %2$d detector</item>
+        <item quantity="other">LSPosed enables %1$d of %2$d detectors</item>
+    </plurals>
+    <string name="check_enable_body">Install the LSPosed module and add NightJar to its scope.</string>
+    <string name="check_enable_action">Install guide</string>
+
+    <!-- Incidents. -->
+    <string name="check_incidents_title">Incidents</string>
+    <string name="check_incidents_window">30 days</string>
+    <string name="check_incidents_none">No incidents in 30 days.</string>
+    <string name="check_type_forced_2g">Forced onto 2G</string>
+    <string name="check_type_encryption_off">Encryption off</string>
+    <string name="check_type_sim_id">SIM identity requested</string>
+    <string name="check_type_untrusted_cell">Untrusted cell</string>
+    <string name="check_type_locked_out">Locked out of the network</string>
+    <string name="check_type_location">Location requested</string>
+    <string name="check_type_sim_command">Hidden SIM command</string>
+    <string name="check_type_forwarding">Call forwarding changed</string>
+    <string name="check_type_modem_restarted">Modem restarted</string>
+    <string name="check_type_service_dropped">Service dropped</string>
+    <string name="check_type_integrity">Phone integrity changed</string>
+    <string name="check_type_info">Info</string>
+
+    <!-- Related protections. -->
+    <string name="check_related_title">Related protection</string>
+    <string name="check_related_untitled">Protection</string>
+    <string name="check_related_on">On</string>
+    <string name="check_related_held">Held</string>
+    <string name="check_related_failed">Failed</string>
+    <string name="check_related_paused">Paused</string>
+
+    <!-- Mute row. -->
+    <string name="check_mute_title">Mute alerts</string>
+    <string name="check_mute_sub">Attack rules still act.</string>
+    <string name="check_muted_until">Muted until %1$s</string>
+    <string name="check_muted_until_unmuted">Muted until you unmute</string>
+    <string name="check_mute_change">Alerts of this check stay recorded.</string>
+    <string name="check_unmute">Unmute</string>
+    <string name="check_unmute_failed">Unmute failed. The mute stays.</string>
+
+    <!-- Mute sheet. -->
+    <string name="check_mute_sheet_title">Mute %1$s</string>
+    <string name="check_mute_sheet_one_hour">1 hour</string>
+    <string name="check_mute_sheet_tomorrow">Until tomorrow</string>
+    <string name="check_mute_sheet_unmuted">Until I unmute</string>
+    <string name="check_mute_sheet_stays">Stays recorded</string>
+    <string name="check_mute_sheet_stays_1">Incidents and the timeline</string>
+    <string name="check_mute_sheet_stays_2">Attack rules and their protection</string>
+    <string name="check_mute_sheet_stops">Stops</string>
+    <string name="check_mute_sheet_stops_1">Notifications of this check</string>
+    <string name="check_mute_sheet_action_one_hour">Mute for 1 hour</string>
+    <string name="check_mute_sheet_action_tomorrow">Mute until tomorrow</string>
+    <string name="check_mute_sheet_action_unmuted">Mute until I unmute</string>
+    <string name="check_mute_sheet_saving">Saving</string>
+    <string name="check_mute_sheet_failed">Mute failed.</string>
+    <string name="check_mute_sheet_unavailable">Mute is not available on this build.</string>
+
+    <!-- Limits. -->
+</resources>

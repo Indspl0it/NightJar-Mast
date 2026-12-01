@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="state_lockdown_on">Lockdown on %1$s</string>
+    <string name="state_lockdown_until_time">until %1$s</string>
+    <string name="state_lockdown_until_area">until you leave this area</string>
+    <string name="state_lockdown_until_stop">until you stop it</string>
+    <string name="state_lockdown_end">End</string>
+    <string name="state_lockdown_ending">Ending lockdown</string>
+    <string name="state_lockdown_failed">Could not end lockdown. It stays on.</string>
+    <string name="state_lockdown_retry">Try again</string>
+</resources>

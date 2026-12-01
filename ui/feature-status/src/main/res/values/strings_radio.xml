@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radio_title">SIM %1$d · %2$s</string>
+    <string name="radio_title_no_carrier">SIM %1$d</string>
+    <string name="radio_timeline">Timeline</string>
+    <string name="radio_live">Live</string>
+    <string name="radio_stale">Last values</string>
+
+    <!-- States without live values. -->
+    <string name="radio_loading">Reading data</string>
+    <string name="radio_unavailable">No radio data source on this phone.</string>
+    <string name="radio_no_sim">No signal data for SIM %1$d. The slot is empty or off.</string>
+    <string name="radio_no_data">No data from the modem for SIM %1$d.</string>
+    <string name="radio_no_signal">No signal readings in the last hour.</string>
+
+    <!-- Link facts. -->
+    <string name="radio_encrypted">Encrypted</string>
+    <string name="radio_not_encrypted">Not encrypted</string>
+    <string name="radio_encryption_unknown">Encryption not visible</string>
+    <string name="radio_cell">Cell %1$s</string>
+    <string name="radio_dbm">%1$s dBm</string>
+    <string name="radio_trust_known">Known</string>
+    <string name="radio_trust_new">New</string>
+    <string name="radio_trust_untrusted">Untrusted</string>
+    <string name="radio_open_cell">Open cell %1$s</string>
+
+    <!-- Serving cell. -->
+    <string name="radio_serving_title">Serving cell</string>
+    <string name="radio_key_operator">Carrier</string>
+    <string name="radio_key_cell_pci">Cell · PCI</string>
+    <string name="radio_key_tac_band">TAC · Band</string>
+    <string name="radio_key_trust">Trust</string>
+    <string name="radio_key_encryption">Encryption</string>
+    <string name="radio_key_distance">Distance</string>
+    <string name="radio_value_joined">%1$s · %2$s</string>
+    <string name="radio_encryption_on">On</string>
+    <string name="radio_encryption_off">Off</string>
+    <string name="radio_encryption_not_visible">Not visible</string>
+    <string name="radio_distance_metres">About %1$d m</string>
+    <string name="radio_distance_not_5g">Not measured on 5G</string>
+
+    <!-- Signal. -->
+    <string name="radio_signal_title">Signal</string>
+    <string name="radio_signal_window">60 min</string>
+    <string name="radio_legend_cell_change">Cell change</string>
+    <string name="radio_quality_good">Good</string>
+    <string name="radio_quality_fair">Fair</string>
+    <string name="radio_quality_poor">Poor</string>
+
+    <!-- Bandwidth. -->
+    <string name="radio_bandwidth_title">Bandwidth</string>
+    <string name="radio_mhz">%1$d MHz</string>
+    <string name="radio_bandwidth_not_reported">Not reported</string>
+    <string name="radio_carrier_primary">%1$s · %2$d MHz · primary</string>
+    <string name="radio_carrier">%1$s · %2$d MHz</string>
+
+    <!-- Neighbour cells. -->
+    <string name="radio_neighbours_title">Neighbour cells</string>
+    <string name="radio_neighbours_aside">RSRP</string>
+    <string name="radio_neighbours_note">Serving cell first. Bars use −140 to −44 dBm.</string>
+    <string name="radio_neighbours_not_visible">Neighbour cells are not visible on this phone.</string>
+    <string name="radio_neighbours_none">No neighbour cells heard.</string>
+    <string name="radio_serving_name">PCI %1$d</string>
+
+    <!-- Today. -->
+    <string name="radio_today_title">Today</string>
+
+    <!-- Identifiers. -->
+    <string name="radio_identifiers">Identifiers</string>
+    <string name="radio_id_cell_key">Cell key</string>
+    <string name="radio_id_arfcn">ARFCN</string>
+    <string name="radio_id_pci">PCI</string>
+    <string name="radio_id_tac">TAC</string>
+    <string name="radio_id_rsrp">RSRP</string>
+    <string name="radio_id_rsrp_value">%1$s dBm</string>
+    <string name="radio_id_ta">Timing advance</string>
+
+    <!-- Limit line. -->
+    <string name="radio_services_title">SIM services</string>
+    <string name="radio_services_aside">Carrier can change remotely</string>
+    <string name="radio_services_forwarding">Call forwarding</string>
+    <string name="radio_services_apps">SIM apps</string>
+    <string name="radio_services_voicemail">Voicemail number</string>
+    <string name="radio_services_forwarding_on">On</string>
+    <string name="radio_services_forwarding_off">Off</string>
+    <string name="radio_services_changed">Changed</string>
+    <string name="radio_services_unchanged">Not changed</string>
+    <string name="radio_services_not_seen">Not seen</string>
+</resources>
