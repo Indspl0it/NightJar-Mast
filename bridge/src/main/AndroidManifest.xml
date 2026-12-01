@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Root bridge launcher and packaged binaries. The bridge runs as root through su, not as an app
+  component. The only component here is the boot receiver: its delivery after the first unlock
+  starts the app process, and the app-start tasks bring monitoring up. BOOT_COMPLETED is a
+  protected broadcast that only the system sends, so the receiver must be exported to get it.
+  Native library packaging (uncompressed and extracted, so that the binaries in nativeLibraryDir
+  stay executable) is set with the useLegacyPackaging option in the app module, not here.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <application>
+        <receiver
+            android:name="dev.nightjar.mast.bridge.boot.BridgeBootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

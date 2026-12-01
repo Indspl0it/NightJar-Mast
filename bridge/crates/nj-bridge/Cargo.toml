@@ -1,0 +1,56 @@
+[package]
+name = "nj-bridge"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Bridge binary: command line, daemon, wiring, threads and panic hook"
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "nightjar-mast-bridge"
+path = "src/main.rs"
+
+[dependencies]
+nj-core = { path = "../nj-core" }
+nj-proto = { path = "../nj-proto" }
+nj-qrtr = { path = "../nj-qrtr" }
+nj-hdlc = { path = "../nj-hdlc" }
+nj-mcfg = { path = "../nj-mcfg" }
+nj-diag = { path = "../nj-diag" }
+nj-f3 = { path = "../nj-f3" }
+nj-meta = { path = "../nj-meta" }
+nj-qmi = { path = "../nj-qmi" }
+nj-efs2 = { path = "../nj-efs2" }
+nj-peerauth = { path = "../nj-peerauth" }
+nj-ipc = { path = "../nj-ipc" }
+nj-writer = { path = "../nj-writer" }
+nj-remoteproc = { path = "../nj-remoteproc" }
+nj-mdlog = { path = "../nj-mdlog" }
+nj-ringbuf = { path = "../nj-ringbuf" }
+nj-logpkt = { path = "../nj-logpkt" }
+nj-ota = { path = "../nj-ota" }
+nj-sandbox = { path = "../nj-sandbox" }
+nj-exec = { path = "../nj-exec" }
+nj-sockaudit = { path = "../nj-sockaudit" }
+nj-backup = { path = "../nj-backup" }
+nj-netfilter = { path = "../nj-netfilter" }
+nj-profile = { path = "../nj-profile" }
+nj-restore = { path = "../nj-restore" }
+nj-health = { path = "../nj-health" }
+nj-shannon = { path = "../nj-shannon" }
+nj-mtk = { path = "../nj-mtk" }
+nj-probe = { path = "../nj-probe" }
+crossbeam-channel.workspace = true
+prost.workspace = true
+log.workspace = true
+android_logger.workspace = true
+libc.workspace = true
+thiserror.workspace = true
+rustix = { workspace = true, features = ["fs", "process"] }
+signal-hook.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
