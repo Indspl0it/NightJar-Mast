@@ -1,0 +1,6 @@
+id=nightjar_mast
+name=NightJar Mast
+version=@VERSION_NAME@
+versionCode=@VERSION_CODE@
+author=NightJar
+description=Starts the NightJar Mast bridge at boot, so that monitoring has no gap before the first unlock. It changes no system file.

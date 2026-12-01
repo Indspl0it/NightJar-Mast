@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Privileged permissions for NightJar Mast as a priv-app. The boot module installs this file.
+  It grants only the permissions that a NightJar feature needs:
+  - MODIFY_PHONE_STATE: set the allowed network types (the 2G block) and the radio power.
+  - READ_PRIVILEGED_PHONE_STATE: read the cell and SIM identity state for detection.
+  - READ_PRECISE_PHONE_STATE: read the precise call, data and network state for detection.
+  CONNECTIVITY_INTERNAL is not in this file. Android 10 removed it, and no feature needs it.
+  The module zip carries this file. lib/privapp.sh places the app copy only while it is there.
+-->
+<permissions>
+    <privapp-permissions package="dev.nightjar.mast">
+        <permission name="android.permission.MODIFY_PHONE_STATE"/>
+        <permission name="android.permission.READ_PRIVILEGED_PHONE_STATE"/>
+        <permission name="android.permission.READ_PRECISE_PHONE_STATE"/>
+    </privapp-permissions>
+</permissions>

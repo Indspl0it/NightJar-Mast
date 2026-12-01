@@ -89,6 +89,7 @@ val nightjarProjects: Map<String, String> = linkedMapOf(
     ":hook:ksp" to "hook/ksp",
     ":hook:lint" to "hook/lint",
     // Boot module (shell scripts and files, no Kotlin). The release workflow runs :module:zip.
+    ":module" to "module",
     // The only module allowed an HTTP client
     ":net:downloader" to "net/downloader",
     // Device profiles and replay harness
