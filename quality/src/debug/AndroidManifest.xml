@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Debug builds only. The test control provider lets the device tests read a state dump, the
+  alerts and the capabilities, and set or clear a test OTA build, through "adb shell content call". It is exported so the shell can reach it, and it
+  accepts only callers with the shell UID or root. It runs no command and writes nothing to the
+  radio or to the settings.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+  <application>
+    <provider
+      android:name="dev.nightjar.mast.quality.control.TestControlProvider"
+      android:authorities="${applicationId}.quality.control"
+      android:exported="true" />
+  </application>
+
+</manifest>

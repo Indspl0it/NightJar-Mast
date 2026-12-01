@@ -1,0 +1,3 @@
+# Run output: the JSON reports.
+out/
+__pycache__/

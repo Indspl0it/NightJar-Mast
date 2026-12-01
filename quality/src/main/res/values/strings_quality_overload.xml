@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Names of the busy test analyzer. It is in debug builds only and never makes a finding. -->
+<resources>
+    <string name="quality_overload_title">Test load analyzer</string>
+    <string name="quality_overload_summary">A test analyzer that uses more CPU time than its limit. It makes no findings.</string>
+</resources>

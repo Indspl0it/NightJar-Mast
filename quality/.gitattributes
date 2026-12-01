@@ -1,0 +1,7 @@
+# Large test corpora live in Git LFS.
+corpus/** filter=lfs diff=lfs merge=lfs -text
+fuzz-corpus/** filter=lfs diff=lfs merge=lfs -text
+# The manifest, its schema and the fuzz recipes are small text that reviews read, so they stay
+# plain text outside LFS. These lines come after the LFS lines, so they win.
+corpus/manifest.* !filter !diff !merge text
+fuzz-corpus/recipes.json !filter !diff !merge text

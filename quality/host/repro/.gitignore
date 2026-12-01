@@ -1,0 +1,4 @@
+# Output of run.py: build copies, Gradle homes, logs and reports.
+work/
+out/
+__pycache__/

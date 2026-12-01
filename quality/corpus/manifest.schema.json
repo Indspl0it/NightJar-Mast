@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nightjar.dev/schema/replay-corpus-manifest.schema.json",
+  "title": "Replay corpus manifest",
+  "description": "Entries of the labelled replay corpus. Every entry is redacted. Entries from GPL public sources are never committed: the manifest pins their sha256 and the replay job downloads them into the build directory.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["entries"],
+  "properties": {
+    "entries": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/entry" }
+    }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "sha256", "source", "license", "labels", "redacted"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{2,79}$" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "source": {
+          "enum": [
+            "reference-device",
+            "lab-srsran",
+            "lab-open5gs",
+            "devilray-style",
+            "snoopsnitch-public",
+            "rayhunter-public"
+          ]
+        },
+        "license": { "type": "string", "minLength": 1 },
+        "labels": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^([A-Z][A-Z0-9_]*|benign)$" }
+        },
+        "days": { "type": "number", "exclusiveMinimum": 0 },
+        "redacted": { "const": true },
+        "path": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]*$" },
+        "url": { "type": "string", "pattern": "^https://" },
+        "fast": { "type": "boolean" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "labels": { "contains": { "const": "benign" } } } },
+          "then": { "required": ["days"], "properties": { "labels": { "maxItems": 1 } } }
+        },
+        {
+          "if": { "properties": { "source": { "enum": ["snoopsnitch-public", "rayhunter-public"] } } },
+          "then": { "required": ["url"], "not": { "required": ["path"] } },
+          "else": { "required": ["path"], "not": { "required": ["url"] } }
+        }
+      ]
+    }
+  }
+}

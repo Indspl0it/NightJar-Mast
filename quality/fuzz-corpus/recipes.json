@@ -1,0 +1,142 @@
+{
+  "comment": "Seed sources per bridge fuzz target. Run quality/host/fuzz/seed_extract.py extract after a change. Every path is a scrubbed capture or golden file already in the repository. The golden files are synthetic frames made for tests, so the BCD zeroing rule is off for them (it would zero their headers and bitmaps). Keep it on for every device capture.",
+  "min_real": 20,
+  "targets": {
+    "f3_decode": {
+      "crate": "nj-f3",
+      "sources": [
+        { "kind": "hdlc", "path": "bridge/crates/nj-f3/tests/decode/golden/valid.qmdl", "scrub_bcd": false, "scrub_reason": "synthetic golden frames, no device data" },
+        { "kind": "hdlc", "path": "bridge/crates/nj-f3/tests/decode/golden/valid.qmdl", "group": 4, "scrub_bcd": false, "scrub_reason": "synthetic golden frames, no device data" },
+        { "kind": "hdlc", "path": "bridge/crates/nj-f3/tests/decode/golden/edges.qmdl", "scrub_bcd": false, "scrub_reason": "synthetic golden frames, no device data" }
+      ]
+    },
+    "qdb_tables": {
+      "crate": "nj-f3",
+      "sources": [
+        {
+          "kind": "lines",
+          "path": "bridge/crates/nj-f3/tests/decode/golden/main.qdb.txt",
+          "keep_head": 7,
+          "window": 4,
+          "scrub": false,
+          "scrub_reason": "synthetic string database: its 10-digit decimal values are message hashes, not identifiers"
+        },
+        {
+          "kind": "whole",
+          "path": "bridge/crates/nj-f3/tests/decode/golden/oem.qdb.txt",
+          "text": true,
+          "scrub": false,
+          "scrub_reason": "synthetic string database: its 10-digit decimal values are message hashes, not identifiers"
+        }
+      ]
+    },
+    "diag_reply": {
+      "crate": "nj-diag",
+      "sources": [
+        { "kind": "hdlc", "path": "bridge/crates/nj-f3/tests/decode/golden/valid.qmdl", "echo_prefix": true, "scrub_bcd": false, "scrub_reason": "synthetic golden frames, no device data" },
+        { "kind": "hexconst", "path": "bridge/crates/nj-efs2/tests/efs2/golden.rs", "echo_prefix": true, "scrub_bcd": false, "scrub_reason": "synthetic golden frames, no device data" },
+        { "kind": "hdlc", "path": "bridge/crates/nj-diag/tests/mask/golden/nj_full.cfg", "echo_prefix": true, "scrub_bcd": false, "scrub_reason": "mask file built by the reference tool: log and message masks only, no identifiers" }
+      ]
+    },
+    "mask_decode": {
+      "crate": "nj-diag",
+      "sources": [
+        { "kind": "whole", "path": "bridge/crates/nj-diag/tests/mask/golden/nj_full.cfg", "scrub_bcd": false, "scrub_reason": "mask file built by the reference tool: log and message masks only, no identifiers" },
+        { "kind": "hdlc", "path": "bridge/crates/nj-diag/tests/mask/golden/nj_full.cfg", "scrub_bcd": false, "scrub_reason": "mask file built by the reference tool: log and message masks only, no identifiers" },
+        { "kind": "whole", "path": "bridge/crates/nj-diag/tests/mask/golden/lab_needed_only.cfg", "scrub_bcd": false, "scrub_reason": "lab mask file with the Mtrace client table: masks only, no identifiers" },
+        { "kind": "hdlc", "path": "bridge/crates/nj-diag/tests/mask/golden/lab_needed_only.cfg", "scrub_bcd": false, "scrub_reason": "lab mask file with the Mtrace client table: masks only, no identifiers" }
+      ]
+    },
+    "efs2_reply": {
+      "crate": "nj-efs2",
+      "sources": [
+        { "kind": "hexconst", "path": "bridge/crates/nj-efs2/tests/efs2/golden.rs", "prefix": "40", "scrub_bcd": false, "scrub_reason": "synthetic golden frames, no device data" },
+        { "kind": "hexconst", "path": "bridge/crates/nj-efs2/tests/efs2/golden.rs", "prefix": "08", "scrub_bcd": false, "scrub_reason": "synthetic golden frames, no device data" }
+      ]
+    },
+    "qmi_message": {
+      "crate": "nj-qmi",
+      "sources": [
+        { "kind": "qmi", "path": "bridge/crates/nj-qmi/tests/golden/qmi_frames.txt", "scrub_bcd": false, "scrub_reason": "synthetic golden frames (test network 001-01)" }
+      ]
+    },
+    "qmi_decoders": {
+      "crate": "nj-qmi",
+      "sources": [
+        {
+          "kind": "qmi",
+          "path": "bridge/crates/nj-qmi/tests/golden/qmi_frames.txt",
+          "tlv_values": true,
+          "tlv_selectors": [0, 1, 2, 3, 4, 5],
+          "scrub_bcd": false,
+          "scrub_reason": "synthetic golden frames (test network 001-01)"
+        }
+      ]
+    },
+    "profile_parse": {
+      "crate": "nj-profile",
+      "sources": [
+        {
+          "kind": "whole",
+          "path": "profiles/src/main/assets/devices/oneplus13-cph2649.json",
+          "text": true,
+          "truncations": [16, 64, 128, 256, 512, 1024, 2048, 4096, 8192]
+        },
+        {
+          "kind": "whole",
+          "path": "profiles/src/main/assets/f3maps/mpss-de-7.0.json",
+          "text": true,
+          "truncations": [64, 512, 4096]
+        }
+      ]
+    },
+    "profile_verify": {
+      "crate": "nj-profile",
+      "sources": [
+        {
+          "kind": "whole",
+          "path": "profiles/src/main/assets/devices/oneplus13-cph2649.json",
+          "text": true,
+          "prefix": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "truncations": [128, 1024]
+        }
+      ]
+    },
+    "remoteproc_frame": {
+      "crate": "nj-remoteproc",
+      "sources": [
+        {
+          "kind": "literal",
+          "hex": [
+            "4e4a525001010200036d7373",
+            "4e4a525001020100036d7373",
+            "4e4a525001010300036d7373",
+            "4e4a525001030201036d7373",
+            "4e4a525001000100036d7373",
+            "4e4a5250010102000461647370",
+            "4e4a525001010200046364737000",
+            "4e4a52500101020000"
+          ]
+        }
+      ]
+    },
+    "remoteproc_state": {
+      "crate": "nj-remoteproc",
+      "sources": [
+        {
+          "kind": "literal",
+          "text": ["running\n", "offline\n", "crashed\n", "attached\n", "suspended\n", "deleted\n", "invalid\n", "RUNNING", "running\u0000"]
+        }
+      ]
+    },
+    "typed_fields": {
+      "crate": "nj-exec",
+      "sources": [
+        {
+          "kind": "literal",
+          "text": ["1\n", "0\n", "dev.nightjar.mast\n", "nightjar.l2.version=1\n", "33\n", "mtp,adb\n", "NJ_OUT\n"]
+        }
+      ]
+    }
+  }
+}

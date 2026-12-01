@@ -1,0 +1,29 @@
+# Permissions that the app may request. The least-privilege scan fails on a manifest permission
+# that is not here, and on a line here that no manifest requests.
+# Add a line only after review. One permission per line, with the feature that needs it.
+
+# Place rules: the on-device geofence and the location-tagged recorder samples.
+android.permission.ACCESS_FINE_LOCATION
+android.permission.ACCESS_COARSE_LOCATION
+# Place rules: the geofence also works while the app is in the background.
+android.permission.ACCESS_BACKGROUND_LOCATION
+# Network state for the capability probe, the Wi-Fi familiarity triggers and the downloader.
+android.permission.ACCESS_NETWORK_STATE
+# Monitoring runs as a foreground service; a replay of recorded events runs as a dataSync job.
+android.permission.FOREGROUND_SERVICE
+android.permission.FOREGROUND_SERVICE_DATA_SYNC
+android.permission.FOREGROUND_SERVICE_SPECIAL_USE
+# Only the downloader module makes HTTP requests (bulk region downloads).
+android.permission.INTERNET
+# Telemetry firewall and carrier app inventory: the uid of each package that the device profile lists.
+android.permission.QUERY_ALL_PACKAGES
+# Call state of each SIM, the call forwarding indicator and active subscriptions.
+android.permission.READ_PHONE_STATE
+# The bridge starts again after a reboot.
+android.permission.RECEIVE_BOOT_COMPLETED
+# Alerts: the attack and monitoring notifications (runtime permission since Android 13).
+android.permission.POST_NOTIFICATIONS
+# IMS registration state and the allowed network types. Both are privileged: the boot module's privileged app copy
+# lists them in its allowlist XML, and the code checks each grant before a call and reports the input as not available.
+android.permission.READ_PRECISE_PHONE_STATE
+android.permission.READ_PRIVILEGED_PHONE_STATE

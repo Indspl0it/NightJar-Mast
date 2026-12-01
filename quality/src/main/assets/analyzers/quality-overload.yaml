@@ -1,0 +1,31 @@
+# Busy analyzer for the analyzer overload tests. Debug builds only: this file is in the :quality
+# module, which only the debug app includes.
+#
+# The analyzer does nothing until a device test turns on its switch through the debug control.
+# Then it uses a set amount of thread CPU time for each load event (a GenericEvent of type
+# "quality.overload.load"), which is more than its budget, so the scheduler must throttle it.
+# It never makes a finding.
+id: quality_overload
+version: 1
+feature_id: quality_overload
+kind: health
+implementation: kotlin:dev.nightjar.mast.quality.overload.BusyAnalyzer
+requires: {}
+consumes:
+  - GenericEvent
+min_confidence: LOW
+default_enabled: true
+budget_ms: 2
+tiers: [T1, T2, T3, T4, T5]
+min_install_level: L1
+severity_out: [INFO]
+signal_class: CORROBORATION
+incident_type: INFO_ONLY
+gates: []
+strings:
+  title: "@string/quality_overload_title"
+  summary: "@string/quality_overload_summary"
+sources:
+  - ref: "Analyzer budget and throttling rules of the detection scheduler"
+changelog:
+  - { version: 1, date: "2026-11-23", change: "First version." }

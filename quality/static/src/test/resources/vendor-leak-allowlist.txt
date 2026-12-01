@@ -1,0 +1,37 @@
+# Allowed vendor words in vendor-neutral code (the :core modules except :core:api, and the :ui
+# modules). The vendor-leak check fails on every identifier or string literal that contains a
+# vendor word, unless an entry below allows it.
+#
+# Format, one entry per line: <path pattern> | <vendor word> | <reason>
+# - The path pattern is relative to the repository root. "**" matches any folders, "*" matches
+#   any characters inside one folder or file name.
+# - The vendor word is one word of the check, in lower case.
+# - The reason is required. It says why the word is not a vendor leak.
+# - Every entry must still match. An entry that matches nothing fails the check, so remove it
+#   when the code changes.
+# Lines that start with "#" and empty lines are ignored.
+
+core/store/src/main/kotlin/** | qdb | the frozen event and export schema stores the message database reference of a raw record (qdb_ref); it is an opaque text that every backend can fill, and core code never reads its vendor meaning
+core/detection/src/main/assets/analyzers/modem-fake-bts-blocked.yaml | oplus | a "sources" citation that names the firmware research the analyzer rests on (the transparency check requires sources); the analyzer logic uses no vendor name
+core/detection/src/main/assets/analyzers/modem-fake-bts-blocked.yaml | qualcomm | a "sources" citation that names the modem firmware research the analyzer rests on; the analyzer logic uses no vendor name
+core/policy/src/main/assets/presets/* | qcom | action ID from the descriptive action name list (qcom_fake_bts_barring); renaming it is a contract change
+core/policy/src/main/assets/presets/* | oplus | action ID from the descriptive action name list (oplus_pseudo_cell); renaming it is a contract change
+ui/design/src/main/kotlin/dev/nightjar/mast/ui/design/chart/** | pixel | screen pixels in chart geometry (PixelPolyline, pixel columns), not the Google Pixel phone
+ui/feature-health/src/main/kotlin/dev/nightjar/mast/ui/health/vm/MonitoringModel.kt | qdb | the health source ID "qdb" that the bridge reports for the message database; the monitoring list only sorts that ID into the modem logs part, and renaming the ID is a contract change
+
+# Analyzer descriptor text: citations and sources that name the research an analyzer rests on.
+# The analyzer logic uses no vendor name.
+core/detection/src/main/assets/analyzers/modem-client-audit.yaml | qualcomm | a "sources" citation that names the modem device nodes the audit looks for; the analyzer logic uses no vendor name
+core/detection/src/main/kotlin/dev/nightjar/mast/detection/analyzers/modem_client_audit/ModemClientAuditDescriptor.kt | qualcomm | the same "sources" citation in the compiled descriptor; the analyzer logic uses no vendor name
+
+# OEM/chipset ids to move to oem/ and backend/ later. These hits existed when the check was
+# turned on. Files are not moved yet, so each one is allowed here by exact file.
+# Remove an entry when its code moves to oem/<oem> or backend/<chipset>.
+core/enforcement/src/main/assets/actions/qcom_fake_bts_barring.yaml | qcom | OEM/chipset id to move to backend/ later: action ID from the descriptive action name list
+core/enforcement/src/main/assets/features/qcom-fake-bts-barring.yaml | qcom | OEM/chipset id to move to backend/ later: feature and action IDs from the descriptive action name list
+core/enforcement/src/main/assets/knobs/nv_knob_explorer.json | cph2649 | OEM/chipset id to move to the device profile later: the firmware build each knob was verified on
+core/enforcement/src/main/assets/knobs/nv_knob_explorer.json | qcom | OEM/chipset id to move to backend/ later: the action ID that a knob belongs to
+core/enforcement/src/main/kotlin/dev/nightjar/mast/enforcement/actions/nv_hardening/NvHardeningAction.kt | qcom | OEM/chipset id to move to backend/ later: the action ID from the descriptive action name list
+core/enforcement/src/main/res/values/strings_features.xml | qcom | OEM/chipset id to move to backend/ later: string names keyed by the feature ID
+core/enforcement/src/main/res/values/strings_qcom_fake_bts_barring.xml | qcom | OEM/chipset id to move to backend/ later: string names keyed by the action ID
+ui/feature-protect/src/main/kotlin/dev/nightjar/mast/ui/protect/rules/modem/ModemRulesModel.kt | qcom | action ID from the descriptive action name list (qcom_fake_bts_barring); the one-home list names the feature whose control lives on the shield sheet

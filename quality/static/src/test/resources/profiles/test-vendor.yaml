@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "profile": "test-vendor",
+  "version": 1,
+  "match": {
+    "manufacturer": "testvendor",
+    "model": ["tv-0001"],
+    "fingerprint_prefix": ["testvendor/tv0001/"]
+  },
+  "chipset": "test_vendor",
+  "backend": "test_vendor",
+  "transports": {
+    "diag": "none"
+  },
+  "qrtr_services": {},
+  "qdb": {
+    "source": "modem_partition",
+    "path": "image/test-vendor.qdb",
+    "f3_map": "test-vendor-map",
+    "qdbs": [
+      {
+        "guid": "00000000000000000000000000000001",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000001",
+        "build_id": "TEST-VENDOR-BUILD-1",
+        "role": "main"
+      }
+    ]
+  },
+  "ota_logs": "unknown",
+  "mask_sets": {
+    "minimal": { "log_codes": [{ "first": 1, "last": 1 }] },
+    "standard": { "log_codes": [{ "first": 1, "last": 1 }] },
+    "research": { "log_codes": [{ "first": 1, "last": 1 }] }
+  },
+  "nv_allowlist": [],
+  "backup_partitions": [],
+  "gps_conf": [],
+  "oem": {},
+  "quirks": []
+}

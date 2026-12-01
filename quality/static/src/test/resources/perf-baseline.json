@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "unit": "events_per_second",
+  "min_events_per_second": 5000,
+  "max_regression": 0.20,
+  "benchmarks": {
+    "bus": null,
+    "analyzer_runtime": null,
+    "correlator": null,
+    "pipeline": null
+  }
+}

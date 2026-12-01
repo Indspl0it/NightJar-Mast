@@ -1,0 +1,21 @@
+# Replay corpus manifest. Schema: manifest.schema.json in this folder.
+# Check it with: python -I quality/host/corpus/corpus_tool.py check
+#
+# Each entry:
+#   id        lower-case words with dashes, unique
+#   sha256    digest of the fixture file (path) or of the downloaded file (url)
+#   source    reference-device, lab-srsran, lab-open5gs, devilray-style,
+#             snoopsnitch-public or rayhunter-public
+#   license   licence of the capture
+#   labels    expected incident types (for example SIM_ID_REQUESTED), or [benign]
+#   days      days of capture, required for benign entries
+#   redacted  always true: every fixture comes from corpus_tool.py redact
+#   path      fixture events file below quality/corpus/ (committed sources only)
+#   url       download address (snoopsnitch-public and rayhunter-public only, never committed)
+#   fast      true when the entry is in the pull-request subset
+#
+# Sources snoopsnitch-public and rayhunter-public are GPL captures from other projects. They are
+# never committed. The replay job downloads them into the build folder and checks the sha256.
+#
+# The list is empty until the first reference-device capture is redacted with corpus_tool.py.
+entries: []
