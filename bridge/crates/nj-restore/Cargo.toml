@@ -1,0 +1,23 @@
+[package]
+name = "nj-restore"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Restore of all changes from the mutation log"
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+nj-core = { path = "../nj-core" }
+nj-writer = { path = "../nj-writer" }
+nj-exec = { path = "../nj-exec" }
+nj-netfilter = { path = "../nj-netfilter" }
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+log.workspace = true

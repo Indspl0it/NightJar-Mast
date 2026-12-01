@@ -1,0 +1,21 @@
+[package]
+name = "nj-backup"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Partition backup reader"
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+nj-core = { path = "../nj-core" }
+sha2.workspace = true
+flate2.workspace = true
+thiserror.workspace = true
+log.workspace = true
+rustix = { workspace = true, features = ["fs"] }

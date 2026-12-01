@@ -1,0 +1,23 @@
+[package]
+name = "nj-restore-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+# This crate stays outside the bridge workspace (`exclude = ["crates/*/fuzz"]`), so it pins
+# the same libfuzzer-sys version as the workspace instead of inheriting it.
+[dependencies]
+libfuzzer-sys = "0.4.13"
+nj-restore = { path = ".." }
+
+[[bin]]
+name = "stock_files"
+path = "fuzz_targets/stock_files.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

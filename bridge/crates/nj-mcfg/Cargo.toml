@@ -1,0 +1,16 @@
+[package]
+name = "nj-mcfg"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Decoder for the carrier configuration image (MCFG) of the modem"
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+thiserror.workspace = true

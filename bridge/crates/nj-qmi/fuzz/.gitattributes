@@ -1,0 +1,2 @@
+# Fuzz seeds are raw input bytes. Keep them exactly as written.
+corpus/** -text

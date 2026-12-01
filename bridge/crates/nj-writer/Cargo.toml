@@ -1,0 +1,29 @@
+[package]
+name = "nj-writer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Guarded writer and mutation log"
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+nj-core = { path = "../nj-core" }
+nj-proto = { path = "../nj-proto" }
+nj-qmi = { path = "../nj-qmi" }
+nj-efs2 = { path = "../nj-efs2" }
+nj-mcfg = { path = "../nj-mcfg" }
+nj-profile = { path = "../nj-profile" }
+nj-exec = { path = "../nj-exec" }
+nj-netfilter = { path = "../nj-netfilter" }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+log.workspace = true
+rustix = { workspace = true, features = ["fs"] }

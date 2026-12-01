@@ -1,0 +1,47 @@
+[package]
+name = "nj-qmi-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+# This crate stays outside the bridge workspace (`exclude = ["crates/*/fuzz"]`), so it pins
+# the same libfuzzer-sys version as the workspace instead of inheriting it.
+[dependencies]
+libfuzzer-sys = "0.4.13"
+nj-core = { path = "../../nj-core" }
+nj-qmi = { path = ".." }
+
+[[bin]]
+name = "qmi_message"
+path = "fuzz_targets/qmi_message.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "qmi_decoders"
+path = "fuzz_targets/qmi_decoders.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "qmi_nas_reject"
+path = "fuzz_targets/qmi_nas_reject.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "qmi_pdc"
+path = "fuzz_targets/qmi_pdc.rs"
+test = false
+doc = false
+bench = false
+
+# An empty workspace table keeps this crate out of the bridge workspace (the workspace
+# `exclude` list takes no globs), so `cargo fuzz` can build it.
+[workspace]
