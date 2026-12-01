@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Map tab: range, summary, tabs -->
+    <string name="mapscreen_range_day">Day</string>
+    <string name="mapscreen_range_week">7 days</string>
+    <string name="mapscreen_range_month">30 days</string>
+    <string name="mapscreen_range_cd">Range</string>
+    <string name="mapscreen_summary_today">Today</string>
+    <plurals name="mapscreen_summary_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="mapscreen_summary_cells">
+        <item quantity="one">%1$d cell</item>
+        <item quantity="other">%1$d cells</item>
+    </plurals>
+    <string name="mapscreen_summary_untrusted">%1$d untrusted</string>
+    <string name="mapscreen_summary_empty">No data in this range</string>
+    <string name="mapscreen_summary_loading">Loading</string>
+    <string name="mapscreen_summary_unavailable">Cell history not available</string>
+    <string name="mapscreen_sim_tag">SIM %1$d</string>
+    <string name="mapscreen_check_filter">Check: %1$s</string>
+    <string name="mapscreen_check_filter_clear">Show all incidents</string>
+    <string name="mapscreen_tab_cells">Cells</string>
+    <string name="mapscreen_tab_incidents">Incidents</string>
+    <string name="mapscreen_tab_places">Places</string>
+
+    <!-- Lists and empty states -->
+    <string name="mapscreen_empty_cells">No cells in this range. A cell shows here after the phone uses it.</string>
+    <string name="mapscreen_empty_incidents">No incidents with a position in this range.</string>
+    <string name="mapscreen_empty_places">No places. Press and hold the map to add one.</string>
+    <string name="mapscreen_unavailable">NightJar saves cells as the phone uses them. The history cannot be read now.</string>
+    <string name="mapscreen_row_cell">Cell %1$s</string>
+    <string name="mapscreen_row_cell_unknown_id">Cell</string>
+    <string name="mapscreen_row_cell_sub">%1$s · %2$s</string>
+    <string name="mapscreen_row_place_sub">%1$s · %2$s</string>
+    <string name="mapscreen_row_incident_sub">%1$s · %2$s</string>
+    <string name="mapscreen_trust_known">Known</string>
+    <string name="mapscreen_trust_new">New</string>
+    <string name="mapscreen_trust_untrusted">Untrusted</string>
+    <string name="mapscreen_trust_unknown">Not rated</string>
+    <string name="mapscreen_net_unknown">Unknown</string>
+
+    <!-- Limits and notices -->
+    <string name="mapscreen_limit_partial">Some layers could not be read. The others still show.</string>
+    <string name="mapscreen_limit_thinned">The map shows a part of the data. Choose a shorter range for all of it.</string>
+    <plurals name="mapscreen_limit_no_position">
+        <item quantity="one">%1$d incident has no position. The Timeline lists it.</item>
+        <item quantity="other">%1$d incidents have no position. The Timeline lists them.</item>
+    </plurals>
+    <string name="mapscreen_location_off">Location is off. The path is hidden. Cells show at saved positions.</string>
+    <string name="mapscreen_location_allow">Allow location</string>
+
+    <!-- Map data status -->
+    <string name="mapscreen_data_not_downloaded_online">No map data for this area. It downloads by itself.</string>
+    <string name="mapscreen_data_not_downloaded_offline">No map data for this area. The phone is offline.</string>
+    <string name="mapscreen_data_downloading">Downloading %1$s · %2$d%%</string>
+    <string name="mapscreen_data_downloading_plain">Map data is downloading.</string>
+    <string name="mapscreen_data_needs_storage">Map data needs %1$s of free storage.</string>
+    <string name="mapscreen_data_unavailable">Map data is not available on this phone.</string>
+
+    <!-- Toolbar, scale and legend -->
+    <string name="mapscreen_action_layers">Layers</string>
+    <string name="mapscreen_action_locate">My location</string>
+    <string name="mapscreen_action_add_place">Add place at the centre</string>
+    <string name="mapscreen_action_zoom_in">Zoom in</string>
+    <string name="mapscreen_action_zoom_out">Zoom out</string>
+    <string name="mapscreen_scale_m">%1$d m</string>
+    <string name="mapscreen_scale_km">%1$d km</string>
+    <string name="mapscreen_hex_legend">Most-used network</string>
+    <string name="mapscreen_net_5g">5G</string>
+    <string name="mapscreen_net_4g">4G</string>
+    <string name="mapscreen_net_3g">3G</string>
+    <string name="mapscreen_net_2g">2G</string>
+
+    <!-- Selection cards -->
+    <string name="mapscreen_card_open">Open</string>
+    <string name="mapscreen_card_close">Close</string>
+    <string name="mapscreen_card_carrier">Carrier code</string>
+    <string name="mapscreen_card_trust">Trust</string>
+    <string name="mapscreen_card_position">Position</string>
+    <string name="mapscreen_card_position_value">Within %1$s</string>
+    <string name="mapscreen_card_position_unknown">Not known</string>
+    <string name="mapscreen_row_title_sim">%1$s · SIM %2$d</string>
+    <string name="mapscreen_row_carrier_unknown">Unknown carrier</string>
+    <string name="mapscreen_row_where">%1$s %2$s</string>
+    <string name="mapscreen_row_estimated_where">About %1$s</string>
+    <string name="mapscreen_row_since">since %1$s</string>
+    <string name="mapscreen_row_range">%1$s–%2$s</string>
+    <string name="mapscreen_dir_n">north</string>
+    <string name="mapscreen_dir_ne">north-east</string>
+    <string name="mapscreen_dir_e">east</string>
+    <string name="mapscreen_dir_se">south-east</string>
+    <string name="mapscreen_dir_s">south</string>
+    <string name="mapscreen_dir_sw">south-west</string>
+    <string name="mapscreen_dir_w">west</string>
+    <string name="mapscreen_dir_nw">north-west</string>
+    <string name="mapscreen_reason_user_trusted">Marked trusted</string>
+    <string name="mapscreen_reason_user_untrusted">Marked untrusted</string>
+    <string name="mapscreen_reason_familiar">Known · used here on several days</string>
+    <string name="mapscreen_reason_new">New · not in the cell database yet</string>
+    <string name="mapscreen_reason_not_seen">Not seen before</string>
+    <string name="mapscreen_reason_encryption">No encryption</string>
+    <string name="mapscreen_reason_forced_2g">Forced to 2G</string>
+    <string name="mapscreen_reason_identity">Cell identity check failed</string>
+    <string name="mapscreen_reason_sim_id">Asked for the SIM identity</string>
+    <string name="mapscreen_reason_location">Asked for the location</string>
+    <string name="mapscreen_reason_service">Service dropped</string>
+    <string name="mapscreen_reason_locked_out">Locked out of the network</string>
+    <string name="mapscreen_reason_sim_command">SIM command received</string>
+    <string name="mapscreen_reason_forwarding">Call forwarding changed</string>
+    <string name="mapscreen_reason_modem">Modem crashed</string>
+    <string name="mapscreen_reason_incident">Linked to an incident</string>
+    <string name="mapscreen_pick_place">Long-press a point on the map to add a place.</string>
+    <string name="mapscreen_card_position_estimated">Estimated position</string>
+    <string name="mapscreen_card_position_estimated_value">Estimated, within %1$s</string>
+    <string name="mapscreen_card_incident">Incident</string>
+    <string name="mapscreen_card_incident_linked">Linked to an incident</string>
+    <string name="mapscreen_card_first_seen">First seen</string>
+    <string name="mapscreen_card_last_seen">Last seen</string>
+    <!-- %1$s is the range word: Day, 7 days or 30 days. -->
+    <string name="mapscreen_card_uses_label">Times used · %1$s</string>
+    <plurals name="mapscreen_card_uses_count">
+        <item quantity="one">%1$d time</item>
+        <item quantity="other">%1$d times</item>
+    </plurals>
+    <string name="mapscreen_card_place_note">Saved in Protect · Rules · Places.</string>
+    <string name="mapscreen_card_source_phone">Position from a phone fix</string>
+    <string name="mapscreen_card_source_cell">Position from the saved cell position</string>
+    <string name="mapscreen_card_hex_title">Time in this area</string>
+    <string name="mapscreen_card_hex_row">%1$s · %2$s</string>
+    <string name="mapscreen_card_hex_row_no_sim">%1$s</string>
+    <string name="mapscreen_card_hex_empty">No time recorded here.</string>
+    <string name="mapscreen_duration_minutes">%1$d min</string>
+    <string name="mapscreen_duration_hours">%1$d h %2$d min</string>
+    <string name="mapscreen_distance_m">%1$d m</string>
+    <string name="mapscreen_distance_km">%1$s km</string>
+
+    <!-- Verdict words -->
+    <string name="mapscreen_verdict_likely_attack">Threat</string>
+    <string name="mapscreen_verdict_worth_a_look">Suspicious</string>
+    <string name="mapscreen_verdict_info">Info</string>
+
+    <!-- Incident types -->
+    <string name="mapscreen_type_forced_2g">Forced onto 2G</string>
+    <string name="mapscreen_type_encryption_off">Encryption off</string>
+    <string name="mapscreen_type_sim_id">SIM ID requested</string>
+    <string name="mapscreen_type_untrusted_cell">Untrusted cell</string>
+    <string name="mapscreen_type_locked_out">Locked out of the network</string>
+    <string name="mapscreen_type_location">Location requested</string>
+    <string name="mapscreen_type_sim_command">Hidden SIM command</string>
+    <string name="mapscreen_type_forwarding">Call forwarding changed</string>
+    <string name="mapscreen_type_modem_crashed">Modem restarted</string>
+    <string name="mapscreen_type_service_dropped">Service dropped</string>
+    <string name="mapscreen_type_integrity">Phone integrity changed</string>
+    <string name="mapscreen_type_info">Information</string>
+
+    <!-- Check families (filter chip) -->
+    <string name="mapscreen_check_encryption">Encryption</string>
+    <string name="mapscreen_check_network">Network type</string>
+    <string name="mapscreen_check_identity">Identity requests</string>
+    <string name="mapscreen_check_location">Location requests</string>
+    <string name="mapscreen_check_cell">Cell identity</string>
+    <string name="mapscreen_check_service">Service</string>
+    <string name="mapscreen_check_sim">SIM</string>
+    <string name="mapscreen_check_forwarding">Call forwarding</string>
+    <string name="mapscreen_check_modem">Modem</string>
+
+    <!-- Layers sheet -->
+    <string name="mapscreen_layers_title">Layers</string>
+    <string name="mapscreen_layers_cells">Cells</string>
+    <string name="mapscreen_layers_cells_sub">Pins for cells seen in this range</string>
+    <string name="mapscreen_layers_path">Path by network</string>
+    <string name="mapscreen_layers_path_sub">Dashed where not encrypted</string>
+    <string name="mapscreen_layers_incidents">Incidents</string>
+    <string name="mapscreen_layers_incidents_sub">Marked where each one started</string>
+    <string name="mapscreen_layers_places">Places</string>
+    <string name="mapscreen_layers_places_sub">Dashed outlines for your rules</string>
+    <string name="mapscreen_layers_history">Nearby cells from history</string>
+    <string name="mapscreen_layers_history_sub">Cells seen here before this range</string>
+    <string name="mapscreen_legend_title">Legend</string>
+    <string name="mapscreen_legend_aside">30 days shows hexes, not the path</string>
+    <string name="mapscreen_legend_known">Known</string>
+    <string name="mapscreen_legend_new">New</string>
+    <string name="mapscreen_legend_untrusted">Untrusted</string>
+    <string name="mapscreen_legend_cluster">Cell cluster</string>
+    <string name="mapscreen_legend_likely">Threat</string>
+    <string name="mapscreen_legend_worth">Suspicious</string>
+    <string name="mapscreen_legend_place">Place</string>
+    <string name="mapscreen_legend_hex">Most-used network</string>
+    <string name="mapscreen_legend_encrypted">Encrypted</string>
+    <string name="mapscreen_legend_not_encrypted">Not encrypted</string>
+    <string name="mapscreen_legend_not_visible">Not visible</string>
+
+    <!-- Add place sheet -->
+    <string name="mapscreen_place_title">Add place here</string>
+    <string name="mapscreen_place_lead">Inside this circle NightJar uses the level you pick.</string>
+    <string name="mapscreen_place_name">Name</string>
+    <string name="mapscreen_place_name_hint">Place name</string>
+    <string name="mapscreen_place_level">Level</string>
+    <string name="mapscreen_place_radius">Radius</string>
+    <string name="mapscreen_place_level_watch">Detect</string>
+    <string name="mapscreen_place_level_guard">Prevent</string>
+    <string name="mapscreen_place_level_lockdown">Lockdown</string>
+    <string name="mapscreen_place_level_watch_line">Detect alerts you. It does not change the radio.</string>
+    <string name="mapscreen_place_level_guard_line">Blocks risky networks. Alerts on attacks.</string>
+    <string name="mapscreen_place_level_lockdown_line">Lockdown allows only encrypted 4G and 5G. Calls may drop.</string>
+    <string name="mapscreen_place_radius_250">250 m</string>
+    <string name="mapscreen_place_radius_500">500 m</string>
+    <string name="mapscreen_place_radius_1000">1 km</string>
+    <string name="mapscreen_place_radius_5000">5 km</string>
+    <string name="mapscreen_place_save">Save</string>
+    <string name="mapscreen_place_saving">Saving</string>
+    <string name="mapscreen_place_note">Saved in Protect · Rules · Places.</string>
+    <string name="mapscreen_place_full">The store holds the most places it can. Remove one in Protect first.</string>
+    <string name="mapscreen_place_failed">The place did not save. Try again.</string>
+</resources>

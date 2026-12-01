@@ -1,0 +1,293 @@
+# mcc-mnc,carrier name. Carrier names for the map.
+# Source: pbakondy/mcc-mnc-list (https://github.com/pbakondy/mcc-mnc-list), MIT licence, Copyright (c) 2016 Peter Bakondy.
+# It lists the public MCC/MNC assignments of ITU-T E.212. India (404 and 405) is complete; other countries list the main carriers.
+208-01,Orange
+208-02,Orange
+208-08,SFR
+208-09,SFR
+208-10,SFR
+208-11,SFR
+208-13,SFR
+208-15,Free
+208-16,Free
+208-20,Bouygues
+208-35,Free
+208-36,Free
+208-88,Bouygues
+234-20,3
+234-30,EE
+234-33,EE
+234-34,EE
+262-01,Telekom
+262-02,Vodafone
+262-03,O2
+262-09,Vodafone
+302-690,Bell
+310-004,Verizon
+310-006,Verizon
+310-012,Verizon
+310-030,AT&T
+310-070,AT&T
+310-080,AT&T
+310-090,AT&T
+310-120,T-Mobile
+310-150,AT&T
+310-160,T-Mobile
+310-170,AT&T
+310-260,T-Mobile
+310-410,AT&T
+310-490,T-Mobile
+310-680,AT&T
+310-950,AT&T
+311-070,AT&T
+311-090,AT&T
+311-480,Verizon
+311-490,T-Mobile
+311-882,T-Mobile
+404-01,Vi
+404-02,Airtel
+404-03,Airtel
+404-04,Vi
+404-05,Vi
+404-07,Vi
+404-09,Reliance
+404-10,Airtel
+404-11,Vi
+404-12,Vi
+404-13,Vi
+404-14,Vi
+404-15,Vi
+404-16,Airtel
+404-17,Aircel
+404-18,Reliance
+404-19,Vi
+404-20,Vi
+404-21,Loop Mobile
+404-22,Vi
+404-23,Reliance
+404-24,Vi
+404-25,Aircel
+404-27,Vi
+404-28,Aircel
+404-29,Aircel
+404-30,Vi
+404-31,Airtel
+404-34,BSNL
+404-35,Aircel
+404-36,Reliance
+404-37,Aircel
+404-38,BSNL
+404-40,Airtel
+404-41,Aircel
+404-42,Aircel
+404-43,Vi
+404-44,Vi
+404-45,Airtel
+404-46,Vi
+404-48,Dishnet Wireless
+404-49,Airtel
+404-50,Reliance
+404-51,BSNL
+404-52,Reliance
+404-53,BSNL
+404-54,BSNL
+404-55,BSNL
+404-56,Vi
+404-57,BSNL
+404-58,BSNL
+404-59,BSNL
+404-60,Vi
+404-62,BSNL
+404-64,BSNL
+404-66,BSNL
+404-67,Reliance
+404-68,MTNL
+404-69,MTNL
+404-70,Airtel
+404-71,BSNL
+404-72,BSNL
+404-73,BSNL
+404-74,BSNL
+404-75,BSNL
+404-76,BSNL
+404-77,BSNL
+404-78,Vi
+404-79,BSNL
+404-80,BSNL
+404-81,BSNL
+404-82,Vi
+404-83,Reliance
+404-84,Vi
+404-85,Reliance
+404-86,Vi
+404-87,Vi
+404-88,Vi
+404-89,Vi
+404-90,Airtel
+404-91,Aircel
+404-92,Airtel
+404-93,Airtel
+404-94,Airtel
+404-95,Airtel
+404-96,Airtel
+404-97,Airtel
+404-98,Airtel
+405-01,Reliance
+405-025,Tata Docomo
+405-026,Tata Docomo
+405-027,Tata Docomo
+405-028,Tata Docomo
+405-029,Tata Docomo
+405-03,Reliance
+405-030,Tata Docomo
+405-031,Tata Docomo
+405-032,Tata Docomo
+405-033,Tata Docomo
+405-034,Tata Docomo
+405-035,Tata Docomo
+405-036,Tata Docomo
+405-037,Tata Docomo
+405-038,Tata Docomo
+405-039,Tata Docomo
+405-04,Reliance
+405-041,Tata Docomo
+405-042,Tata Docomo
+405-043,Tata Docomo
+405-044,Tata Docomo
+405-045,Tata Docomo
+405-046,Tata Docomo
+405-047,Tata Docomo
+405-05,Reliance
+405-06,Reliance
+405-07,Reliance
+405-08,Reliance
+405-09,Reliance
+405-10,Reliance
+405-11,Reliance
+405-12,Reliance
+405-13,Reliance
+405-14,Reliance
+405-15,Reliance
+405-17,Reliance
+405-18,Reliance
+405-19,Reliance
+405-20,Reliance
+405-21,Reliance
+405-22,Reliance
+405-23,Reliance
+405-51,Airtel
+405-52,Airtel
+405-53,Airtel
+405-54,Airtel
+405-55,Airtel
+405-56,Airtel
+405-66,Vi
+405-67,Vi
+405-70,Vi
+405-750,Vi
+405-751,Vi
+405-752,Vi
+405-753,Vi
+405-754,Vi
+405-755,Vi
+405-756,Vi
+405-799,Vi
+405-800,Aircel
+405-801,Aircel
+405-802,Aircel
+405-803,Aircel
+405-804,Aircel
+405-805,Aircel
+405-806,Aircel
+405-807,Aircel
+405-808,Aircel
+405-809,Aircel
+405-810,Aircel
+405-811,Aircel
+405-812,Aircel
+405-818,Uninor
+405-819,Uninor
+405-820,Uninor
+405-821,Uninor
+405-822,Uninor
+405-824,Videocon Telecom
+405-827,Videocon Telecom
+405-834,Videocon Telecom
+405-840,Jio
+405-844,Uninor
+405-845,Vi
+405-846,Vi
+405-847,Vi
+405-848,Vi
+405-849,Vi
+405-850,Vi
+405-851,Vi
+405-852,Vi
+405-853,Vi
+405-854,Jio
+405-855,Jio
+405-856,Jio
+405-857,Jio
+405-858,Jio
+405-859,Jio
+405-860,Jio
+405-861,Jio
+405-862,Jio
+405-863,Jio
+405-864,Jio
+405-865,Jio
+405-866,Jio
+405-867,Jio
+405-868,Jio
+405-869,Jio
+405-870,Jio
+405-871,Jio
+405-872,Jio
+405-873,Jio
+405-874,Jio
+405-875,Uninor
+405-880,Uninor
+405-881,S Tel
+405-908,Vi
+405-909,Vi
+405-910,Vi
+405-911,Vi
+405-912,Etisalat DB
+405-913,Etisalat DB
+405-914,Etisalat DB
+405-917,Etisalat DB
+405-927,Uninor
+405-929,Uninor
+410-01,Jazz
+410-03,Ufone
+410-04,Zong
+410-06,Telenor
+410-07,Jazz
+413-02,Dialog
+413-11,Dialog
+424-02,Etisalat
+424-03,du
+440-10,NTT docomo
+440-20,SoftBank
+440-21,SoftBank
+440-50,au
+440-51,au
+440-52,au
+440-53,au
+460-00,China Mobile
+460-01,China Unicom
+460-03,China Telecom
+460-09,China Unicom
+460-11,China Telecom
+470-01,Grameenphone
+470-02,Robi
+470-03,Banglalink
+505-01,Telstra
+505-02,Optus
+505-03,Vodafone
+505-17,Optus
+505-71,Telstra
+505-72,Telstra
+505-90,Optus
+525-03,M1
+525-05,StarHub

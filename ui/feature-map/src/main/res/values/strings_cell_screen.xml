@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Cell screen. Terse labels. "Cell" for a tower, "carrier" for an operator. -->
+    <string name="cellscreen_title">Cell %1$s</string>
+    <string name="cellscreen_title_unknown_id">Cell</string>
+    <string name="cellscreen_timeline">Timeline for this cell</string>
+
+    <string name="cellscreen_loading">Loading cell</string>
+    <string name="cellscreen_unavailable">Cell data is not available on this phone.</string>
+    <string name="cellscreen_not_found">This phone has no record of this cell.</string>
+
+    <string name="cellscreen_verdict_known">Known</string>
+    <string name="cellscreen_verdict_new">New</string>
+    <string name="cellscreen_verdict_untrusted">Untrusted</string>
+    <string name="cellscreen_verdict_not_checked">Not checked</string>
+
+    <!-- %1$s is the list of SIMs that use the cell now, for example "SIM 1 · SIM 2". -->
+    <string name="cellscreen_sim">SIM %1$d</string>
+
+    <string name="cellscreen_trust_label">Trust check</string>
+    <string name="cellscreen_stage_seen">Seen before</string>
+    <string name="cellscreen_stage_distance">Distance</string>
+    <string name="cellscreen_stage_band">Band</string>
+    <string name="cellscreen_stage_neighbours">Neighbours</string>
+    <string name="cellscreen_stage_encryption">Encryption</string>
+    <string name="cellscreen_result_pass">Passed</string>
+    <string name="cellscreen_result_fail">Failed</string>
+    <string name="cellscreen_result_not_measured">Not measured</string>
+
+    <string name="cellscreen_check_seen_fail">No earlier use.</string>
+    <string name="cellscreen_check_distance_fail">The distance does not match the claim.</string>
+    <string name="cellscreen_check_distance_fail_values">Timing advance gives %1$s. The cell claims %2$s.</string>
+    <string name="cellscreen_check_band_fail">No cell on this band is known here.</string>
+    <string name="cellscreen_check_neighbours_fail">The cell lists no neighbour cells.</string>
+    <string name="cellscreen_check_encryption_fail">Connection without encryption.</string>
+    <string name="cellscreen_note_not_measured_5g">Distance is not measured on 5G.</string>
+    <string name="cellscreen_note_not_measured">No trust check result for this cell.</string>
+
+    <string name="cellscreen_incident_label">Incident</string>
+    <string name="cellscreen_incident_row">Linked incident</string>
+    <string name="cellscreen_incident_row_sub">Open the incident</string>
+    <string name="cellscreen_incident_ended">ended %1$s</string>
+    <string name="cellscreen_incident_open">open</string>
+
+    <string name="cellscreen_position_label">Position</string>
+    <string name="cellscreen_position_aside">± %1$s</string>
+    <string name="cellscreen_position_note">Position from the cell database.</string>
+    <string name="cellscreen_position_note_timing">Estimated position. From signal timing and the first fix on this cell.</string>
+    <string name="cellscreen_position_note_signal">Estimated position. From signal strength and the first fix on this cell.</string>
+    <string name="cellscreen_position_note_default">Estimated position. No timing or signal data for this cell.</string>
+    <string name="cellscreen_position_none">No position for this cell.</string>
+    <string name="cellscreen_position_show">Show on map</string>
+    <string name="cellscreen_position_cd">Position estimate of this cell</string>
+
+    <string name="cellscreen_use_label">Use</string>
+    <string name="cellscreen_use_aside">%1$d days</string>
+    <string name="cellscreen_use_caption">Hours per day</string>
+    <string name="cellscreen_use_none">No use in the last %1$d days.</string>
+    <string name="cellscreen_use_once">Used once · %1$s</string>
+    <string name="cellscreen_use_cd">Hours on this cell for each of the last %1$d days</string>
+    <string name="cellscreen_stat_hours">On this cell</string>
+    <string name="cellscreen_stat_first">First seen</string>
+    <string name="cellscreen_stat_last">Last seen</string>
+    <string name="cellscreen_stat_now">Now</string>
+    <string name="cellscreen_hours">%1$d h</string>
+
+    <string name="cellscreen_mark_untrusted">Mark untrusted</string>
+    <string name="cellscreen_remove_untrusted">Remove untrusted mark</string>
+    <string name="cellscreen_mark_trusted">Mark trusted</string>
+    <string name="cellscreen_remove_trusted">Remove trusted mark</string>
+    <string name="cellscreen_choice_failed">The choice did not save. Try again.</string>
+
+    <string name="cellscreen_ids_label">Technical</string>
+    <string name="cellscreen_ids_share">Share</string>
+    <string name="cellscreen_ids_share_title">Share cell identifiers</string>
+    <string name="cellscreen_id_plmn">PLMN</string>
+    <string name="cellscreen_id_cell">Cell ID</string>
+    <string name="cellscreen_id_cell_value">%1$s (0x%2$s)</string>
+    <string name="cellscreen_id_arfcn">ARFCN</string>
+    <string name="cellscreen_id_pci">PCI</string>
+    <string name="cellscreen_id_ta">Timing advance</string>
+    <string name="cellscreen_id_first_seen">First seen</string>
+    <string name="cellscreen_head_title">%1$s %2$s cell</string>
+    <string name="cellscreen_head_title_no_carrier">%1$s cell</string>
+    <string name="cellscreen_head_about">About %1$s</string>
+    <string name="cellscreen_head_time_span">%1$s, %2$s</string>
+    <string name="cellscreen_check_seen_pass">Used before</string>
+    <string name="cellscreen_check_distance_pass">Matches the claimed distance</string>
+    <string name="cellscreen_check_band_pass">Usual band here</string>
+    <string name="cellscreen_check_neighbours_pass">Lists neighbour cells</string>
+    <string name="cellscreen_check_encryption_pass">Encrypted</string>
+    <string name="cellscreen_did_avoided">Avoided while marked untrusted</string>
+    <string name="cellscreen_did_trusted">Not avoided while marked trusted</string>
+    <string name="cellscreen_show_timeline">Show on timeline</string>
+    <string name="cellscreen_ids_copy">Copy</string>
+    <string name="cellscreen_id_area_tac">TAC</string>
+    <string name="cellscreen_id_area_lac">LAC</string>
+    <string name="cellscreen_id_bsic">BSIC</string>
+    <string name="cellscreen_id_band">Band</string>
+    <string name="cellscreen_not_known">Not known</string>
+    <string name="cellscreen_net_2g">2G</string>
+    <string name="cellscreen_net_3g">3G</string>
+    <string name="cellscreen_net_4g">4G</string>
+    <string name="cellscreen_net_5g">5G</string>
+</resources>
