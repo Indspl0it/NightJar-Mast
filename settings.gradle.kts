@@ -87,6 +87,7 @@ val nightjarProjects: Map<String, String> = linkedMapOf(
     // LSPosed module
     // Boot module (shell scripts and files, no Kotlin). The release workflow runs :module:zip.
     // The only module allowed an HTTP client
+    ":net:downloader" to "net/downloader",
     // Device profiles and replay harness
     ":profiles" to "profiles",
     // User interface

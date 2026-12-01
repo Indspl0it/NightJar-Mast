@@ -1,0 +1,7 @@
+Vector tile schema © OpenMapTiles
+
+The vector tiles use the OpenMapTiles schema. The schema is available
+under the CC-BY 4.0 licence. The map data in the tiles is © OpenStreetMap
+contributors, under the ODbL 1.0.
+
+Project page: https://openmaptiles.org/

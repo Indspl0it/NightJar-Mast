@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The neutral line on the map while the map for a new area downloads by itself. -->
+  <string name="map_auto_downloading">Downloading the map for this area</string>
+  <!-- The neutral line on the map while an automatic download waits for a connection or after an emergency. -->
+  <string name="map_auto_waiting">The map for this area downloads when a connection is available</string>
+  <!-- Settings, Map data: the label of an automatic box that has no city name. %1$s and %2$s are grid corners. -->
+  <string name="map_auto_grid_label">Area %1$s to %2$s</string>
+  <!-- Settings, Map data: the kind of a box that NightJar downloaded by itself. -->
+  <string name="map_auto_kind">Downloaded for a place you visited</string>
+</resources>

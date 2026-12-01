@@ -1,0 +1,166 @@
+package dev.nightjar.mast.downloader.tiles.provide
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import java.io.File
+
+/**
+ * Rewrites a bundled MapLibre style so that it reads only local files.
+ *
+ * - Each vector source becomes one `mbtiles://` source per box file. Each layer of that source is
+ *   repeated once per box, so every box draws with the same style.
+ * - Any other source that names a network URL is removed, with its layers.
+ * - Glyphs and sprite point at local assets.
+ *
+ * The result holds no `http` or `https` URL in a source, glyph or sprite field.
+ */
+public object LocalStyle {
+
+    private val json = Json { prettyPrint = false }
+
+    /** The key in the style `metadata` that holds the tile revision of each source. */
+    public const val REVISION_KEY: String = "nightjar:tile-revisions"
+
+    /**
+     * The local style for [files]. [glyphs] and [sprite] must be `asset://` or `file://` URLs.
+     * With no files, the vector layers are dropped and only the background stays.
+     */
+    public fun rewrite(
+        template: String,
+        files: List<File>,
+        glyphs: String,
+        sprite: String? = null,
+        revisions: Map<File, Long> = emptyMap(),
+    ): String {
+        require(isLocal(glyphs)) { "Glyphs must be a local URL." }
+        require(sprite == null || isLocal(sprite)) { "Sprite must be a local URL." }
+        val style = json.parseToJsonElement(template) as? JsonObject
+            ?: throw IllegalArgumentException("The style is not a JSON object.")
+        val sources = style["sources"] as? JsonObject ?: JsonObject(emptyMap())
+        val layers = style["layers"] as? JsonArray ?: JsonArray(emptyList())
+
+        val newSources = LinkedHashMap<String, JsonElement>()
+        val split = HashMap<String, List<String>>()
+        val kept = HashSet<String>()
+        val revisionOf = LinkedHashMap<String, Long>()
+        for ((name, element) in sources) {
+            val source = element as? JsonObject ?: continue
+            when {
+                source.string("type") == "vector" -> {
+                    val names = files.mapIndexed { i, file ->
+                        val id = "$name-box$i"
+                        newSources[id] = buildJsonObject {
+                            put("type", JsonPrimitive("vector"))
+                            put("url", JsonPrimitive(mbtilesUrl(file)))
+                        }
+                        revisions[file]?.let { revisionOf[id] = it }
+                        id
+                    }
+                    split[name] = names
+                }
+
+                !namesNetwork(source) -> {
+                    newSources[name] = source
+                    kept += name
+                }
+            }
+        }
+
+        val newLayers = ArrayList<JsonElement>()
+        for (element in layers) {
+            val layer = element as? JsonObject ?: continue
+            val source = layer.string("source")
+            when {
+                source == null -> newLayers += layer
+
+                source in kept -> newLayers += layer
+
+                source in split -> split.getValue(source).forEachIndexed { i, id ->
+                    newLayers += JsonObject(
+                        layer + mapOf(
+                            "id" to JsonPrimitive("${layer.string("id")}-box$i"),
+                            "source" to JsonPrimitive(id),
+                        ),
+                    )
+                }
+            }
+        }
+
+        val out = LinkedHashMap<String, JsonElement>(style)
+        out["sources"] = JsonObject(newSources)
+        out["layers"] = JsonArray(newLayers)
+        out["glyphs"] = JsonPrimitive(glyphs)
+        if (revisionOf.isNotEmpty()) out["metadata"] = withRevisions(style["metadata"], revisionOf)
+        if (sprite != null) out["sprite"] = JsonPrimitive(sprite) else out.remove("sprite")
+        // Font files load from the phone only: a face with any other URL is dropped.
+        style["font-faces"]?.let { faces ->
+            val local = localFontFaces(faces)
+            if (local != null) out["font-faces"] = local else out.remove("font-faces")
+        }
+        return json.encodeToString(JsonObject.serializer(), JsonObject(out))
+    }
+
+    /**
+     * The `font-faces` of a style without a face whose URL is not `asset://` or `file://`. A font
+     * name with no local face left is dropped. Returns null when nothing is left.
+     */
+    private fun localFontFaces(element: JsonElement): JsonObject? {
+        val faces = element as? JsonObject ?: return null
+        val out = LinkedHashMap<String, JsonElement>()
+        for ((name, value) in faces) {
+            val kept: JsonElement? = when (value) {
+                is JsonPrimitive -> value.takeIf { it.isString && isLocal(it.content) }
+                is JsonObject -> value.takeIf { faceIsLocal(it) }
+                is JsonArray -> JsonArray(value.filter(::faceIsLocal)).takeIf { it.isNotEmpty() }
+            }
+            if (kept != null) out[name] = kept
+        }
+        return if (out.isEmpty()) null else JsonObject(out)
+    }
+
+    private fun faceIsLocal(face: JsonElement): Boolean = when (face) {
+        is JsonPrimitive -> face.isString && isLocal(face.content)
+        is JsonObject -> face.string("url")?.let(::isLocal) == true
+        is JsonArray -> false
+    }
+
+    /**
+     * The `metadata` of the style with the tile revision of each source whose box still downloads.
+     * A revision is the count of tiles that the box holds. The map compares the revisions and reloads
+     * only the sources whose revision changed, so it reads the tiles that were stored since. The
+     * style spec allows any key in `metadata`.
+     */
+    private fun withRevisions(metadata: JsonElement?, revisions: Map<String, Long>): JsonObject {
+        val base = (metadata as? JsonObject)?.toMutableMap() ?: LinkedHashMap()
+        base[REVISION_KEY] = JsonObject(revisions.mapValues { JsonPrimitive(it.value) })
+        return JsonObject(base)
+    }
+
+    /** The `mbtiles://` URL of [file]: the scheme, then the absolute path that starts with a slash. */
+    internal fun mbtilesUrl(file: File): String {
+        val path = file.absolutePath.replace('\\', '/')
+        return "mbtiles://" + if (path.startsWith("/")) path else "/$path"
+    }
+
+    private fun isLocal(url: String): Boolean = url.startsWith("asset://") || url.startsWith("file://")
+
+    private fun namesNetwork(source: JsonObject): Boolean = source.values.any { hasNetworkUrl(it) }
+
+    private fun hasNetworkUrl(element: JsonElement): Boolean = when (element) {
+        is JsonPrimitive ->
+            element.isString &&
+                element.content.let { it.startsWith("http://") || it.startsWith("https://") }
+
+        is JsonArray -> element.any(::hasNetworkUrl)
+
+        is JsonObject -> element.values.any(::hasNetworkUrl)
+    }
+
+    private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.jsonPrimitive?.contentOrNull
+}

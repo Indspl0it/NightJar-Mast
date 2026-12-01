@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The name of the notification channel for the map download. -->
+  <string name="map_download_channel_name">Map download</string>
+  <!-- The description of the notification channel for the map download. -->
+  <string name="map_download_channel_description">Shows while NightJar downloads the offline map for an area.</string>
+  <!-- The title of the notification while the map downloads. -->
+  <string name="map_download_title">Downloading the map</string>
+  <!-- The line of the notification before the first tile is done. -->
+  <string name="map_download_starting">Starting the download</string>
+  <!-- The line of the notification with the progress. %1$d is the finished tiles, %2$d is all tiles of this area. -->
+  <string name="map_download_progress">%1$d of %2$d tiles</string>
+  <!-- The line of the notification while the download waits: no network, a stop of the work, or a failure. -->
+  <string name="map_download_waiting">Waiting to continue the download</string>
+</resources>

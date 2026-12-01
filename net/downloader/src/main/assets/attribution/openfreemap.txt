@@ -1,0 +1,17 @@
+Tiles: OpenFreeMap
+
+The map tiles are served by OpenFreeMap (https://tiles.openfreemap.org),
+vector tiles in the OpenMapTiles schema, zoom 0 to 14. NightJar
+downloads whole grid boxes of tiles and keeps them on the phone. It
+needs no account and no API key, and it never sends your position to
+the tile server.
+
+Attribution shown on the map:
+OpenFreeMap © OpenMapTiles Data from OpenStreetMap
+
+Each offline download is at most 3,000 tiles and at most 50 MB, made
+with one request at a time. Requests use a fixed, generic browser
+User-Agent, so they do not show that the phone runs NightJar.
+
+Project page: https://openfreemap.org/
+Terms of service: https://openfreemap.org/tos/

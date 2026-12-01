@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "credits": [
+    {
+      "id": "osm",
+      "text": "© OpenStreetMap contributors",
+      "licence": "attribution/odbl-1.0.txt"
+    },
+    {
+      "id": "openmaptiles",
+      "text": "© OpenMapTiles",
+      "licence": "attribution/openmaptiles.txt"
+    },
+    {
+      "id": "openfreemap",
+      "text": "Tiles: OpenFreeMap",
+      "licence": "attribution/openfreemap.txt"
+    }
+  ]
+}

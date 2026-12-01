@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "hosts": [
+    {
+      "host": "tiles.openfreemap.org",
+      "secretQueryKeys": [],
+      "templates": [
+        { "job": "tile_box", "path": "/planet/latest/{zoom:digits}/{x:digits}/{y:digits}.pbf" }
+      ]
+    }
+  ]
+}
