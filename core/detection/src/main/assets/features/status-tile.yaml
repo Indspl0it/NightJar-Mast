@@ -1,0 +1,26 @@
+id: status_tile
+kind: platform
+category: platform
+title: "@string/feature_status_tile_title"
+summary: "@string/feature_status_tile_summary"
+requires: {}
+min_install_level: L1
+status: feasible
+per_sim: false
+cost:
+  text: "@string/feature_platform_no_cost"
+  impact: none
+revert:
+  type: none
+  text: "@string/feature_platform_no_revert"
+restart_required: false
+presets:
+  watch: "on"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: false
+  group: common
+  order: 14
+safety_radio_write: false
+honest_limit: "@string/feature_status_tile_honest_limit"

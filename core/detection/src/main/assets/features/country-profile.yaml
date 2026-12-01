@@ -1,0 +1,27 @@
+id: country_profile
+kind: platform
+category: platform
+title: "@string/feature_country_profile_title"
+summary: "@string/feature_country_profile_summary"
+requires:
+  all: [data.country_profile]
+min_install_level: L1
+status: feasible
+per_sim: false
+cost:
+  text: "@string/feature_platform_no_cost"
+  impact: none
+revert:
+  type: none
+  text: "@string/feature_platform_no_revert"
+restart_required: false
+presets:
+  watch: "on"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: false
+  group: common
+  order: 12
+safety_radio_write: false
+honest_limit: "@string/feature_country_profile_honest_limit"

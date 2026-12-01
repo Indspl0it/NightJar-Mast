@@ -1,0 +1,43 @@
+# Settings of the optional pattern-model layer.
+#
+# The layer scores sequences of normalized event types with a small on-device model and marks an
+# unusual sequence in Timeline. It never raises an alert: the signal is WEAK and Info only, the
+# engine clamps any output of this kind to WEAK, and no notification is requested.
+#
+# Default off. When the layer is off, no model is loaded.
+#
+# Model check: the layer loads a model file only when its SHA-256 equals model.sha256. With no
+# hash, or a hash that does not match, the layer stays inactive and shows the unverified reason.
+#
+# The validation result of this layer is "no": the repository has no 7 days of
+# recorder data and no public attack corpus, so the separation and the Info rate cannot be
+# measured. So no model ships, model.file and model.sha256 are empty, and the layer is unverified
+# on every tier. A later version adds the model and its hash only after the measurement.
+id: ml_layer
+kind: ml
+version: 1
+default_enabled: false
+signal: { key: ml_sequence_anomaly, raw: INFO, class: WEAK, incident_type: info_only }
+notify: false
+model:
+  file: ""
+  sha256: ""
+  max_size_bytes: 2097152
+  max_ms_per_batch: 5
+gates: [attach_window]
+# The layer gives no output while an emergency call is active.
+quiet_during_emergency_call: true
+state: { tiers: [T1, T2, T3, T4, T5], status: unverified, reason: "@string/ml_layer_na_unverified" }
+# The validation numbers of the layer. The false-alarm check reports the Info rate on 7 days of
+# recorder data, with no threshold. The replay check reports the score separation on the
+# Rayhunter and SnoopSnitch corpora. Neither ran: the data is not in the repository.
+validation:
+  fp_check: not_run
+  info_rows_per_day_per_sim: null
+  replay_check: not_run
+  separation_auc: null
+strings:
+  title: "@string/ml_layer_title"
+  summary: "@string/ml_layer_summary"
+  innocentCauses: ["@string/ml_layer_innocent_model"]
+  whatToDo: ["@string/ml_layer_todo_review"]

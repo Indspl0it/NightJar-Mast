@@ -1,0 +1,27 @@
+id: policy_triggers
+kind: platform
+category: platform
+title: "@string/feature_policy_triggers_title"
+summary: "@string/feature_policy_triggers_summary"
+requires:
+  all: [ctx.journal]
+min_install_level: L1
+status: feasible
+per_sim: true
+cost:
+  text: "@string/feature_platform_no_cost"
+  impact: none
+revert:
+  type: automatic
+  text: "@string/feature_policy_triggers_revert"
+restart_required: false
+presets:
+  watch: "off"
+  guard: "off"
+  lockdown: "off"
+shield:
+  visible: false
+  group: common
+  order: 11
+safety_radio_write: false
+honest_limit: "@string/feature_policy_triggers_honest_limit"

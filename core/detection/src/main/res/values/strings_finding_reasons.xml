@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!--
+    One line for each finding reason that has no line in its analyzer strings file. The name is
+    finding_reason_ and the reason key. FindingReasonCatalog lists every reason, also those that
+    use a line from an analyzer strings file. Timeline and Incident show these lines. A line with a
+    placeholder says in its comment what the values are.
+    Style: terse and technical, "<thing>: <value> (<context>)", one fact, no full stop.
+  -->
+
+  <!-- SIM check failures. -->
+  <string name="finding_reason_auth_failure_burst">SIM authentication: repeated failures</string>
+  <string name="finding_reason_auth_reject">SIM authentication: rejected by network</string>
+  <string name="finding_reason_sync_failure_seen">SIM authentication: sequence mismatch</string>
+
+  <!-- Call forwarding. The value is the forwarding service: a finding_token_ label below. -->
+  <string name="finding_reason_forwarding_changed">Call forwarding changed: %1$s</string>
+  <string name="finding_reason_forwarding_changed_plain">Call forwarding changed</string>
+  <string name="finding_reason_forwarding_active_at_baseline">Call forwarding: on at first check</string>
+  <string name="finding_reason_forwarding_changed_by_user">Call forwarding changed: %1$s (by user)</string>
+  <string name="finding_reason_forwarding_changed_by_user_plain">Call forwarding changed (by user)</string>
+
+  <!-- Carrier changes. -->
+  <string name="finding_reason_carrier_config_changed_plain">Carrier config changed</string>
+  <string name="finding_reason_oma_dm_session">OMA-DM session: opened by carrier</string>
+  <string name="finding_reason_rcs_reprovision_untrusted">RCS provisioning changed: source is not the carrier</string>
+  <string name="finding_reason_cleartext_http_system_uid">Cleartext HTTP: system UID</string>
+
+  <!-- Cells that copy or break the rules. -->
+  <string name="finding_reason_cloned_cell">Cell ID: same ID on two channels</string>
+  <string name="finding_reason_test_plmn">PLMN: test network code</string>
+  <string name="finding_reason_unknown_mcc">MCC: not assigned</string>
+  <string name="finding_reason_reserved_tac">TAC: reserved value</string>
+  <string name="finding_reason_reserved_lac">LAC: reserved value</string>
+  <string name="finding_reason_zero_cell_id">Cell ID: 0</string>
+  <string name="finding_reason_cell_id_out_of_range">Cell ID: out of range</string>
+
+  <!-- Modem restarts. -->
+  <string name="finding_reason_modem_restart">Modem restart: unexpected</string>
+  <string name="finding_reason_telephony_app_crash_plain">Phone service: crashed</string>
+  <string name="finding_reason_restart_unseen_plain">Modem restart: while NightJar was not running</string>
+
+  <!-- Data sent by the system. -->
+  <string name="finding_reason_egress_seen">System UID egress: data sent to a server</string>
+
+  <!-- SIM ID requests. -->
+  <string name="finding_reason_without_attach">IMSI request: before attach</string>
+  <string name="finding_reason_after_auth">IMSI request: after authentication</string>
+  <string name="finding_reason_identify_then_drop">IMSI request: then connection dropped</string>
+  <string name="finding_reason_identify_then_drop_roaming">IMSI request: then connection dropped (roaming)</string>
+  <string name="finding_reason_no_followup">IMSI request: no follow-up message</string>
+  <string name="finding_reason_imei_requested_pre_security">IMEI request: before security mode</string>
+  <string name="finding_reason_identity_exposure_ratio">IMSI requests: above baseline for this carrier</string>
+  <string name="finding_reason_reject_after_identity_request">Reject: after IMSI request</string>
+  <string name="finding_reason_limited_service">Limited service: after IMSI request</string>
+
+  <!-- Service loss. -->
+  <string name="finding_reason_no_service_good_signal">No service: signal strong</string>
+  <string name="finding_reason_rlf_burst">Radio link failures: burst</string>
+  <string name="finding_reason_sinr_collapse_high_rsrp_plain">SINR collapse: RSRP strong</string>
+
+  <!-- Location requests. -->
+  <string name="finding_reason_location_in_reports_pre_security">Location in measurement reports: requested before security mode</string>
+  <string name="finding_reason_logged_measurements_pre_security">Logged measurements: requested before security mode</string>
+  <string name="finding_reason_location_report_request_pre_security">Location report: requested before security mode</string>
+  <string name="finding_reason_network_location_delivered">Network location request: position sent</string>
+  <string name="finding_reason_supl_init_location_request">SUPL INIT: location request</string>
+  <string name="finding_reason_rrlp_request_before_cipher">RRLP position request: before cipher (2G)</string>
+  <string name="finding_reason_rrlp_request_after_cipher">RRLP position request: after cipher (2G)</string>
+
+  <!-- Cell setup. -->
+  <string name="finding_reason_no_neighbours">No neighbour list in SIB</string>
+  <string name="finding_reason_area_code_differs">TAC/LAC: differs from neighbour cells</string>
+  <string name="finding_reason_sib_no_neighbours">SIB neighbour list: empty</string>
+  <string name="finding_reason_sib_flip_flop">SIB: changed repeatedly</string>
+  <string name="finding_reason_sib_legacy_priority">SIB priority: 2G above 4G</string>
+  <string name="finding_reason_new_cell_familiar_place">New cell: short-lived (familiar place)</string>
+
+  <!-- Connection loops. -->
+  <string name="finding_reason_si_reacq_loop">SIB: re-read loop</string>
+  <string name="finding_reason_rach_rlf_loop">RACH and link failure: loop on one cell</string>
+
+  <!-- Modem clients. -->
+  <string name="finding_reason_unexpected_modem_client_plain">Modem client: unknown app</string>
+  <string name="finding_reason_unexpected_ril_caller_plain">RIL command: unknown app</string>
+  <string name="finding_reason_modem_blocked_fake_bts">Fake 2G cell: blocked by modem</string>
+
+  <!-- Network type changes. -->
+  <string name="finding_reason_dropped_to_2g">Network type: 4G/5G to 2G</string>
+  <string name="finding_reason_dropped_to_3g">Network type: 4G/5G to 3G</string>
+  <string name="finding_reason_on_2g_not_learned">2G cell: not learned for this place</string>
+  <string name="finding_reason_on_2g_partner_roaming">2G cell: partner network</string>
+  <string name="finding_reason_sa_pushed_to_nsa">5G SA to NSA: RSRP strong</string>
+  <string name="finding_reason_release_to_2g_before_security">Release to 2G: before security mode</string>
+  <string name="finding_reason_release_to_3g_before_security">Release to 3G: before security mode</string>
+  <string name="finding_reason_priority_to_2g_or_3g_before_security">2G/3G priority: set before security mode</string>
+  <string name="finding_reason_moved_to_2g_before_security">Move to 2G: before security mode</string>
+
+  <!-- Network name. -->
+  <string name="finding_reason_network_name_malformed_plain">Network name: malformed</string>
+
+  <!-- Time. -->
+  <string name="finding_reason_network_time_jump">Network time: off by more than 2 min</string>
+  <string name="finding_reason_nitz_odd">NITZ: zone does not fit MCC</string>
+
+  <!-- Encryption. -->
+  <string name="finding_reason_null_security">Cipher: off</string>
+  <string name="finding_reason_session_logged_plain">Security mode: started</string>
+  <string name="finding_reason_smc_without_aka">Security mode: before authentication</string>
+  <!-- The first value is the algorithm before. The second value is the algorithm now. Both are tokens. -->
+  <string name="finding_reason_weaker_cipher">Cipher downgrade: %1$s to %2$s</string>
+  <string name="finding_reason_weaker_cipher_plain">Cipher downgrade</string>
+  <string name="finding_reason_suci_null_scheme">SUCI: null scheme</string>
+
+  <!-- Monitoring gaps. -->
+  <string name="finding_reason_diag_silent">Modem log: no data</string>
+  <string name="finding_reason_no_nas_5min">NAS messages: none for 5 min</string>
+  <string name="finding_reason_bridge_down">Root bridge: down (no modem data)</string>
+  <string name="finding_reason_lsposed_not_loaded">LSPosed module: not loaded</string>
+
+  <!-- Calls. -->
+  <string name="finding_reason_silent_call_pattern">MT call: dropped before ring (repeated)</string>
+  <string name="finding_reason_vowifi_untrusted">VoWiFi: unfamiliar Wi-Fi network</string>
+
+  <!-- eSIM and SIM. -->
+  <string name="finding_reason_euicc_test_profile_enabled">eSIM test profile: active</string>
+  <!-- The value is the reject cause number. -->
+  <string name="finding_reason_sim_invalid_after_reject">SIM invalid: after reject cause %1$d</string>
+  <string name="finding_reason_sim_invalid_after_reject_plain">SIM invalid: after reject</string>
+  <string name="finding_reason_denied_after_reject">Service denied: after reject cause %1$d</string>
+  <string name="finding_reason_denied_after_reject_plain">Service denied: after reject</string>
+  <string name="finding_reason_denied_reject_not_seen">Service denied: reject not seen</string>
+  <string name="finding_reason_identity_changed_after_outage">SIM identity changed: after service loss</string>
+  <string name="finding_reason_identity_changed">SIM identity changed</string>
+  <string name="finding_reason_esim_profile_change">eSIM profile changed</string>
+  <string name="finding_reason_esim_profile_change_not_user">eSIM profile changed (not by user)</string>
+
+  <!-- Location sources. -->
+  <string name="finding_reason_far_from_prior">Cell location: far from earlier sightings</string>
+  <string name="finding_reason_impossible_speed">Cell sequence: impossible travel speed</string>
+  <!-- The first value is a distance in metres. The second value is the reference source: a finding_token_ label below. -->
+  <string name="finding_reason_position_disagreement">Position mismatch: %1$d m (network vs %2$s)</string>
+  <string name="finding_reason_position_disagreement_plain">Position mismatch: network vs other source</string>
+  <string name="finding_reason_nfw_position_context">Network location request: sources disagree</string>
+
+  <!-- A reason that NightJar does not know. Shown instead of the reason key. -->
+  <string name="finding_reason_unknown">Event on this cell</string>
+
+  <!--
+    Token labels. A reason line shows the label in place of a code word that an analyzer gives as
+    a format value. The name is finding_token_ and the token in lower case. A token without a label
+    shows as it is.
+  -->
+  <!-- Call forwarding services, in "Call forwarding changed: %1$s". -->
+  <string name="finding_token_cfu">unconditional</string>
+  <string name="finding_token_cfb">busy</string>
+  <string name="finding_token_cfnry">no reply</string>
+  <string name="finding_token_cfnrc">not reachable</string>
+  <!-- Position sources, in "(network vs %2$s)". -->
+  <string name="finding_token_gnss">GNSS</string>
+  <string name="finding_token_wifi">Wi-Fi</string>
+  <!-- Encryption algorithms that have no plain name, and the 2G names with their usual slash. -->
+  <string name="finding_token_unknown">unknown</string>
+  <string name="finding_token_unspecified">unknown</string>
+  <string name="finding_token_not_signalled">not signalled</string>
+  <string name="finding_token_a5_0">A5/0</string>
+  <string name="finding_token_a5_1">A5/1</string>
+  <string name="finding_token_a5_2">A5/2</string>
+  <string name="finding_token_a5_3">A5/3</string>
+  <string name="finding_token_a5_4">A5/4</string>
+  <string name="finding_token_a5_5">A5/5</string>
+  <string name="finding_token_a5_6">A5/6</string>
+  <string name="finding_token_a5_7">A5/7</string>
+</resources>

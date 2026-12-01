@@ -1,0 +1,21 @@
+# Settings of the analyzer version checks. Every signal carries the id and the version of the
+# analyzer that made it, and every incident records them. When an analyzer changes, a re-score of
+# the stored raw events makes a new verdict that links to the old one. The old verdict stays.
+#
+# Rules that the lint test applies to every descriptor in the analyzers asset folder:
+# - require_fields: the descriptor has an id, a whole-number version and a changelog.
+# - changelog_entry_per_version: the changelog has an entry for the current version.
+# - version_monotonic: the version is not lower than the version of the same id in the manifest
+#   of the previous release. A descriptor that is new in this release has no earlier version.
+# Rules for the re-score:
+# - rescore_keeps_history: a re-score adds a new verdict record with the new analyzer version and a
+#   link to the old record. It never changes or deletes the old record or the raw events.
+id: analyzer_versioning
+kind: lint_config
+version: 1
+require_fields: [id, version, changelog]
+version_monotonic: true
+version_monotonic_against: previous_release_manifest
+changelog_entry_per_version: true
+rescore_keeps_history: true
+rescored_text: "@string/analyzer_versioning_rescored"

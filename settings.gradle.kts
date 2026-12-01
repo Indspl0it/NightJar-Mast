@@ -64,6 +64,7 @@ val nightjarProjects: Map<String, String> = linkedMapOf(
     ":dal:api" to "dal/api",
     // Core runtime
     ":core:context" to "core/context",
+    ":core:detection" to "core/detection",
     ":core:store" to "core/store",
     // Quality: debug tooling, shared test harness, static checks
     // Device abstraction layer and vendor backends

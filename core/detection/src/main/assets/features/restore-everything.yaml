@@ -1,0 +1,27 @@
+id: restore_everything
+kind: platform
+category: platform
+title: "@string/feature_restore_everything_title"
+summary: "@string/feature_restore_everything_summary"
+requires:
+  all: [ctx.journal]
+min_install_level: L1
+status: feasible
+per_sim: false
+cost:
+  text: "@string/feature_platform_no_cost"
+  impact: none
+revert:
+  type: none
+  text: "@string/feature_platform_no_revert"
+restart_required: false
+presets:
+  watch: "on"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: false
+  group: common
+  order: 5
+safety_radio_write: false
+honest_limit: "@string/feature_restore_everything_honest_limit"

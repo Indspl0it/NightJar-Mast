@@ -1,0 +1,26 @@
+id: partition_restore_guide
+kind: platform
+category: platform
+title: "@string/feature_partition_restore_guide_title"
+summary: "@string/feature_partition_restore_guide_summary"
+requires: {}
+min_install_level: L1
+status: feasible
+per_sim: false
+cost:
+  text: "@string/feature_platform_no_cost"
+  impact: none
+revert:
+  type: none
+  text: "@string/feature_platform_no_revert"
+restart_required: false
+presets:
+  watch: "on"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: false
+  group: common
+  order: 9
+safety_radio_write: false
+honest_limit: "@string/feature_partition_restore_guide_honest_limit"

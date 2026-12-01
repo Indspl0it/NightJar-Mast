@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Shown in the incident detail after a re-score: the new rule version, the old rule version, then the new verdict. -->
+  <string name="analyzer_versioning_rescored">Re-rated: rule v%1$d (was v%2$d), %3$s</string>
+</resources>

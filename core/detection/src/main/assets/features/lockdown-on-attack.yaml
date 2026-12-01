@@ -1,0 +1,27 @@
+id: lockdown_on_attack
+kind: platform
+category: platform
+title: "@string/feature_lockdown_on_attack_title"
+summary: "@string/feature_lockdown_on_attack_summary"
+requires:
+  all: [ctx.journal]
+min_install_level: L1
+status: feasible
+per_sim: true
+cost:
+  text: "@string/feature_lockdown_on_attack_cost"
+  impact: service_gap
+revert:
+  type: automatic
+  text: "@string/feature_lockdown_on_attack_revert"
+restart_required: false
+presets:
+  watch: "off"
+  guard: "off"
+  lockdown: "off"
+shield:
+  visible: false
+  group: common
+  order: 60
+safety_radio_write: false
+honest_limit: "@string/feature_lockdown_on_attack_honest_limit"

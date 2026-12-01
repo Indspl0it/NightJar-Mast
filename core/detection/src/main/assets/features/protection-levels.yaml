@@ -1,0 +1,27 @@
+id: protection_levels
+kind: platform
+category: platform
+title: "@string/feature_protection_levels_title"
+summary: "@string/feature_protection_levels_summary"
+requires:
+  all: [ctx.journal]
+min_install_level: L1
+status: feasible
+per_sim: true
+cost:
+  text: "@string/feature_protection_levels_cost"
+  impact: coverage_loss
+revert:
+  type: automatic
+  text: "@string/feature_protection_levels_revert"
+restart_required: false
+presets:
+  watch: "on"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: false
+  group: common
+  order: 10
+safety_radio_write: false
+honest_limit: "@string/feature_protection_levels_honest_limit"

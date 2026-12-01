@@ -1,0 +1,27 @@
+id: device_check
+kind: platform
+category: platform
+title: "@string/feature_device_check_title"
+summary: "@string/feature_device_check_summary"
+requires:
+  all: [sys.root]
+min_install_level: L1
+status: feasible
+per_sim: false
+cost:
+  text: "@string/feature_platform_no_cost"
+  impact: none
+revert:
+  type: none
+  text: "@string/feature_platform_no_revert"
+restart_required: false
+presets:
+  watch: "on"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: false
+  group: common
+  order: 0
+safety_radio_write: false
+honest_limit: "@string/feature_device_check_honest_limit"

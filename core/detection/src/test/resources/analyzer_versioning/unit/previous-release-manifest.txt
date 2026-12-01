@@ -1,0 +1,39 @@
+# Analyzer versions of the previous release: one line per analyzer, "<id> <version>".
+# The descriptor lint fails when a shipped descriptor has a lower version than this list.
+# The release workflow replaces this list with the versions of each new release.
+call_forwarding_watchdog 1
+carrier_remote_mgmt_log 1
+cloned_cell 1
+crash_correlator 1
+egress_observation 1
+good_radio_deregistration 1
+identity_request 1
+imei_before_security 1
+imsi_exposure_ratio 1
+imsi_forcing_reject 1
+invalid_identity 1
+jamming 1
+location_measurement_request 1
+lonesome_cell 1
+modem_fake_bts_blocked 1
+network_downgrade 1
+network_name_anomaly 1
+nfw_location_log 1
+ni_supl_init 1
+nitz_jump 1
+null_cipher 1
+pipeline_health 1
+presecurity_redirect 1
+rrlp_outside_emergency 1
+short_lived_cell 1
+sib_flip_flop 1
+sib_legacy_priority 1
+silent_call 2
+sim_invalid_lockout 1
+sim_ota_download 1
+sim_refresh_changes 1
+sim_swap 1
+smc_without_aka 1
+suci_weakness 1
+vowifi_untrusted_wifi 1
+weaker_2g_cipher 1

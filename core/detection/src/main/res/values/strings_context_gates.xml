@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Harmless-cause lines. The incident detail shows one line for each gate that fired. -->
+  <string name="context_gates_gate_attach">Right after attach (repeat requests are common)</string>
+  <string name="context_gates_gate_roaming">Roaming (partner networks behave differently)</string>
+  <string name="context_gates_gate_two_g">2G seen here on this network before</string>
+  <string name="context_gates_gate_coverage">Both SIMs lost service at weak signal (coverage gap)</string>
+  <string name="context_gates_gate_long_disconnect">Long offline period before this</string>
+</resources>

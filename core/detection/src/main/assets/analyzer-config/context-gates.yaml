@@ -1,0 +1,59 @@
+# Settings of the context gates. A gate is a harmless explanation that the context gives (the
+# phone just connected, roaming, and so on). The gate engine evaluates the
+# gates from the data below. The correlator lowers the verdict of an incident by one step when a
+# gate fires, and never by more than one step, also when several gates fire. A gate never raises a
+# verdict and never goes below info. The incident detail shows each fired gate as a "Could it be
+# harmless?" line.
+#
+# Rules for every gate:
+# - A gate lowers a finding only when the descriptor of the finding names the gate in its gates
+#   field. A gate with tags lowers only findings that also carry one of the tags.
+# - A gate fires only when all of its inputs are known. An unknown input never fires a gate,
+#   because a gate makes a verdict lower (unknown is never read as harmless).
+# - The gates that compare two SIMs (coverage_hole, second_sim_witness) never fire on a phone with
+#   one SIM, and the detail leaves them out.
+#
+# Inputs: obs.reg.state (service and roaming state), obs.cell.serving (tower PLMN and RSRP),
+# ctx.two_g_learned (where 2G is normal), obs.modem.crash_ring (modem restarts; the design label
+# obs.modem.crash is an alias of it).
+id: context_gates
+kind: gate_config
+version: 1
+gates:
+  attach_window:
+    # The 2 minutes after the phone attaches, when networks often ask for identities again.
+    duration: 2m
+    opened_by: [boot, airplane_mode_off, sim_insert, modem_restart, long_disconnection_end]
+    line: "@string/context_gates_gate_attach"
+  long_disconnection:
+    # No service on the SIM for at least 30 minutes (for example a flight). When service returns,
+    # it opens an attach window.
+    min_no_service: 30m
+    opens: attach_window
+    line: "@string/context_gates_gate_long_disconnect"
+  roaming_foreign_plmn:
+    # The tower PLMN is not the home PLMN of the SIM (equivalent PLMNs count as home), and the
+    # service state says roaming. Both are needed.
+    tower_plmn_not_home: true
+    equivalent_plmns_are_home: true
+    service_state_roaming: true
+    line: "@string/context_gates_gate_roaming"
+  two_g_normal_here:
+    # The learned 2G state for the serving PLMN and place is two_g_normal_here. Any other state
+    # (for example not_learned) does not fire the gate.
+    learned_state: two_g_normal_here
+    tags: [downgrade]
+    line: "@string/context_gates_gate_two_g"
+  coverage_hole:
+    # Both SIMs lost 4G or 5G within 30 seconds of each other, and both had a median RSRP below
+    # -110 dBm (LTE RSRP or NR SS-RSRP) over the 60 seconds before. A SIM with no RSRP data in that
+    # time does not count as weak.
+    both_sims: true
+    max_gap: 30s
+    median_rsrp_below_dbm: -110
+    rsrp_history: 60s
+    line: "@string/context_gates_gate_coverage"
+  second_sim_witness:
+    # The rules come from the witness config of the second-SIM witness detector.
+    both_sims: true
+    rules_from: witness_config

@@ -1,0 +1,61 @@
+# Settings of the incident correlator. The correlator groups signals into incidents and gives each
+# incident one verdict from corroborated evidence. Combining weak evidence with OR raises the
+# false-alarm rate above that of the worst member, so a verdict needs the evidence that the rules
+# below name. The correlator engine does not read this file at run time: its values are constants
+# in the correlator code, and a unit test checks that this file agrees with them. To change a value,
+# change the code and this file together.
+#
+# Signal classes: S is the number of STRONG signals in the incident, M the number of MEDIUM
+# signals and W the number of WEAK signals. Counting rules:
+# - dedupe source_event: two signals that cite the same source event count once, at the higher
+#   class (for example a redirect that two detectors report).
+# - same_detector_repeat count_once: repeats of one signal key in an incident raise a counter on
+#   that signal. They never raise S, M or W. The 596 repeats of one key on one tower give one
+#   incident with a count of 596.
+# - same_tower: the signals come from the same tower cluster.
+#
+# The verdict rules are tried in order. The first rule that matches gives the verdict and the
+# reason text. When no rule matches, the verdict is info. A rule matches when every count in min
+# is reached, no count is above its max, and same_tower holds when the rule asks for it.
+#
+# Gates: each fired context gate can lower the verdict, but all gates together lower it by at most
+# gates_lower_steps. Gates never raise a verdict and never go below info. An info verdict asks for
+# no notification.
+#
+# The correlator runs on every tier. It has no card of its own, so it has no title, harmless causes
+# or actions.
+id: incident_correlator
+kind: correlation_config
+version: 1
+window_minutes: 10
+close_after_quiet_minutes: 15
+fold_same_signature_minutes: 30
+status_lookback_hours: 24
+group_by: [sim, tower_cluster]
+# A tower cluster is the serving cell plus the cells with the same eNB or gNB ID, or with the same
+# TAC and ARFCN within 1 km.
+tower_cluster:
+  same_node_id: true
+  same_tac_and_arfcn_within_m: 1000
+verdict_rules:
+  - { verdict: likely_attack, reason: "@string/incident_correlator_reason_two_strong", min: { strong: 2 } }
+  - { verdict: likely_attack, reason: "@string/incident_correlator_reason_strong_medium", min: { strong: 1, medium: 1 } }
+  - verdict: likely_attack
+    reason: "@string/incident_correlator_reason_strong_weak"
+    min: { strong: 1, weak: 2 }
+    same_tower: true
+  - { verdict: worth_a_look, reason: "@string/incident_correlator_reason_one_strong", min: { strong: 1 }, max: { strong: 1 } }
+  - { verdict: worth_a_look, reason: "@string/incident_correlator_reason_two_medium", min: { medium: 2 } }
+  - verdict: worth_a_look
+    reason: "@string/incident_correlator_reason_medium_weak"
+    min: { medium: 1, weak: 1 }
+    same_tower: true
+default_verdict: info
+notify_min_verdict: worth_a_look
+dedupe: source_event
+same_detector_repeat: count_once
+# The text for a folded repeat: the count, then the first and last time. It is a plurals
+# resource: the count selects the quantity form and is also the first format argument.
+folded_reason: "@plurals/incident_correlator_reason_folded"
+gates_lower_steps: 1
+gates_may_raise: false

@@ -1,0 +1,27 @@
+id: enforcement_journal
+kind: platform
+category: platform
+title: "@string/feature_enforcement_journal_title"
+summary: "@string/feature_enforcement_journal_summary"
+requires:
+  all: [ctx.journal]
+min_install_level: L1
+status: feasible
+per_sim: false
+cost:
+  text: "@string/feature_platform_no_cost"
+  impact: none
+revert:
+  type: none
+  text: "@string/feature_platform_no_revert"
+restart_required: false
+presets:
+  watch: "on"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: false
+  group: common
+  order: 4
+safety_radio_write: false
+honest_limit: "@string/feature_enforcement_journal_honest_limit"
