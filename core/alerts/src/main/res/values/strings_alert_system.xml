@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- System notices that are not about an incident. Terse and technical (ASD-STE100). -->
+
+    <!-- Lockdown. -->
+    <string name="system_lockdown_title">Lockdown on</string>
+    <string name="system_lockdown_text_all">Scope: all SIMs.</string>
+    <plurals name="system_lockdown_text_sims">
+        <item quantity="one">Scope: %1$d SIM.</item>
+        <item quantity="other">Scope: %1$d SIMs.</item>
+    </plurals>
+    <string name="system_action_restore">Restore</string>
+
+    <!-- Monitoring service. The words are the monitoring glossary: Live, Limited, Not watching, Starting. -->
+    <string name="system_monitoring_text">Monitoring</string>
+    <string name="system_monitoring_live">Live</string>
+    <string name="system_monitoring_limited">Limited</string>
+    <string name="system_monitoring_not_watching">Not monitored</string>
+    <string name="system_monitoring_starting">Starting</string>
+    <string name="system_level_watch">Detect</string>
+    <string name="system_level_guard">Prevent</string>
+    <string name="system_level_lockdown">Lockdown</string>
+
+    <!-- Monitoring problem. Only for a real fault: a part that must run reports an error. A part that this
+         phone does not have, or data that this phone does not show, never gives this notice. -->
+    <string name="system_health_title">Monitoring problem</string>
+    <string name="system_health_text">Required part not running. Details in Monitoring.</string>
+    <string name="system_health_store_key_lost_title">Stored data unreadable</string>
+    <string name="system_health_store_key_lost_text">Store key lost on this phone. Start fresh in Monitoring.</string>
+
+    <!-- A change failed. The notice reports the failure and opens Protect. It has no retry and no undo.
+         The title is the change name, then "failed", then the SIM: "Block 2G failed on SIM 1". -->
+    <string name="system_change_failed_title">%1$s failed</string>
+    <string name="system_change_failed_title_on">%1$s failed on %2$s</string>
+    <string name="system_change_failed_both_sims">both SIMs</string>
+    <string name="system_action_open_protect">Open Protect</string>
+    <string name="system_change_block_2g">Block 2G</string>
+    <string name="system_change_require_encryption">Require encryption</string>
+    <string name="system_change_limit_location">Limit location requests</string>
+    <string name="system_change_mark_untrusted">Mark untrusted</string>
+    <string name="system_change_other">Change</string>
+    <string name="system_change_failed_block_2g">2G still on.</string>
+    <string name="system_change_failed_require_encryption">Encryption not enforced.</string>
+    <string name="system_change_failed_limit_location">Location requests still answered.</string>
+    <string name="system_change_failed_mark_untrusted">Cell not avoided.</string>
+    <string name="system_change_failed_other">Setting not as chosen.</string>
+
+    <!-- Research tools. -->
+    <string name="system_research_capture_title">Modem log capture</string>
+    <string name="system_research_capture_text">Recording on this phone. Stop in Research.</string>
+    <string name="system_research_log_mask_title">Custom log mask</string>
+    <string name="system_research_log_mask_text">Extra modem log data. Remove in Research.</string>
+
+    <!-- Exports. -->
+    <string name="system_export_title">Export ready</string>
+    <string name="system_export_text">Tap to share.</string>
+    <string name="system_export_share_title">Share export</string>
+</resources>

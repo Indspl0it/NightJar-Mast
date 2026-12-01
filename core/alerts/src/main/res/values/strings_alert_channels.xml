@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Channel names and descriptions. The names match the rows in Settings > Notifications. -->
+    <string name="alert_channel_likely_name">Threat</string>
+    <string name="alert_channel_likely_description">Sound and pop-up for a Threat.</string>
+    <string name="alert_channel_worth_name">Suspicious</string>
+    <string name="alert_channel_worth_description">Silent. No pop-up.</string>
+    <string name="alert_channel_normal_name">Back to normal</string>
+    <string name="alert_channel_normal_description">Replaces the alert when the incident ends.</string>
+    <string name="alert_channel_digest_name">Morning summary</string>
+    <string name="alert_channel_digest_description">Yesterday in one notification.</string>
+    <string name="alert_channel_protection_name">Protection changes</string>
+    <string name="alert_channel_protection_description">Held and failed changes. Active lockdown.</string>
+    <string name="alert_channel_health_name">Monitoring problems</string>
+    <string name="alert_channel_health_description">A part that should run is not running.</string>
+    <string name="alert_channel_monitoring_name">Monitoring service</string>
+    <string name="alert_channel_monitoring_description">Required by Android for background monitoring.</string>
+    <string name="alert_channel_research_name">Research tools</string>
+    <string name="alert_channel_research_description">A capture runs or a custom log mask is on.</string>
+    <string name="alert_channel_exports_name">Exports</string>
+    <string name="alert_channel_exports_description">An export is ready to share.</string>
+</resources>

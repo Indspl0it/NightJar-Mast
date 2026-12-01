@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Alert content: the texts of each incident type (rule cards). Terse and technical (ASD-STE100).
+         Titles are plain nouns, at most 30 characters. Body lines are "thing: value" at most 80 characters. -->
+
+    <!-- Forced to 2G. -->
+    <string name="alert_forced_2g_title">Redirect to 2G</string>
+    <string name="alert_forced_2g_summary">Network type forced to 2G by a cell.</string>
+    <string name="alert_forced_2g_harmless">2G-only coverage, or network load.</string>
+    <string name="alert_forced_2g_limit">Reason for the redirect: not visible.</string>
+
+    <!-- Encryption off. -->
+    <string name="alert_encryption_off_title">Encryption off</string>
+    <string name="alert_encryption_off_summary">Connection without encryption (cipher off).</string>
+    <string name="alert_encryption_off_harmless">Some networks skip encryption on legacy systems.</string>
+    <string name="alert_encryption_off_limit">Recording of the data: not visible.</string>
+
+    <!-- SIM identity requested. -->
+    <string name="alert_sim_id_asked_title">Identity requests</string>
+    <string name="alert_sim_id_asked_summary">SIM identity requested by a cell.</string>
+    <string name="alert_sim_id_asked_harmless">The network asks after a restart or a long offline period.</string>
+    <string name="alert_sim_id_asked_limit">Who keeps the identity: not visible.</string>
+
+    <!-- Untrusted cell. -->
+    <string name="alert_untrusted_tower_title">Unusual cell</string>
+    <string name="alert_untrusted_tower_summary">Cell behaviour does not match a normal cell.</string>
+    <string name="alert_untrusted_tower_harmless">The carrier adds or changes cells in the area.</string>
+    <string name="alert_untrusted_tower_limit">Cell position: not visible.</string>
+
+    <!-- Locked out. -->
+    <string name="alert_locked_out_title">Registration refused</string>
+    <string name="alert_locked_out_summary">Network registration refused repeatedly.</string>
+    <string name="alert_locked_out_harmless">Plan stopped, or network fault.</string>
+    <string name="alert_locked_out_limit">Reason recorded by the carrier: not visible.</string>
+
+    <!-- Location requested. -->
+    <string name="alert_location_asked_title">Location request</string>
+    <string name="alert_location_asked_summary">Exact location requested by the network.</string>
+    <string name="alert_location_asked_harmless">Emergency services and map services request it.</string>
+    <string name="alert_location_asked_limit">Recipient of the location: not visible.</string>
+
+    <!-- SIM command. -->
+    <string name="alert_sim_command_title">SIM command</string>
+    <string name="alert_sim_command_summary">Hidden command sent to the SIM.</string>
+    <string name="alert_sim_command_harmless">Carriers send SIM updates.</string>
+    <string name="alert_sim_command_limit">Command content: not visible.</string>
+
+    <!-- Call forwarding changed. -->
+    <string name="alert_forwarding_changed_title">Call forwarding changed</string>
+    <string name="alert_forwarding_changed_summary">Call forwarding target changed.</string>
+    <string name="alert_forwarding_changed_harmless">User or carrier set forwarding to voicemail.</string>
+    <string name="alert_forwarding_changed_limit">Who changed the forwarding: not visible.</string>
+
+    <!-- Modem crashed. -->
+    <string name="alert_modem_crashed_title">Modem restarted</string>
+    <string name="alert_modem_crashed_summary">Modem stopped and restarted.</string>
+    <string name="alert_modem_crashed_harmless">Software fault, or weak signal.</string>
+    <string name="alert_modem_crashed_limit">Cause of the restart: not visible.</string>
+
+    <!-- Service dropped. -->
+    <string name="alert_service_dropped_title">Service lost</string>
+    <string name="alert_service_dropped_summary">Network service lost with good signal.</string>
+    <string name="alert_service_dropped_harmless">Network work, or a busy cell.</string>
+    <string name="alert_service_dropped_limit">Network behaviour during the gap: not visible.</string>
+
+    <!-- Device integrity. -->
+    <string name="alert_device_integrity_title">Phone setting changed</string>
+    <string name="alert_device_integrity_summary">Protection setting changed.</string>
+    <string name="alert_device_integrity_harmless">Update, or a change by the user.</string>
+    <string name="alert_device_integrity_limit">App that made the change: not visible.</string>
+
+    <!-- Info: an event that is not a risk. -->
+    <string name="alert_info_title">Network event</string>
+    <string name="alert_info_summary">Network event, no risk now.</string>
+    <string name="alert_info_harmless">Normal network activity.</string>
+    <string name="alert_info_limit">Info only. No alert.</string>
+
+    <!-- The one primary action of an alert. The notification, the Incident screen and the export
+         use the same text. -->
+    <string name="alert_action_avoid_suspect_cell">Mark untrusted</string>
+    <string name="alert_action_forwarding_revert">Cancel forwarding</string>
+    <string name="alert_action_review_incident">See what happened</string>
+    <string name="alert_action_lockdown">Lock down</string>
+    <string name="alert_action_lockdown_sim">Lock down SIM %1$s</string>
+
+    <!-- Cell phrases. -->
+    <string name="alert_cell">Cell %1$s</string>
+    <string name="alert_tower_new">new cell</string>
+    <string name="alert_tower_rare">rarely used cell</string>
+    <string name="alert_tower_usual">usual cell</string>
+
+    <!-- Evidence weights. -->
+    <string name="alert_weight_weak">Weak</string>
+    <string name="alert_weight_medium">Medium</string>
+    <string name="alert_weight_strong">Strong</string>
+    <string name="alert_signal_unknown">Other signal</string>
+
+    <!-- When phrases. -->
+    <string name="alert_when_just_now">Just now</string>
+    <string name="alert_when_minutes">%1$s min ago</string>
+    <string name="alert_when_today">Today %1$s</string>
+    <string name="alert_when_yesterday">Yesterday %1$s</string>
+    <string name="alert_when_date">%1$s</string>
+
+    <!-- SIM labels. -->
+    <string name="alert_sim_one">SIM %1$s</string>
+    <string name="alert_sim_both">Both SIMs</string>
+    <string name="alert_sim_device">This phone</string>
+
+    <!-- Gates that lowered the verdict, when the finding gave no explanation. -->
+    <string name="alert_gate_attach_window">Attach window: phone had just connected.</string>
+    <string name="alert_gate_roaming_foreign_plmn">Roaming on a foreign network.</string>
+    <string name="alert_gate_two_g_normal_here">2G is normal for this network here.</string>
+    <string name="alert_gate_coverage_hole">Weak coverage at this place.</string>
+    <string name="alert_gate_second_sim_witness">Other SIM saw the same event.</string>
+    <string name="alert_gate_arrival">Arrival in a new area.</string>
+    <string name="alert_gate_inflight_maritime">Aircraft or ship network.</string>
+    <string name="alert_gate_home_network">SIM on its home network.</string>
+    <string name="alert_gate_not_recent_long_disconnect">No long offline period before the event.</string>
+    <string name="alert_gate_familiar_area">Area known from history.</string>
+    <string name="alert_resolved_title">Back to normal</string>
+    <string name="alert_resolved_text">Incident ended.</string>
+</resources>

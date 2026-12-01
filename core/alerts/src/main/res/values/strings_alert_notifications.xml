@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the incident alert notifications. Plain English: short sentences, no IDs or numbers from analyzers. -->
+<resources>
+    <!-- The verdict word, then the finding. "Info" is the word of an info incident. -->
+    <string name="alert_post_verdict_likely">Threat</string>
+    <string name="alert_post_verdict_worth">Suspicious</string>
+    <string name="alert_post_verdict_info">Info</string>
+
+    <!-- The title of an alert: the verdict word, then the finding. "Threat · Encryption off".
+         The title of a Back to normal notice has the SIM in place of the finding. -->
+    <string name="alert_post_title">%1$s · %2$s</string>
+
+    <!-- The lock screen shows only these words. No cell or SIM detail. -->
+    <string name="alert_post_public_title">NightJar · %1$s</string>
+    <string name="alert_post_public_summary">NightJar</string>
+
+    <!-- The text of an alert is the SIM, the cell and the time, for example "SIM 1 · Cell 50117 · 14:01".
+         The code joins the parts and leaves out a part that is not known. The big text adds the summary. -->
+    <string name="alert_post_big_text">%1$s\n%2$s</string>
+
+    <!-- The text of a Back to normal notice. The time is the end of the incident. -->
+    <string name="alert_post_ended_at">%1$s ended at %2$s.</string>
+    <string name="alert_post_ended">%1$s ended.</string>
+
+    <!-- How often the signal came back, and from when to when. 24-hour time. -->
+    <plurals name="alert_post_fold">
+        <item quantity="one">%1$d time, %2$s to %3$s</item>
+        <item quantity="other">%1$d times, %2$s to %3$s</item>
+    </plurals>
+
+    <!-- The group summary of the alerts of one SIM. -->
+    <plurals name="alert_post_summary_count">
+        <item quantity="one">%1$d alert</item>
+        <item quantity="other">%1$d alerts</item>
+    </plurals>
+    <plurals name="alert_post_summary_more">
+        <item quantity="one">And %1$d more</item>
+        <item quantity="other">And %1$d more</item>
+    </plurals>
+</resources>

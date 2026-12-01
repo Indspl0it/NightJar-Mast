@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The title of the morning summary. The count is the number of held items. -->
+    <plurals name="alert_digest_title">
+        <item quantity="one">%1$d alert held overnight</item>
+        <item quantity="other">%1$d alerts held overnight</item>
+    </plurals>
+</resources>

@@ -1,0 +1,26 @@
+// Stored alert settings. Evolution is additive only: never remove, renumber or retype a field.
+//
+// There are no quiet-hours fields. Quiet hours do not exist in the app.
+//
+// Enum naming: every value carries its enum name as a prefix, and the zero value
+// <ENUM>_UNSPECIFIED means "not set". A reader maps "not set" to the default.
+syntax = "proto3";
+
+package nightjar.alerts.settings.v1;
+
+option java_package = "dev.nightjar.mast.alerts.settings.proto";
+
+// How many alerts the user wants.
+enum AlertFrequency {
+  ALERT_FREQUENCY_UNSPECIFIED = 0;
+  ALERT_FREQUENCY_FEWER = 1;
+  ALERT_FREQUENCY_BALANCED = 2;
+  ALERT_FREQUENCY_MORE = 3;
+}
+
+message AlertSettingsProto {
+  AlertFrequency frequency = 1;
+  // Local time of the morning summary, as minutes after midnight (0 to 1439).
+  // Absent means the default of 08:00.
+  optional int32 digest_minute_of_day = 2;
+}

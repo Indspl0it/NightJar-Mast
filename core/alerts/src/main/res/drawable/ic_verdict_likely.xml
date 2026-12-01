@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar shape of Threat: a 12 point burst with a bar and a dot cut out. One colour, the system tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@android:color/white"
+        android:fillType="evenOdd"
+        android:pathData="M12,0.6L14.28,3.5L17.7,2.13L18.22,5.78L21.87,6.3L20.5,9.72L23.4,12L20.5,14.28L21.87,17.7L18.22,18.22L17.7,21.87L14.28,20.5L12,23.4L9.72,20.5L6.3,21.87L5.78,18.22L2.13,17.7L3.5,14.28L0.6,12L3.5,9.72L2.13,6.3L5.78,5.78L6.3,2.13L9.72,3.5Z M10.9,6.4L13.1,6.4L13.1,13.4L10.9,13.4Z M12,15.2A1.4,1.4 0,1 0,12 18A1.4,1.4 0,1 0,12 15.2Z" />
+</vector>
