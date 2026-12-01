@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lockdown_keeps_calls">Calls on 4G, 5G</string>
+    <string name="lockdown_keeps_data">Mobile data</string>
+    <string name="lockdown_stops_2g_3g">2G and 3G</string>
+    <string name="lockdown_stops_unknown_cells">Unknown cells</string>
+    <string name="lockdown_preview_required">Required</string>
+    <string name="lockdown_preview_from">Changes from %1$s</string>
+    <string name="lockdown_level_watch">Detect</string>
+    <string name="lockdown_level_guard">Prevent</string>
+    <string name="lockdown_level_lockdown">Lockdown</string>
+    <string name="lockdown_stops_unencrypted">Unencrypted links</string>
+    <string name="lockdown_duration_hour">1 hour</string>
+    <string name="lockdown_duration_here">Until I leave here</string>
+    <string name="lockdown_duration_until_stop">Until I stop</string>
+    <string name="lockdown_here_not_available">No saved place. NightJar cannot end Lockdown when you leave. Choose a different time.</string>
+    <string name="lockdown_not_available">Lockdown is not available now. NightJar changed nothing.</string>
+    <string name="lockdown_here_info">Lockdown stops when you leave this place. If NightJar does not know the place, Lockdown stays on until you stop it.</string>
+    <string name="lockdown_failed">NightJar could not start Lockdown. Nothing changed.</string>
+</resources>

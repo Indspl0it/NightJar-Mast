@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The line under the level control. -->
+    <string name="protect_level_watch_line">Alerts only. NightJar changes no radio setting.</string>
+    <string name="protect_level_guard_line">Blocks 2G and refuses null encryption on every SIM. Calls and SMS stay normal.</string>
+    <string name="protect_level_lockdown_line">Encrypted 4G and 5G only. Calls can drop.</string>
+    <string name="protect_level_unknown_line">Level: not visible.</string>
+
+    <!-- Allowed now. -->
+    <string name="protect_allowed_title">Allowed now</string>
+    <string name="protect_allowed_checked">checked %1$s</string>
+    <string name="protect_allowed_unknown">Allowed radio: not visible on this phone.</string>
+    <plurals name="protect_cells_avoided">
+        <item quantity="one">%d cell avoided</item>
+        <item quantity="other">%d cells avoided</item>
+    </plurals>
+    <string name="protect_sim_label">SIM %1$d</string>
+    <string name="protect_all_sims">All SIMs</string>
+    <string name="protect_wifi_familiar">Familiar</string>
+
+    <!-- Applied now. -->
+    <string name="protect_applied_title">Applied now</string>
+    <plurals name="protect_applied_count">
+        <item quantity="one">%d change</item>
+        <item quantity="other">%d changes</item>
+    </plurals>
+    <string name="protect_applied_empty">No change applied.</string>
+    <string name="protect_read_back">read back %1$s</string>
+    <string name="protect_write_failed">write failed</string>
+    <string name="protect_held_call">Waits for the call to end</string>
+    <string name="protect_held_hook">Waits for LSPosed</string>
+    <string name="protect_held_restart">Needs a modem restart</string>
+    <string name="protect_paused_reason">The phone changed it back</string>
+    <string name="protect_restarting">Restarting the modem</string>
+    <string name="protect_action_restart">Restart</string>
+    <string name="protect_action_resume">Resume</string>
+
+    <!-- Shield groups and values. -->
+    <string name="protect_cat_network">Network</string>
+    <string name="protect_cat_location">Location</string>
+    <string name="protect_cat_calls_sim">Calls and SIM</string>
+    <string name="protect_cat_telemetry">Telemetry</string>
+    <string name="protect_cat_modem">Modem settings</string>
+    <string name="protect_value_default">Level default</string>
+    <string name="protect_value_on">On</string>
+    <string name="protect_value_off">Off</string>
+    <string name="protect_value_not_visible">Not visible</string>
+    <string name="protect_value_custom">Custom</string>
+    <string name="protect_backup_title">Modem backup</string>
+    <string name="protect_backup_last">Last backup %1$s</string>
+    <string name="protect_backup_none">No backup</string>
+    <string name="protect_backup_unknown">Backup: not visible</string>
+    <string name="protect_backup_now">Back up now</string>
+    <string name="protect_backup_copy">Copy to Downloads</string>
+    <string name="protect_modem_loading">Modem settings: reading</string>
+
+    <!-- Rules group. -->
+    <string name="protect_rule_schedule">Schedule</string>
+    <string name="protect_rule_wifi">Wi-Fi calling</string>
+    <string name="protect_rule_attack">On attack</string>
+    <string name="protect_rule_untrusted">Untrusted cells</string>
+    <string name="protect_rule_on">On</string>
+    <string name="protect_rule_off">Off</string>
+    <string name="protect_wifi_follow">Follows the level</string>
+    <string name="protect_wifi_familiar_only">Familiar Wi-Fi only</string>
+    <string name="protect_wifi_every">Every network</string>
+    <string name="protect_wifi_off">Off</string>
+    <string name="protect_attack_lockdown">Lock down %1$s</string>
+    <string name="protect_attack_airplane">Airplane mode %1$s</string>
+    <string name="protect_places_count">%d</string>
+
+    <!-- Source of a logged change. -->
+    <string name="protect_source_you">You</string>
+    <string name="protect_source_level">Level</string>
+    <string name="protect_source_rule">Rule</string>
+    <string name="protect_source_attack">Attack</string>
+
+    <!-- Change log row. -->
+    <string name="protect_change_log">Change log</string>
+    <string name="protect_change_log_last">Last change %1$s</string>
+    <string name="protect_change_log_none">No change yet</string>
+    <string name="protect_change_log_unreadable">Change log: not readable</string>
+    <string name="protect_state_unreadable">Protection state: not readable</string>
+    <string name="protect_allowed_unreadable">Allowed radio: not readable</string>
+    <string name="protect_applied_unreadable">Applied changes: not readable</string>
+    <string name="protect_shields_unreadable">Shields: not readable</string>
+    <string name="protect_not_readable">Not readable</string>
+    <string name="protect_snapshot_title">Stock snapshot</string>
+    <string name="protect_snapshot_none">Not saved yet (saved before the first change)</string>
+    <string name="protect_snapshot_saved">All settings saved</string>
+    <plurals name="protect_snapshot_partial">
+        <item quantity="one">%d setting not read (cannot restore)</item>
+        <item quantity="other">%d settings not read (cannot restore)</item>
+    </plurals>
+    <string name="protect_snapshot_damaged">Damaged (cannot restore old settings)</string>
+    <string name="protect_snapshot_newer">From a newer NightJar (read only)</string>
+    <plurals name="protect_snapshot_unsaved">
+        <item quantity="one">%d change without a saved old value</item>
+        <item quantity="other">%d changes without a saved old value</item>
+    </plurals>
+    <string name="protect_snapshot_earlier">earlier install left changes</string>
+</resources>

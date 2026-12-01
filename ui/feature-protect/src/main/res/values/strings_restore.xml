@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="restore_title">Restore everything</string>
+    <string name="restore_no_changes">NightJar did not change a setting.</string>
+    <string name="restore_close">Close</string>
+    <string name="restore_cancel">Cancel</string>
+    <string name="restore_confirm">Restore</string>
+    <string name="restore_review_loading">NightJar reads the list of changed settings.</string>
+    <string name="restore_review_line">Puts back the stock value of each setting NightJar changed.</string>
+    <string name="restore_review_empty">Nothing to restore</string>
+    <string name="restore_review_unknown">NightJar cannot read the list of changed settings. Restore still puts back the modem settings that the bridge logged.</string>
+    <plurals name="restore_review_puts_back">
+        <item quantity="one">Puts back the stock value of %d setting.</item>
+        <item quantity="other">Puts back the stock value of %d settings.</item>
+    </plurals>
+    <plurals name="restore_review_unsaved">
+        <item quantity="one">%d setting has no saved stock value and stays as it is.</item>
+        <item quantity="other">%d settings have no saved stock value and stay as they are.</item>
+    </plurals>
+    <string name="restore_review_changes">Changes</string>
+    <string name="restore_review_aside">Now → stock</string>
+    <string name="restore_review_kept">Places, schedule and untrusted cells are kept.</string>
+    <string name="restore_review_values">%1$s → %2$s</string>
+    <string name="restore_review_changed">Changed</string>
+    <string name="restore_review_stock">Stock</string>
+    <string name="restore_review_whole_phone">Phone</string>
+    <string name="restore_review_technical">Technical</string>
+    <string name="restore_review_technical_line">%1$s · %2$s</string>
+    <string name="restore_review_not_set">not set</string>
+    <string name="restore_review_not_saved">Stock value not saved</string>
+    <string name="restore_not_available">Restore is not available now. NightJar changed nothing.</string>
+    <string name="restore_starting">NightJar restores the settings.</string>
+    <string name="restore_running">NightJar restores the settings: %1$d of %2$d done.</string>
+    <string name="restore_running_note">You can close this sheet. The restore continues.</string>
+    <string name="restore_done">NightJar restored %1$d of %2$d changes.</string>
+    <plurals name="restore_done_failed">
+        <item quantity="one">%d change did not go back. Open Restore everything again when the bridge is connected.</item>
+        <item quantity="other">%d changes did not go back. Open Restore everything again when the bridge is connected.</item>
+    </plurals>
+    <string name="restore_failed">The restore stopped before the end. NightJar did not restore some settings. Try again.</string>
+    <string name="restore_try_again">Try again</string>
+    <string name="restore_last">Last restore</string>
+    <string name="restore_readback_matches">Read back: same as before</string>
+    <string name="restore_readback_differs">Read back: not the same as before</string>
+    <string name="restore_readback_not_read">Read back: not recorded</string>
+    <string name="restore_item_generic">Modem setting</string>
+    <string name="restore_item_sim">%1$s · SIM %2$d</string>
+    <string name="restore_item_sim_name">SIM %1$d</string>
+    <string name="restore_item_time">%1$s · %2$s</string>
+</resources>

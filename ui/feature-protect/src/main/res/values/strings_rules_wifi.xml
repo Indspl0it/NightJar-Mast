@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rules_wifi_title">Wi-Fi calling</string>
+    <string name="rules_wifi_intro">A network is familiar after 3 days of use. Networks are not marked by hand.</string>
+    <string name="rules_wifi_now">Wi-Fi now</string>
+    <string name="rules_wifi_now_not_available">Wi-Fi rules are not available now</string>
+    <string name="rules_wifi_now_unknown">State not known</string>
+    <string name="rules_wifi_now_off">Not connected to Wi-Fi</string>
+    <string name="rules_wifi_now_familiar">On a familiar network</string>
+    <string name="rules_wifi_now_unfamiliar">On a network that is not familiar</string>
+    <string name="rules_wifi_now_cannot_tell">Cannot tell. Counts as not familiar.</string>
+    <string name="rules_wifi_calling">Wi-Fi calling</string>
+    <string name="rules_wifi_calling_sub">What Wi-Fi calling does on each network.</string>
+    <string name="rules_wifi_choice_level">Use the level setting</string>
+    <string name="rules_wifi_choice_familiar">Only on familiar Wi-Fi</string>
+    <string name="rules_wifi_choice_allowed">On every network</string>
+    <string name="rules_wifi_choice_off">Off on every network</string>
+    <string name="rules_wifi_choice_other">Other setting</string>
+    <string name="rules_wifi_choice_level_sub">Follows Detect, Prevent or Lockdown.</string>
+    <string name="rules_wifi_choice_familiar_sub">A network is familiar after 3 days of use.</string>
+    <string name="rules_wifi_choice_allowed_sub">Includes public and new Wi-Fi.</string>
+    <string name="rules_wifi_choice_off_sub">Calls use the cellular link.</string>
+    <string name="rules_wifi_not_available">This rule is not available now. Nothing changed.</string>
+    <string name="rules_wifi_saved">Saved.</string>
+    <string name="rules_wifi_failed">Not saved. Nothing changed.</string>
+    <string name="rules_wifi_familiar_count">Familiar networks</string>
+    <string name="rules_wifi_familiar_count_sub">Used on 3 or more days</string>
+    <string name="rules_wifi_new_count">New networks</string>
+    <string name="rules_wifi_new_count_sub">Used on fewer than 3 days</string>
+    <string name="rules_wifi_counts_title">Known networks</string>
+    <string name="rules_wifi_counts_unreadable">Not readable</string>
+</resources>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Failure causes of a change, from the journal reason key. Shown as "write failed (<cause>)". -->
+    <string name="protect_fail_with_cause">%1$s (%2$s)</string>
+    <string name="protect_fail_readback_differs">read-back differs</string>
+    <string name="protect_fail_readback_unknown">no read-back</string>
+    <string name="protect_fail_read">read failed</string>
+    <string name="protect_fail_store">journal not saved</string>
+    <string name="protect_fail_call">modem call failed</string>
+    <string name="protect_fail_no_root">no root</string>
+    <string name="protect_fail_no_link">bridge not connected</string>
+    <string name="protect_fail_hook">LSPosed hook not active</string>
+    <string name="protect_fail_not_available">not available on this phone</string>
+    <string name="protect_fail_no_sim">no SIM in this slot</string>
+    <string name="protect_fail_no_band">no other band known</string>
+    <string name="protect_fail_no_backup">no modem backup</string>
+
+    <!-- What a held change waited for, in the change log. -->
+    <string name="protect_log_held">held</string>
+    <string name="protect_log_held_call">held: call active</string>
+    <string name="protect_log_held_hook">held: LSPosed not connected</string>
+    <string name="protect_log_held_restart">held: needs a modem restart</string>
+</resources>

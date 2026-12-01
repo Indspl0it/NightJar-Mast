@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="changelog_title">Change log</string>
+    <string name="changelog_loading">Change log: reading</string>
+    <string name="changelog_not_visible">Change log: not visible on this phone.</string>
+    <string name="changelog_empty">No change yet.</string>
+    <string name="changelog_level">Level</string>
+    <string name="changelog_old_not_saved">Old value not saved</string>
+    <string name="changelog_summary">%1$s · %2$d by you</string>
+    <plurals name="changelog_changes">
+        <item quantity="one">%d change</item>
+        <item quantity="other">%d changes</item>
+    </plurals>
+    <plurals name="changelog_restore_line">
+        <item quantity="one">Puts back the original value of %d live change.</item>
+        <item quantity="other">Puts back the original value of %d live changes.</item>
+    </plurals>
+</resources>

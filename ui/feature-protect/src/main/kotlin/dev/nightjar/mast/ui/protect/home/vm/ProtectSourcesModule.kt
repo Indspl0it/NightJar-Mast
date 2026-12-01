@@ -1,0 +1,83 @@
+package dev.nightjar.mast.ui.protect.home.vm
+
+import dagger.BindsOptionalOf
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import dev.nightjar.mast.core.api.feature.FeatureDescriptorSource
+import dev.nightjar.mast.core.api.read.JournalReadModel
+import dev.nightjar.mast.core.api.read.CheckDetailReader
+import dev.nightjar.mast.core.api.read.ProtectionStateReader
+import dev.nightjar.mast.core.api.read.RadioLiveFeed
+import dev.nightjar.mast.core.api.read.VerdictFeed
+import dev.nightjar.mast.core.api.read.TowerReader
+import dev.nightjar.mast.core.api.service.control.CallContext
+import dev.nightjar.mast.core.api.service.control.PolicyEngineApi
+import dev.nightjar.mast.core.api.service.control.ReconcilerApi
+import dev.nightjar.mast.core.api.service.control.RestartActions
+import dev.nightjar.mast.ui.protect.shield.ShieldDriftHolds
+import dev.nightjar.mast.ui.protect.shield.ShieldVoiceHolds
+import dev.nightjar.mast.ui.protect.shield.ShieldVoicePath
+
+/**
+ * The data sources of the Protect screens.
+ *
+ * The protection state, the feature descriptors and the policy engine come from other modules.
+ * Until a module binds them, the optional bindings are empty and the screens show the honest
+ * "not available yet" state. A change goes straight to the policy engine, and the screens show
+ * the policy back.
+ */
+@Module
+@InstallIn(SingletonComponent::class)
+internal abstract class ProtectSourcesModule {
+    @BindsOptionalOf
+    abstract fun protectionStateReader(): ProtectionStateReader
+
+    @BindsOptionalOf
+    abstract fun featureDescriptorSource(): FeatureDescriptorSource
+
+    @BindsOptionalOf
+    abstract fun policyEngine(): PolicyEngineApi
+
+    @BindsOptionalOf
+    abstract fun driftHolds(): ShieldDriftHolds
+
+    @BindsOptionalOf
+    abstract fun voicePath(): ShieldVoicePath
+
+    @BindsOptionalOf
+    abstract fun voiceHolds(): ShieldVoiceHolds
+
+    @BindsOptionalOf
+    abstract fun applyOutcome(): ProtectApplyOutcomeSource
+
+    @BindsOptionalOf
+    abstract fun journalReadModel(): JournalReadModel
+
+    @BindsOptionalOf
+    abstract fun restartActions(): RestartActions
+
+    @BindsOptionalOf
+    abstract fun reconciler(): ReconcilerApi
+
+    @BindsOptionalOf
+    abstract fun towerReader(): TowerReader
+
+    @BindsOptionalOf
+    abstract fun radioLiveFeed(): RadioLiveFeed
+
+    @BindsOptionalOf
+    abstract fun callContext(): CallContext
+
+    @BindsOptionalOf
+    abstract fun checkDetailReader(): CheckDetailReader
+
+    @BindsOptionalOf
+    abstract fun verdictFeed(): VerdictFeed
+
+    @BindsOptionalOf
+    abstract fun stockSnapshotFeed(): StockSnapshotFeed
+
+    @BindsOptionalOf
+    abstract fun wifiCountsFeed(): dev.nightjar.mast.ui.protect.rules.wifi.WifiCountsFeed
+}

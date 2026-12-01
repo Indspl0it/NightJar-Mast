@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shield_logs_loading">Reading the log</string>
+    <string name="shield_logs_not_available">This log is not available now.</string>
+    <string name="shield_logs_not_known">This log is not visible now.</string>
+    <string name="shield_logs_empty">No entries in the last 30 days.</string>
+    <string name="shield_logs_action_not_available">This change is not available now. NightJar changed nothing.</string>
+    <string name="shield_logs_action_failed">NightJar could not make this change. Nothing changed.</string>
+    <string name="shield_logs_forwarding_revert_started">NightJar removes the forwarding of all calls and keeps it off.</string>
+    <string name="shield_logs_forwarding_revert_only_always">NightJar can remove only the forwarding of all calls. No SIM has it on.</string>
+    <string name="shield_logs_forwarding_kept_off">NightJar keeps the forwarding of all calls off on this phone.</string>
+    <string name="shield_logs_forwarding_allow">Allow forwarding again</string>
+    <string name="shield_logs_sim">SIM %1$d</string>
+    <string name="shield_logs_row_meta">%1$s · %2$s</string>
+
+    <string name="shield_logs_forwarding_title">Call forwarding</string>
+    <string name="shield_logs_forwarding_history">History</string>
+    <string name="shield_logs_forwarding_always">Always</string>
+    <string name="shield_logs_forwarding_busy">When busy</string>
+    <string name="shield_logs_forwarding_no_answer">When you do not answer</string>
+    <string name="shield_logs_forwarding_not_reachable">When the phone is not reachable</string>
+    <string name="shield_logs_forwarding_on">On</string>
+    <string name="shield_logs_forwarding_on_to">On, to %1$s</string>
+    <string name="shield_logs_forwarding_off">Off</string>
+    <string name="shield_logs_forwarding_check_failed">No answer from the network</string>
+    <string name="shield_logs_forwarding_not_checked">Not checked</string>
+    <string name="shield_logs_forwarding_revert">Cancel forwarding</string>
+
+
+    <string name="shield_logs_location_title">Location requests</string>
+    <string name="shield_logs_who_carrier">Your carrier</string>
+    <string name="shield_logs_who_maker">OEM</string>
+    <string name="shield_logs_who_app">An app</string>
+    <string name="shield_logs_who_not_known">Requester not known</string>
+    <string name="shield_logs_protocol_control">Through the mobile network</string>
+    <string name="shield_logs_protocol_user">Through mobile data</string>
+    <string name="shield_logs_protocol_older">Through the older mobile network</string>
+    <string name="shield_logs_protocol_supl_network">Network started, through mobile data</string>
+    <string name="shield_logs_protocol_supl_phone">Phone started, through mobile data</string>
+    <string name="shield_logs_protocol_other">Through a different method</string>
+    <string name="shield_logs_protocol_not_known">Method not known</string>
+    <string name="shield_logs_emergency">Emergency</string>
+    <string name="shield_logs_answered">Answered</string>
+    <string name="shield_logs_not_answered">Not answered</string>
+    <string name="shield_logs_coarse_location">Send only coarse location</string>
+    <string name="shield_logs_coarse_location_sub">Emergency requests always get your exact location.</string>
+    <string name="shield_logs_coarse_location_on">On</string>
+    <string name="shield_logs_coarse_location_off">Off</string>
+    <string name="shield_logs_coarse_location_open">Open the coarse location setting</string>
+</resources>

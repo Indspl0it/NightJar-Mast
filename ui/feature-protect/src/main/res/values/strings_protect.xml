@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="protect_title">Protect</string>
+    <string name="protect_settings">Settings</string>
+    <string name="protect_no_data">Protection data: not visible. NightJar shows it when the protection service starts.</string>
+    <string name="protect_shields">Shields</string>
+    <string name="protect_shield_not_available_yet">Not visible</string>
+    <string name="protect_shield_not_on_phone">Not on this phone</string>
+    <string name="protect_shield_block_2g">Block 2G</string>
+    <string name="protect_shield_block_2g_line">Cells use 2G to listen in</string>
+    <string name="protect_shield_require_encryption">Require encryption</string>
+    <string name="protect_shield_require_encryption_line">Drop networks that disable it</string>
+    <string name="protect_shield_hide_sim_id">Hide SIM ID</string>
+    <string name="protect_shield_hide_sim_id_line">From cells you have never used</string>
+    <string name="protect_shield_silent_sms">Silent SMS alerts</string>
+    <string name="protect_shield_silent_sms_line">Hidden texts that find your location</string>
+    <string name="protect_shield_call_forwarding">Call forwarding check</string>
+    <string name="protect_shield_call_forwarding_line">Alert if calls go to a different number</string>
+    <string name="protect_shield_lockdown_on_attack">Lock down on attack</string>
+    <string name="protect_shield_lockdown_on_attack_line">Automatic. Calls can drop.</string>
+    <string name="protect_rules">Rules</string>
+    <string name="protect_rules_places">Places</string>
+    <string name="protect_rules_unknown">Not visible</string>
+    <string name="protect_restore">Restore everything</string>
+    <string name="protect_restore_line">Puts back original values</string>
+    <string name="protect_lockdown_active">Lockdown is on</string>
+    <string name="protect_notice_not_available">This action is not available. NightJar changed nothing.</string>
+    <string name="protect_notice_failed">NightJar could not save the change. Nothing changed.</string>
+    <string name="protect_notice_restart_skipped">Restart skipped. A call is active.</string>
+    <string name="protect_notice_restart_failed">The modem restart did not finish.</string>
+    <!-- Under the level control: what the radio got from the level that the user chose. -->
+    <string name="protect_apply_applied">The radio uses this level now.</string>
+    <string name="protect_apply_failed">NightJar saved the level. Some changes did not reach the radio.</string>
+    <string name="protect_apply_waiting_call">A call is active. NightJar applies the level when the call ends.</string>
+    <string name="protect_close">Close</string>
+    <string name="protect_back">Back</string>
+</resources>

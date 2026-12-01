@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="untrusted_title">Untrusted cells</string>
+    <string name="untrusted_loading">Untrusted cells: reading</string>
+    <string name="untrusted_not_visible">Untrusted cells: not visible on this phone.</string>
+    <string name="untrusted_empty">No cell marked untrusted.</string>
+    <plurals name="untrusted_avoided">
+        <item quantity="one">%d cell avoided</item>
+        <item quantity="other">%d cells avoided</item>
+    </plurals>
+    <string name="untrusted_avoided_sub">The phone avoids a marked cell. NightJar never marks one itself.</string>
+    <string name="untrusted_cell_id">Cell %1$s</string>
+    <string name="untrusted_cell_unnamed">Cell</string>
+    <string name="untrusted_gen_2g">2G</string>
+    <string name="untrusted_gen_3g">3G</string>
+    <string name="untrusted_gen_4g">4G</string>
+    <string name="untrusted_gen_5g">5G</string>
+    <string name="untrusted_arfcn">ARFCN %1$s</string>
+    <string name="untrusted_plmn">PLMN %1$s</string>
+    <string name="untrusted_how_to_mark">To mark a cell, open its Cell screen.</string>
+</resources>

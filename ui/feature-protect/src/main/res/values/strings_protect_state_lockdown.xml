@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="protect_state_lockdown_on">Lockdown on · %1$s</string>
+    <string name="protect_state_lockdown_until_time">until %1$s</string>
+    <string name="protect_state_lockdown_until_area">until you leave this area</string>
+    <string name="protect_state_lockdown_until_stop">until you stop</string>
+    <string name="protect_state_lockdown_end">End lockdown</string>
+    <string name="protect_state_lockdown_ending">Ending lockdown…</string>
+    <string name="protect_state_lockdown_failed">NightJar could not end lockdown. Lockdown stays on.</string>
+    <string name="protect_state_lockdown_retry">Try again</string>
+</resources>

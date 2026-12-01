@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rules_schedule_title">Schedule</string>
+    <string name="rules_schedule_week_title">Level by day</string>
+    <string name="rules_schedule_week_default">Default %1$s</string>
+    <string name="rules_schedule_week_default_unknown">Default not visible</string>
+    <string name="rules_schedule_windows_title">Windows</string>
+    <string name="rules_schedule_none">No windows</string>
+    <string name="rules_schedule_add">Add window</string>
+    <string name="rules_schedule_edit">Edit window</string>
+    <string name="rules_schedule_item_sub">%1$s · %2$s</string>
+    <string name="rules_schedule_every_day">Every day</string>
+    <string name="rules_schedule_custom">Custom</string>
+    <string name="rules_schedule_level_watch">Detect</string>
+    <string name="rules_schedule_level_guard">Prevent</string>
+    <string name="rules_schedule_level_lockdown">Lockdown</string>
+    <string name="rules_schedule_editor_days">Days</string>
+    <string name="rules_schedule_editor_time">Time</string>
+    <string name="rules_schedule_editor_start">Start</string>
+    <string name="rules_schedule_editor_end">Stop</string>
+    <string name="rules_schedule_editor_next_day">Stop is on the next day.</string>
+    <string name="rules_schedule_editor_level">Level</string>
+    <string name="rules_schedule_start_earlier">Start 30 minutes earlier</string>
+    <string name="rules_schedule_start_later">Start 30 minutes later</string>
+    <string name="rules_schedule_stop_earlier">Stop 30 minutes earlier</string>
+    <string name="rules_schedule_stop_later">Stop 30 minutes later</string>
+    <string name="rules_schedule_save">Save</string>
+    <string name="rules_schedule_delete">Remove</string>
+    <string name="rules_schedule_cancel">Cancel</string>
+    <string name="rules_schedule_note">A missed window is skipped. A window is never applied late.</string>
+    <string name="rules_schedule_not_available_line">Schedules are not available on this phone.</string>
+    <string name="rules_schedule_not_available">Schedules are not available. Nothing changed.</string>
+    <string name="rules_schedule_saved">Saved.</string>
+    <string name="rules_schedule_deleted">Removed.</string>
+    <string name="rules_schedule_no_days">Select one day or more.</string>
+    <string name="rules_schedule_same_time">Start and stop must differ.</string>
+    <string name="rules_schedule_full">The list of windows is full. Remove a window first.</string>
+    <string name="rules_schedule_failed">Not saved. Nothing changed.</string>
+</resources>

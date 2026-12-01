@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rules_modem_title">Modem hardening</string>
+    <string name="rules_modem_intro">These settings change the modem. NightJar makes a backup first. It restores the old settings when you switch a setting off or use Restore everything.</string>
+    <string name="rules_modem_backup_title">Modem backup</string>
+    <string name="rules_modem_backup_present">Backed up %1$s</string>
+    <string name="rules_modem_backup_none">No backup yet. NightJar makes a backup before the first modem change.</string>
+    <string name="rules_modem_backup_not_available">Modem backup is not available now.</string>
+    <string name="rules_modem_backup_unknown">Backup state not known</string>
+    <string name="rules_modem_backup_open">Open backup</string>
+    <string name="rules_modem_hardening">Modem settings</string>
+    <string name="rules_modem_none">This phone has no modem settings that NightJar knows. NightJar adds them with a device profile.</string>
+    <string name="rules_modem_loading">Reading the modem settings</string>
+    <string name="rules_modem_current_unknown">Current value not known</string>
+    <string name="rules_modem_current_on">On now on this phone</string>
+    <string name="rules_modem_current_off">Off now (stock value)</string>
+    <string name="rules_modem_current_custom">Another value is set now</string>
+    <string name="rules_modem_restart">Needs modem restart</string>
+    <string name="rules_modem_more">More shields</string>
+    <string name="rules_modem_more_none">This phone has no more shields.</string>
+    <string name="rules_modem_not_available_yet">Not available now</string>
+    <string name="rules_modem_not_on_phone">Not available on this phone</string>
+    <string name="rules_modem_reason_default">The device profile gives no description for this protection.</string>
+    <string name="rules_modem_change_not_available">This change is not available now. NightJar changed nothing.</string>
+    <string name="rules_modem_change_not_saved">NightJar could not save this change. Nothing changed.</string>
+    <string name="rules_modem_problem_changed_back">The phone keeps changing this back. NightJar stopped setting it.</string>
+    <string name="rules_modem_problem_unsupported">Last change not applied: this phone has no path for it</string>
+    <string name="rules_modem_problem_not_available">Last change not applied: a part it needs is not ready</string>
+    <string name="rules_modem_problem_readback">Last change not applied: the modem did not keep the new value</string>
+    <string name="rules_modem_problem_failed">Last change not applied: the change failed</string>
+
+    <string name="rules_modem_flow_title">Back up the modem</string>
+    <string name="rules_modem_flow_intro">NightJar backs up the modem before the first modem change. When the backup cannot be made, NightJar says so and the change still applies.</string>
+    <string name="rules_modem_flow_partitions">Partitions</string>
+    <string name="rules_modem_flow_partition_line">%1$s · SHA-256 %2$s</string>
+    <string name="rules_modem_flow_no_partitions">No partition is backed up yet.</string>
+    <string name="rules_modem_flow_start">Back up now</string>
+    <string name="rules_modem_flow_copy">Copy backups off this phone</string>
+    <string name="rules_modem_flow_done">Done</string>
+    <string name="rules_modem_flow_backup_not_available">Modem backup is not available now. NightJar changed nothing.</string>
+    <string name="rules_modem_flow_export_not_available">Copying backups is not available now. NightJar sent nothing.</string>
+    <string name="rules_modem_flow_partition_copying">Copying</string>
+    <string name="rules_modem_flow_partition_copied">Copied</string>
+    <string name="rules_modem_flow_partition_waiting">Waiting</string>
+    <string name="rules_modem_flow_progress">%1$d%% read</string>
+    <string name="rules_modem_flow_running_button">Backing up</string>
+    <plurals name="rules_modem_flow_running">
+        <item quantity="one">NightJar copies %d partition now. This can take some minutes. You can close this sheet.</item>
+        <item quantity="other">NightJar copies %d partitions now. This can take some minutes. You can close this sheet.</item>
+    </plurals>
+    <plurals name="rules_modem_flow_done_count">
+        <item quantity="one">Backup complete. NightJar copied and verified %d partition.</item>
+        <item quantity="other">Backup complete. NightJar copied and verified %d partitions.</item>
+    </plurals>
+    <string name="rules_modem_flow_failed_partition">%1$s Partition: %2$s</string>
+    <string name="rules_modem_flow_fail_no_partitions">The device profile lists no partitions to back up on this phone. NightJar changed nothing.</string>
+    <string name="rules_modem_flow_fail_bridge_down">The root bridge is not connected. NightJar sent nothing.</string>
+    <string name="rules_modem_flow_fail_refused">The bridge refused the backup, for example because a partition is not on its backup list. NightJar copied nothing.</string>
+    <string name="rules_modem_flow_fail_busy">The bridge makes a backup now. Try again when it is complete.</string>
+    <string name="rules_modem_flow_fail_timeout">The backup did not end in its time limit. NightJar did not record a backup. Try again.</string>
+    <string name="rules_modem_flow_fail_no_space">The phone does not have enough free space for the backup. Make free space and try again.</string>
+    <string name="rules_modem_flow_fail_copy">The bridge could not copy or verify a partition. NightJar did not record a backup.</string>
+    <string name="rules_modem_flow_fail_store">The copy is complete, but NightJar could not record it. Try again.</string>
+    <string name="rules_modem_flow_export_running">NightJar copies the backup to the Download folder now. This can take some minutes.</string>
+    <string name="rules_modem_flow_export_done">The backup is copied to %1$s. Move this folder to a computer or another safe place.</string>
+    <string name="rules_modem_flow_export_fail_bridge_down">The root bridge is not connected. NightJar copied nothing.</string>
+    <string name="rules_modem_flow_export_fail_no_backup">There is no complete backup to copy. Make a backup first.</string>
+    <string name="rules_modem_flow_export_fail_timeout">The copy did not end in its time limit. Try again.</string>
+    <string name="rules_modem_flow_export_fail_copy">The bridge could not copy the backup. Try again.</string>
+</resources>
