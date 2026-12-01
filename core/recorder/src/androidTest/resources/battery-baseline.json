@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "about": "Battery budget of the recorder. Procedure: KDoc of RecorderBatteryBudgetTest. A null value is not measured and never counts as a pass.",
+  "power_rules": {
+    "source": "static review of core/recorder/src/main, pinned by RecorderBatteryBudgetTest",
+    "no_wakelock": {
+      "verdict": "met",
+      "evidence": "No WakeLock, AlarmManager, Timer or Handler use in the recorder sources, and no WAKE_LOCK permission in the recorder manifest."
+    },
+    "batched_writes": {
+      "verdict": "met",
+      "evidence": "Every recorder writer goes to the store batching writer. It commits at most 1000 ms after the first queued row (BatchingWriter.FLUSH_INTERVAL_MS = 1000)."
+    },
+    "periodic_work": {
+      "verdict": "met",
+      "evidence": "The recorder runs no timer loop and no coroutine delay. Each write waits for the next message or table change. The minute rollup uses WorkManager. None holds a wakelock.",
+      "timer_loops": []
+    },
+    "device_check": {
+      "verdict": "not_measured",
+      "evidence": null,
+      "note": "dumpsys batterystats must show no wakelock for the app uid after a 24 h run."
+    }
+  },
+  "ab_runs": {
+    "verdict": "not_measured",
+    "budget_pp_per_day": 0.3,
+    "recorder_cost_pp_per_day_excluding_location": null,
+    "location_cost_pp_per_day": null,
+    "device": null,
+    "build": null,
+    "runs": [],
+    "note": "Needs 24 h runs in the modes OFF, NO_LOCATION and FULL on one phone. Not run yet: builds and device work are paused."
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "about": "Storage budget of the recorder. Procedure: KDoc of StorageGrowthSoakTest and StorageFillTest. cap_bytes come from RecorderCategory. estimate_bytes_per_day is the estimate column of the budget table. A null value is not set or not measured and never counts as a pass.",
+  "categories": {
+    "events": { "cap_bytes": 300000000, "estimate_bytes_per_day": 30000000, "measured_bytes_per_day": null },
+    "signal": { "cap_bytes": 120000000, "estimate_bytes_per_day": 10000000, "measured_bytes_per_day": null },
+    "activity": { "cap_bytes": 50000000, "estimate_bytes_per_day": 4000000, "measured_bytes_per_day": null },
+    "rollups": { "cap_bytes": 60000000, "estimate_bytes_per_day": 500000, "measured_bytes_per_day": null }
+  },
+  "soak": {
+    "device": "reference model, two SIMs, standard mask, recorder on",
+    "hours": null,
+    "total_db_bytes_per_day": null,
+    "measured_on": null,
+    "note": "The soak measures the growth of the app database and its write-ahead log. The database is encrypted, so per-category growth comes from the Keep history values given with the startCategories and endCategories arguments."
+  },
+  "fill": {
+    "verdict": "not_measured",
+    "measured_on": null,
+    "note": "StorageFillTest fills each category past its cap and checks that the oldest unpinned rows go and pinned rows stay."
+  }
+}
