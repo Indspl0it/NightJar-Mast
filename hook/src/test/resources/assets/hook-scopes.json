@@ -1,0 +1,20 @@
+{
+    "format": 1,
+    "oem_service_packages": [
+        "com.oplus.subsys"
+    ],
+    "hook_makers": {
+        "aosp_iradio_indication": [
+            "OnePlus"
+        ],
+        "aosp_ril_tunnel_caller": [
+            "OnePlus"
+        ],
+        "oplus_keylog": [
+            "OnePlus"
+        ],
+        "oplus_subsys_radio": [
+            "OnePlus"
+        ]
+    }
+}

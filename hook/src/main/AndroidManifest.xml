@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application>
+        <!-- LSPosed reads these three entries to list the module and its scope. -->
+        <meta-data
+            android:name="xposedmodule"
+            android:value="true" />
+        <meta-data
+            android:name="xposeddescription"
+            android:resource="@string/xposed_module_description" />
+        <meta-data
+            android:name="xposedminversion"
+            android:value="93" />
+        <meta-data
+            android:name="xposedscope"
+            android:resource="@array/xposed_scope" />
+
+        <!-- Hooked processes bind here. Any app can bind, so the service checks each caller's UID
+             and platform signature, and refuses every other caller. A permission
+             cannot protect it: the system server, the phone process and the other hooked processes
+             do not hold app permissions. -->
+        <service
+            android:name="dev.nightjar.mast.hook.host.HookSinkService"
+            android:exported="true"
+            tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="dev.nightjar.mast.HOOK_SINK" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="xposed_module_description">Reads telephony events in the phone process. It does not change calls.</string>
+
+    <!--
+        Scope that LSPosed offers for this module. The list must match HookScope.
+        Required: com.android.phone. Every other package is optional and enables only its own hooks.
+    -->
+    <string-array name="xposed_scope" translatable="false">
+        <!-- Required: phone process. -->
+        <item>com.android.phone</item>
+        <!-- Optional: system server. -->
+        <item>android</item>
+        <!-- Optional: eSIM profile assistant (LPA). -->
+        <item>com.android.euicc</item>
+        <item>com.google.android.euicc</item>
+        <!-- Optional: Qualcomm message tunnel service (com.qti.phone process). -->
+        <item>com.qualcomm.qcrilmsgtunnel</item>
+        <!-- Optional: OPLUS subsystem service (cell bar and cell lock on OnePlus phones). -->
+        <item>com.oplus.subsys</item>
+    </string-array>
+</resources>

@@ -85,6 +85,9 @@ val nightjarProjects: Map<String, String> = linkedMapOf(
     ":bridge" to "bridge",
     ":oem:oplus" to "oem/oplus",
     // LSPosed module
+    ":hook" to "hook",
+    ":hook:ksp" to "hook/ksp",
+    ":hook:lint" to "hook/lint",
     // Boot module (shell scripts and files, no Kotlin). The release workflow runs :module:zip.
     // The only module allowed an HTTP client
     ":net:downloader" to "net/downloader",
