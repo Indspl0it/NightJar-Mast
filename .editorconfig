@@ -1,0 +1,75 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+max_line_length = 120
+
+[*.{kt,kts}]
+ij_kotlin_allow_trailing_comma = true
+ij_kotlin_allow_trailing_comma_on_call_site = true
+ij_kotlin_imports_layout = *, java.**, javax.**, kotlin.**, ^
+ij_kotlin_name_count_to_use_star_import = 2147483647
+ij_kotlin_name_count_to_use_star_import_for_members = 2147483647
+ktlint_code_style = android_studio
+ktlint_function_naming_ignore_when_annotated_with = Composable
+
+# The ktlint style of this project. These lines choose a style; they do not hide problems.
+#
+# The code was written in one consistent style that is not the android_studio default of ktlint:
+# it wraps arguments, parameters, signatures and expressions as the IDE does, and it has no blank
+# line between when branches. These style rules are off, so ktlint checks the style the code has.
+# A repo-wide reformat would touch about 2,000 files and is not wanted.
+ktlint_standard_argument-list-wrapping = disabled
+ktlint_standard_parameter-list-wrapping = disabled
+ktlint_standard_parameter-wrapping = disabled
+ktlint_standard_property-wrapping = disabled
+ktlint_standard_binary-expression-wrapping = disabled
+ktlint_standard_statement-wrapping = disabled
+ktlint_standard_enum-wrapping = disabled
+ktlint_standard_wrapping = disabled
+ktlint_standard_function-signature = disabled
+ktlint_standard_class-signature = disabled
+ktlint_standard_function-literal = disabled
+ktlint_standard_function-expression-body = disabled
+ktlint_standard_multiline-if-else = disabled
+ktlint_standard_multiline-loop = disabled
+ktlint_standard_mixed-condition-operators = disabled
+ktlint_standard_annotation = disabled
+ktlint_standard_trailing-comma-on-call-site = disabled
+ktlint_standard_trailing-comma-on-declaration-site = disabled
+ktlint_standard_import-ordering = disabled
+# Blank-line layout rules: the code keeps its own blank-line layout.
+ktlint_standard_blank-line-between-when-conditions = disabled
+ktlint_standard_spacing-between-declarations-with-comments = disabled
+ktlint_standard_spacing-between-declarations-with-annotations = disabled
+# Package names: the detector and action folders use lower snake case (for example
+# actions.carrier_app_inventory), as the project layout names them.
+ktlint_standard_package-name = disabled
+# Line length: max_line_length (120) above stays the IDE wrap guide. About 3,200 lines go past it
+# (long string literals, KDoc links and test names), so ktlint does not enforce it.
+ktlint_standard_max-line-length = disabled
+# File names: some files are named after their topic and hold one class with another name (for
+# example BaselineStoreParts.kt). The fix is a file rename, and files are not moved or renamed.
+ktlint_standard_filename = disabled
+# Every other standard rule stays on, among them no-wildcard-imports, no-unused-imports,
+# no-consecutive-blank-lines, no-trailing-spaces, indent and kdoc.
+
+[*.{xml,json,yaml,yml,toml,proto}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.rs]
+max_line_length = 100
+
+[{*.bat,*.cmd}]
+end_of_line = crlf
+
+[gradlew]
+end_of_line = lf

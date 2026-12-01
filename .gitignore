@@ -1,0 +1,54 @@
+# Gradle and build output
+build/
+.gradle/
+.kotlin/
+/captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.hprof
+*.class
+
+# Local configuration and secrets
+local.properties
+*.keystore
+*.jks
+keystore.properties
+signing.properties
+*.pem
+*.p12
+.env
+.env.*
+
+# Rust bridge
+bridge/target/
+bridge/**/target/
+bridge/fuzz/corpus/
+bridge/fuzz/artifacts/
+bridge/fuzz/coverage/
+
+# IDEs and OS
+.idea/
+*.iml
+.vscode/
+.fleet/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs and device dumps
+*.log
+*.qmdl
+*.qmdl2
+*.dlf
+tombstones/
+bugreport-*.zip
+
+# Python bytecode from helper scripts
+__pycache__/
+*.pyc
+
+# Worktrees live outside the repository
+/worktrees/
+

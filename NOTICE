@@ -1,0 +1,35 @@
+NightJar Mast
+Copyright the NightJar Mast contributors.
+
+NightJar Mast is licensed under the GNU General Public License, version 3.
+See the file LICENSE.
+
+This product bundles the third-party data listed below.
+
+OpenStreetMap
+  Map data, where a release includes it.
+  Copyright OpenStreetMap contributors.
+  Licence: Open Database License (ODbL) 1.0.
+  Source and licence text: https://www.openstreetmap.org/copyright
+
+Noto Sans glyph files (app/src/main/assets/map/glyphs)
+  Map label glyphs for Latin, Greek, Cyrillic, Armenian, Hebrew, Arabic, Indic, Thai, Myanmar,
+  Ethiopic and Khmer text. Made from Noto Sans by the font-maker tool of the MapLibre project;
+  published by Protomaps in the basemaps-assets repository.
+  Copyright 2022 The Noto Project Authors (https://github.com/notofonts).
+  Licence: SIL Open Font License 1.1. The licence text is in the file OFL.txt next to the glyph folder.
+  Source: https://github.com/protomaps/basemaps-assets
+
+GeoNames city list (ui/feature-protect/src/main/assets/cities.tsv)
+  Cities of 15000 people or more, with region, country, position and population. Used by the offline
+  city search of Places. Compact form of the GeoNames file cities15000 with the admin1 and country names.
+  Copyright GeoNames (https://www.geonames.org).
+  Licence: Creative Commons Attribution 4.0 (CC BY 4.0). https://creativecommons.org/licenses/by/4.0/
+  Source: https://download.geonames.org/export/dump/
+
+Carrier names by MCC/MNC (ui/feature-map/src/main/res/raw/plmn_names.csv)
+  Names for the PLMN codes on the map. India (404 and 405) is complete; other countries list the main carriers.
+  Source: mcc-mnc-list by Peter Bakondy, https://github.com/pbakondy/mcc-mnc-list
+  Copyright (c) 2016 Peter Bakondy. Licence: MIT.
+
+Each release lists any further bundled data in this file before the release.

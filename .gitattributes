@@ -1,0 +1,37 @@
+# Normalise text to LF in the repository; check out with platform defaults unless set below.
+* text=auto
+
+# Shell scripts must keep LF or they fail in bash; Windows scripts keep CRLF.
+gradlew text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Rust sources and Cargo files keep LF on every checkout, so rustfmt gives the same result on
+# Windows (the index already holds LF).
+*.rs text eol=lf
+*.toml text eol=lf
+Cargo.lock text eol=lf
+# Bridge test data is compared byte for byte. Text files keep LF on every checkout; files that
+# git detects as binary (NUL bytes, for example the mask .cfg and the .qdb fixtures) stay as they
+# are. Folders with their own .gitattributes (-text) keep their rule.
+bridge/**/tests/** text=auto eol=lf
+
+# Binary files
+*.jar binary
+*.png binary
+*.webp binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.so binary
+*.apk binary
+*.aab binary
+*.zip binary
+*.bin binary
+*.pb binary
