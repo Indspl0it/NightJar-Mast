@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Why the Lockdown end condition "Here" is not offered. "Here" is the name of the option. -->
+    <!-- The app has no location permission. -->
+    <string name="policy_lockdown_here_no_permission">To use Here, give NightJar access to the precise location.</string>
+    <!-- No satellite fix came in time. -->
+    <string name="policy_lockdown_here_no_fix">NightJar did not get a satellite fix. Go near a window or outside and try again.</string>
+    <!-- The fix was not accurate enough, or an app made it up. -->
+    <string name="policy_lockdown_here_poor_fix">The location is not accurate enough, or an app gave a false location. Here is not available now.</string>
+</resources>

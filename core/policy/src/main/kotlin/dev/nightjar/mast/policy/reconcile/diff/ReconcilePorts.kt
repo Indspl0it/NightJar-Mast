@@ -1,0 +1,79 @@
+package dev.nightjar.mast.policy.reconcile.diff
+
+import dev.nightjar.mast.core.api.action.ActionPlugin
+import dev.nightjar.mast.core.api.action.DesiredState
+import dev.nightjar.mast.core.api.model.policy.DesiredStateEntry
+import dev.nightjar.mast.core.api.service.control.DriftReport
+import dev.nightjar.mast.policy.reconcile.schedule.TriggerCause
+
+/** The result of one change that the enforcement runtime ran. */
+sealed interface ExecutionResult {
+    /** The setting already had the value. Nothing was written. */
+    data object NoChange : ExecutionResult
+
+    /** The runtime did not start: nothing was written and no journal record exists. */
+    data class NotStarted(val reason: String) : ExecutionResult
+
+    /**
+     * The change did not run and nothing changed. [cause] is the typed reason: decide from it, not
+     * from [reason], which is for display only. A refusal before the journal leaves no record.
+     */
+    data class Aborted(val reason: String, val cause: RefusalCause = RefusalCause.APPLY_FAILED) : ExecutionResult
+
+    /** The change is committed. */
+    data object Committed : ExecutionResult
+
+    /** The change is committed, and the old value was not saved: a revert cannot put it back. */
+    data object CommittedOldValueNotSaved : ExecutionResult
+
+    /** The change failed. Nothing is written back. */
+    data class Failed(val reason: String) : ExecutionResult
+
+    /** The change was applied and then reverted. */
+    data class Reverted(val reason: String) : ExecutionResult
+}
+
+/**
+ * Hands one change to the enforcement runtime. The app binds it to the runtime's execute call. It
+ * is the only way the reconciler changes a setting: the reconciler never calls apply itself. The
+ * runtime journals the change, runs every check again and writes through the guarded writer.
+ */
+fun interface PlanExecutor {
+    /**
+     * Runs the change of [action] to [desired] as one journalled transaction. [trigger] goes into
+     * the journal. It must not throw, except for cancellation.
+     */
+    suspend fun execute(action: ActionPlugin, desired: DesiredState, trigger: String): ExecutionResult
+
+    /**
+     * Runs a change that puts the stock value back (a switch-off). It never waits for a call. An
+     * executor with no such rule runs it like [execute].
+     */
+    suspend fun executeToStock(action: ActionPlugin, desired: DesiredState, trigger: String): ExecutionResult =
+        execute(action, desired, trigger)
+}
+
+/**
+ * Converts a desired state entry (a feature value such as `on`) to the canonical value of the
+ * mechanism of [action] (lower-case hexadecimal bytes). The app binds it per mechanism.
+ */
+fun interface DesiredEncoder {
+    /** The canonical value, or null when [action] does not take the value of [entry]. */
+    fun encode(action: ActionPlugin, entry: DesiredStateEntry): String?
+}
+
+/**
+ * One drift: a setting no longer has the value that the last NightJar transaction left, and no
+ * NightJar transaction changed it.
+ *
+ * @property report the setting, the expected and the actual value, and the cause.
+ * @property trigger what started the reconcile run that found the drift.
+ * @property recurrences how often the drift of this feature came back in the last 24 hours.
+ * @property held true when the reconciler stopped applying the feature because of this drift.
+ */
+data class DriftEvent(
+    val report: DriftReport,
+    val trigger: Set<TriggerCause>,
+    val recurrences: Int,
+    val held: Boolean,
+)

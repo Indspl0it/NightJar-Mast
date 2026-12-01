@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Why the place trigger is on or off. The reason keys of the trigger state. -->
+    <string name="policy_place_reason_active">You are at a saved place. Its protection stays on until you leave the place.</string>
+    <string name="policy_place_reason_idle">You are not at a saved place now.</string>
+    <string name="policy_place_reason_no_features">You are at a saved place, but NightJar cannot read the protection settings. NightJar tries again in 1 minute.</string>
+
+    <!-- The health line of the place trigger. -->
+    <string name="policy_place_health_no_location">NightJar cannot read the location. The places stay in their last state. To use places again, give NightJar the location permission at all times.</string>
+    <string name="policy_place_health_no_places">No saved place is on.</string>
+</resources>

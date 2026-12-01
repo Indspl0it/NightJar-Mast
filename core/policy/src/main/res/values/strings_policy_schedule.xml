@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Why the schedule trigger is on or off. The reason keys of the trigger state. -->
+    <string name="policy_schedule_reason_active">A schedule is on now. Its protection stays on until the end of the schedule.</string>
+    <string name="policy_schedule_reason_idle">No schedule is on now.</string>
+    <string name="policy_schedule_reason_no_features">A schedule is on now, but NightJar cannot read the protection settings. NightJar tries again in 1 minute.</string>
+</resources>

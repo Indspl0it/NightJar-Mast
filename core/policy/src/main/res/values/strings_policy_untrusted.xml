@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Why the avoid suspect cell rule is on or off. -->
+    <string name="policy_untrusted_tower_reason">You marked a cell as untrusted. NightJar avoids it until you remove the mark.</string>
+    <string name="policy_untrusted_tower_inactive">You have not marked a cell as untrusted.</string>
+</resources>

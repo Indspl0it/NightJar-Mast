@@ -1,0 +1,938 @@
+package dev.nightjar.mast.policy.reconcile.diff
+
+import dev.nightjar.mast.core.api.fakes.plugin.ActionStep
+import dev.nightjar.mast.core.api.fakes.plugin.ActionFault
+import app.cash.turbine.test
+import com.google.common.truth.Truth.assertThat
+import dev.nightjar.mast.core.api.action.ActionPlugin
+import dev.nightjar.mast.core.api.action.DesiredState
+import dev.nightjar.mast.core.api.action.Target
+import dev.nightjar.mast.core.api.fakes.plugin.FakeActionPlugin
+import dev.nightjar.mast.core.api.fakes.plugin.FakeEventBus
+import dev.nightjar.mast.core.api.fakes.service.FakeHealthRegistry
+import dev.nightjar.mast.core.api.fakes.store.FakeJournalStore
+import dev.nightjar.mast.core.api.fakes.store.FakePolicyStateStore
+import dev.nightjar.mast.core.api.model.entity.JournalRecord
+import dev.nightjar.mast.core.api.model.policy.DesiredStateEntry
+import dev.nightjar.mast.core.api.model.policy.JournalState
+import dev.nightjar.mast.core.api.read.SourceState
+import dev.nightjar.mast.core.api.service.control.DriftCause
+import dev.nightjar.mast.core.api.store.JournalStore
+import dev.nightjar.mast.dal.api.plugin.SimSlot
+import dev.nightjar.mast.dal.api.plugin.TxnId
+import dev.nightjar.mast.policy.merge.PolicyClock
+import dev.nightjar.mast.policy.reconcile.schedule.TriggerCause
+import dev.nightjar.mast.core.api.security.NjLog
+import java.util.concurrent.Executors
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import nightjar.contract.v1.EnforcementEvent
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class DiffReconcilerTest {
+    private val sim0 = SimSlot(0)
+    private var wallMs = 1_800_000_000_000L
+
+    private val clock = object : PolicyClock {
+        override fun wallMs(): Long = this@DiffReconcilerTest.wallMs
+
+        override fun elapsedNs(): Long = 0L
+    }
+
+    /** Counts every journal write, so a test can show that a run wrote nothing. */
+    private class CountingJournal(val inner: FakeJournalStore = FakeJournalStore()) : JournalStore by inner {
+        var writes = 0
+
+        override suspend fun begin(record: JournalRecord): Boolean {
+            writes++
+            return inner.begin(record)
+        }
+
+        override suspend fun transition(
+            txn: TxnId,
+            state: JournalState,
+            atMs: Long,
+            readback: String?,
+            abortReason: String?,
+        ): Boolean {
+            writes++
+            return inner.transition(txn, state, atMs, readback, abortReason)
+        }
+    }
+
+    /**
+     * Stands in for the enforcement runtime: it journals and commits the change and sets the value
+     * of the fake action. The reconciler never writes itself.
+     */
+    private inner class FakeRuntime(private val journal: FakeJournalStore) : PlanExecutor {
+        val calls = mutableListOf<Pair<String, DesiredState>>()
+        private var next = 1L
+
+        /** When set, every change gives this result and writes nothing. */
+        var result: ExecutionResult? = null
+
+        override suspend fun execute(action: ActionPlugin, desired: DesiredState, trigger: String): ExecutionResult {
+            calls += action.meta.id to desired
+            result?.let { return it }
+            val fake = action as FakeActionPlugin
+            val before = fake.valueOf(desired.target)
+            val txn = TxnId(next++)
+            journal.begin(
+                JournalRecord(
+                    txnId = txn,
+                    featureId = action.featureId,
+                    actionId = action.meta.id,
+                    mechanism = fake.mechanism,
+                    target = desired.target.featureId,
+                    sim = desired.target.sim,
+                    prevValue = before.value,
+                    prevAbsent = before.absent,
+                    newValue = desired.value,
+                    state = JournalState.BEGUN,
+                    trigger = trigger,
+                    begunMs = wallMs,
+                ),
+            )
+            fake.setValue(desired.target, desired.value)
+            journal.transition(txn, JournalState.COMMITTED, wallMs)
+            return ExecutionResult.Committed
+        }
+    }
+
+    private val encoder = DesiredEncoder { _, entry ->
+        when (entry.value) {
+            "on" -> "01"
+            "off" -> "00"
+            else -> null
+        }
+    }
+
+    private class Setup(
+        val reconciler: DiffReconciler,
+        val runtime: DiffReconcilerTest.FakeRuntime,
+        val journal: CountingJournal,
+        val policy: FakePolicyStateStore,
+        val health: FakeHealthRegistry,
+        val bus: FakeEventBus,
+        val ledger: DriftLedger,
+    )
+
+    private class MemoryDriftStore(var snapshot: DriftSnapshot? = null) : DriftStateStore {
+        override suspend fun load(): DriftSnapshot? = snapshot
+
+        override suspend fun save(snapshot: DriftSnapshot) {
+            this.snapshot = snapshot
+        }
+    }
+
+    private fun setup(
+        actions: List<FakeActionPlugin>,
+        driftStore: DriftStateStore = MemoryDriftStore(),
+        paused: suspend () -> Boolean = { false },
+        userChanges: UserChangeLedger = UserChangeLedger(),
+        dispatcher: CoroutineDispatcher = Dispatchers.Unconfined,
+    ): Setup {
+        val journal = CountingJournal()
+        val runtime = FakeRuntime(journal.inner)
+        val policy = FakePolicyStateStore()
+        val health = FakeHealthRegistry()
+        val bus = FakeEventBus()
+        val ledger = DriftLedger(driftStore)
+        val reconciler = DiffReconciler(
+            actions.toSet(), policy, journal, encoder, runtime, ledger, health, bus, clock, paused,
+            userChanges = userChanges,
+            dispatcher = dispatcher,
+        )
+        return Setup(reconciler, runtime, journal, policy, health, bus, ledger)
+    }
+
+    private suspend fun Setup.want(feature: String, value: String) {
+        val others = policy.desired().filterNot { it.featureId == feature }
+        policy.replaceDesired(others + DesiredStateEntry(sim0, feature, value, "level:guard", wallMs))
+    }
+
+    private fun action(feature: String, sensitive: Boolean = false, mechanism: String = "setting") =
+        FakeActionPlugin(featureId = feature, mechanism = mechanism)
+
+    private val causes = setOf(TriggerCause.USER)
+
+    @Test
+    fun `desired equal to actual hands over nothing and writes nothing`() = runTest {
+        val block = action("block_2g")
+        block.setValue(Target("block_2g", sim0), "01")
+        val other = action("unknown_towers")
+        val s = setup(listOf(block, other))
+        s.want("block_2g", "on")
+        val report = s.reconciler.reconcile(sim0, causes)
+        assertThat(report.observed).containsExactly(block.meta.id, other.meta.id)
+        assertThat(report.executed).isEmpty()
+        assertThat(report.skipped).isEmpty()
+        assertThat(report.drifts).isEmpty()
+        assertThat(s.runtime.calls).isEmpty()
+        assertThat(s.journal.writes).isEqualTo(0)
+        // A second run is the same: the reconciler is idempotent.
+        s.reconciler.reconcile(sim0, causes)
+        assertThat(s.journal.writes).isEqualTo(0)
+    }
+
+    @Test
+    fun `a wanted protective feature without an action is reported, not dropped silently`() = runTest {
+        val block = action("block_2g")
+        block.setValue(Target("block_2g", sim0), "01")
+        val s = setup(listOf(block))
+        val reconciler = DiffReconciler(
+            setOf(block), s.policy, s.journal, encoder, s.runtime, s.ledger, s.health, s.bus, clock,
+            isEnforcement = { it != "validated_detectors" },
+            // The same injected dispatcher as setup(): a real dispatcher under the virtual-time call timeout races it.
+            dispatcher = Dispatchers.Unconfined,
+        )
+        s.want("block_2g", "on")
+        s.want("disable_mdt", "on")
+        s.want("lpp_gating", "off")
+        s.want("crash_cell_quarantine", "suggest")
+        s.want("validated_detectors", "on")
+
+        val report = reconciler.reconcile(sim0, causes)
+
+        assertThat(report.unhandled).containsExactly("disable_mdt")
+        val health = s.health.statuses.value[DiffReconciler.HEALTH_ACTIONS_COMPONENT]
+        assertThat(health?.state).isEqualTo(SourceState.NOT_AVAILABLE)
+        assertThat(health?.reasonKey).isEqualTo(DiffReconciler.HEALTH_NO_ACTION)
+        assertThat(s.runtime.calls).isEmpty()
+
+        s.want("disable_mdt", "off")
+        assertThat(reconciler.reconcile(sim0, causes).unhandled).isEmpty()
+        assertThat(s.health.statuses.value[DiffReconciler.HEALTH_ACTIONS_COMPONENT]?.state).isEqualTo(SourceState.LIVE)
+    }
+
+    @Test
+    fun `a needed change goes to the enforcement runtime with the run trigger`() = runTest {
+        val block = action("block_2g")
+        block.setValue(Target("block_2g", sim0), "00")
+        val s = setup(listOf(block))
+        s.want("block_2g", "on")
+        val report = s.reconciler.reconcile(sim0, setOf(TriggerCause.BOOT, TriggerCause.USER))
+        assertThat(report.executed).containsExactly(block.meta.id, ExecutionResult.Committed)
+        assertThat(s.runtime.calls.single().second.value).isEqualTo("01")
+        assertThat(s.journal.inner.newestFirst(1, null).single().trigger).isEqualTo("source:level:guard")
+    }
+
+    @Test
+    fun `a change that the call check skipped is call held until a pass applies it`() = runTest {
+        val block = action("block_2g")
+        block.setValue(Target("block_2g", sim0), "00")
+        val s = setup(listOf(block))
+        s.want("block_2g", "on")
+        s.runtime.result = ExecutionResult.NotStarted(dev.nightjar.mast.core.api.service.control.CallContext.NO_CHANGE_DURING_CALL)
+
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.DESIRED_STATE_CHANGED))
+        assertThat(s.reconciler.callHeld.value).containsExactly(CallHold("block_2g", sim0))
+        assertThat(s.journal.inner.newestFirst(10, null)).isEmpty()
+
+        s.runtime.result = null
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.CALL_ENDED))
+        assertThat(s.reconciler.callHeld.value).isEmpty()
+    }
+
+    @Test
+    fun `a pass for one SIM keeps the call holds of the other SIM`() = runTest {
+        val block = action("block_2g")
+        block.setValue(Target("block_2g", sim0), "00")
+        val s = setup(listOf(block))
+        s.want("block_2g", "on")
+        s.runtime.result = ExecutionResult.NotStarted(dev.nightjar.mast.core.api.service.control.CallContext.NO_CHANGE_DURING_CALL)
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.DESIRED_STATE_CHANGED))
+
+        s.runtime.result = null
+        s.reconciler.reconcile(SimSlot(1), setOf(TriggerCause.DESIRED_STATE_CHANGED))
+
+        assertThat(s.reconciler.callHeld.value).containsExactly(CallHold("block_2g", sim0))
+    }
+
+    @Test
+    fun `the holds of a SIM that is not present end and the others stay`() = runTest {
+        val block = action("block_2g")
+        block.setValue(Target("block_2g", sim0), "00")
+        val s = setup(listOf(block))
+        s.want("block_2g", "on")
+        s.runtime.result = ExecutionResult.NotStarted(dev.nightjar.mast.core.api.service.control.CallContext.NO_CHANGE_DURING_CALL)
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.DESIRED_STATE_CHANGED))
+
+        s.reconciler.retainCallHolds(setOf(sim0))
+        assertThat(s.reconciler.callHeld.value).containsExactly(CallHold("block_2g", sim0))
+
+        s.reconciler.retainCallHolds(setOf(SimSlot(1)))
+        assertThat(s.reconciler.callHeld.value).isEmpty()
+    }
+
+    @Test
+    fun `a call hold ends when the change is no longer wanted`() = runTest {
+        val block = action("block_2g")
+        block.setValue(Target("block_2g", sim0), "00")
+        val s = setup(listOf(block))
+        s.want("block_2g", "on")
+        s.runtime.result = ExecutionResult.NotStarted(dev.nightjar.mast.core.api.service.control.CallContext.NO_CHANGE_DURING_CALL)
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.DESIRED_STATE_CHANGED))
+
+        s.want("block_2g", "off")
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.CALL_ENDED))
+
+        assertThat(s.reconciler.callHeld.value).isEmpty()
+    }
+
+    @Test
+    fun `the user flag belongs to the feature and not to the pass`() = runTest {
+        val block = action("block_2g")
+        val volte = action("volte")
+        block.setValue(Target("block_2g", sim0), "00")
+        volte.setValue(Target("volte", sim0), "00")
+        val userChanges = UserChangeLedger()
+        val s = setup(listOf(block, volte), userChanges = userChanges)
+        s.want("block_2g", "on")
+        s.want("volte", "on")
+        // The user switched one feature. An overlay and a drift repair share the pass.
+        userChanges.markFeature("block_2g", sim0)
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.DESIRED_STATE_CHANGED, TriggerCause.TRIGGER))
+        val triggers = s.journal.inner.newestFirst(10, null).associate { it.featureId to it.trigger }
+        assertThat(triggers["block_2g"]).isEqualTo("user")
+        assertThat(triggers["volte"]).isEqualTo("source:level:guard")
+        // The mark ends when the change is applied.
+        assertThat(userChanges.isUserChange("block_2g", sim0)).isFalse()
+    }
+
+    @Test
+    fun `a user change runs at once with the user trigger and the mark ends with the pass`() = runTest {
+        val block = action("block_2g")
+        block.setValue(Target("block_2g", sim0), "00")
+        val userChanges = UserChangeLedger()
+        val s = setup(listOf(block), userChanges = userChanges)
+        s.want("block_2g", "on")
+        userChanges.markSim(sim0)
+        assertThat(userChanges.isUserChange("block_2g", sim0)).isTrue()
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.DESIRED_STATE_CHANGED))
+        assertThat(s.journal.inner.newestFirst(1, null).single().trigger).isEqualTo("user")
+        assertThat(userChanges.isUserChange("block_2g", sim0)).isFalse()
+    }
+
+    @Test
+    fun `an external change is a drift event and is applied again when the preflight passes`() = runTest {
+        val block = action("block_2g")
+        val target = Target("block_2g", sim0)
+        block.setValue(target, "00")
+        val s = setup(listOf(block))
+        s.want("block_2g", "on")
+        s.reconciler.reconcile(sim0, causes)
+        block.setValue(target, "00")
+
+        val report = s.reconciler.reconcile(sim0, setOf(TriggerCause.OTA))
+        val drift = report.drifts.single()
+        assertThat(drift.report.cause).isEqualTo(DriftCause.EXTERNAL_CHANGE)
+        assertThat(drift.report.desired).isEqualTo("01")
+        assertThat(drift.report.actual.value).isEqualTo("00")
+        assertThat(drift.trigger).containsExactly(TriggerCause.OTA)
+        assertThat(drift.recurrences).isEqualTo(1)
+        assertThat(report.executed).containsKey(block.meta.id)
+        // The drift is an info enforcement event of phase drift, for the transaction whose value
+        // changed. No generic drift event goes to the bus.
+        // The first run committed transaction 1. The drift is found against it, before the change
+        // is applied again as transaction 2.
+        val committed = checkNotNull(s.journal.inner.get(TxnId(1)))
+        val drifts = s.bus.publishedEvents.mapNotNull { it.enforcement_event }
+            .filter { it.phase == EnforcementEvent.Phase.PHASE_DRIFT }
+        assertThat(drifts).hasSize(1)
+        val event = drifts.single()
+        assertThat(event.feature_id).isEqualTo("block_2g")
+        assertThat(event.action_id).isEqualTo(block.meta.id)
+        assertThat(event.txn_id).isEqualTo(committed.txnId.value)
+        assertThat(event.target).isEqualTo(committed.target)
+        assertThat(s.bus.publishedEvents.mapNotNull { it.generic_event }).isEmpty()
+    }
+
+    @Test
+    fun `a failed apply goes to the drift flow but not to the bus`() = runTest {
+        val block = action("block_2g")
+        val target = Target("block_2g", sim0)
+        block.setValue(target, "00")
+        val s = setup(listOf(block))
+        s.runtime.result = ExecutionResult.Failed("readback_mismatch")
+        s.want("block_2g", "on")
+        val seen = mutableListOf<DriftEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { s.reconciler.drifts.toList(seen) }
+
+        s.reconciler.reconcile(sim0, causes)
+
+        assertThat(seen.map { it.report.cause }).containsExactly(DriftCause.APPLY_FAILED)
+        // The runtime publishes the failed step of its transaction. The reconciler adds nothing.
+        assertThat(s.bus.publishedEvents).isEmpty()
+    }
+
+    @Test
+    fun `a drift is not applied again when the preflight refuses`() = runTest {
+        val block = action("block_2g")
+        val target = Target("block_2g", sim0)
+        block.setValue(target, "00")
+        val s = setup(listOf(block))
+        s.want("block_2g", "on")
+        s.reconciler.reconcile(sim0, causes)
+        block.setValue(target, "00")
+        block.available = false
+        val report = s.reconciler.reconcile(sim0, causes)
+        assertThat(report.drifts).hasSize(1)
+        assertThat(report.skipped).containsExactly(block.meta.id, SkipReason.PREFLIGHT)
+        assertThat(s.runtime.calls).hasSize(1)
+        // The same drift found again is the same episode: it is not counted twice.
+        assertThat(s.reconciler.reconcile(sim0, causes).drifts.single().recurrences).isEqualTo(1)
+    }
+
+    @Test
+    fun `not available from the preflight of a hook action holds it for the hook and shows on the row`() = runTest {
+        val supl = action("supl_block")
+        supl.setValue(Target("supl_block", sim0), "00")
+        supl.failAlways(ActionStep.PREFLIGHT, ActionFault.Fail("no hook"))
+        val plain = setup(listOf(supl))
+        plain.want("supl_block", "on")
+        val reconciler = DiffReconciler(
+            setOf(supl), plain.policy, plain.journal, encoder, plain.runtime, plain.ledger, plain.health, plain.bus,
+            clock, isHookDependent = { true }, dispatcher = Dispatchers.Unconfined,
+        )
+
+        reconciler.heldFeatures.test {
+            assertThat(awaitItem()).isEmpty()
+            reconciler.reconcile(sim0, causes)
+            assertThat(awaitItem()).containsExactly("supl_block", RefusalCause.HOOK_NOT_LINKED)
+            // The event that links the hook clears the hold and the row follows.
+            supl.clearFaults()
+            reconciler.reconcile(sim0, setOf(TriggerCause.HOOK_READY))
+            assertThat(awaitItem()).isEmpty()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `the first reset puts the value back, the second in a row stops and reports it`() = runTest {
+        val block = action("block_2g")
+        val target = Target("block_2g", sim0)
+        block.setValue(target, "00")
+        val store = MemoryDriftStore()
+        val s = setup(listOf(block), driftStore = store)
+        s.want("block_2g", "on")
+        s.reconciler.reconcile(sim0, causes)
+
+        wallMs += 60_000
+        block.setValue(target, "00")
+        val first = s.reconciler.reconcile(sim0, causes)
+        assertThat(first.drifts.single().held).isFalse()
+        assertThat(first.executed).containsKey(block.meta.id)
+        // One reset holds nothing.
+        assertThat(store.snapshot?.entries.orEmpty().mapNotNull { it.reason }).isEmpty()
+
+        wallMs += 60_000
+        block.setValue(target, "00")
+        val second = s.reconciler.reconcile(sim0, causes)
+        assertThat(second.drifts.single().held).isTrue()
+        assertThat(second.executed).isEmpty()
+        assertThat(second.skipped).containsExactly(block.meta.id, SkipReason.DRIFT_HOLD)
+        assertThat(s.ledger.isHeld("block_2g", sim0)).isTrue()
+        // The hold keeps its reason, so the screen can say that the phone resets the value.
+        assertThat(store.snapshot!!.entries.single { it.featureId == "block_2g" }.reason)
+            .isEqualTo(DriftLedger.REASON_PHONE_RESETS)
+        // A hold is a normal state of the phone, not a fault: the policy stays live with the hold as a limit.
+        val held = s.health.statuses.value[DiffReconciler.HEALTH_COMPONENT]
+        assertThat(held?.state).isEqualTo(SourceState.LIVE)
+        assertThat(held?.reasonKey).isEqualTo(DiffReconciler.HEALTH_DRIFT_HOLD)
+
+        // Later passes keep the value as the phone left it, until the user changes it.
+        wallMs += 60_000
+        val third = s.reconciler.reconcile(sim0, causes)
+        assertThat(third.executed).isEmpty()
+        assertThat(third.skipped).containsExactly(block.meta.id, SkipReason.DRIFT_HOLD)
+    }
+
+    @Test
+    fun `a change of the user ends a hold and applies at once`() = runTest {
+        val block = action("block_2g")
+        block.setValue(Target("block_2g", sim0), "00")
+        val userChanges = UserChangeLedger()
+        val s = setup(listOf(block), userChanges = userChanges)
+        s.want("block_2g", "on")
+        s.ledger.hold("block_2g", sim0, wallMs)
+        assertThat(s.reconciler.reconcile(sim0, causes).skipped).containsExactly(block.meta.id, SkipReason.DRIFT_HOLD)
+
+        userChanges.markFeature("block_2g", sim0)
+        val report = s.reconciler.reconcile(sim0, causes)
+
+        assertThat(report.executed).containsKey(block.meta.id)
+        assertThat(s.ledger.isHeld("block_2g", sim0)).isFalse()
+        assertThat(s.journal.inner.newestFirst(1, null).single().trigger).isEqualTo("user")
+    }
+
+    @Test
+    fun `two resets hold the feature however far apart they are`() = runTest {
+        val block = action("block_2g")
+        val target = Target("block_2g", sim0)
+        block.setValue(target, "00")
+        val s = setup(listOf(block))
+        s.want("block_2g", "on")
+        s.reconciler.reconcile(sim0, causes)
+        wallMs += 25L * 3_600_000
+        block.setValue(target, "00")
+        assertThat(s.reconciler.reconcile(sim0, causes).drifts.single().held).isFalse()
+
+        wallMs += 25L * 3_600_000
+        block.setValue(target, "00")
+        assertThat(s.reconciler.reconcile(sim0, causes).drifts.single().held).isTrue()
+    }
+
+    @Test
+    fun `a stored hold survives a restart`() = runTest {
+        val store = MemoryDriftStore(
+            DriftSnapshot(listOf(DriftEntry("block_2g", 0, listOf(wallMs), lastTxn = 9, heldSinceMs = wallMs))),
+        )
+        val block = action("block_2g")
+        block.setValue(Target("block_2g", sim0), "00")
+        val s = setup(listOf(block), driftStore = store)
+        s.want("block_2g", "on")
+        assertThat(s.reconciler.reconcile(sim0, causes).skipped).containsExactly(block.meta.id, SkipReason.DRIFT_HOLD)
+    }
+
+    @Test
+    fun `a stored hold of the removed signal loss rule is dropped on load`() = runTest {
+        val store = MemoryDriftStore(
+            DriftSnapshot(
+                listOf(
+                    DriftEntry(
+                        "block_2g", 0, listOf(wallMs), lastTxn = 9, heldSinceMs = wallMs,
+                        reason = DriftLedger.REMOVED_SIGNAL_LOSS_REASON,
+                    ),
+                ),
+            ),
+        )
+        val block = action("block_2g")
+        block.setValue(Target("block_2g", sim0), "00")
+        val s = setup(listOf(block), driftStore = store)
+        s.want("block_2g", "on")
+        assertThat(s.reconciler.reconcile(sim0, causes).executed).containsKey(block.meta.id)
+    }
+
+    @Test
+    fun `an entry of an older ledger without drift times holds nothing`() = runTest {
+        val store = MemoryDriftStore(
+            DriftSnapshot(listOf(DriftEntry("block_2g", 0, emptyList(), lastTxn = 9))),
+        )
+        val block = action("block_2g")
+        block.setValue(Target("block_2g", sim0), "00")
+        val s = setup(listOf(block), driftStore = store)
+        s.want("block_2g", "on")
+        assertThat(s.reconciler.reconcile(sim0, causes).executed).containsKey(block.meta.id)
+    }
+
+    @Test
+    fun `the drift check finds the last record of an action behind many newer records`() = runTest {
+        val block = action("block_2g")
+        val target = Target("block_2g", sim0)
+        block.setValue(target, "00")
+        val s = setup(listOf(block))
+        s.want("block_2g", "on")
+        s.reconciler.reconcile(sim0, causes)
+        val last = s.journal.inner.newestFirst(1).single()
+        // More newer records of another action than any fixed window.
+        repeat(700) { index ->
+            s.journal.inner.begin(
+                last.copy(
+                    txnId = TxnId(last.txnId.value + 10_000 + index),
+                    actionId = "other_action",
+                    featureId = "other",
+                    state = JournalState.BEGUN,
+                    committedMs = null,
+                    begunMs = last.begunMs + 1 + index,
+                ),
+            )
+        }
+        // The value changed without NightJar.
+        block.setValue(target, "ff")
+        val report = s.reconciler.reconcile(sim0, causes)
+
+        assertThat(report.drifts.single().report.actual.value).isEqualTo("ff")
+    }
+
+    @Test
+    fun `while the protection is paused no change runs, and it runs again after the pause`() = runTest {
+        val block = action("block_2g")
+        val target = Target("block_2g", sim0)
+        block.setValue(target, "00")
+        var paused = true
+        val s = setup(listOf(block), paused = { paused })
+        s.want("block_2g", "on")
+
+        val report = s.reconciler.reconcile(sim0, causes)
+        assertThat(report.skipped).containsExactly(block.meta.id, SkipReason.PAUSED)
+        assertThat(s.runtime.calls).isEmpty()
+        assertThat(s.journal.writes).isEqualTo(0)
+
+        paused = false
+        s.reconciler.reconcile(sim0, causes)
+        assertThat(block.valueOf(target).value).isEqualTo("01")
+    }
+
+    @Test
+    fun `a switch-on and a switch-off run at once in the same pass`() = runTest {
+        val block = action("block_2g")
+        val towers = action("unknown_towers")
+        block.setValue(Target("block_2g", sim0), "01")
+        towers.setValue(Target("unknown_towers", sim0), "00")
+        val s = setup(listOf(block, towers))
+        s.want("block_2g", "off")
+        s.want("unknown_towers", "on")
+
+        val report = s.reconciler.reconcile(sim0, causes)
+
+        assertThat(report.executed).containsKey(block.meta.id)
+        assertThat(report.executed).containsKey(towers.meta.id)
+        assertThat(report.skipped).isEmpty()
+        assertThat(testScheduler.currentTime).isEqualTo(0L)
+    }
+
+    @Test
+    fun `a pause that starts in the middle of a pass stops the actions that follow`() = runTest {
+        val first = action("block_2g")
+        val second = action("block_3g")
+        first.setValue(Target("block_2g", sim0), "00")
+        second.setValue(Target("block_3g", sim0), "00")
+        // The state is read for each action. The pause starts after the first read.
+        var reads = 0
+        val s = setup(listOf(first, second), paused = { reads++ >= 1 })
+        s.want("block_2g", "on")
+        s.want("block_3g", "on")
+
+        val report = s.reconciler.reconcile(sim0, causes)
+
+        assertThat(report.skipped).containsExactly(second.meta.id, SkipReason.PAUSED)
+        assertThat(s.runtime.calls.map { it.first }).containsExactly(first.meta.id)
+        assertThat(second.valueOf(Target("block_3g", sim0)).value).isEqualTo("00")
+    }
+
+    @Test
+    fun `a change of the user runs while the protection is paused`() = runTest {
+        val block = action("block_2g")
+        val volte = action("volte")
+        block.setValue(Target("block_2g", sim0), "00")
+        volte.setValue(Target("volte", sim0), "00")
+        val userChanges = UserChangeLedger()
+        val s = setup(listOf(block, volte), paused = { true }, userChanges = userChanges)
+        s.want("block_2g", "on")
+        s.want("volte", "on")
+        userChanges.markFeature("block_2g", sim0)
+
+        val report = s.reconciler.reconcile(sim0, causes)
+
+        assertThat(report.executed).containsKey(block.meta.id)
+        assertThat(report.skipped).containsExactly(volte.meta.id, SkipReason.PAUSED)
+    }
+
+    @Test
+    fun `a paused state that cannot be read counts as paused`() = runTest {
+        val block = action("block_2g")
+        block.setValue(Target("block_2g", sim0), "00")
+        val s = setup(listOf(block), paused = { throw IllegalStateException("synthetic") })
+        s.want("block_2g", "on")
+
+        val report = s.reconciler.reconcile(sim0, causes)
+
+        assertThat(report.skipped).containsExactly(block.meta.id, SkipReason.PAUSED)
+        assertThat(s.runtime.calls).isEmpty()
+    }
+
+    @Test
+    fun `a paused state that cannot be read is reported and the report clears when it reads again`() = runTest {
+        val block = action("block_2g")
+        block.setValue(Target("block_2g", sim0), "00")
+        var broken = true
+        val s = setup(listOf(block), paused = { if (broken) throw IllegalStateException("synthetic") else false })
+        s.want("block_2g", "on")
+
+        s.reconciler.reconcile(sim0, causes)
+        s.reconciler.reconcile(sim0, causes)
+
+        val degraded = s.health.statuses.value[DiffReconciler.HEALTH_PAUSED_COMPONENT]
+        assertThat(degraded?.state).isEqualTo(SourceState.DEGRADED)
+        assertThat(degraded?.reasonKey).isEqualTo(DiffReconciler.HEALTH_PAUSED_UNREADABLE)
+
+        broken = false
+        s.reconciler.reconcile(sim0, causes)
+
+        assertThat(s.health.statuses.value[DiffReconciler.HEALTH_PAUSED_COMPONENT]?.state).isEqualTo(SourceState.LIVE)
+    }
+
+    @Test
+    fun `an unreadable value is handed to the runtime and an unencoded value is skipped`() = runTest {
+        val unknown = action("block_2g")
+        unknown.setUnknown(Target("block_2g", sim0))
+        val odd = action("unknown_towers")
+        odd.setValue(Target("unknown_towers", sim0), "00")
+        val s = setup(listOf(unknown, odd))
+        s.want("block_2g", "on")
+        s.want("unknown_towers", "detect")
+        val report = s.reconciler.reconcile(sim0, causes)
+        assertThat(report.skipped).containsExactly(odd.meta.id, SkipReason.NOT_ENCODED)
+        assertThat(report.executed).containsKey(unknown.meta.id)
+    }
+
+    @Test
+    fun `an unavailable feature is skipped as unavailable with its reason`() = runTest {
+        val block = action("block_2g")
+        block.setValue(Target("block_2g", sim0), "00")
+        val s = setup(listOf(block))
+        s.want("block_2g", "unavailable:install_level:L2")
+
+        val report = s.reconciler.reconcile(sim0, causes)
+
+        assertThat(report.skipped).containsExactly(block.meta.id, SkipReason.UNAVAILABLE)
+        assertThat(report.unavailable).containsExactly(block.meta.id, "install_level:L2")
+        assertThat(s.journal.writes).isEqualTo(0)
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // A radio change is never held back for the state of the SIM
+
+    @Test
+    fun `a radio change goes on at once whatever the service state of the SIM`() = runTest {
+        val radio = action("block_2g", mechanism = "user_reason_mask")
+        radio.setValue(Target("block_2g", sim0), "00")
+        val s = setup(listOf(radio))
+        s.want("block_2g", "on")
+
+        val report = s.reconciler.reconcile(sim0, causes)
+
+        assertThat(report.executed).containsExactly(radio.meta.id, ExecutionResult.Committed)
+    }
+
+    // A refusal is remembered; only the event that can clear its cause asks again
+
+    private fun hookRefusal() = ExecutionResult.Aborted(
+        "apply_refused (not_available: hook_unresolved): the value did not change.",
+        RefusalCause.HOOK_NOT_LINKED,
+    )
+
+    @Test
+    fun `a hook refusal is not asked again on unrelated triggers`() = runTest {
+        val block = action("supl_xtra_control")
+        block.setValue(Target("supl_xtra_control", sim0), "00")
+        val s = setup(listOf(block))
+        s.runtime.result = hookRefusal()
+        s.want("supl_xtra_control", "on")
+
+        val first = s.reconciler.reconcile(sim0, setOf(TriggerCause.BOOT))
+        assertThat(first.skipped).isEmpty()
+        assertThat(s.runtime.calls).hasSize(1)
+
+        val unrelated = listOf(
+            TriggerCause.TRIGGER,
+            TriggerCause.DESIRED_STATE_CHANGED,
+        )
+        for (cause in unrelated) {
+            val report = s.reconciler.reconcile(sim0, setOf(cause))
+            assertThat(report.skipped).containsExactly(block.meta.id, SkipReason.REFUSED)
+            assertThat(report.unavailable[block.meta.id]).contains("hook_unresolved")
+        }
+        assertThat(s.runtime.calls).hasSize(1)
+        assertThat(s.journal.writes).isEqualTo(0)
+    }
+
+    @Test
+    fun `the hook ready event asks again and a success clears the refusal`() = runTest {
+        val block = action("supl_xtra_control")
+        block.setValue(Target("supl_xtra_control", sim0), "00")
+        val s = setup(listOf(block))
+        s.runtime.result = hookRefusal()
+        s.want("supl_xtra_control", "on")
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.BOOT))
+
+        // The hook links: the change runs again, and now it goes through.
+        s.runtime.result = null
+        val report = s.reconciler.reconcile(sim0, setOf(TriggerCause.HOOK_READY))
+
+        assertThat(s.runtime.calls).hasSize(2)
+        assertThat(report.executed[block.meta.id]).isEqualTo(ExecutionResult.Committed)
+        assertThat(report.skipped).isEmpty()
+    }
+
+    @Test
+    fun `a new wanted value asks again although no clearing event came`() = runTest {
+        val block = action("supl_xtra_control")
+        block.setValue(Target("supl_xtra_control", sim0), "00")
+        val s = setup(listOf(block))
+        s.runtime.result = hookRefusal()
+        s.want("supl_xtra_control", "on")
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.BOOT))
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.TRIGGER))
+        assertThat(s.runtime.calls).hasSize(1)
+
+        // The user turns the feature off, then on again: both are new decisions.
+        s.want("supl_xtra_control", "off")
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.DESIRED_STATE_CHANGED))
+        s.want("supl_xtra_control", "on")
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.DESIRED_STATE_CHANGED))
+
+        assertThat(s.runtime.calls).hasSize(2)
+    }
+
+    @Test
+    fun `a capability change clears a refusal and a moved value is never remembered`() = runTest {
+        val block = action("block_2g")
+        block.setValue(Target("block_2g", sim0), "00")
+        val s = setup(listOf(block))
+        s.want("block_2g", "on")
+
+        // The value moved before apply: not a standing cause, so every pass tries again.
+        s.runtime.result = ExecutionResult.Aborted("expected_previous: the value changed before apply.", RefusalCause.VALUE_MOVED)
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.TRIGGER))
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.TRIGGER))
+        assertThat(s.runtime.calls).hasSize(2)
+
+        s.runtime.result = ExecutionResult.Aborted("the text can change", RefusalCause.CAPABILITY_MISSING)
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.TRIGGER))
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.TRIGGER))
+        assertThat(s.runtime.calls).hasSize(3)
+
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.CAPABILITY_CHANGED))
+        assertThat(s.runtime.calls).hasSize(4)
+    }
+
+    @Test
+    fun `a failed write is not tried again until the user or a restart asks`() = runTest {
+        val block = action("block_2g")
+        block.setValue(Target("block_2g", sim0), "00")
+        val s = setup(listOf(block))
+        s.want("block_2g", "on")
+
+        s.runtime.result = ExecutionResult.Aborted("write failed", RefusalCause.APPLY_FAILED)
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.TRIGGER))
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.TRIGGER))
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.MODEM_RESTART))
+        assertThat(s.runtime.calls).hasSize(1)
+
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.USER))
+        assertThat(s.runtime.calls).hasSize(2)
+    }
+
+    @Test
+    fun `a refusal of one SIM does not stop the same feature on another SIM`() = runTest {
+        val memo = RefusalMemo()
+        memo.remember("block_2g", sim0, "01", RefusalCause.HOOK_NOT_LINKED, "any text", SkipReason.REFUSED)
+
+        assertThat(memo.blocking("block_2g", sim0, "01", setOf(TriggerCause.TRIGGER))).isNotNull()
+        assertThat(memo.blocking("block_2g", SimSlot(1), "01", setOf(TriggerCause.TRIGGER))).isNull()
+    }
+
+    @Test
+    fun `the cause decides and the text never does`() = runTest {
+        val block = action("supl_xtra_control")
+        block.setValue(Target("supl_xtra_control", sim0), "00")
+        val s = setup(listOf(block))
+        s.want("supl_xtra_control", "on")
+        // The text says hook, the cause says value moved: the cause wins, so the next pass tries again.
+        s.runtime.result = ExecutionResult.Aborted("hook_unresolved", RefusalCause.VALUE_MOVED)
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.TRIGGER))
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.TRIGGER))
+        assertThat(s.runtime.calls).hasSize(2)
+    }
+
+    @Test
+    fun `each cause is cleared by its own events only`() {
+        assertThat(TriggerCause.HOOK_READY in RefusalCause.HOOK_NOT_LINKED.clearedBy).isTrue()
+        assertThat(TriggerCause.HOOK_READY in RefusalCause.LOOP_GUARD.clearedBy).isFalse()
+        assertThat(TriggerCause.TRIGGER in RefusalCause.CAPABILITY_MISSING.clearedBy).isFalse()
+        assertThat(RefusalCause.entries.filter { !it.standing })
+            .containsExactly(RefusalCause.VALUE_MOVED, RefusalCause.CHECK_ERROR, RefusalCause.NOT_READY)
+    }
+
+    @Test
+    fun `an action call and the paused read run on the injected dispatcher and not on the caller`() = runTest {
+        val executor = Executors.newSingleThreadExecutor { task -> Thread(task, "reconcile-test-thread") }
+        val dispatcher = executor.asCoroutineDispatcher()
+        try {
+            val block = action("block_2g")
+            block.setValue(Target("block_2g", sim0), "00")
+            var pausedThread: String? = null
+            val s = setup(
+                listOf(block),
+                paused = {
+                    pausedThread = Thread.currentThread().name
+                    false
+                },
+                dispatcher = dispatcher,
+            )
+            s.want("block_2g", "on")
+
+            s.reconciler.reconcile(sim0, setOf(TriggerCause.BOOT))
+
+            assertThat(pausedThread).isEqualTo("reconcile-test-thread")
+        } finally {
+            dispatcher.close()
+        }
+    }
+
+    @Test
+    fun `a pass reports a change of the user and a pass without one reports none`() = runTest {
+        val block = action("block_2g")
+        block.setValue(Target("block_2g", sim0), "00")
+        val userChanges = UserChangeLedger()
+        val s = setup(listOf(block), userChanges = userChanges)
+        s.want("block_2g", "on")
+        userChanges.markSim(sim0)
+
+        val withUser = s.reconciler.reconcile(sim0, setOf(TriggerCause.DESIRED_STATE_CHANGED))
+        val without = s.reconciler.reconcile(sim0, setOf(TriggerCause.DESIRED_STATE_CHANGED))
+
+        assertThat(withUser.userChange).isTrue()
+        assertThat(without.userChange).isFalse()
+    }
+
+    @Test
+    fun `each write is logged with the old and new value the mechanism and the result`() = runTest {
+        val lines = mutableListOf<String>()
+        val saved = NjLog.sink
+        NjLog.sink = NjLog.Sink { _, tag, message -> lines += "$tag $message" }
+        try {
+            val block = action("block_2g")
+            block.setValue(Target("block_2g", sim0), "00")
+            val s = setup(listOf(block))
+            s.want("block_2g", "on")
+
+            s.reconciler.reconcile(sim0, setOf(TriggerCause.BOOT))
+
+            val write = lines.single { it.startsWith("NjPolicy apply block_2g sim=0: 00 to 01 via ") }
+            assertThat(write).endsWith("result=applied")
+        } finally {
+            NjLog.sink = saved
+        }
+    }
+
+    @Test
+    fun `a refusal is fresh in the pass that made it and not in a pass that only reads it back`() = runTest {
+        val block = action("block_2g")
+        block.setValue(Target("block_2g", sim0), "00")
+        block.available = false
+        val s = setup(listOf(block))
+        s.want("block_2g", "on")
+
+        val first = s.reconciler.reconcile(sim0, setOf(TriggerCause.DESIRED_STATE_CHANGED))
+        val second = s.reconciler.reconcile(sim0, setOf(TriggerCause.DESIRED_STATE_CHANGED))
+
+        assertThat(first.skipped.values).containsExactly(SkipReason.PREFLIGHT)
+        assertThat(first.freshRefusals.values).containsExactly(RefusalCause.CAPABILITY_MISSING)
+        assertThat(second.skipped.values).containsExactly(SkipReason.PREFLIGHT)
+        assertThat(second.freshRefusals).isEmpty()
+        // A feature that the phone cannot do is unsupported: the change is not failed.
+        assertThat(UserPassOutcomes.classify(first)).isEqualTo(PassOutcome.APPLIED)
+        assertThat(UserPassOutcomes.classify(second)).isEqualTo(PassOutcome.APPLIED)
+    }
+}

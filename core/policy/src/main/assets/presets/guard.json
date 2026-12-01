@@ -1,0 +1,218 @@
+{
+  "schemaVersion": 1,
+  "level": "guard",
+  "entries": [
+    {
+      "key": "validated_detectors",
+      "value": {
+        "kind": "on"
+      },
+      "capabilities": [],
+      "minInstallLevel": "L1",
+      "conditions": []
+    },
+    {
+      "key": "block_2g",
+      "value": {
+        "kind": "on"
+      },
+      "capabilities": [
+        "ctl.net_type.disable_2g"
+      ],
+      "minInstallLevel": "L1",
+      "conditions": []
+    },
+    {
+      "key": "block_3g",
+      "value": {
+        "kind": "off"
+      },
+      "capabilities": [
+        "ctl.net_type.disable_3g"
+      ],
+      "minInstallLevel": "L1",
+      "conditions": [],
+      "shield": true
+    },
+    {
+      "key": "require_encryption",
+      "value": {
+        "kind": "on"
+      },
+      "capabilities": [
+        "ctl.cipher.require"
+      ],
+      "minInstallLevel": "L1",
+      "conditions": []
+    },
+    {
+      "key": "transparency_events",
+      "value": {
+        "kind": "on"
+      },
+      "capabilities": [
+        "ctl.transparency.enable"
+      ],
+      "minInstallLevel": "L1",
+      "conditions": []
+    },
+    {
+      "key": "qcom_fake_bts_barring",
+      "value": {
+        "kind": "on"
+      },
+      "capabilities": [
+        "ctl.nv.write",
+        "ctl.backup.partitions"
+      ],
+      "minInstallLevel": "L1",
+      "conditions": []
+    },
+    {
+      "key": "disable_mdt",
+      "value": {
+        "kind": "on"
+      },
+      "capabilities": [
+        "ctl.location.mdt"
+      ],
+      "minInstallLevel": "L1",
+      "conditions": []
+    },
+    {
+      "key": "lpp_gating",
+      "value": {
+        "kind": "off"
+      },
+      "capabilities": [
+        "ctl.location.lpp"
+      ],
+      "minInstallLevel": "L1",
+      "conditions": []
+    },
+    {
+      "key": "supl_xtra_control",
+      "value": {
+        "kind": "mode",
+        "mode": "strip_imsi"
+      },
+      "capabilities": [
+        "ctl.location.supl_legacy"
+      ],
+      "minInstallLevel": "L1",
+      "conditions": []
+    },
+    {
+      "key": "sa_n1_mode",
+      "value": {
+        "kind": "on"
+      },
+      "capabilities": [
+        "ctl.n1.mode"
+      ],
+      "minInstallLevel": "L1",
+      "conditions": [
+        {
+          "kind": "capability",
+          "id": "obs.sim.suci_profile"
+        }
+      ],
+      "conditionMatch": "all",
+      "whenUnmet": {
+        "kind": "off"
+      }
+    },
+    {
+      "key": "avoid_suspect_cell",
+      "value": {
+        "kind": "off"
+      },
+      "capabilities": [
+        "ctl.cell.avoid"
+      ],
+      "minInstallLevel": "L1",
+      "conditions": []
+    },
+    {
+      "key": "unknown_towers",
+      "value": {
+        "kind": "off"
+      },
+      "capabilities": [
+        "ctl.cell.avoid"
+      ],
+      "minInstallLevel": "L1",
+      "conditions": []
+    },
+    {
+      "key": "volte_vowifi_kill",
+      "value": {
+        "kind": "mode",
+        "mode": "vowifi_trusted_only"
+      },
+      "capabilities": [
+        "ctl.ims.vowifi"
+      ],
+      "minInstallLevel": "L1",
+      "conditions": []
+    },
+    {
+      "key": "telemetry_firewall",
+      "value": {
+        "kind": "off"
+      },
+      "capabilities": [
+        "ctl.firewall.egress"
+      ],
+      "minInstallLevel": "L1",
+      "conditions": [],
+      "shield": true
+    },
+    {
+      "key": "radio_kill_switch",
+      "value": {
+        "kind": "off"
+      },
+      "capabilities": [
+        "ctl.radio.power"
+      ],
+      "minInstallLevel": "L1",
+      "conditions": []
+    },
+    {
+      "key": "call_forwarding_watchdog",
+      "value": {
+        "kind": "interval_hours",
+        "hours": 6
+      },
+      "capabilities": [
+        "obs.ss.forwarding_query"
+      ],
+      "minInstallLevel": "L1",
+      "conditions": []
+    },
+    {
+      "key": "disable_log_upload",
+      "value": {
+        "kind": "off"
+      },
+      "capabilities": [
+        "ctl.package.disable"
+      ],
+      "minInstallLevel": "L1",
+      "conditions": [],
+      "shield": true
+    },
+    {
+      "key": "network_hint_policy",
+      "value": {
+        "kind": "on"
+      },
+      "capabilities": [
+        "ctl.net_type.allowed_types"
+      ],
+      "minInstallLevel": "L1",
+      "conditions": []
+    }
+  ]
+}

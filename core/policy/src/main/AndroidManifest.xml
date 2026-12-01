@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+        The place trigger reads satellite and passive location fixes, so the policy module needs
+        the location permissions (Android needs the coarse permission next to the fine one). The
+        Wi-Fi trigger watches the Wi-Fi network state. The app manifest asks for the same
+        permissions; this file states what the module uses.
+    -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- The system proximity alerts of the saved places. Only the app's own pending intents reach it. -->
+    <application>
+        <receiver
+            android:name="dev.nightjar.mast.policy.triggers.place.PlaceProximityReceiver"
+            android:exported="false" />
+    </application>
+
+</manifest>

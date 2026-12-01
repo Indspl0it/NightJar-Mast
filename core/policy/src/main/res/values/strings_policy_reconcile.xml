@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The health line while the reconciler holds a feature that changes back again and again. -->
+    <string name="policy_reconcile_health_drift_hold">The phone changed a protection setting back two times in a row. NightJar stopped applying it. Open the setting to try again or to keep it off.</string>
+
+    <!-- The health line while the policy wants a protection that NightJar cannot apply on this phone. -->
+    <string name="policy_reconcile_health_no_action">NightJar cannot apply some protection settings that your level enables. No action for them is available on this phone.</string>
+
+    <!-- The health line while NightJar cannot read whether protection is paused, so it applies no change. -->
+    <string name="policy_reconcile_health_paused_unreadable">NightJar cannot read whether protection is paused. It applies no change until it can read this.</string>
+
+    <!-- The info line of a drift event. -->
+    <string name="policy_reconcile_drift_info">A protection setting changed without NightJar. A system or carrier update can do this.</string>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The result of one Lockdown item. -->
+    <string name="policy_lockdown_result_applied">Applied.</string>
+    <string name="policy_lockdown_result_failed">Not applied. NightJar could not make this change.</string>
+    <string name="policy_lockdown_result_pending">NightJar applies this change soon.</string>
+    <string name="policy_lockdown_result_unavailable">Not applied. This protection does not work on this phone now.</string>
+    <string name="policy_lockdown_result_waiting_paused">Waits until you resume protection.</string>
+    <string name="policy_lockdown_result_waiting_call">No change during the call. It starts when the call ends.</string>
+    <!-- The Lockdown could not be saved. -->
+    <string name="policy_lockdown_not_saved">NightJar could not save the Lockdown change. Nothing changed.</string>
+</resources>

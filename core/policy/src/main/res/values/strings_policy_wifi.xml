@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Why a Wi-Fi rule is on or off. Keys follow the Wi-Fi triggers. -->
+    <string name="policy_wifi_trusted_reason">This phone used this Wi-Fi network on 3 or more days.</string>
+    <string name="policy_wifi_trusted_inactive">This phone is not on a Wi-Fi network that it knows well.</string>
+    <string name="policy_wifi_untrusted_reason">This phone used this Wi-Fi network on fewer than 3 days.</string>
+    <string name="policy_wifi_unknown_reason">NightJar cannot see the name of this Wi-Fi network, so it counts as a network that the phone does not know. Give the location permission to fix this.</string>
+    <string name="policy_wifi_untrusted_inactive">This phone is not on an unknown Wi-Fi network.</string>
+</resources>

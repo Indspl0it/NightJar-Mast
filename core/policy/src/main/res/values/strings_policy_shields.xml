@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The shield sheet. Group titles and labels. -->
+    <string name="policy_shields_group_protect">Protect</string>
+    <string name="policy_shields_group_modem_hardening">Modem hardening</string>
+    <string name="policy_shields_custom">Custom</string>
+    <string name="policy_shields_reset_to_level">Reset to level</string>
+    <string name="policy_shields_lockdown_active">Lockdown is on. Your custom settings apply again when Lockdown stops.</string>
+
+    <!-- Why a shield did not change. Keys follow ShieldReasons. -->
+    <string name="policy_shields_reason_unknown_feature">NightJar does not know this protection. Nothing changed.</string>
+    <string name="policy_shields_reason_availability_unknown">NightJar cannot tell yet if this protection works on this phone. Try again later.</string>
+    <string name="policy_shields_reason_install_level">This protection needs a deeper install of NightJar. Nothing changed.</string>
+    <string name="policy_shields_reason_not_ready">This protection is not ready yet. Nothing changed.</string>
+</resources>

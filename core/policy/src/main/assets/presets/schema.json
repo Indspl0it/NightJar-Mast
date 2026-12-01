@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Protection level preset",
+  "description": "One file per level. Each entry gives the desired value of one feature at that level.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "level", "entries"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "level": { "enum": ["watch", "guard", "lockdown"] },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/entry" }
+    }
+  },
+  "$defs": {
+    "featureKey": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "capabilityId": {
+      "type": "string",
+      "pattern": "^(sys|obs|ctl|ctx|oem|data|future)(\\.[a-z0-9_]+)+$"
+    },
+    "proofKey": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$"
+    },
+    "value": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": { "kind": { "enum": ["on", "off", "suggest"] } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "trigger"],
+          "properties": {
+            "kind": { "const": "auto" },
+            "trigger": { "enum": ["likely_attack", "worth_a_look"] }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "mode"],
+          "properties": {
+            "kind": { "const": "mode" },
+            "mode": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "hours"],
+          "properties": {
+            "kind": { "const": "interval_hours" },
+            "hours": { "type": "integer", "minimum": 1 }
+          }
+        }
+      ]
+    },
+    "condition": {
+      "oneOf": [
+        {
+          "description": "A capability in the capability catalog must be present.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "id"],
+          "properties": {
+            "kind": { "const": "capability" },
+            "id": { "$ref": "#/$defs/capabilityId" }
+          }
+        },
+        {
+          "description": "A proof flag that the capability registry reports must be true.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "key"],
+          "properties": {
+            "kind": { "const": "proof" },
+            "key": { "$ref": "#/$defs/proofKey" }
+          }
+        }
+      ]
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "value", "capabilities", "minInstallLevel", "conditions"],
+      "properties": {
+        "key": { "$ref": "#/$defs/featureKey" },
+        "value": { "$ref": "#/$defs/value" },
+        "capabilities": {
+          "description": "Capabilities that the feature needs. When one is unavailable, the feature resolves to unavailable.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/capabilityId" }
+        },
+        "minInstallLevel": { "enum": ["L1", "L2", "L3"] },
+        "shield": {
+          "description": "True when the user can turn the feature on as a shield at this level.",
+          "type": "boolean"
+        },
+        "conditions": {
+          "description": "Conditions of a conditional cell. Empty for an unconditional cell.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/condition" }
+        },
+        "conditionMatch": { "enum": ["all", "any"] },
+        "whenUnmet": {
+          "description": "The value that applies when the conditions do not hold.",
+          "$ref": "#/$defs/value"
+        }
+      },
+      "if": {
+        "properties": { "conditions": { "minItems": 1 } },
+        "required": ["conditions"]
+      },
+      "then": {
+        "required": ["conditionMatch", "whenUnmet"]
+      },
+      "else": {
+        "not": { "anyOf": [{ "required": ["conditionMatch"] }, { "required": ["whenUnmet"] }] }
+      }
+    }
+  }
+}
