@@ -1,0 +1,11 @@
+# The network asked for the position of the phone outside an emergency call.
+id: network-asked-location
+type: location_asked
+title: incident_type_network_asked_location_title
+harmless: incident_type_network_asked_location_harmless
+action: incident_type_network_asked_location_action
+default_action: lpp_gating
+feeds:
+  - location_asked: strong
+  - location_asked: medium
+  - location_asked: weak

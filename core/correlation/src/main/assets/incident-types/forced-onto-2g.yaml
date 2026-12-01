@@ -1,0 +1,15 @@
+# The network moved the phone to 2G or 3G. Likely attack when the move comes with a strong signal.
+id: forced-onto-2g
+type: forced_2g
+title: incident_type_forced_onto_2g_title
+harmless: incident_type_forced_onto_2g_harmless
+action: incident_type_forced_onto_2g_action
+default_action: block_2g
+feeds:
+  - forced_2g: strong
+  - forced_2g: medium
+  - downgrade: strong
+  - downgrade: medium
+  - untrusted_tower: weak
+  - sim_id_asked: strong
+  - encryption_off: strong

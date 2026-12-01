@@ -1,0 +1,10 @@
+# The connection ran without encryption outside an emergency call, or with a weaker cipher.
+id: encryption-switched-off
+type: encryption_off
+title: incident_type_encryption_switched_off_title
+harmless: incident_type_encryption_switched_off_harmless
+action: incident_type_encryption_switched_off_action
+default_action: radio_kill_switch
+feeds:
+  - encryption_off: strong
+  - encryption_off: medium

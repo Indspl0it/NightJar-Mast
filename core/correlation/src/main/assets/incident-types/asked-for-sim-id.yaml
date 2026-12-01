@@ -1,0 +1,13 @@
+# The network asked for the permanent SIM or phone identity before security started.
+id: asked-for-sim-id
+type: sim_id_asked
+title: incident_type_asked_for_sim_id_title
+harmless: incident_type_asked_for_sim_id_harmless
+action: incident_type_asked_for_sim_id_action
+default_action: none
+feeds:
+  - sim_id_asked: strong
+  - sim_id_asked: medium
+  - locked_out: strong
+  - downgrade: medium
+  - encryption_off: strong

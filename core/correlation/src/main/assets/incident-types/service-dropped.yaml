@@ -1,0 +1,11 @@
+# Service stopped while the signal was good. It needs a strong downgrade signal to reach Likely attack.
+id: service-dropped
+type: service_dropped
+title: incident_type_service_dropped_title
+harmless: incident_type_service_dropped_harmless
+action: incident_type_service_dropped_action
+default_action: none
+requires: downgrade_strong
+feeds:
+  - service_dropped: medium
+  - service_dropped: weak

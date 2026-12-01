@@ -1,0 +1,10 @@
+# The modem, the firmware or the phone software changed in a way that needs a check.
+id: device-integrity
+type: device_integrity
+title: incident_type_device_integrity_title
+harmless: incident_type_device_integrity_harmless
+action: incident_type_device_integrity_action
+default_action: none
+feeds:
+  - device_integrity: strong
+  - device_integrity: medium

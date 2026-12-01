@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Incident-type cards: title, "Could it be harmless?" text and default action label. -->
+<resources>
+    <string name="incident_type_forced_onto_2g_title">Forced onto 2G</string>
+    <string name="incident_type_forced_onto_2g_harmless">Networks sometimes move phones to 2G for calls in weak coverage.</string>
+    <string name="incident_type_forced_onto_2g_action">Block 2G</string>
+
+    <string name="incident_type_encryption_switched_off_title">Encryption was off</string>
+    <string name="incident_type_encryption_switched_off_harmless">Only emergency calls may run without encryption.</string>
+    <string name="incident_type_encryption_switched_off_action">Start lockdown for this SIM</string>
+
+    <string name="incident_type_asked_for_sim_id_title">Asked for your SIM ID</string>
+    <string name="incident_type_asked_for_sim_id_harmless">Networks ask for it after a long time offline.</string>
+    <string name="incident_type_asked_for_sim_id_action">No action</string>
+
+    <string name="incident_type_untrusted_tower_title">Untrusted cell</string>
+    <string name="incident_type_untrusted_tower_harmless">New cells appear when networks expand.</string>
+    <string name="incident_type_untrusted_tower_action">Block this cell</string>
+
+    <string name="incident_type_locked_out_title">Locked out by the network</string>
+    <string name="incident_type_locked_out_harmless">A billing or SIM problem can also cause this.</string>
+    <string name="incident_type_locked_out_action">No action</string>
+
+    <string name="incident_type_network_asked_location_title">Network asked your location</string>
+    <string name="incident_type_network_asked_location_harmless">Your carrier may locate you for emergency services.</string>
+    <string name="incident_type_network_asked_location_action">Deny network location</string>
+
+    <string name="incident_type_sim_command_alert_title">SIM command alert</string>
+    <string name="incident_type_sim_command_alert_harmless">Carriers update SIMs over the air occasionally.</string>
+    <string name="incident_type_sim_command_alert_action">Show the commands</string>
+
+    <string name="incident_type_call_forwarding_changed_title">Call forwarding changed</string>
+    <string name="incident_type_call_forwarding_changed_harmless">Did you change forwarding recently?</string>
+    <string name="incident_type_call_forwarding_changed_action">Stop call forwarding</string>
+
+    <string name="incident_type_modem_crashed_title">Modem crashed</string>
+    <string name="incident_type_modem_crashed_harmless">Software bugs also crash the modem.</string>
+    <string name="incident_type_modem_crashed_action">No action</string>
+
+    <string name="incident_type_service_dropped_title">Service dropped</string>
+    <string name="incident_type_service_dropped_harmless">Network outages look like this.</string>
+    <string name="incident_type_service_dropped_action">No action</string>
+
+    <string name="incident_type_device_integrity_title">Device integrity</string>
+    <string name="incident_type_device_integrity_harmless">Updates and some apps change these settings.</string>
+    <string name="incident_type_device_integrity_action">Show what changed</string>
+
+    <!-- The title of an incident that no type card feeds. -->
+    <string name="incident_type_other_title">Network event to check</string>
+</resources>

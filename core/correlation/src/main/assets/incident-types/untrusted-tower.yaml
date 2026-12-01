@@ -1,0 +1,11 @@
+# The tower copies another tower, or its place, neighbours or timing do not agree.
+id: untrusted-tower
+type: untrusted_tower
+title: incident_type_untrusted_tower_title
+harmless: incident_type_untrusted_tower_harmless
+action: incident_type_untrusted_tower_action
+default_action: avoid_suspect_cell
+feeds:
+  - untrusted_tower: strong
+  - untrusted_tower: medium
+  - untrusted_tower: weak

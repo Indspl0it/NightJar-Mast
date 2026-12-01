@@ -1,0 +1,11 @@
+# The modem restarted. A repeat restart on the same tower cluster within 24 h is strong.
+id: modem-crashed
+type: modem_crashed
+title: incident_type_modem_crashed_title
+harmless: incident_type_modem_crashed_harmless
+action: incident_type_modem_crashed_action
+default_action: none
+requires: repeat_same_cluster
+feeds:
+  - modem_crashed: strong
+  - modem_crashed: medium

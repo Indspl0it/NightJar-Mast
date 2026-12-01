@@ -1,0 +1,10 @@
+# Call forwarding changed and the user did not make the change.
+id: call-forwarding-changed
+type: forwarding_changed
+title: incident_type_call_forwarding_changed_title
+harmless: incident_type_call_forwarding_changed_harmless
+action: incident_type_call_forwarding_changed_action
+default_action: forwarding_revert
+feeds:
+  - forwarding_changed: strong
+  - forwarding_changed: medium

@@ -1,0 +1,10 @@
+# The SIM got commands over the air that match a known attack pattern, or the SIM changed.
+id: sim-command-alert
+type: sim_command
+title: incident_type_sim_command_alert_title
+harmless: incident_type_sim_command_alert_harmless
+action: incident_type_sim_command_alert_action
+default_action: none
+feeds:
+  - sim_command: strong
+  - sim_command: medium

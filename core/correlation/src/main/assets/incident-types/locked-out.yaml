@@ -1,0 +1,12 @@
+# The network refused service after it asked for the identity, or service stays limited.
+id: locked-out
+type: locked_out
+title: incident_type_locked_out_title
+harmless: incident_type_locked_out_harmless
+action: incident_type_locked_out_action
+default_action: none
+feeds:
+  - locked_out: strong
+  - locked_out: medium
+  - locked_out: weak
+  - sim_id_asked: strong
