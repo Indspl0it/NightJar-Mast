@@ -1,0 +1,28 @@
+id: block_2g
+kind: enforcement
+category: net_type_cipher_policy
+title: "@string/block_2g_title"
+summary: "@string/block_2g_summary"
+requires:
+  all: [ctl.net_type.disable_2g]
+  any: [sys.root, sys.boot_module]
+min_install_level: L1
+tiers: [T1, T2, T3, T4]
+status: proven
+per_sim: true
+revert:
+  type: automatic
+  text: "@string/block_2g_revert"
+restart_required: false
+presets:
+  watch: suggest
+  guard: on_where_available
+  lockdown: "on"
+shield:
+  visible: true
+  group: common
+  order: 10
+action_ids: [block_2g]
+safety_radio_write: true
+honest_limit: "@string/block_2g_honest_limit"
+false_positive: "@string/block_2g_false_positive"

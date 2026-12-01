@@ -1,0 +1,26 @@
+id: identity_probe
+version: 1
+feature_id: identity_probe
+kind: sequence
+requires: { all: [obs.nas.identity_request] }
+consumes: [IdentityRequested]
+min_confidence: MEDIUM
+default_enabled: true
+severity_out: [HIGH, LOW]
+states: [idle, seen]
+transitions:
+  - from: idle
+    on: IdentityRequested
+    if: "event.identity_type == IMSI"
+    emit: { reason: imsi_requested, severity: HIGH }
+    to: seen
+signals:
+  - { key: imsi_requested, raw: INFO, class: STRONG, incident_type: SIM_ID_REQUESTED }
+gates: []
+strings:
+  title: "@string/identity_probe_title"
+  summary: "@string/identity_probe_summary"
+sources:
+  - ref: "3GPP TS 24.301, identification procedure"
+changelog:
+  - { version: 1, date: "2026-11-01", change: "First version." }

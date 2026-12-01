@@ -59,6 +59,8 @@ val nightjarProjects: Map<String, String> = linkedMapOf(
     // App shell
     // Frozen contracts and interfaces
     ":contract" to "contract",
+    ":core:api" to "core/api",
+    ":core:api:ui" to "core/api/ui",
     ":dal:api" to "dal/api",
     // Core runtime
     // Quality: debug tooling, shared test harness, static checks

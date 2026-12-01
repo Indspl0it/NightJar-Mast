@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nightjar:mast:schema:fixture-expected",
+  "title": "Fixture expected results",
+  "description": "The expected-result files of test fixtures. A <name>.expected.yaml file holds the findings that an analyzer must make from <name>.events.jsonl. A <name>.incidents.yaml file holds the incidents that a pipeline replay must make. Each file has exactly one top-level key. The fixture reader in the core API test fixtures applies the same rules and reports the line of each problem.",
+  "oneOf": [
+    {
+      "title": "Expected findings",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["findings"],
+      "properties": {
+        "findings": {
+          "description": "The findings in the order the analyzer makes them. An empty list marks a negative fixture: the analyzer must make no finding.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/finding" }
+        }
+      }
+    },
+    {
+      "title": "Expected incidents",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["incidents"],
+      "properties": {
+        "incidents": {
+          "description": "The incidents in the order the replay makes them.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/incident" }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "maxLength": 128
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["analyzer", "version", "reason", "severity", "evidence_seqs"],
+      "properties": {
+        "analyzer": { "description": "The analyzer ID.", "$ref": "#/$defs/name" },
+        "version": { "description": "The analyzer version.", "type": "integer", "minimum": 1 },
+        "reason": { "description": "The finding reason, the key of its signal entry.", "$ref": "#/$defs/name" },
+        "severity": { "description": "The raw severity of the finding.", "enum": ["HIGH", "LOW", "INFO"] },
+        "evidence_seqs": {
+          "description": "The sequence numbers of the evidence events, in order.",
+          "type": "array",
+          "items": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "incident": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "verdict", "fold_count", "gates"],
+      "properties": {
+        "type": {
+          "description": "The incident type.",
+          "enum": [
+            "FORCED_2G", "ENCRYPTION_OFF", "SIM_ID_REQUESTED", "UNTRUSTED_TOWER", "LOCKED_OUT",
+            "LOCATION_REQUESTED", "SIM_COMMAND", "FORWARDING_CHANGED", "MODEM_CRASHED",
+            "SERVICE_DROPPED", "DEVICE_INTEGRITY", "INFO_ONLY"
+          ]
+        },
+        "verdict": { "description": "The verdict.", "enum": ["LIKELY_ATTACK", "WORTH_A_LOOK", "INFO"] },
+        "fold_count": { "description": "How many findings the incident folded.", "type": "integer", "minimum": 1 },
+        "gates": {
+          "description": "The gates that applied, in order.",
+          "type": "array",
+          "items": {
+            "enum": [
+              "attach_window", "roaming_foreign_plmn", "two_g_normal_here",
+              "coverage_hole", "second_sim_witness", "arrival", "inflight_maritime", "home_network",
+              "not_recent_long_disconnect", "familiar_area"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

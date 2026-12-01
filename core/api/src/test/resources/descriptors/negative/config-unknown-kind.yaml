@@ -1,0 +1,4 @@
+id: window_rules
+kind: weather_config
+version: 1
+window: 10m

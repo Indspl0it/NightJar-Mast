@@ -1,0 +1,22 @@
+id: null_cipher
+version: 1
+feature_id: null_cipher
+kind: signature
+requires: { all: [obs.nas.security_mode] }
+consumes: [SecurityModeObserved]
+min_confidence: HIGH
+default_enabled: true
+severity_out: [HIGH]
+signal_class: STRONG
+incident_type: ENCRYPTION_OFF
+quiet_during_emergency_call: true
+predicate: "event.enc_alg == EEA0 && !roaming()"
+emit: { reason: null_cipher_selected, severity: HIGH }
+gates: []
+strings:
+  title: "@string/null_cipher_title"
+  summary: "@string/null_cipher_summary"
+sources:
+  - ref: "3GPP TS 33.401, security mode command"
+changelog:
+  - { version: 1, date: "2026-11-01", change: "First version." }

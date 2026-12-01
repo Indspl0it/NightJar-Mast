@@ -1,0 +1,20 @@
+id: cloned_cell
+version: 2
+feature_id: cloned_cell
+kind: consistency
+implementation: kotlin:dev.nightjar.mast.detection.analyzers.cloned_cell.ClonedCellAnalyzer
+requires: { all: [obs.cell.serving], any: [obs.cell.neighbours, obs.cell.timing_advance] }
+consumes: [CellObserved]
+min_confidence: MEDIUM
+default_enabled: true
+severity_out: [HIGH, LOW]
+gates: [familiar_area]
+strings:
+  title: "@string/cloned_cell_title"
+  summary: "@string/cloned_cell_summary"
+sources:
+  - ref: "Cell identity consistency research notes"
+changelog:
+  - { version: 2, date: "2026-11-02", change: "Add timing advance." }
+  - { version: 1, date: "2026-10-02", change: "First version." }
+budget_ms: 5

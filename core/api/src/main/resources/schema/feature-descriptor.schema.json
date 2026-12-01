@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nightjar:mast:schema:feature-descriptor",
+  "title": "Feature descriptor",
+  "description": "One feature of NightJar Mast: a detector, an enforcement action or a platform feature. Each file is YAML in assets/features/ of the module that owns the feature. The file name is the id with dashes in place of underscores, then .yaml.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "kind",
+    "category",
+    "title",
+    "summary",
+    "requires",
+    "min_install_level",
+    "status",
+    "per_sim",
+    "cost",
+    "revert",
+    "presets",
+    "shield"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/pluginId",
+      "description": "A descriptive name in lower snake case, for example block_2g. It is never a requirement or ticket number."
+    },
+    "kind": {
+      "enum": ["detector", "enforcement", "platform"]
+    },
+    "category": {
+      "enum": [
+        "fake_bs",
+        "identity",
+        "cipher",
+        "reject",
+        "paging",
+        "location",
+        "sim_stk",
+        "supplementary",
+        "modem_health",
+        "telemetry_ims",
+        "correlation",
+        "net_type_cipher_policy",
+        "nv_hardening",
+        "oem_levers",
+        "reactive",
+        "location_privacy",
+        "stk_mmi",
+        "baseband",
+        "egress",
+        "carrier_config",
+        "platform"
+      ]
+    },
+    "title": { "$ref": "#/$defs/stringRef" },
+    "summary": { "$ref": "#/$defs/stringRef" },
+    "requires": {
+      "type": "object",
+      "description": "The capabilities that the feature needs. Every ID in all must be available. If any is not empty, one ID in any must be available.",
+      "additionalProperties": false,
+      "properties": {
+        "all": { "type": "array", "items": { "$ref": "#/$defs/capabilityId" }, "uniqueItems": true },
+        "any": { "type": "array", "items": { "$ref": "#/$defs/capabilityId" }, "uniqueItems": true }
+      }
+    },
+    "min_install_level": {
+      "enum": ["L1", "L2", "L3"]
+    },
+    "tiers": {
+      "type": "array",
+      "description": "Information only. The capability registry decides availability.",
+      "items": { "enum": ["T1", "T2", "T3", "T4", "T5"] },
+      "uniqueItems": true
+    },
+    "status": {
+      "enum": ["proven", "feasible", "investigate", "t2_only", "design"]
+    },
+    "per_sim": { "type": "boolean" },
+    "cost": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "impact"],
+      "properties": {
+        "text": { "$ref": "#/$defs/stringRef" },
+        "impact": { "enum": ["none", "coverage_loss", "service_gap", "feature_loss", "battery"] }
+      }
+    },
+    "revert": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "text"],
+      "properties": {
+        "type": { "enum": ["none", "automatic", "modem_restart", "user_confirmed"] },
+        "text": { "$ref": "#/$defs/stringRef" }
+      }
+    },
+    "restart_required": {
+      "type": "boolean",
+      "description": "True when a change takes effect only after a modem restart. The screen then offers the apply-now restart action."
+    },
+    "presets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["watch", "guard", "lockdown"],
+      "properties": {
+        "watch": { "$ref": "#/$defs/presetValue" },
+        "guard": { "$ref": "#/$defs/presetValue" },
+        "lockdown": { "$ref": "#/$defs/presetValue" }
+      }
+    },
+    "shield": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["visible", "group", "order"],
+      "properties": {
+        "visible": { "type": "boolean" },
+        "group": { "enum": ["common", "modem_hardening", "places"] },
+        "order": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "action_ids": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/pluginId" },
+      "uniqueItems": true
+    },
+    "analyzer_ids": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/pluginId" },
+      "uniqueItems": true
+    },
+    "safety_radio_write": {
+      "type": "boolean",
+      "description": "True for a feature that needs a capability that writes to the radio."
+    },
+    "honest_limit": { "$ref": "#/$defs/stringRef" },
+    "false_positive": { "$ref": "#/$defs/stringRef" },
+    "research_only": {
+      "type": "boolean",
+      "description": "True when the feature is available only in research mode."
+    }
+  },
+  "allOf": [
+    {
+      "description": "Every enforcement feature has a cost, a revert type and at least one action.",
+      "if": {
+        "properties": { "kind": { "const": "enforcement" } },
+        "required": ["kind"]
+      },
+      "then": {
+        "required": ["cost", "revert", "action_ids"],
+        "properties": {
+          "cost": { "required": ["impact"] },
+          "revert": { "required": ["type"] },
+          "action_ids": { "minItems": 1 }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "stringRef": {
+      "type": "string",
+      "description": "A reference to a string resource in the strings file of the owning module.",
+      "pattern": "^@string/[a-z][a-z0-9_]*$"
+    },
+    "pluginId": {
+      "type": "string",
+      "description": "Lower snake case. A name that starts like a requirement or ticket number is not allowed.",
+      "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
+      "not": { "pattern": "^(st|tk|ep|r|det|enf|saf|emg|pol|alr|log|res|rec|onb|dal|nfr)_?[0-9]" }
+    },
+    "capabilityId": {
+      "type": "string",
+      "pattern": "^(sys|obs|ctl|ctx|oem|data|future)(\\.[a-z0-9_]+)+$"
+    },
+    "presetValue": {
+      "description": "A fixed word, interval:<duration> (for example interval:15m) or mode:<key> (for example mode:strict).",
+      "oneOf": [
+        {
+          "enum": [
+            "off",
+            "on",
+            "on_where_available",
+            "shield_off",
+            "shield_on",
+            "suggest",
+            "auto_on_likely_attack",
+            "auto_on_worth_a_look",
+            "detect",
+            "detect_prompt",
+            "block"
+          ]
+        },
+        { "type": "string", "pattern": "^interval:(?=[0-9])(?=.*[1-9])(?!.* $)(?!.*\\..* )(?:[0-9]+(?:\\.[0-9]+)?d(?: |$))?(?:[0-9]+(?:\\.[0-9]+)?h(?: |$))?(?:[0-9]+(?:\\.[0-9]+)?m(?: |$))?(?:[0-9]+(?:\\.[0-9]+)?s(?: |$))?(?:[0-9]+(?:\\.[0-9]+)?ms(?: |$))?(?:[0-9]+(?:\\.[0-9]+)?us(?: |$))?(?:[0-9]+(?:\\.[0-9]+)?ns)?$" },
+        { "type": "string", "pattern": "^mode:[a-z][a-z0-9_]*$" }
+      ]
+    }
+  }
+}

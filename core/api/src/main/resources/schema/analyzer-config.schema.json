@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nightjar:mast:schema:analyzer-config",
+  "title": "Analyzer config",
+  "description": "Settings that analyzers share, for example correlation, baseline or gate settings. Each file is YAML in core/detection/src/main/assets/analyzer-config/. Config files are not analyzers. Discovery never reads them as analyzers, and analyzer-descriptor.schema.json does not apply to them. The top level has kind, version and an optional id. All other top-level keys are the settings of the kind. The module that owns the kind checks them.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["kind", "version"],
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/pluginId",
+      "description": "A descriptive name in lower snake case. It is never a requirement or ticket number."
+    },
+    "kind": {
+      "enum": ["correlation_config", "baseline_config", "gate_config", "lint_config", "witness_config", "ml"],
+      "description": "The kind of settings in the file."
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "$defs": {
+    "pluginId": {
+      "type": "string",
+      "description": "Lower snake case. A name that starts like a requirement or ticket number is not allowed.",
+      "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
+      "not": { "pattern": "^(st|tk|ep|r|det|enf|saf|emg|pol|alr|log|res|rec|onb|dal|nfr)_?[0-9]" }
+    }
+  }
+}

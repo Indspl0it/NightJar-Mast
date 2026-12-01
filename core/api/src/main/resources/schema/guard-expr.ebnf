@@ -1,0 +1,83 @@
+(* Guard-expression grammar of NightJar Mast analyzer descriptors.
+
+   Analyzer descriptors use guard expressions in sequence transitions ("if"), in signature
+   predicates ("predicate") and in conditional emit severities ("severity"). A severity
+   expression is HIGH, LOW or INFO, or a ternary whose two results are again such expressions. This grammar is the grammar of the detection runtime. The reference
+   parser is GuardExpr.parse in the core API module.
+
+   Notation: ISO/IEC 14977 EBNF. "," is concatenation, "|" is choice, [ ] is optional,
+   { } is zero or more repetitions, "-" is exception.
+
+   Rules that the grammar itself does not show:
+   - There are no loops, no recursion and no user functions. Only the functions below exist.
+     The names baselineRatio, operator2g and operatorHas2G do not exist.
+   - Limits: at most 1024 characters, at most 64 tree nodes, a tree depth of at most 16.
+     A leaf has depth 1. Parentheses add no node. Redundant nesting deeper than 64 is an error.
+   - The words event, ctx, true and false are reserved. An event type is allowed only as the
+     first argument of seen and count. A metric name is allowed only inside baseline( ).
+   - Comparisons cannot be chained: "a < b < c" is an error.
+   - There is no arithmetic. A minus sign is allowed only directly before the digits of a number.
+   - Duration literals are more than zero and at most 365 days.
+   - The whole number of recentLongDisconnect is 1 to 525600 (minutes). The whole number of
+     selfInducedNetTypeChange is 1 to 31536000 (seconds).
+   - Whitespace (space, tab, line feed, carriage return) can occur between tokens.
+   - Characters outside printable ASCII are allowed only inside quoted text.
+   - A parse error gives the position of the problem: the offset in the text, counted from 0. *)
+
+expression      = ternary ;
+ternary         = or expression , [ "?" , expression , ":" , expression ] ;
+or expression   = and expression , { "||" , and expression } ;
+and expression  = not expression , { "&&" , not expression } ;
+not expression  = "!" , not expression
+                | comparison ;
+comparison      = primary , [ comparison op , primary ] ;
+comparison op   = "==" | "!=" | "<=" | ">=" | "<" | ">" ;
+
+primary         = "(" , expression , ")"
+                | literal
+                | field ref
+                | call ;
+
+(* Literals *)
+literal         = number | duration | quoted text | boolean | enum constant ;
+number          = [ "-" ] , digits , [ "." , digits ] ;
+duration        = digits , duration unit ;
+duration unit   = "ms" | "s" | "m" | "h" | "d" ;
+quoted text     = "'" , { character - ( "'" | "\" | line break ) } , "'"
+                | '"' , { character - ( '"' | "\" | line break ) } , '"' ;
+boolean         = "true" | "false" ;
+enum constant   = upper , { upper | digit | "_" } ;  (* for example IMSI, NR_SA *)
+
+(* Field references *)
+field ref       = ( "event" | "ctx" ) , "." , field name , { "." , field name } ;
+field name      = lower , { lower | digit | "_" } ;
+
+(* Functions. This is the complete list. *)
+call            = "seen" , "(" , event type , [ "," , duration ] , ")"
+                | "count" , "(" , event type , "," , duration , ")"
+                | "homePlmn" , "(" , field ref , ")"
+                | "homeNetwork" , "(" , ")"
+                | "roaming" , "(" , ")"
+                | "recentLongDisconnect" , "(" , whole number , ")"
+                | "twoGNormalHere" , "(" , ")"
+                | "familiarArea" , "(" , ")"
+                | "attachWindow" , "(" , ")"
+                | "securityState" , "(" , ")"
+                | "selfInducedNetTypeChange" , "(" , whole number , ")"
+                | "baseline" , "(" , metric name , ")" , "." , ( "tail" | "ratio" ) ,
+                  "(" , ( number | field ref ) , ")" ;
+
+event type      = upper , { letter | digit } ;  (* has at least one lower-case letter, for example IdentityRequested *)
+metric name     = lower , { lower | digit | "_" } ;
+whole number    = digits ;
+
+(* Characters *)
+digits          = digit , { digit } ;
+digit           = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
+letter          = upper | lower ;
+upper           = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I" | "J" | "K" | "L" | "M"
+                | "N" | "O" | "P" | "Q" | "R" | "S" | "T" | "U" | "V" | "W" | "X" | "Y" | "Z" ;
+lower           = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m"
+                | "n" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v" | "w" | "x" | "y" | "z" ;
+line break      = ? line feed or carriage return ? ;
+character       = ? any Unicode character ? ;

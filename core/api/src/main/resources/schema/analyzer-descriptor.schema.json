@@ -1,0 +1,479 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nightjar:mast:schema:analyzer-descriptor",
+  "title": "Analyzer descriptor",
+  "description": "One analyzer of NightJar Mast. Each file is YAML in assets/analyzers/ of the module that owns the analyzer. The file name is the id with dashes in place of underscores, then .yaml. Discovery finds the files with the glob analyzers/*.yaml in every module. Analyzer config files live in assets/analyzer-config/, use analyzer-config.schema.json and are never read as analyzers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "version",
+    "feature_id",
+    "kind",
+    "requires",
+    "consumes",
+    "min_confidence",
+    "default_enabled",
+    "severity_out",
+    "gates",
+    "strings",
+    "sources",
+    "changelog"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/pluginId",
+      "description": "A descriptive name in lower snake case, for example identity_request. It is never a requirement or ticket number."
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The analyzer version. The changelog has an entry for it."
+    },
+    "feature_id": {
+      "$ref": "#/$defs/pluginId",
+      "description": "The id of the feature descriptor that owns the analyzer."
+    },
+    "kind": {
+      "enum": ["sequence", "rate", "signature", "consistency", "health"],
+      "description": "sequence is a state machine. rate is a rate test against a baseline. signature is a predicate over one event; a pure guard-expression predicate uses this kind. consistency checks that sources agree. health checks the modem or the event pipeline."
+    },
+    "requires": {
+      "type": "object",
+      "description": "The capabilities that the analyzer cannot run without. Every ID in all must be available. If any is not empty, one ID in any must be available.",
+      "additionalProperties": false,
+      "properties": {
+        "all": { "type": "array", "items": { "$ref": "#/$defs/capabilityId" }, "uniqueItems": true },
+        "any": { "type": "array", "items": { "$ref": "#/$defs/capabilityId" }, "uniqueItems": true }
+      }
+    },
+    "consumes": {
+      "type": "array",
+      "description": "The event types that the analyzer reads, by their contract message name.",
+      "items": { "$ref": "#/$defs/eventType" },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "min_confidence": {
+      "enum": ["HIGH", "MEDIUM", "LOW"],
+      "description": "The lowest event confidence that the analyzer accepts. Events with an unknown confidence are never accepted."
+    },
+    "default_enabled": { "type": "boolean" },
+    "quiet_during_emergency_call": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the analyzer makes no finding while an emergency call is active on the phone. The shared runner applies it from the call context. The analyzer never reads the call state itself."
+    },
+    "severity_out": {
+      "type": "array",
+      "description": "Every severity that the analyzer can give a finding.",
+      "items": { "$ref": "#/$defs/severity" },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "signals": {
+      "type": "array",
+      "description": "One entry for each reason. Each key occurs one time (the reader checks this). An entry without class uses the default of its raw severity: HIGH is STRONG, LOW is MEDIUM, INFO is WEAK. Every emit reason in the file has an entry, unless the file gives the shorthand pair signal_class and incident_type (the reader checks this). A reason without an entry uses the shorthand pair, else the default of its severity. A Kotlin analyzer without signals must give the shorthand pair. At run time, a finding with no incident type is dropped and counted.",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/signalMapping" }
+    },
+    "tiers": {
+      "type": "array",
+      "description": "Information only. The capability registry decides availability.",
+      "items": { "enum": ["T1", "T2", "T3", "T4", "T5"] },
+      "uniqueItems": true
+    },
+    "signal_class": {
+      "$ref": "#/$defs/signalClass",
+      "description": "Shorthand: the signal class of every reason that has no signals entry. It comes together with incident_type."
+    },
+    "incident_type": {
+      "$ref": "#/$defs/incidentType",
+      "description": "Shorthand: the incident type of every reason that has no signals entry. It comes together with signal_class."
+    },
+    "gates": {
+      "type": "array",
+      "description": "The context gates that apply to the findings. Gate IDs are lower snake case. This list is the default for every reason. A signals entry with its own gates list uses that list instead.",
+      "items": { "$ref": "#/$defs/gateId" },
+      "uniqueItems": true
+    },
+    "strings": {
+      "type": "object",
+      "description": "The string resources of the analyzer, as references into the strings file of the owning module.",
+      "additionalProperties": false,
+      "required": ["title", "summary"],
+      "properties": {
+        "title": { "$ref": "#/$defs/stringRef" },
+        "summary": { "$ref": "#/$defs/stringRef" },
+        "innocentCauses": { "type": "array", "items": { "$ref": "#/$defs/stringRef" }, "uniqueItems": true },
+        "whatToDo": { "type": "array", "items": { "$ref": "#/$defs/stringRef" }, "uniqueItems": true },
+        "learnMore": { "$ref": "#/$defs/stringRef" }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "description": "The research and standards that the analyzer is based on. They are not shown to users and never fetched.",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ref"],
+        "properties": {
+          "ref": { "type": "string", "pattern": "\\S" },
+          "url": { "type": "string", "pattern": "^https://[^\\s]+$" }
+        }
+      }
+    },
+    "changelog": {
+      "type": "array",
+      "description": "One entry for each version. Versions are unique, none is newer than version, and the current version has an entry.",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["version", "date", "change"],
+        "properties": {
+          "version": { "type": "integer", "minimum": 1 },
+          "date": { "type": "string", "format": "date", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+          "change": { "type": "string", "pattern": "\\S" }
+        }
+      }
+    },
+    "optional": {
+      "type": "array",
+      "description": "Capabilities that only add detail or give an alternative input. When one is missing, the analyzer shows as partly available. A capability in requires.all is not also optional.",
+      "items": { "$ref": "#/$defs/capabilityId" },
+      "uniqueItems": true
+    },
+    "unavailable": {
+      "type": "array",
+      "description": "The reason text for each state in which the analyzer cannot run. Each state occurs at most one time.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["state", "reason"],
+        "properties": {
+          "state": { "enum": ["unavailable", "needs_install", "needs_permission", "unverified", "degraded"] },
+          "reason": { "$ref": "#/$defs/stringRef" }
+        }
+      }
+    },
+    "min_install_level": {
+      "enum": ["L1", "L2", "L3"]
+    },
+    "fp_note": {
+      "$ref": "#/$defs/stringRef",
+      "description": "The note about usual harmless causes of a finding."
+    },
+    "implementation": {
+      "type": "string",
+      "description": "kotlin: and the fully qualified class name of a Kotlin analyzer. Absent for an analyzer that the runtime builds from this file alone.",
+      "pattern": "^kotlin:[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*(\\.[A-Z][A-Za-z0-9_]*)+$"
+    },
+    "budget_ms": {
+      "type": "integer",
+      "description": "The processing time budget for one batch of events, in milliseconds.",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 2
+    },
+    "states": {
+      "type": "array",
+      "description": "Sequence kind only. The state names. The first one is the start state.",
+      "items": { "$ref": "#/$defs/name" },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "transitions": {
+      "type": "array",
+      "description": "Sequence kind only. from and to are in states. on is in consumes. if is a guard expression. after is the wait in the from state. A transition has on, after or both. The reader follows YAML 1.2, so the key on is a string.",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "to"],
+        "anyOf": [ { "required": ["on"] }, { "required": ["after"] } ],
+        "properties": {
+          "from": { "$ref": "#/$defs/name" },
+          "on": { "$ref": "#/$defs/eventType" },
+          "if": { "$ref": "#/$defs/guardExpr" },
+          "after": { "$ref": "#/$defs/after" },
+          "emit": { "$ref": "#/$defs/emit" },
+          "to": { "$ref": "#/$defs/name" }
+        }
+      }
+    },
+    "metric": {
+      "$ref": "#/$defs/name",
+      "description": "Rate kind only. The metric that the analyzer counts."
+    },
+    "baseline": {
+      "$ref": "#/$defs/name",
+      "description": "Rate kind only. The id of the baseline that gives the expected rate."
+    },
+    "test": {
+      "enum": ["poisson", "binomial", "ewma"],
+      "description": "Rate kind only. The statistical test."
+    },
+    "threshold": {
+      "type": "number",
+      "description": "Rate kind only. For poisson and binomial, a tail probability more than 0 and less than 1. For ewma, a number of standard deviations more than 0.",
+      "exclusiveMinimum": 0
+    },
+    "predicate": {
+      "$ref": "#/$defs/guardExpr",
+      "description": "Signature kind only. The guard expression that makes a finding when it is true."
+    },
+    "emit": {
+      "$ref": "#/$defs/emit",
+      "description": "Rate and signature kinds only. The finding that the analyzer makes."
+    }
+  },
+  "dependentRequired": {
+    "signal_class": ["incident_type"],
+    "incident_type": ["signal_class"]
+  },
+  "allOf": [
+    {
+      "description": "Every analyzer gives signals, or the shorthand pair signal_class and incident_type.",
+      "anyOf": [
+        { "required": ["signals"] },
+        { "required": ["signal_class", "incident_type"] }
+      ]
+    },
+    {
+      "description": "A sequence analyzer has states and transitions. Other kinds have neither.",
+      "if": { "properties": { "kind": { "const": "sequence" } }, "required": ["kind"] },
+      "then": { "required": ["states", "transitions"] },
+      "else": { "not": { "anyOf": [ { "required": ["states"] }, { "required": ["transitions"] } ] } }
+    },
+    {
+      "description": "A rate analyzer has metric, baseline, test and threshold. Other kinds have none of them.",
+      "if": { "properties": { "kind": { "const": "rate" } }, "required": ["kind"] },
+      "then": { "required": ["metric", "baseline", "test", "threshold"] },
+      "else": {
+        "not": {
+          "anyOf": [
+            { "required": ["metric"] },
+            { "required": ["baseline"] },
+            { "required": ["test"] },
+            { "required": ["threshold"] }
+          ]
+        }
+      }
+    },
+    {
+      "description": "A poisson or binomial threshold is a probability less than 1.",
+      "if": { "properties": { "test": { "enum": ["poisson", "binomial"] } }, "required": ["test"] },
+      "then": { "properties": { "threshold": { "exclusiveMaximum": 1 } } }
+    },
+    {
+      "description": "Only a signature analyzer has a predicate.",
+      "if": { "not": { "properties": { "kind": { "const": "signature" } }, "required": ["kind"] } },
+      "then": { "not": { "required": ["predicate"] } }
+    },
+    {
+      "description": "Only rate and signature analyzers have a top-level emit.",
+      "if": { "properties": { "kind": { "enum": ["sequence", "consistency", "health"] } }, "required": ["kind"] },
+      "then": { "not": { "required": ["emit"] } }
+    },
+    {
+      "description": "A signature analyzer without an implementation needs a predicate and emit.",
+      "if": {
+        "properties": { "kind": { "const": "signature" } },
+        "required": ["kind"],
+        "not": { "required": ["implementation"] }
+      },
+      "then": { "required": ["predicate", "emit"] }
+    },
+    {
+      "description": "A rate analyzer without an implementation needs emit.",
+      "if": {
+        "properties": { "kind": { "const": "rate" } },
+        "required": ["kind"],
+        "not": { "required": ["implementation"] }
+      },
+      "then": { "required": ["emit"] }
+    },
+    {
+      "description": "A sequence analyzer without an implementation has at least one transition with emit.",
+      "if": {
+        "properties": { "kind": { "const": "sequence" } },
+        "required": ["kind"],
+        "not": { "required": ["implementation"] }
+      },
+      "then": { "properties": { "transitions": { "contains": { "required": ["emit"] } } } }
+    }
+  ],
+  "$defs": {
+    "stringRef": {
+      "type": "string",
+      "description": "A reference to a string resource in the strings file of the owning module.",
+      "pattern": "^@string/[a-z][a-z0-9_]*$"
+    },
+    "pluginId": {
+      "type": "string",
+      "description": "Lower snake case. A name that starts like a requirement or ticket number is not allowed.",
+      "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
+      "not": { "pattern": "^(st|tk|ep|r|det|enf|saf|emg|pol|alr|log|res|rec|onb|dal|nfr)_?[0-9]" }
+    },
+    "capabilityId": {
+      "type": "string",
+      "pattern": "^(sys|obs|ctl|ctx|oem|data|future)(\\.[a-z0-9_]+)+$"
+    },
+    "eventType": {
+      "description": "A contract event body name, for example IdentityRequested. The list matches the event types of the core API.",
+      "enum": [
+        "CellObserved",
+        "NetTypeChanged",
+        "IdentityRequested",
+        "SecurityModeObserved",
+        "RejectReceived",
+        "RedirectObserved",
+        "PagingObserved",
+        "RegistrationState",
+        "LocationRequest",
+        "ForwardingState",
+        "SimChanged",
+        "ModemCrash",
+        "ProcessCrash",
+        "FakeBsBlocked",
+        "EncryptedLogMeta",
+        "NssaiObserved",
+        "UrspUpdated",
+        "ModemClientSeen",
+        "NasProcedureObserved",
+        "RrcEventObserved",
+        "SystemInfoObserved",
+        "CallStateChanged",
+        "SimFileChanged",
+        "SuciProvisioning",
+        "NetworkTimeObserved",
+        "CellAuthenticityVerdict",
+        "DisallowedNetTypeHint",
+        "SensingConfig",
+        "AiModelActivation",
+        "NtnCell",
+        "SidelinkL2Id",
+        "ImsStatus",
+        "IkeObserved",
+        "EgressObserved",
+        "CarrierPrivilegeObserved",
+        "CarrierMgmtSession",
+        "ThroughputObserved",
+        "PositionObserved",
+        "PipelineHealth",
+        "ModemBuildInfo",
+        "EnforcementEvent",
+        "ContextNote",
+        "MonitoringGap",
+        "DecoderStats",
+        "RadioPowerChanged",
+        "DeviceActivityChanged",
+        "GenericEvent"
+      ]
+    },
+    "gateId": {
+      "description": "A context gate ID in lower snake case.",
+      "enum": [
+        "attach_window",
+        "roaming_foreign_plmn",
+        "two_g_normal_here",
+        "coverage_hole",
+        "second_sim_witness",
+        "arrival",
+        "inflight_maritime",
+        "home_network",
+        "not_recent_long_disconnect",
+        "familiar_area"
+      ]
+    },
+    "reasonStrings": {
+      "type": "object",
+      "description": "The title and summary of the findings of one reason. They can have format placeholders that the format arguments of the finding fill, in order. When a reason has no strings, the user interface shows the analyzer title and summary.",
+      "additionalProperties": false,
+      "required": ["title", "summary"],
+      "properties": {
+        "title": { "$ref": "#/$defs/stringRef" },
+        "summary": { "$ref": "#/$defs/stringRef" }
+      }
+    },
+    "name": {
+      "type": "string",
+      "description": "A reason, state, metric or baseline name in lower snake case.",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "severity": {
+      "enum": ["HIGH", "LOW", "INFO"]
+    },
+    "signalClass": {
+      "enum": ["STRONG", "MEDIUM", "WEAK", "CORROBORATION"]
+    },
+    "incidentType": {
+      "enum": [
+        "FORCED_2G",
+        "ENCRYPTION_OFF",
+        "SIM_ID_REQUESTED",
+        "UNTRUSTED_TOWER",
+        "LOCKED_OUT",
+        "LOCATION_REQUESTED",
+        "SIM_COMMAND",
+        "FORWARDING_CHANGED",
+        "MODEM_CRASHED",
+        "SERVICE_DROPPED",
+        "DEVICE_INTEGRITY",
+        "INFO_ONLY"
+      ]
+    },
+    "signalMapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "raw", "incident_type"],
+      "properties": {
+        "key": { "$ref": "#/$defs/name" },
+        "raw": { "$ref": "#/$defs/severity" },
+        "class": { "$ref": "#/$defs/signalClass" },
+        "incident_type": { "$ref": "#/$defs/incidentType" },
+        "baseline_rate": { "type": "boolean", "default": false },
+        "gates": {
+          "type": "array",
+          "description": "The context gates for the findings of this reason. When present, this list replaces the descriptor-wide gates list for this reason. An empty list means no gates for this reason. When absent, the descriptor-wide gates list applies.",
+          "items": { "$ref": "#/$defs/gateId" },
+          "uniqueItems": true
+        },
+        "quiet_during_emergency_call": {
+          "type": "boolean",
+          "description": "When present, it replaces the descriptor-wide quiet_during_emergency_call for the findings of this reason. When absent, the descriptor-wide value applies."
+        },
+        "quiet_during_call": {
+          "type": "boolean",
+          "description": "True when a finding of this reason is expected while any call, ordinary or emergency, is active, so the runner leaves it out. Absent means false."
+        },
+        "strings": { "$ref": "#/$defs/reasonStrings" }
+      }
+    },
+    "emit": {
+      "type": "object",
+      "description": "A finding. The reason is the key into signals. The severity is HIGH, LOW or INFO, or a guard expression whose every ternary result is HIGH, LOW or INFO. Every possible severity is in severity_out.",
+      "additionalProperties": false,
+      "required": ["reason", "severity"],
+      "properties": {
+        "reason": { "$ref": "#/$defs/name" },
+        "severity": {
+          "anyOf": [ { "$ref": "#/$defs/severity" }, { "$ref": "#/$defs/guardExpr" } ]
+        }
+      }
+    },
+    "after": {
+      "type": "string",
+      "description": "N events (N from 1 to 10000, 1 event for one) or a whole-number duration more than zero and at most 365 days, for example 30s or 5m.",
+      "pattern": "^([0-9]{1,6} events?|[0-9]{1,12}(ms|s|m|h|d))$"
+    },
+    "guardExpr": {
+      "type": "string",
+      "description": "A guard expression. The grammar is guard-expr.ebnf: literals, event.<field>, ctx.<field>, comparison and boolean operators, the ternary operator and a fixed list of functions. No loops, no recursion, no user functions. At most 64 nodes and a depth of 16.",
+      "minLength": 1,
+      "maxLength": 1024
+    }
+  }
+}

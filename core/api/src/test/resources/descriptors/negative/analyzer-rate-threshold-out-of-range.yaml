@@ -1,0 +1,24 @@
+id: identity_exposure_rate
+version: 1
+feature_id: identity_exposure_rate
+kind: rate
+requires: { all: [obs.nas.identity_request] }
+consumes: [IdentityRequested]
+min_confidence: LOW
+default_enabled: false
+severity_out: [LOW]
+metric: identity_exposure_per_hour
+baseline: identity_exposure_hourly
+test: poisson
+threshold: 1.5
+emit: { reason: identity_exposure_high, severity: LOW }
+signals:
+  - { key: identity_exposure_high, raw: LOW, class: WEAK, incident_type: SIM_ID_REQUESTED, baseline_rate: true }
+gates: []
+strings:
+  title: "@string/identity_exposure_rate_title"
+  summary: "@string/identity_exposure_rate_summary"
+sources:
+  - ref: "Identity request rate research notes"
+changelog:
+  - { version: 1, date: "2026-11-01", change: "First version." }
