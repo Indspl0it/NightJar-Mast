@@ -75,6 +75,9 @@ val nightjarProjects: Map<String, String> = linkedMapOf(
     // Quality: debug tooling, shared test harness, static checks
     // Device abstraction layer and vendor backends
     ":dal:registry" to "dal/registry",
+    ":backend:qualcomm" to "backend/qualcomm",
+    ":backend:aosp" to "backend/aosp",
+    ":backend:iradio3" to "backend/iradio3",
     ":backend:bridgeclient" to "backend/bridgeclient",
     // Root bridge: Kotlin launcher and packaging of the Rust binary (the Rust workspace shares the folder)
     ":bridge" to "bridge",

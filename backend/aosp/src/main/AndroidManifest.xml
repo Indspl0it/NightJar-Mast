@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools">
+
+  <!-- The call forwarding indicator and the active subscriptions. -->
+  <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+
+  <!-- The cellular network callback of the throughput input. -->
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+  <!--
+    The cell request and the operator number need the location permission. The IMS registration
+    needs the precise phone state permission, and the allowed network types need the privileged
+    phone state permission. A normal install is not granted the two phone state permissions: the
+    code checks each one before the call and reports the input as not available.
+  -->
+  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+  <uses-permission
+    android:name="android.permission.READ_PRECISE_PHONE_STATE"
+    tools:ignore="ProtectedPermissions" />
+  <uses-permission
+    android:name="android.permission.READ_PRIVILEGED_PHONE_STATE"
+    tools:ignore="ProtectedPermissions" />
+
+</manifest>
