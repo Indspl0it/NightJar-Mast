@@ -1,0 +1,47 @@
+[package]
+name = "nj-qrtr-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+# This crate stays outside the bridge workspace (`exclude = ["crates/*/fuzz"]`), so it pins
+# the same libfuzzer-sys version as the workspace instead of inheriting it.
+[dependencies]
+libfuzzer-sys = "0.4.13"
+nj-core = { path = "../../nj-core" }
+nj-qrtr = { path = ".." }
+
+[[bin]]
+name = "qrtr_control"
+path = "fuzz_targets/qrtr_control.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "qrtr_lookup"
+path = "fuzz_targets/qrtr_lookup.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "qrtr_transport"
+path = "fuzz_targets/qrtr_transport.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "parse_uevent"
+path = "fuzz_targets/parse_uevent.rs"
+test = false
+doc = false
+bench = false
+
+# An empty workspace table keeps this crate out of the bridge workspace (the workspace
+# `exclude` list takes no globs), so `cargo fuzz` can build it.
+[workspace]

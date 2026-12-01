@@ -1,0 +1,29 @@
+[package]
+name = "nj-ipc"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "IPC server, framing and batching"
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+nj-core = { path = "../nj-core" }
+nj-proto = { path = "../nj-proto" }
+nj-peerauth = { path = "../nj-peerauth" }
+nj-ringbuf = { path = "../nj-ringbuf" }
+prost.workspace = true
+crossbeam-channel.workspace = true
+libc.workspace = true
+thiserror.workspace = true
+log.workspace = true
+rustix = { workspace = true, features = ["net", "fs"] }
+sha2.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

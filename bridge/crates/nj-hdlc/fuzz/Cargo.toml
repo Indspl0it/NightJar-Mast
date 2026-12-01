@@ -1,0 +1,40 @@
+[package]
+name = "nj-hdlc-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+# An empty workspace table keeps this crate out of the bridge workspace.
+[workspace]
+
+# This crate stays outside the bridge workspace (`exclude = ["crates/*/fuzz"]`), so it pins
+# the same libfuzzer-sys version as the workspace instead of inheriting it.
+[dependencies]
+libfuzzer-sys = "0.4.13"
+nj-hdlc = { path = ".." }
+nj-core = { path = "../../nj-core" }
+nj-logpkt = { path = "../../nj-logpkt" }
+
+[[bin]]
+name = "hdlc_deframe"
+path = "fuzz_targets/hdlc_deframe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "hdlc_roundtrip"
+path = "fuzz_targets/hdlc_roundtrip.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "capture_decode"
+path = "fuzz_targets/capture_decode.rs"
+test = false
+doc = false
+bench = false

@@ -1,0 +1,86 @@
+0	ok	cmd=0x1d	len=1
+1	ok	cmd=0x00	len=1
+2	ok	subsys	id=0x32	cmd=0x0006	len=4
+3	ok	cmd=0x7c	len=1
+4	ok	cmd=0x1c	len=1
+5	ok	cmd=0x0c	len=1
+6	ok	cmd=0x63	len=1
+7	ok	subsys	id=0x0f	cmd=0x0000	len=4
+8	ok	subsys	id=0x09	cmd=0x0000	len=4
+9	ok	subsys	id=0x08	cmd=0x0000	len=4
+10	ok	subsys	id=0x08	cmd=0x0001	len=4
+11	ok	subsys	id=0x04	cmd=0x0000	len=4
+12	ok	subsys	id=0x04	cmd=0x000f	len=4
+13	ok	subsys	id=0x0f	cmd=0x0018	len=5
+14	ok	subsys	id=0x0f	cmd=0x0018	len=5
+15	ok	subsys	id=0x0f	cmd=0x002c	len=4
+16	ok	subsys	id=0x12	cmd=0x0039	len=4
+17	ok	subsys	id=0x12	cmd=0x003c	len=4
+18	ok	subsys	id=0x12	cmd=0x0037	len=4
+19	ok	subsys	id=0x12	cmd=0x003b	len=4
+20	ok	subsys	id=0x12	cmd=0x0035	len=4
+21	ok	subsys	id=0x12	cmd=0x003a	len=4
+22	ok	subsys	id=0x12	cmd=0x0800	len=4
+23	ok	msg_config	sub=5	len=8
+24	ok	subsys	id=0x44	cmd=0x9001	len=132
+25	ok	msg_config	sub=4	len=20
+26	ok	msg_config	sub=4	len=12
+27	ok	msg_config	sub=4	len=16
+28	ok	msg_config	sub=4	len=16
+29	ok	msg_config	sub=4	len=28
+30	ok	msg_config	sub=4	len=16
+31	ok	msg_config	sub=4	len=12
+32	ok	msg_config	sub=4	len=12
+33	ok	msg_config	sub=4	len=16
+34	ok	msg_config	sub=4	len=16
+35	ok	msg_config	sub=4	len=12
+36	ok	msg_config	sub=4	len=12
+37	ok	msg_config	sub=4	len=16
+38	ok	msg_config	sub=4	len=20
+39	ok	msg_config	sub=4	len=16
+40	ok	msg_config	sub=4	len=20
+41	ok	msg_config	sub=4	len=12
+42	ok	msg_config	sub=4	len=12
+43	ok	msg_config	sub=4	len=12
+44	ok	msg_config	sub=4	len=16
+45	ok	msg_config	sub=4	len=12
+46	ok	msg_config	sub=4	len=12
+47	ok	msg_config	sub=4	len=12
+48	ok	msg_config	sub=4	len=12
+49	ok	msg_config	sub=4	len=12
+50	ok	msg_config	sub=4	len=16
+51	ok	msg_config	sub=4	len=40
+52	ok	msg_config	sub=4	len=64
+53	ok	msg_config	sub=4	len=52
+54	ok	msg_config	sub=4	len=12
+55	ok	msg_config	sub=4	len=12
+56	ok	msg_config	sub=4	len=16
+57	ok	msg_config	sub=4	len=12
+58	ok	msg_config	sub=4	len=140
+59	ok	msg_config	sub=4	len=12
+60	ok	msg_config	sub=4	len=72
+61	ok	msg_config	sub=4	len=12
+62	ok	msg_config	sub=4	len=12
+63	ok	msg_config	sub=4	len=12
+64	ok	msg_config	sub=4	len=12
+65	ok	msg_config	sub=4	len=88
+66	ok	msg_config	sub=4	len=12
+67	ok	msg_config	sub=4	len=12
+68	ok	msg_config	sub=4	len=48
+69	ok	msg_config	sub=4	len=52
+70	ok	msg_config	sub=4	len=28
+71	ok	msg_config	sub=4	len=120
+72	ok	log_config	op=0	len=8
+73	ok	log_set_mask	equip=1	items=3215	mask_bytes=402	bits=369
+74	ok	log_set_mask	equip=4	items=2059	mask_bytes=258	bits=176
+75	ok	log_set_mask	equip=5	items=3461	mask_bytes=433	bits=283
+76	ok	log_set_mask	equip=7	items=2903	mask_bytes=363	bits=96
+77	ok	log_set_mask	equip=11	items=2490	mask_bytes=312	bits=366
+78	ok	log_set_mask	equip=13	items=313	mask_bytes=40	bits=103
+79	ok	event_report	len=2
+80	ok	event_report	len=2
+81	ok	event_set_mask	len=413
+82	ok	msg_config	sub=4	len=64
+83	ok	msg_config	sub=4	len=52
+84	ok	msg_config	sub=4	len=148
+85	ok	msg_config	sub=4	len=92

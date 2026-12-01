@@ -1,0 +1,2 @@
+# SHA-256 of the made-up certificate "synthetic DER certificate of golden key A, CN=Golden A", made with Python hashlib.
+key_a ec61f4f440a40b04adaa8f2e7d1f9443e18d291f127e68ac605e5ffbe2df06e8

@@ -1,0 +1,20 @@
+[package]
+name = "nj-peerauth"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Peer UID check through SO_PEERCRED and APK signing certificate check"
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+nj-core = { path = "../nj-core" }
+libc.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+rustix = { workspace = true, features = ["net", "fs"] }

@@ -1,0 +1,22 @@
+[package]
+name = "nj-hdlc"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "HDLC framing with CRC-16/X.25"
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+nj-core = { path = "../nj-core" }
+crc.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+nj-logpkt = { path = "../nj-logpkt" }

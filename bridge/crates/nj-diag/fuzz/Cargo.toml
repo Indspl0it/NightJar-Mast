@@ -1,0 +1,47 @@
+[package]
+name = "nj-diag-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+# This crate stays outside the bridge workspace (`exclude = ["crates/*/fuzz"]`), so it pins
+# the same libfuzzer-sys version as the workspace instead of inheriting it.
+[dependencies]
+libfuzzer-sys = "0.4.13"
+nj-core = { path = "../../nj-core" }
+nj-diag = { path = ".." }
+
+[[bin]]
+name = "diag_channel"
+path = "fuzz_targets/diag_channel.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "diag_reply"
+path = "fuzz_targets/diag_reply.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mask_decode"
+path = "fuzz_targets/mask_decode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "stream_source"
+path = "fuzz_targets/stream_source.rs"
+test = false
+doc = false
+bench = false
+
+# An empty workspace table keeps this crate out of the bridge workspace, as in the other fuzz
+# crates, so that cargo-fuzz can build it.
+[workspace]
