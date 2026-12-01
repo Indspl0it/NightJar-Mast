@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "chipset": "mediatek",
+  "modem_backend": null,
+  "fallback_profile": "generic-mediatek",
+  "soc_manufacturers": ["mediatek", "mtk"],
+  "soc_manufacturer_contains": ["mediatek"],
+  "diag_qrtr_service": null,
+  "core_qrtr_services": [],
+  "qrtr_names": {},
+  "efs": null,
+  "notes": [
+    "No modem backend supports this family yet. A phone of the family gets generic-mediatek, uses the framework backends only, and the app reports what it cannot see.",
+    "Not verified on a device: the maker property values come from the ro.soc.manufacturer text that the draft profile code used before this file existed."
+  ]
+}

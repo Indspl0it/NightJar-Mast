@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "chipset": "shannon",
+  "modem_backend": null,
+  "fallback_profile": "generic-shannon",
+  "soc_manufacturers": ["samsung", "exynos", "google"],
+  "soc_manufacturer_contains": ["samsung", "exynos"],
+  "unverified_manufacturers": ["google"],
+  "diag_qrtr_service": null,
+  "core_qrtr_services": [],
+  "qrtr_names": {},
+  "efs": null,
+  "notes": [
+    "No modem backend supports this family yet. A phone of the family gets generic-shannon, uses the framework backends only, and the app reports what it cannot see.",
+    "The family covers the Samsung Shannon modem, which Exynos and Google Tensor phones use.",
+    "Not verified on a device: the maker values samsung and exynos come from the draft profile code that existed before this file. The value google is a guess for Tensor phones and needs a check on one."
+  ]
+}

@@ -1,0 +1,252 @@
+# One masked F3 record per detector-requested rule, with the rule that must take it.
+# Columns: source, t_ms, file, args, template, rule. Tab separated.
+# source is the reference capture that held the line, or synthetic when no capture held it.
+# A synthetic record is built from the message database template.
+# Every argument that the rule does not read is written as 0, so no identity or location value is kept.
+# The short network-type token in a template is written net_type. The map rules have a star there.
+# t_ms is synthetic and grows by 1000 per event. A record that enriches comes right after the record
+# of its target, 5 ms later per record.
+cap2	1000	reg_send.c	0,0,0,0	DS: SUB %d =REG= Updating TIME Services with NITZ Info - year=%d , month=%d , day=%d	nitz_time_update
+cap2g	2000	mmmain.c	0	DS: SUB %d =MM= MM Received MM_INFORMATION	mm_information
+cap3	3000	emm_security.c	0	DS: SUB %d =EMM= Sent MMR_MM_INFORMATION_IND to REG	emm_information
+cap2	4000	mm5g_registration_handler.c	0	DS: SUB %d =MM5G= Sent MMR_MM_INFORMATION_IND to REG	mm5g_information
+cap2	7000	nr5g_rrc_qsh.c	0,0	QEvent 0x%08X | NR5GRRC_QSH_EVENT_DL_OTA_MSG | %s 	nr_dl_ota_event
+cap2	8000	nr5g_rrc_qsh.c	0,0,0	QEvent 0x%08X | NR5GRRC_QSH_EVENT_DL_OTA_MSG | event_data=0x%08X | %s 	nr_dl_ota_event_data
+synthetic	9000	nr5g_rrc_qsh.c	0,0,0,0	QEvent 0x%08X | NR5GRRC_QSH_EVENT_DL_OTA_MSG | event_data=0x%08X | %s waitTime %d 	nr_dl_ota_event_wait
+cap2	10000	mmgsdi.c	0,0	Queue of MMGSDI command: MMGSDI_REFRESH_REQ type 0x%x Status 0x%x	mmgsdi_refresh
+cap3	11000	lte_rrc_cep.c		RRC CEP: Building ConnectionRequest message	lte_rrc_conn_request
+cap3	12000	lte_rrc_cep.c	0	RRC CEP: Recvd Conn Est Req; Controller state = %d	lte_rrc_conn_est_req
+cap3	13000	lte_rrc_cep.c		RRC CEP: Received RRC Connection Setup from  eNB. Reset the opt count to 0	lte_rrc_conn_setup
+synthetic	14000	lte_rrc_sec.c		RRC SEC: Received RRC Security Mode Command DLM	lte_rrc_smc
+cap3	14005	lte_rrc_sec.c	2	Initial Security Activation: copy pre comp K-RRC-int. Intergrity Algo = %d	lte_rrc_int_activation
+cap3	14010	lte_rrc_sec.c		RRC SEC: Sent RRC Security Mode Complete message	lte_rrc_smc_complete
+synthetic	14015	lte_rrc_sec.c		RRC SEC: Sent RRC Security Mode Failure message	lte_rrc_smc_failure
+cap3	15000	lte_rrc_cap_core.c		CAP: Processing Capability Enquiry message	lte_rrc_cap_enquiry
+cap3	16000	lte_rrc_cap_core.c		CAP: Sent Capability Information ULM	lte_rrc_cap_information
+cap3	17000	lte_rrc_crp.c		CRP: Processing Connection Release message	lte_rrc_conn_release
+cap3	18000	lte_rrc_controller.c	0,0	RRCC: Rcvd Conn_Released_indi, state:%d, suspend_resume_cause:%d	lte_rrc_conn_released
+cap2	19000	nr5g_rrc_cep.c		Building RRCSetup Request message	nr_rrc_setup_request
+cap2	20000	nr5g_rrc_cep.c		Received RRCSetup from  gNB.	nr_rrc_setup
+synthetic	21000	nr5g_rrc_cep.c		Received RRCSetup from  gNB for RRC conn fallback 	nr_rrc_setup_fallback
+synthetic	22000	nr5g_rrc_sec.c		RRC SEC: Received RRC Security Mode Command DLM	nr_rrc_smc
+cap2	22005	nr5g_rrc_sec.c		SEC: Sending RRC Security Mode Complete message	nr_rrc_smc_complete
+cap2	23000	nr5g_rrc_capabilities.c	0	RRCCAP: requested net_type_mask:%d	nr_rrc_cap_enquiry
+cap2	24000	lte_rrc_cap_core.c	0	RRC CAP:Received CAP Enquiry from net_type NR with %d attch	nr_rrc_cap_enquiry_eutra
+cap2	25000	lte_rrc_cap_core.c	0,0	RRC CAP: Sent EUTRAN Capabilities Rsp 0x%08x to net_type %d	nr_rrc_cap_information_eutra
+cap2	26000	nr5g_rrc_capabilities.c	0	RRCCAP: Attaching NR container, length %d	nr_rrc_cap_container
+cap2	27000	nr5g_rrc_crp.c		CRP: Processing NR5G_RRC_RRC_RELEASE_DLM	nr_rrc_release
+cap2	28000	nr5g_rrc_crp.c	0,0	CRP: Sent NR5G_RRC_CONN_RELEASED_INDI conn_rel_reason=%d, redir=%d	nr_rrc_released
+cap2	29000	mm5g_rrc_if.c	0,0	DS: SUB %d =MM5G= Sending NR5G_RRC_CONN_EST_REQ. msg_id=%d	mm5g_conn_est_req
+cap2	30000	mm5g_connection_handler.c	0,0,0	DS: SUB %d =MM5G= NR5G_RRC_CONN_EST_CNF: conn_state=%d, est_status=%d	mm5g_conn_est_cnf
+cap3	31000	emm_connection_handler.c	0,0,0	DS: SUB %d =EMM= LTE_RRC_CONN_EST_CNF: emm_connection_state=%d, status=%d	emm_conn_est_cnf
+cap2g	32000	mmconn.c	0,0,0	DS: SUB %d =MM= MM sent RR_EST_REQ, protocol_discriminator = %d, message_type = %d	mm_rr_est_req
+cap2g	33000	mmconn.c	0	DS: SUB %d =MM= MM received RR_EST_CNF	mm_rr_est_cnf
+cap3	34000	msg_lib_decode_mm5g.c	0,0	DS: SUB %d =MM5G NAS_MSG_LIB= MM5G_IDENTITY_REQUEST, decoding passed(1)/failed(0) %d	mm5g_id_req_decoded
+synthetic	35000	mm5g_msg_lib_utility.c	0,5	DS: SUB %d =MM5G NAS_MSG_LIB= Recvd identity type %d, IDENTITY REQUEST msg recvd without SUCI, discard msg	mm5g_id_discard_no_suci
+synthetic	36000	mm5g_msg_lib_utility.c	0,5	DS: SUB %d =MM5G NAS_MSG_LIB= Recvd identity type %d, IDENTITY REQUEST msg recvd without PEI during EMC, discard msg	mm5g_id_discard_emergency
+synthetic	37000	lte_nas_msg_parse.c	0	DS: SUB %d =NAS_MSG_LIB= Ignore Identity Request for IMEI/IMEISV as no security context exists in UE	emm_id_ignored_no_security
+synthetic	38000	lte_nas_msg_parse.c	0	DS: SUB %d =NAS_MSG_LIB= Received IDENTITY_REQ without IMSI as identity parameter, discarding this message	emm_id_discarded_not_imsi
+cap3	39000	lte_nas_msg_parse.c	0,0,0	DS: SUB %d =NAS_MSG_LIB= IDENTITY REQUEST(SHDR = %d) decoding PASSED(1)/FAILED(0) = %d	emm_id_req_header
+synthetic	40000	gmmsecurity.c	0	DS: SUB %d =MM= RECEIVED IDENTITY REQUEST MESSAGE	gmm_id_req
+synthetic	40005	gmmmsg.c	0	DS: SUB %d =MM= Sending IDENTITY RESPONSE message	gmm_id_rsp
+cap2	41000	mm5g_registration_handler.c	0,0	DS: SUB %d =MM5G= Sending NAS_MM5G_REGISTRATION_START_IND reg_type = %d	mm5g_reg_start
+cap3	42000	emm_update_lib.c	0,0,0	DS: SUB %d =EMM= DRX param in Attach Request, Split Pg Cycle Code = 0x%x, Non DRX Tmr Code/CN_COEFF_S1 = 0x%x	emm_attach_request
+synthetic	43000	emm_update_lib.c	0	DS: SUB %d =EMM= Attach Request supports codecs list 	emm_attach_request_codecs
+synthetic	44000	gmmmsg.c	0	DS: SUB %d =MM= Sending ATTACH REQUEST message	gmm_attach_request
+synthetic	45000	mmutils.c	0	DS: SUB %d =MM= MM sent LOCATION_UPDATING_REQUEST to RRC	mm_lu_request
+cap3	46000	emm_esm_handler.c	0	DS: SUB %d =EMM= Sending ATTACH_COMPLETE	emm_attach_complete
+cap2	47000	mm5g_security.c	0,0,0,0,0,0	DS: SUB %d =MM5G= Received AUTHENTICATION REQUEST message. switching_off=%d, sim_state=%d, rand_exists=%d, autn_exists=%d, eap_msg exists=%d	mm5g_auth_request
+cap3	48000	emm_security.c	0	DS: SUB %d =EMM= Received AUTHENTICATION REQUEST message	emm_auth_request
+cap2	49000	mm5g_security.c	0	DS: SUB %d =MM5G= Sending AUTHENTICATION RESPONSE	mm5g_auth_response
+synthetic	50000	mm5g_security.c	0	DS: SUB %d =MM5G= Sending AUTHENTICATION RESPONSE (EAP)	mm5g_auth_response_eap
+cap3	51000	emm_security.c	0	DS: SUB %d =EMM= Sending AUTHENTICATION RESPONSE message	emm_auth_response
+cap2g	52000	mmsecurity.c	0	DS: SUB %d =MM= MM sent AUTHENTICATION RESPONSE	mm_auth_response
+synthetic	53000	mm5g_security.c	0	DS: SUB %d =MM5G= Sending AUTHENTICATION FAILURE	mm5g_auth_failure_sent
+synthetic	54000	emm_security.c	0	DS: SUB %d =EMM= Sending AUTHENTICATION FAILURE message	emm_auth_failure_sent
+synthetic	55000	gmmsecurity.c	0	DS: SUB %d =MM= Sending AUTHENTICATION AND CIPHERING FAILURE message	gmm_auth_failure_sent
+cap2	56000	mm_multimode_handler.c	0	DS: SUB %d =EMM= Moving to DEREGISTERED STATE, Update EPS security_context...	emm_deregistered
+cap3	57000	mm5g_multimode_handler.c	0	DS: SUB %d =MM5G= Moving to DEREGISTERED STATE, Update 5G NAS security_context	mm5g_deregistered
+synthetic	58000	emm_security.c	0,0	DS: SUB %d =EMM= Received SECURITY_MODE_CMD message. detach_reason=%d	emm_smc
+cap3	58005	emm_security.c	0	DS: SUB %d =EMM= IMEISV is requested in SMC	emm_smc_imeisv
+cap3	59000	lte_nas_msg_parse.c	0	DS: SUB %d =NAS_MSG_LIB= No valid Security context present	emm_no_security_context
+cap3	60000	lte_nas_msg_parse.c	0,0	DS: SUB %d =NAS_MSG_LIB= Rcved DL MSG w/ security head %d	emm_dl_security_header
+cap2	61000	mm5g_msg_lib_utility.c	0,0	DS: SUB %d =MM5G NAS_MSG_LIB= MSG ID %d recvd as a PLAIN msg	mm5g_dl_plain_message
+cap2	62000	mm5g_msg_lib_utility.c	0	DS: SUB %d =MM5G NAS_MSG_LIB= Valid security ctxt is present	mm5g_security_context_present
+synthetic	63000	mm5g_multimode_handler.c	0	DS: SUB %d =MM5G= No current 5G NAS security context	mm5g_no_security_context
+synthetic	64000	mm5g_registration_handler.c	0,7	DS: SUB %d =MM5G= Received Registration Reject: OTA_Cause=%d	mm5g_reg_reject
+synthetic	65000	mm5g_service_request_handler.c	0,7	DS: SUB %d =MM5G= Received MM5G_SERVICE_REJECT, cause = %d	mm5g_srv_reject
+synthetic	66000	mm5g_registration_handler.c	0,7	DS: SUB %d =MM5G= Discarding Non Integrity Registraion Reject Msg with cause=%u	mm5g_reg_reject_unprotected
+synthetic	67000	mm5g_service_request_handler.c	0,7	DS: SUB %d =MM5G= Discarding Non Integrity Service Reject Msg with cause %u	mm5g_srv_reject_unprotected
+synthetic	68000	mm5g_registration_handler.c	0,0,0,0	DS: SUB %d =MM5G= MM5G_UE_TERM_DEREGISTRATION_REQUEST mm5g state %d mm5g sub-state %d dereg type %d	mm5g_dereg_by_network
+synthetic	69000	emm_update_lib.c	0,7,4	DS: SUB %d =EMM= Received Attach Reject message, cause=%dsecurity hdr = %d	emm_attach_reject
+synthetic	70000	emm_update_lib.c	0,7,4	DS: SUB %d =EMM= Received TAU Reject message: cause = %dsecurity hdr = %d	emm_tau_reject
+synthetic	71000	emm_procedure_reject_handler.c	0,7,4	DS: SUB %d =EMM= Received service Reject message, cause =%d , security hdr = %d	emm_srv_reject
+synthetic	72000	emm_update_lib.c	0	DS: SUB %d =EMM= Received Detach Request - REATTACH_NOT_REQUIURED	emm_detach_no_reattach
+synthetic	73000	emm_update_lib.c	0	DS: SUB %d =EMM= Received Detach Request - REATTACH_REQUIRED	emm_detach_reattach
+synthetic	74000	emm_update_lib.c	0	DS: SUB %d =EMM=Received Detach Request - IMSI_DETACH_MT_DETACH	emm_detach_imsi
+synthetic	75000	mm_multimode_handler.c	0,7	MM          | AS_ID=%d, ATTACH_REJECTED - cause=%d	mm_attach_rejected_event
+synthetic	76000	mm_multimode_handler.c	0,7	MM          | AS_ID=%d, TAU_REJECTED - cause=%d	mm_tau_rejected_event
+synthetic	77000	mmmain.c	0	DS: SUB %d =MM= MM Received AUTHENTICATION_REJECT	mm_auth_reject
+synthetic	78000	mmlu.c	0,7	DS: SUB %d =MM= LU Reject cause = %d	mm_lu_reject
+synthetic	79000	gmmreg.c	0,7	DS: SUB %d =MM= Received ATTACH REJECT Cause = 0x%x	gmm_attach_reject
+synthetic	80000	gmmreg.c	0,7	DS: SUB %d =MM= Received ROUTING AREA UPDATE REJECT Cause = 0x%x	gmm_rau_reject
+cap2g	81000	reg_send.c	0,0,0	DS: SUB %d =REG= CM_REG_REJECT_IND reject_domain=%d, reject_cause=%d	reg_reject_ind
+cap2	82000	mm5g_utility.c	0,0,0,0,66	QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G DL %s, EPD %d MSG ID %d	mm5g_ota_dl_reg_accept
+cap2	83000	mm5g_utility.c	0,0,0,0,84	QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G DL %s, EPD %d MSG ID %d	mm5g_ota_dl_config_update
+cap2	84000	mm5g_utility.c	0,0,0,0,0	QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G DL %s, EPD %d MSG ID %d	mm5g_ota_dl
+synthetic	85000	mm5g_utility.c	0,0,0,0,0,0	QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G DL %s, EPD %d MSG ID %d cause %d	mm5g_ota_dl_cause
+synthetic	86000	mm5g_utility.c	0,0,0,0,0,0	QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G DL %s, EPD %d MSG ID %d dereg type %d	mm5g_ota_dl_dereg
+cap3	87000	mm5g_utility.c	0,0,0,0,0,0	QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G DL %s, EPD %d MSG ID %d type %d	mm5g_ota_dl_type
+cap2	88000	mm5g_utility.c	0,0,0,0,85	QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G UL %s, EPD %d MSG ID %d	mm5g_ota_ul_config_complete
+cap2	89000	mm5g_utility.c	0,0,0,0,0,0	QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G UL %s, EPD %d MSG ID %d service type %d	mm5g_ota_ul_service_request
+cap3	90000	emm_utility.c	0,0,0,0,0	QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | LTE DL %s, PD %d MSG ID %d	emm_ota_dl
+synthetic	91000	emm_utility.c	0,0,0,0,0,0	QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | LTE DL %s, PD %d MSG ID %d cause %d	emm_ota_dl_cause
+cap3	92000	emm_utility.c	0,0,0,0,0,0	QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | LTE DL %s, PD %d MSG ID %d type %d	emm_ota_dl_type
+cap2	93000	uimusim.c	0,0	UIM_%d: Reporting Authenticate for command 0x%x	usim_authenticate
+cap2	94000	mmgsdi_uicc_rsp.c	0	Auth response first byte: 0x%x	usim_auth_response
+cap2g	95000	mmsecurity.c	0	DS: SUB %d =MM= Perform Authentication, stop MAK/SQN timers if running 	mm_perform_auth
+synthetic	96000	gmmsecurity.c	0	DS: SUB %d =MM= RECEIVED AUTH. AND CIPHERING REJECT MESSAGE	gmm_auth_cipher_reject
+cap2	97000	mmauth.c	0,0,0	DS: SUB %d =MM= MMGSDI CNF %d Status %d 	mm_mmgsdi_cnf
+cap2	98000	mm5g_security.c	0,0	DS: SUB %d =MM5G= Auth response from USIM: status - %d	mm5g_auth_usim_status
+synthetic	99000	mm5g_security.c	0	DS: SUB %d =MM5G= Max consecutive auth failures	mm5g_auth_max_failures
+synthetic	100000	mm5g_security.c	0	DS: SUB %d =MM5G= Received AUTHENTICATION REJECT message	mm5g_auth_reject
+synthetic	101000	mm5g_security.c	0	DS: SUB %d =MM5G= Auth reject with unknown SNPN	mm5g_auth_reject_snpn
+synthetic	102000	mm5g_security.c	0	DS: SUB %d =MM5G= Add TAI to FTAI list for roaming - Auth Rej	mm5g_auth_reject_ftai
+cap2g	103000	reg_state.c	0	DS: SUB %d =REG= Received MMR_REG_REJECT_IND	reg_reg_reject_received
+cap2g	104000	mmsend.c	0,0,0	DS: SUB %d =MM= MM sent MMR_REG_REJECT_IND  REG_DOMAIN : %d, REJ_CAUSE : %d	mm_reg_reject_sent
+synthetic	105000	gmmutils.c	0,0,0,0,0	DS: SUB %d =MM= Authentication Rejected Deleting EPLMNs and .USIM GPRS Counter =-%d, non USIM GPRS Counter =-%d, attach attempt counter =-%d, rau attempt counter = -%d	gmm_auth_rejected_cleanup
+cap2	106000	mmauth.c	0,0	DS: SUB %d =MM= Auth_Debug: Starting authentiction for auth_request_reference_num = %d	mm_auth_debug_start
+cap2	107000	mmauth.c	0,0	DS: SUB %d =MM= Auth_Debug: GSDI response for client_reference = %d	mm_auth_debug_usim
+synthetic	108000	mmauth.c	0	DS: SUB %d =MM= Auts must be <= 16 bytes long	mm_auts_length
+synthetic	109000	emm_security.c	0,0	DS: SUB %d =EMM= Error in AUTS data length %d	emm_auts_length
+synthetic	110000	emm_security.c	0	DS: SUB %d =EMM= Received Authentication Reject	emm_auth_reject
+synthetic	111000	emm_security.c	0	DS: SUB %d =EMM= Add TAI to FTAI list for roaming - Auth Rej	emm_auth_reject_ftai
+synthetic	112000	lte_nas_msg_parse.c	0,0	DS: SUB %d =NAS_MSG_LIB= AUTHENTICATION REJECT(SHDR = %d) decoding passed	emm_auth_reject_decoded
+synthetic	113000	mm5g_reg_handler.c	0,0,0	DS: SUB %d =MM5G= MM sent MMR_REG_REJECT_IND  REG_DOMAIN : %d, REJ_CAUSE : %d	mm5g_reg_reject_sent
+synthetic	114000	mm5g_rrc_handler.c	0	DS: SUB %d =MM5G= Auth Reject discarded as plain message received when T3516 and T3520 are not running.	mm5g_auth_reject_plain_discarded
+synthetic	115000	mm5g_security.c	0,0	DS: SUB %d =MM5G= Error in AUTS data length %d	mm5g_auts_length
+synthetic	116000	msg_lib_decode_mm5g.c	0	DS: SUB %d =MM5G NAS_MSG_LIB= Received AUTHENTICATION REJECT MSG	mm5g_auth_reject_decoded
+synthetic	117000	mmsecurity.c	0	DS: SUB %d =MM= Invalid Authentication Reject message	mm_auth_reject_invalid
+synthetic	118000	mmsecurity.c	0	DS: SUB %d =MM= Network failed in MS Authentication	mm_network_auth_failed
+synthetic	119000	gmmsecurity.c	0	DS: SUB %d =MM= Authentication failed for Network in MS	gmm_network_auth_failed
+synthetic	120000	emm_security.c	0	DS: SUB %d =EMM= Authentication failed for Network in MS, not sending AUTH FAILURE	emm_network_auth_failed
+cap3	121000	lte_nas_msg_parse.c	0,0,0	DS: SUB %d =NAS_MSG_LIB= AUTHENTICATION REQUEST(SHDR = %d) decoding PASSED(1)/FAILED(0) = %d	emm_auth_request_decoded
+synthetic	122000	mm_multimode_handler.c	0	DS: SUB %d =MM= MM_QSH_EVENT_MM5G_AUTHENTICATION_FAILURE has been reported	mm5g_auth_failure_reported
+synthetic	123000	msg_lib_decode_mm5g.c	0,0	DS: SUB %d =MM5G NAS_MSG_LIB= MM5G_AUTHENTICATION_REJECT, decoding passed(1)/failed(0) %d	mm5g_auth_reject_decode
+cap2	124000	nr5g_rrc_meas.c	0	iMDT : include loc_info is set to %d	nr_imdt_location_info
+synthetic	125000	nr5g_rrc_meas.c		iMDT : Starting Fix collection for the initial meas report sent by ML1 	nr_imdt_fix_started
+synthetic	126000	lte_rrc_meas_conn.c		LocationInfo R10 configured 	lte_location_info_r10
+synthetic	127000	nr5g_rrc_mdt.c		MDT:NR -- REL16_LOGGED_MEAS_CFG_REQUEST --> UE	nr_logged_meas_cfg
+synthetic	128000	lte_rrc_mdt.c		MDT : Stopping T-330 timer due to new log MDT cfg 	lte_mdt_t330_stop
+synthetic	129000	lte_rrc_mdt.c		MDT : Stopping Validity timer due to new log MDT cfg 	lte_mdt_validity_stop
+cap3	130000	lte_rrc_mh.c	67962381	UMID of dlm to be sent = %d	lte_rrc_umid_ue_info
+synthetic	131000	lte_rrc_mh.c	67962382	UMID of dlm to be sent = %d	lte_rrc_umid_logged_mdt
+synthetic	132000	nr5g_rrc_dispatcher.c	487392779,0,0	MSGR_TYPE_DLM UMID 0x%x, sms# %d, curr_index %d	nr_rrc_umid_ue_info
+synthetic	133000	nr5g_rrc_dispatcher.c	487392780,0,0	MSGR_TYPE_DLM UMID 0x%x, sms# %d, curr_index %d	nr_rrc_umid_logged_mdt
+cap2	134000	nr5g_rrc_dispatcher.c	0,0,0	MSGR_TYPE_DLM UMID 0x%x, sms# %d, curr_index %d	nr_rrc_umid
+synthetic	135000	lte_rrc_ueinfo.c		UEINFO : RLF report is requested	lte_ueinfo_rlf
+synthetic	136000	lte_rrc_ueinfo.c		UEINFO : Log Meas report is requested	lte_ueinfo_logged_meas
+synthetic	137000	lte_rrc_ueinfo.c		UEINFO : Conn Failure report is requested	lte_ueinfo_conn_failure
+cap3	138000	lte_rrc_ueinfo.c		UEINFO : RACH report is requested	lte_ueinfo_rach
+cap3	139000	lte_rrc_ueinfo.c	0	UEINFO : Request mask is: %x	lte_ueinfo_mask
+synthetic	140000	nr5g_rrc_ueinfo.c		UEINFO : Starting Fix collection	nr_ueinfo_fix_started
+synthetic	141000	lte_rrc_sec.c	3,3	RRC SEC:Null integrity is valid: Integrity algo = %d, Ciphering algo = %d	lte_null_integrity_valid
+synthetic	142000	lte_rrc_sec.c		EIA0 configuration received: Int algo is EIA0-v920	lte_eia0_configured
+synthetic	143000	lte_rrc_sec.c	0	Invalid Config: Integrity algo = NULL and Ciphering Algo = %d	lte_null_integrity_invalid_config
+synthetic	144000	lte_rrc_sec.c		cipher_algo is LTE_CIPHER_ALGO_NONE	lte_cipher_none
+synthetic	145000	lte_rrc_sec.c		Connection Re-establishment: LSTI/EIA0 (NULL integrity) with invalid NAS security context.	lte_reest_null_integrity
+synthetic	146000	lte_rrc_sec.c		RRC SEC:LSTI/EIA0(NULL integrity) Handover Command Current NAS security context index is INVALID.	lte_ho_null_integrity
+cap2	147000	mutils_security.c	0,0,0	MUTILS_SECURITY: cipher function Algo = %d Bearer = 0x%0x Count= 0x%0x	nas_cipher_per_message
+cap2	148000	mutils_security.c	0	MUTILS_SECURITY: integrity_maci function Algo = %d	nas_integrity_per_message
+synthetic	149000	emm_security.c	0,0	DS: SUB %d =EMM= Allow null algos for EMC %d	emm_emc_null_allowed
+synthetic	150000	emm_security.c	0,0	DS: SUB %d =EMM= Null algos not allowed for EMC %d	emm_emc_null_not_allowed
+synthetic	151000	mm5g_multimode_handler.c	0,0	DS: SUB %d =MM5G= Allow null algos for EMC %d	mm5g_mm_emc_null_allowed
+synthetic	152000	mm5g_multimode_handler.c	0,0	DS: SUB %d =MM5G= Null algos not allowed for EMC %d	mm5g_mm_emc_null_not_allowed
+synthetic	153000	mm5g_security.c	0,0	DS: SUB %d =MM5G= Allow null algos for EMC %d	mm5g_emc_null_allowed
+synthetic	154000	mm5g_security.c	0,0	DS: SUB %d =MM5G= Null algos not allowed for EMC %d	mm5g_emc_null_not_allowed
+synthetic	155000	mm5g_security.c	0	DS: SUB %d =MM5G= Dummy sec ctxt created with NULL int prot algo	mm5g_dummy_null_integrity
+synthetic	156000	nr5g_rrc_sec.c		RRC SEC: NULL ciphering algorithm! No cipher keys generated	nr_null_cipher_algorithm
+synthetic	157000	nr5g_rrc_sec.c		RRC SEC: NULL integrity algorithm! No keys generated	nr_null_integrity_algorithm
+synthetic	158000	nr5g_rrc_sec.c		RRC SEC: NULL integrity. PDU integrity check skipped	nr_null_integrity_pdu
+synthetic	159000	nr5g_rrc_sec.c		SEC: Null algorithm configuration. K_gNB and algo key computation skipped	nr_null_algorithm_config
+synthetic	160000	nr5g_rrc_sec.c		RRC SEC:Current SN cipher Algo is NEA0. Not invalidating NR keys for LTE HO	nr_sn_nea0_lte_ho
+synthetic	161000	nr5g_rrc_sec.c		RRC SEC:Current SN cipher Algo is NEA0. Not invalidating NR keys for new sk-counter	nr_sn_nea0_nr_keys
+synthetic	162000	nr5g_rrc_sec.c		RRC SEC:Current SN cipher Algo is NEA0. Not invalidating SN keys for new sk-counter	nr_sn_nea0_sn_keys
+synthetic	163000	lte_rrc_sec.c	0	Computing SN K-UP-enc for algo %d	lte_sn_up_enc_algo
+synthetic	164000	nr5g_rrc_sec.c	0	SEC DEBUG: ciphering algo %d for NRDC SN	nr_sn_cipher_algo
+synthetic	165000	nr5g_rrc_sec.c	0	SEC DEBUG: integrity algo %d for NRDC SN	nr_sn_integrity_algo
+synthetic	166000	rr_cipher.c	0,7	gs%d:Start ciphering with A5_%1d	gsm_start_ciphering
+synthetic	167000	rr_cipher.c	0,0	gs%d:Cipher algorithm %d reserved or not supported	gsm_cipher_unsupported
+cap2g	168000	geran_nv.c		Ciphering related logging is disabled at UIM Level.	gsm_cipher_logging_gated
+cap2g	169000	l1_ded.c	0	gs%d:L1: Ciphering enabled	gsm_l1_ciphering_enabled
+synthetic	170000	l1_ded.c	0	gs%d:L1: Ciphering disabled	gsm_l1_ciphering_disabled
+cap2g	171000	rr_mm_send.c	0,0,0	gs%d:RR_SYNC_IND(reason=%d,ciphering=%1d)	gsm_rr_sync_ind
+cap2g	172000	mmconn.c	0,0,1	DS: SUB %d =MM= MM rec'd RR_SYNC_IND reason %d, Ciphering enabled %d	mm_rr_sync_ciphering
+synthetic	173000	mmcoord.c	0,0,1,0	DS: SUB %d =MM= MM rec'd RRC_SYNC_IND sync_reason %d, Ciphering enabled %d, cn_domain_id = %d	mm_rrc_sync_ciphering
+synthetic	174000	gllcstate.c	0,0	gs%d:GLC ME: Info GEA: %d	gprs_llc_gea
+synthetic	175000	gllchdlr.c	0,0,0	gs%d:GLC ME: GEA %d, IOV-UI 0x%08x	gprs_llc_gea_info
+synthetic	176000	gmmllcm.c	0,0	DS: SUB %d =MM= Received Attach Accept unciphered when Ciphering Algorithm is = %d	gmm_attach_accept_unciphered
+synthetic	177000	lte_rrc_crp.c	6	CRP: Redirection to net_type:%d (0-LTE, 1-GSM, 2,3-UTRA, 4,5-CDMA, 6-NR)	lte_redirect_target
+synthetic	178000	lte_rrc_crp.c	0	CRP: Connection Relese due to redir to net_type Type:(%d)	lte_redirect_type
+synthetic	179000	lte_rrc_crp.c		CRP: LTE -> GERAN redirection	lte_redirect_geran
+synthetic	180000	lte_rrc_crp.c		CRP: LTE -> UTRA_FDD redirection	lte_redirect_utra
+cap3	181000	lte_rrc_csp.c	0,0	CSP: redir is present %d, fr preconds %d	lte_redirect_present
+cap3	182000	lte_rrc_csp_core.c	0	CSP: un secured rediction not allowed flag: %d.	lte_unsecured_redirect_flag
+synthetic	183000	nr5g_rrc_crp.c		CRP: RRCRelease has redirect IE	nr_release_redirect_ie
+cap2	184000	emm_rrc_if.c	0,0	DS: SUB %d =EMM= Sent LTE_RRC_SYSTEM_UPDATE_REQ: not_allow_unsecured_redir=%d	emm_unsecured_redirect_policy
+synthetic	185000	tm_umts_cp_gsm_rrlp.c		CP-GSM: Parsing RRLP	rrlp_message
+synthetic	186000	tm_umts_cp_gsm_rrlp.c		CP-GSM: proc_msr_pos_req_qos	rrlp_measure_position_request
+synthetic	186005	tm_umts_cp_gsm_rrlp.c		CP-GSM: transmitting PRM data to SMLC	rrlp_measurements_sent
+synthetic	186010	tm_umts_cp_gsm_rrlp.c		CP-GSM: Sending Cached Position to Network	rrlp_cached_position_sent
+synthetic	187000	tm_umts_cp_gsm_rrlp.c	0,0	CP-GSM: proc_msr_pos_req_qos_msa, trans delay = %d respTimeMsec %d	rrlp_method_ms_assisted
+synthetic	188000	tm_umts_cp_gsm_rrlp.c		CP-GSM: proc_msr_pos_req_qos_mtmb	rrlp_method_ms_based
+synthetic	189000	tm_umts_cp_gsm.c		CP-GSM: gsm_start_sess_req MTLR/NILR UE_ASSISTED	lcs_session_ms_assisted
+synthetic	190000	tm_umts_cp_gsm.c		CP-GSM: gsm_start_sess_req MTLR/NILR UE_BASED	lcs_session_ms_based
+synthetic	191000	tm_umts_cp_gsm_rrlp.c		CP-GSM: rrlp_eotd not supported	rrlp_eotd_unsupported
+synthetic	192000	tm_umts_cp_gsm_rrlp.c	0	Requested sess type %d,	rrlp_session_type
+synthetic	193000	tm_umts_cp_gsm.c		CP-GSM: NI LR Received	lcs_network_induced_request
+synthetic	194000	tm_umts_cp_gsm.c		CP-GSM: UI LR Received	lcs_user_initiated_request
+synthetic	195000	tm_umts_cp_gsm.c		CP-GSM: CM delivers MTLR_NTFY_IND	lcs_mt_lr_notification
+synthetic	196000	tm_umts_cp_gsm.c		CP-GSM: Handle E911_CALL_ORIG / E911_CALL_CONNECT	lcs_emergency_call_start
+synthetic	197000	tm_umts_cp_gsm.c	0	CP-GSM: Handle E911_CALL_END %d	lcs_emergency_call_end
+synthetic	198000	tm_cm_iface.c	0	E911 state updated to %d	lcs_emergency_state
+synthetic	199000	tm_umts_cp_gsm_rrlp.c	0	Sending RRLP-protocolError: %d	rrlp_protocol_error
+synthetic	200000	lte_rrc_sib.c	0,0	Value tags changed pre(%d), curr(%d)	lte_si_value_tag_changed
+synthetic	201000	lte_rrc_sib.c	0	Value tag change detected; SIB reading cause: %d	lte_si_value_tag_change_detected
+cap3	202000	lte_rrc_sib.c	0	Value tags match (%d)	lte_si_value_tag_match
+synthetic	203000	lte_rrc_paging.c		SI modification bit present in paging_dlm	lte_si_modification_paging
+synthetic	204000	lte_rrc_paging.c		Reselection or scell mobility is in progress, so ignoring SI modification bit	lte_si_modification_ignored
+synthetic	205000	lte_rrc_paging.c		ETWS indication bit present in paging_dlm	lte_etws_paging
+cap3	206000	lte_rrc_paging.c		Received Paging DLM	lte_paging_dlm
+synthetic	207000	nr5g_rrc_sib.c	0,0,0,0,0	NR5G_MAC_SHORT_MSG_IND received with payload - 0x%x, for phy_cell_id - %d, freq - %d, band - %d, scs %d,	nr_short_message
+synthetic	208000	nr5g_rrc_sib.c	0,0	Ignore NR5G_MAC_SHORT_MSG_IND because UE is not in camped state/in RLF or cell is not matched or N2L inet_type started or sib_read (%d) disabled in conn state (%d) or not SA	nr_short_message_ignored
+cap3	209000	lte_rrc_csp.c	0,0,0,0	CSP: cell_is_barred:%d, plmn_match_has_failed:%d,ta_is_forbidden:%d,ta_is_permanent_forbidden:%d 	lte_cell_barred_flags
+synthetic	210000	lte_rrc_csp_core.c		CSP: Frequency is barred	lte_frequency_barred
+synthetic	211000	lte_rrc_csp.c		CSP: Serving cell barred.	lte_serving_cell_barred
+synthetic	212000	nr5g_rrc_acq.c	0,0	Barring cell on ARFCN %d, cell %d - MIB based barring	nr_cell_barred_mib
+synthetic	213000	nr5g_rrc_acq.c	0,0,0,0,0,0,0,0	send cell bar req. (NR)t_barred %d, freq_is_barred %d, cause %d band %d, freq %d, pci %d, scs %d duplex %d	nr_cell_bar_request
+synthetic	214000	nr5g_rrc_acq.c	0,0,0	ACQ: Send cell bar list to L1 with t_barred %d, freq_is_barred %d, cause %d	nr_cell_bar_list
+cap2	215000	nr5g_rrc_paging.c	0,0	Received NR5G_RRC_SIB_UPDATED_INDI, sib_upd_comp_needed = %d, conn_mode - %d	nr_sib_updated
+cap3	216000	lte_rrc_sib.c	0,0,0,0,0	Sib_updated_indi phy_cell_id = %d freq = %d sibs_changed = 0x%x sibs_scheduled = 0x%x, nr_freq_list_update_needed:%d	lte_sib_updated
+cap3	217000	emm_security.c	0,0	DS: SUB %d =EMM= received SMC with KSI %d (ASMI)	emm_smc_ksi
+cap2	218000	mm5g_security.c	0,0,0	DS: SUB %d =MM5G= Partial native ctxt exists with KSI - %d, state - %d	mm5g_partial_native_context
+cap2	219000	mm5g_security.c	0,0,0	DS: SUB %d =MM5G= Matching full native context exists with KSI %d, state %d	mm5g_full_native_context_reuse
+synthetic	220000	mm5g_security.c	0,0	DS: SUB %d =MM5G= No partial/full native ctxt exists for received KSI - %d	mm5g_no_native_context
+synthetic	221000	mm5g_security.c	0	DS: SUB %d =MM5G= Sending security mode reject - SMC received without AKA	mm5g_smc_reject_no_aka
+cap3	222000	emm_security.c	0	DS: SUB %d =EMM= KSI for the received CONTEXT_TYPE_PARTIAL_NATIVE_EPS matched with the one in the stored list	emm_partial_native_context
+synthetic	223000	emm_security.c	0	DS: SUB %d =EMM= CONTEXT_TYPE_PARTIAL_NATIVE_EPS does not exist, but CONTEXT_TYPE_FULL_NATIVE_EPS with same KSI does, continue...	emm_full_native_context_reuse
+synthetic	224000	emm_security.c	0	DS: SUB %d =EMM= No Partial/Full context exists for this KSI, send SMC Reject, need AKA 	emm_smc_reject_no_context
+synthetic	225000	emm_security.c	0	DS: SUB %d =EMM= Partial Context does not exist for this KSI, Need AKA, sending Security Mode REJECT	emm_smc_reject_no_partial
+synthetic	226000	emm_security.c	0	DS: SUB %d =EMM= AKA was not performed. This is a HACK to support SMC w/o AKA, EMM allocating a CONTEXT_TYPE_PARTIAL_NATIVE_EPS	emm_smc_accepted_without_aka
+cap3	227000	emm_update_lib.c	0	DS: SUB %d =EMM= Start Attach procedure on LTE, invalidate the security context	emm_attach_invalidates_context
+cap2	228000	mm5g_security.c	0,0,0,0,0,0,0	DS: SUB %d =MM5G= Get sec chk info: cur sec ctxt KSI/type - %d/%d, msg hdr/last sqn/cur sqn - %d,%d/%d/, sec_ctxt_update_evt - %d	mm5g_sec_check_info
+cap2	229000	mm5g_security.c	0,0,0	DS: SUB %d =MM5G= Get sec prot info: cur sec ctxt KSI/type - %d/%d	mm5g_sec_prot_info
+cap2	230000	mm5g_rrc_if.c	0,0,0	DS: SUB %d =MM5G= Cur sec ctxt: type/KSI - %d/%d	mm5g_current_context
+cap2	231000	nr5g_rrc_paging.c		Received NR5G_RRC_SIM_UPDATE_REQ 	nr_identity_update
+cap2	232000	nr5g_rrc_paging.c		Received same 5G-S-TMSI in NR5G_RRC_SIM_UPDATE_REQ, skipped 	nr_identity_update_unchanged
+cap2	233000	mm5g_rrc_if.c	0,0	DS: SUB %d =MM5G= Sending NR5G_RRC_SIM_UPDATE_REQ, update keys - %d	mm5g_identity_push
+cap2	234000	msg_lib_encode_mm5g.c	0	DS: SUB %d =MM5G NAS_MSG_LIB= encoding Config update complete msg	mm5g_config_update_complete
+cap2	235000	mm5g_rrc_handler.c	0,0,0,0,0,0	DS: SUB %d =MM5G= Received NR5G_RRC_PAGE_IND mm5g_state=%d: mm5g_substate=%d  mm5g_update_status=%d mm5g_conn_state=%d T3346=%d	mm5g_page_ind
+cap2	236000	nr5g_rrc_paging.c		 NR5G_RRC_PAGE_IND sent to NAS 	nr_page_ind_to_nas
+cap3	237000	lte_rrc_cep.c	0,0	RRC CEP:Update UE Identity: S_TMSI-mmec %d. Update UE Identity: S_TMSI-M_TMSI %d	lte_identity_update
+synthetic	238000	emm_rrc_handler.c	0,0,0,0,0,0,0	DS: SUB %d =EMM= RRC_PAGE_IND - UE ID type %d, EMM State %d, Substate %d Srv status %d, Update status %d, Sim state %d	emm_page_ind

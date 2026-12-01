@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "profile": "oneplus13-cph2649",
+  "notes": [
+    "Each per-SIM modem setting has a base file for the first SIM and a copy with the suffix _Subscription01 for the second SIM. A feature writes both, so it works for the SIM in either slot.",
+    "The OEM modem code (OPLUS ghost NV, function oplus_nvio_write_mdt) writes mdt_r10_feature_disable and fdd_cap_r11 from its own MDT setting. fdd_cap_r11 is not in disable_mdt: it is the LTE Release 11 FDD capability word, the firmware has no evidence of which bit is the location bit, and the file is absent on this build. A wrong word can remove radio capabilities. Add it when a lab read gives the value that the OEM code writes.",
+    "lpp_gating stays unavailable: the allow-list marks its file on_modem_restart, and the feature ships only with a proven live restore. Android also sets the LPP profile through the GNSS HAL (setLppProfile) at each GNSS start, which can write over the file value. That route is an open question."
+  ],
+  "features": {
+    "qcom_fake_bts_barring": [
+      { "path": "/nv/item_files/modem/geran/grr/fake_bs_detection_enabled", "value": "01" },
+      { "path": "/nv/item_files/modem/geran/grr/fake_bts_cell_barring_enabled", "value": "01" }
+    ],
+    "disable_mdt": [
+      {
+        "path": "/nv/item_files/modem/lte/rrc/cap/mdt_r10_feature_disable",
+        "value": "01",
+        "applies": "on_modem_restart",
+        "source": "Read on CPH2649 build 16.0.10.501: the file is absent (the stock default, MDT allowed). The LTE RRC reads it while it builds the UE capability configuration, so the change takes effect after a modem restart."
+      },
+      {
+        "path": "/nv/item_files/modem/lte/rrc/cap/mdt_r10_feature_disable_Subscription01",
+        "value": "01",
+        "applies": "on_modem_restart",
+        "source": "The second SIM copy of mdt_r10_feature_disable. Read on CPH2649 build 16.0.10.501: absent."
+      }
+    ],
+    "lpp_gating": [
+      {
+        "path": "/nv/item_files/gps/cgps/sm/gnss_lpp_enable",
+        "value": "00",
+        "applies": "on_modem_restart",
+        "source": "LPP control plane and user plane enable bitmask. Read on CPH2649 build 16.0.10.501: 02. 00 sets no LPP bit."
+      },
+      {
+        "path": "/nv/item_files/gps/cgps/sm/gnss_lpp_enable_Subscription01",
+        "value": "00",
+        "applies": "on_modem_restart",
+        "source": "The second SIM copy of gnss_lpp_enable. Read on CPH2649 build 16.0.10.501: 0f."
+      }
+    ],
+    "legacy_positioning_knobs": [
+      {
+        "path": "/nv/item_files/gps/cgps/sm/gnss_lppe_cp_config",
+        "value": "07020000",
+        "applies": "on_modem_restart",
+        "source": "LPPe control plane mask. Read on CPH2649 build 16.0.10.501: 17020000 (0x217, little-endian). Bit 0x10 allows LPPe outside an emergency. The value clears only that bit (0x207)."
+      },
+      {
+        "path": "/nv/item_files/gps/cgps/sm/gnss_lppe_cp_config_Subscription01",
+        "value": "07020000",
+        "applies": "on_modem_restart",
+        "source": "The second SIM copy of gnss_lppe_cp_config. Read on CPH2649 build 16.0.10.501: 17020000."
+      },
+      {
+        "path": "/nv/item_files/gps/cgps/sm/gnss_lppe_up_config",
+        "value": "07020000",
+        "applies": "on_modem_restart",
+        "source": "LPPe user plane mask. Read on CPH2649 build 16.0.10.501: 17020000 (0x217, little-endian). The value clears only bit 0x10 (0x207)."
+      },
+      {
+        "path": "/nv/item_files/gps/cgps/sm/gnss_lppe_up_config_Subscription01",
+        "value": "07020000",
+        "applies": "on_modem_restart",
+        "source": "The second SIM copy of gnss_lppe_up_config. Read on CPH2649 build 16.0.10.501: 17020000."
+      }
+    ],
+    "reject_backoff": [
+      {
+        "path": "/nv/item_files/modem/nas/dos_mitigation_feature_config",
+        "value": "01040a",
+        "applies": "on_modem_restart",
+        "source": "Bytes: T3247 handling on, at most 4 counts, at most 10 entries. The modem log strings of this firmware name the three fields. The carrier configurations of this firmware set the same value. Not yet written in a lab."
+      },
+      {
+        "path": "/nv/item_files/modem/nas/mm5g_dos_mitigation_feature_config",
+        "value": "01040a",
+        "applies": "on_modem_restart",
+        "source": "The 5G form of the same setting, with the same layout and the same carrier value. Not yet written in a lab."
+      }
+    ]
+  }
+}

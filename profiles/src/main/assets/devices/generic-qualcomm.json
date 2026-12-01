@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "profile": "generic-qualcomm",
+  "version": 2,
+  "match": {
+    "manufacturer": "generic",
+    "model": ["generic-qualcomm"],
+    "fingerprint_prefix": []
+  },
+  "chipset": "qualcomm",
+  "backend": "qualcomm",
+  "transports": {
+    "diag": "qrtr",
+    "log_order": ["mdlog"]
+  },
+  "qrtr_services": {},
+  "qdb": {
+    "source": "modem_partition",
+    "path": "image/qdsp6m.qdb",
+    "f3_map": "mpss-de-7.0",
+    "qdbs": [
+      {
+        "guid": "8832e367ca1d74000bd03e2fc76d6172",
+        "sha256": "5bedca35748ac8cc808aab2f1f7dff50d7aa05300eeca5fec75b17b93ed1473c",
+        "build_id": "MPSS.DE.7.0-02698-PAKALA_GEN_PACK-1.105244.225",
+        "role": "main"
+      }
+    ]
+  },
+  "ota_logs": "unknown",
+  "mask_sets": {
+    "minimal": {
+      "ssids": [
+        { "ssid": 3007, "level_mask": 31 },
+        { "ssid": 4009, "level_mask": 14 },
+        { "ssid": 9500, "level_mask": 16 }
+      ],
+      "log_codes": [
+        { "first": 20783, "last": 20783 },
+        { "first": 45248, "last": 45248 },
+        { "first": 45280, "last": 45283 },
+        { "first": 45292, "last": 45293 },
+        { "first": 47104, "last": 47105 },
+        { "first": 47114, "last": 47115 },
+        { "first": 47137, "last": 47137 }
+      ]
+    },
+    "standard": {
+      "ssids": [
+        { "ssid": 3007, "level_mask": 31 },
+        { "ssid": 4009, "level_mask": 14 },
+        { "ssid": 9500, "level_mask": 16 }
+      ],
+      "log_codes": [
+        { "first": 20783, "last": 20783 },
+        { "first": 45248, "last": 45248 },
+        { "first": 45280, "last": 45283 },
+        { "first": 45292, "last": 45293 },
+        { "first": 47104, "last": 47105 },
+        { "first": 47114, "last": 47115 },
+        { "first": 47137, "last": 47137 }
+      ]
+    },
+    "research": {
+      "ssids": [
+        { "ssid": 3007, "level_mask": 31 },
+        { "ssid": 4009, "level_mask": 14 },
+        { "ssid": 9500, "level_mask": 16 }
+      ],
+      "log_codes": [
+        { "first": 20783, "last": 20783 },
+        { "first": 45248, "last": 45248 },
+        { "first": 45280, "last": 45283 },
+        { "first": 45292, "last": 45293 },
+        { "first": 47104, "last": 47105 },
+        { "first": 47114, "last": 47115 },
+        { "first": 47137, "last": 47137 }
+      ]
+    }
+  },
+  "nv_allowlist": [],
+  "backup_partitions": ["modemst1", "modemst2", "fsg", "fsc", "persist", "devinfo", "modem_a", "modem_b"],
+  "gps_conf": [
+    { "path": "/vendor/etc/gps.conf", "verified": false, "role": "hal_gps", "applies": "reboot" },
+    { "path": "/odm/etc/gps.conf", "verified": false, "role": "hal_gps", "applies": "reboot" },
+    { "path": "/vendor/etc/izat.conf", "verified": false, "role": "hal_izat", "applies": "reboot" },
+    { "path": "/system/etc/gps_debug.conf", "verified": false, "role": "framework", "applies": "reboot" }
+  ],
+  "oem": {},
+  "quirks": [],
+  "modem_subsystems": ["mss", "modem", "mpss"]
+}

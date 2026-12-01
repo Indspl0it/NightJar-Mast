@@ -70,6 +70,7 @@ val nightjarProjects: Map<String, String> = linkedMapOf(
     // Boot module (shell scripts and files, no Kotlin). The release workflow runs :module:zip.
     // The only module allowed an HTTP client
     // Device profiles and replay harness
+    ":profiles" to "profiles",
     // User interface
     // Compile-only stubs for hidden Android APIs and the Xposed API
     ":hiddenapi-stubs" to "hiddenapi-stubs",

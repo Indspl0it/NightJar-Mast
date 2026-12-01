@@ -1,0 +1,542 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nightjar.invalid/schema/device-profile.schema.json",
+  "title": "NightJar Mast device profile",
+  "description": "One file per device. Bundled in the APK and found by the asset glob devices/*.json. Strict: unknown keys are errors. The linter adds the cross-file checks that JSON Schema cannot express (overlapping match blocks, missing F3 map).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "profile",
+    "version",
+    "match",
+    "chipset",
+    "backend",
+    "transports",
+    "qrtr_services",
+    "qdb",
+    "ota_logs",
+    "mask_sets",
+    "nv_allowlist",
+    "backup_partitions",
+    "gps_conf",
+    "oem",
+    "quirks"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "maxLength": 256
+    },
+    "schemaVersion": {
+      "description": "Version of this schema. Integer.",
+      "type": "integer",
+      "const": 1
+    },
+    "profile": {
+      "description": "Profile id. Lower case words joined by hyphens. Matches the file name without .json.",
+      "$ref": "#/$defs/id"
+    },
+    "version": {
+      "description": "Revision of this profile. Increase it on every content change.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000
+    },
+    "match": {
+      "description": "How the running phone selects this profile. An exact model match and the longest fingerprint prefix win.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["manufacturer", "model", "fingerprint_prefix"],
+      "properties": {
+        "manufacturer": {
+          "description": "Compared with Build.MANUFACTURER.",
+          "$ref": "#/$defs/shortText"
+        },
+        "model": {
+          "description": "Compared with Build.MODEL. Exact match.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/shortText" }
+        },
+        "fingerprint_prefix": {
+          "description": "Prefixes of Build.FINGERPRINT. May be empty.",
+          "type": "array",
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/shortText" }
+        }
+      }
+    },
+    "chipset": { "$ref": "#/$defs/token" },
+    "backend": { "$ref": "#/$defs/token" },
+    "oem_extension": { "$ref": "#/$defs/token" },
+    "tier_hint": { "$ref": "#/$defs/token" },
+    "transports": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["diag"],
+      "properties": {
+        "diag": {
+          "description": "Transport name for the DIAG channel, for example qrtr.",
+          "$ref": "#/$defs/token"
+        },
+        "diag_cmd": {
+          "description": "QRTR endpoint for DIAG commands.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["svc", "version", "node", "port"],
+          "properties": {
+            "svc": { "$ref": "#/$defs/u32" },
+            "version": { "$ref": "#/$defs/u32" },
+            "node": { "$ref": "#/$defs/u32" },
+            "port": { "$ref": "#/$defs/u32" }
+          }
+        },
+        "log_order": {
+          "description": "Order in which the bridge tries log transports, best first. Unique names. The bridge uses the first one it has built: mdlog. router_md and router_dci are known but not built yet; other names are skipped. Empty or missing means [mdlog].",
+          "type": "array",
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/token" }
+        },
+        "known_modem_clients": {
+          "description": "Modem clients that this device is known to run. process is a full executable path (starts with /), or an app process or package name. uid is the UID that the process must run with: with a path, the path and the UID must both match; with a package name, the package manager UID of the package must be this UID.",
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "process"],
+            "properties": {
+              "name": { "$ref": "#/$defs/token" },
+              "process": { "$ref": "#/$defs/shortText" },
+              "uid": { "$ref": "#/$defs/u32" },
+              "verified_on": {
+                "description": "Builds on which the client was seen on the device. May be empty.",
+                "type": "array",
+                "maxItems": 8,
+                "uniqueItems": true,
+                "items": { "$ref": "#/$defs/shortText" }
+              }
+            }
+          }
+        },
+        "dci": {
+          "description": "QRTR endpoint for DCI.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["version", "port"],
+          "properties": {
+            "version": { "$ref": "#/$defs/u32" },
+            "port": { "$ref": "#/$defs/u32" }
+          }
+        }
+      }
+    },
+    "qrtr_services": {
+      "description": "QRTR service hints. Service name to QRTR service number. Hints only: the bridge still confirms each service with a lookup.",
+      "type": "object",
+      "maxProperties": 64,
+      "propertyNames": { "$ref": "#/$defs/token" },
+      "additionalProperties": { "$ref": "#/$defs/u32" }
+    },
+    "qdb": {
+      "description": "Where the modem message database (qdb) comes from and which database GUIDs and digests are known.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "path", "f3_map", "qdbs"],
+      "properties": {
+        "source": {
+          "type": "string",
+          "enum": ["modem_partition", "modem_upload"]
+        },
+        "path": {
+          "description": "Path of the qdb file on the source. No parent-directory parts.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^(?!.*\\.\\.)[A-Za-z0-9_./-]+$"
+        },
+        "f3_map": {
+          "description": "Id of the F3 map in f3maps/. The linter checks that it exists.",
+          "$ref": "#/$defs/id"
+        },
+        "qdbs": {
+          "description": "One entry per modem database GUID. GUIDs must be unique. JSON Schema cannot check that, so the linter does.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["guid", "sha256"],
+            "properties": {
+              "guid": {
+                "description": "32 lower case hexadecimal characters, no hyphens.",
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}$"
+              },
+              "sha256": {
+                "description": "64 lower case hexadecimal characters.",
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "build_id": { "$ref": "#/$defs/shortText" },
+              "role": {
+                "description": "Role of this database. The linter checks that exactly one entry is main.",
+                "type": "string",
+                "enum": ["main", "modem_oem"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "ota_logs": {
+      "type": "string",
+      "enum": ["encrypted", "plaintext", "unknown"]
+    },
+    "mask_sets": {
+      "description": "DIAG log mask sets. Each set lists subsystem ids (SSIDs) to enable.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["minimal", "standard", "research"],
+      "properties": {
+        "minimal": { "$ref": "#/$defs/maskSet" },
+        "standard": { "$ref": "#/$defs/maskSet" },
+        "research": { "$ref": "#/$defs/maskSet" }
+      }
+    },
+    "nv_allowlist": {
+      "description": "The only EFS paths the guarded writer may change on this device. Every entry says how a change takes effect and how to revert it.",
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "encoding", "max_bytes", "applies", "revert"],
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Canonical EFS path. No dot-dot parts, no double slash, no trailing slash.",
+            "minLength": 2,
+            "maxLength": 256,
+            "pattern": "^(/[A-Za-z0-9_-][A-Za-z0-9_.-]*)+$"
+          },
+          "encoding": { "$ref": "#/$defs/token" },
+          "max_bytes": {
+            "description": "Largest value the guarded writer may write to this path.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65536
+          },
+          "writable": {
+            "description": "False makes the entry read-only. Default is true.",
+            "type": "boolean",
+            "default": true
+          },
+          "applies": {
+            "type": "string",
+            "enum": ["live", "on_modem_restart", "unknown"]
+          },
+          "revert": {
+            "type": "string",
+            "enum": ["restore_prev", "unlink_if_absent"]
+          }
+        }
+      }
+    },
+    "backup_partitions": {
+      "description": "Partitions that the backup step copies before any write.",
+      "type": "array",
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{1,32}$"
+      }
+    },
+    "gps_conf": {
+      "description": "GNSS configuration files that the overlay can replace. A plain string is a path. An object adds the verified flag (default false), the role (default hal_gps), the SELinux label to give the overlay file, and when a change takes effect (default reboot). Entries of one role are candidates in order: the first file that exists on the phone is the target. hal_gps and hal_izat are the files that the chipset location service reads; framework is the Android GNSS debug file, which Android reads after the carrier values, so its values win.",
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "anyOf": [
+          { "$ref": "#/$defs/absPath" },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path"],
+            "properties": {
+              "path": { "$ref": "#/$defs/absPath" },
+              "verified": { "type": "boolean" },
+              "role": { "enum": ["hal_gps", "hal_izat", "framework"] },
+              "selinux_label": { "type": "string", "pattern": "^u:object_r:[a-z0-9_]{1,64}:s0$" },
+              "applies": { "enum": ["reboot", "hal_restart", "live"] }
+            }
+          }
+        ]
+      }
+    },
+    "mcfg_image_roots": {
+      "description": "Folders that hold the carrier configuration images (mcfg_sw.mbn files) on this phone. The bridge reads the active image only below these folders, to show the carrier default of a modem setting. Optional. Without it the carrier defaults are not shown.",
+      "type": "array",
+      "maxItems": 8,
+      "items": { "$ref": "#/$defs/absPath" }
+    },
+    "unsupported_requests": {
+      "description": "Request kinds that this phone's firmware refused in an earlier test. The list is advice only: the bridge sends a listed request one time per session to check it, and stops only when the firmware answers with a real refusal (INVALID_QMI_CMD or NOT_SUPPORTED). A malformed-message answer is a bridge bug and is never a reason to list a request. Optional. nas_subscription_bind is the QMI NAS subscription binding (message 0x0045).",
+      "type": "array",
+      "maxItems": 16,
+      "uniqueItems": true,
+      "items": { "enum": ["nas_subscription_bind"] }
+    },
+    "qrtr_not_on_modem": {
+      "description": "Names from qrtr_services that this phone does not offer on the modem node, checked on the phone. The map drift check does not report them as missing. Optional.",
+      "type": "array",
+      "maxItems": 16,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/token" }
+    },
+    "nflog_groups": {
+      "description": "The two NFLOG groups that Mast uses. Kernel-wide numbers: no other NightJar app may use them. Optional. Without it the bridge uses 41 for observation and 42 for app rejects.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["observe", "reject"],
+      "properties": {
+        "observe": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "reject": { "type": "integer", "minimum": 1, "maximum": 65535 }
+      }
+    },
+    "uplink_setup_length": {
+      "description": "The inner length of the modem log header of the uplink connection setup message on this phone. The identity exposure analyzer counts the log headers of this length as connection setups, for phones whose modem logs are encrypted. Optional. Without it the analyzer uses the default length of the chipset family (uplink_setup_log in chipsets/<chipset>.json); when the family has none, it counts no log headers and uses the radio connection lines only.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535
+    },
+    "modem_fs_partitions": {
+      "description": "The partitions that hold the modem's own copy of the EFS. The backup reads each of them. Each must also be in backup_partitions. Optional. Without it the generic Qualcomm layout (modemst1 and modemst2) applies.",
+      "type": "array",
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,32}$" }
+    },
+    "oem": {
+      "description": "OEM extension data. Key is the extension name. Each value maps names to integer ids, or lists strings. An item named row_revert_<id> is a list of name=value texts (uri, key, columns) that tells the bridge how to put back one row of an OEM content provider after an uninstall.",
+      "type": "object",
+      "maxProperties": 8,
+      "propertyNames": { "$ref": "#/$defs/token" },
+      "additionalProperties": {
+        "type": "object",
+        "maxProperties": 32,
+        "propertyNames": { "$ref": "#/$defs/token" },
+        "additionalProperties": {
+          "oneOf": [
+            {
+              "type": "object",
+              "maxProperties": 64,
+              "propertyNames": { "$ref": "#/$defs/token" },
+              "additionalProperties": { "$ref": "#/$defs/u32" }
+            },
+            {
+              "type": "array",
+              "maxItems": 64,
+              "items": { "$ref": "#/$defs/shortText" }
+            }
+          ]
+        }
+      }
+    },
+    "quirks": {
+      "type": "array",
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/token" }
+    },
+    "modem_subsystems": {
+      "description": "Kernel subsystem names of the modem processor on this device, lower case, as a subsystem restart names them. Optional. Absent or empty means no restart is known to be a modem restart.",
+      "type": "array",
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/token" }
+    },
+    "unsupported_capabilities": {
+      "description": "Capabilities that this phone is known not to support, each with the reason. The capability merge declares each one unavailable. A screen shows it as not available on this phone. It is a neutral fact, never a fault, and it never changes the status of the app. Optional. Each capability ID occurs once. The reason picks a fixed text: modem_unsupported (the modem refuses the setting), oem_absent (the OEM software that the feature needs is not on this phone), no_diag (the modem supplies no diagnostic data), android_too_old (the feature needs a newer Android version).",
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "reason"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^(sys|obs|ctl|ctx|oem|data|future)(\\.[a-z0-9_]+)+$" },
+          "reason": { "enum": ["modem_unsupported", "oem_absent", "no_diag", "android_too_old"] }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+    },
+    "token": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+    },
+    "shortText": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "u32": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "absPath": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 256,
+      "pattern": "^/(?!.*\\.\\.)[A-Za-z0-9_./-]+$"
+    },
+    "maskSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "base": {
+          "description": "Name of the base mask, for example the vendor Diag.cfg subset.",
+          "$ref": "#/$defs/token"
+        },
+        "ssid_ranges": {
+          "description": "Inclusive SSID ranges. level_mask picks the log levels. Default is all levels.",
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["first", "last"],
+            "properties": {
+              "first": { "type": "integer", "minimum": 0, "maximum": 65535 },
+              "last": { "type": "integer", "minimum": 0, "maximum": 65535 },
+              "level_mask": { "$ref": "#/$defs/u32" }
+            }
+          }
+        },
+        "ssids": {
+          "description": "Single SSIDs. level_mask picks the log levels. Default is all levels.",
+          "type": "array",
+          "maxItems": 256,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ssid"],
+            "properties": {
+              "ssid": { "type": "integer", "minimum": 0, "maximum": 65535 },
+              "level_mask": { "$ref": "#/$defs/u32" }
+            }
+          }
+        },
+        "log_codes": {
+          "description": "Inclusive ranges of DIAG log codes.",
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["first", "last"],
+            "properties": {
+              "first": { "type": "integer", "minimum": 0, "maximum": 65535 },
+              "last": { "type": "integer", "minimum": 0, "maximum": 65535 }
+            }
+          }
+        },
+        "mtrace_clients": {
+          "description": "The Mtrace client table: one log level mask per client id. The modem takes the whole table at once, so list every client the modem has. A client with level_mask 0 stays silent.",
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["client", "level_mask"],
+            "properties": {
+              "client": { "type": "integer", "minimum": 0, "maximum": 65535 },
+              "level_mask": { "type": "integer", "minimum": 0, "maximum": 65535 }
+            }
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "schemaVersion": 1,
+      "profile": "example-phone",
+      "version": 1,
+      "match": {
+        "manufacturer": "ExampleCo",
+        "model": ["EX-1000"],
+        "fingerprint_prefix": ["ExampleCo/EX-1000/"]
+      },
+      "chipset": "qualcomm",
+      "backend": "qualcomm",
+      "oem_extension": "example_oem",
+      "tier_hint": "reference",
+      "transports": {
+        "diag": "qrtr",
+        "diag_cmd": { "svc": 4097, "version": 1, "node": 0, "port": 35 },
+        "dci": { "version": 3, "port": 38 },
+        "log_order": ["diag", "dci"],
+        "known_modem_clients": [{ "name": "example_client", "process": "example.process" }]
+      },
+      "qrtr_services": { "dms": 2, "nas": 3, "uim": 11 },
+      "qdb": {
+        "source": "modem_partition",
+        "path": "image/example/qdsp6m.qdb",
+        "f3_map": "example-modem-1.0",
+        "qdbs": [
+          {
+            "guid": "00000000000040008000000000000001",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000001",
+            "build_id": "EXAMPLE.MODEM.1.0-00001",
+            "role": "main"
+          },
+          {
+            "guid": "00000000000040008000000000000002",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000002",
+            "role": "modem_oem"
+          }
+        ]
+      },
+      "ota_logs": "unknown",
+      "mask_sets": {
+        "minimal": { "ssids": [{ "ssid": 3000 }] },
+        "standard": {
+          "base": "vendor_diag_cfg",
+          "ssids": [{ "ssid": 3000 }, { "ssid": 4000, "level_mask": 255 }],
+          "log_codes": [{ "first": 45056, "last": 45311 }]
+        },
+        "research": { "ssid_ranges": [{ "first": 3000, "last": 3013 }] }
+      },
+      "nv_allowlist": [
+        {
+          "path": "/nv/item_files/example/feature_flag",
+          "encoding": "u8_bool",
+          "max_bytes": 1,
+          "applies": "on_modem_restart",
+          "revert": "restore_prev"
+        }
+      ],
+      "backup_partitions": ["modemst1", "modemst2"],
+      "gps_conf": [{ "path": "/vendor/etc/gps.conf", "verified": false }],
+      "oem": { "example_oem": { "keylog_types": { "example_event": 1 } } },
+      "quirks": []
+    }
+  ]
+}

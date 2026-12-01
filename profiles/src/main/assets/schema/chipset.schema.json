@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nightjar.dev/schema/chipset.schema.json",
+  "title": "NightJar chipset family",
+  "description": "The facts of one chipset family: how to recognise it from the chipset maker property, which modem service numbers it uses, which modem file tree the probe may list, and which generic device profile a phone of the family falls back to. One file per family: chipsets/<chipset>.json. The app reads these files so that no maker name, service number or modem file path is written in the Kotlin code. A family without a modem backend still has a file: the phone then gets its generic profile and the app reports what it cannot see.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "chipset", "fallback_profile", "soc_manufacturers"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "maxLength": 256
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "chipset": {
+      "description": "The family id. It matches the file name without .json and the chipset value of the device profiles of the family.",
+      "$ref": "#/$defs/id"
+    },
+    "modem_backend": {
+      "description": "The id of the modem backend that supports the family, or null when no backend supports it yet. A family without a backend gets the aosp backend in a draft profile, and the probe reports the chipset as not supported.",
+      "type": ["string", "null"],
+      "enum": ["qualcomm", "samsung", "mediatek", null]
+    },
+    "fallback_profile": {
+      "description": "The id of the generic device profile that a phone of this family gets when no device profile matches. The profile must exist in devices/.",
+      "$ref": "#/$defs/id"
+    },
+    "soc_manufacturers": {
+      "description": "Whole values of the chipset maker property (ro.soc.manufacturer). The match ignores case and surrounding space.",
+      "type": "array",
+      "maxItems": 16,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1, "maxLength": 64 }
+    },
+    "soc_manufacturer_contains": {
+      "description": "Parts of the chipset maker property. The value matches when it holds one of these parts. The match ignores case.",
+      "type": "array",
+      "maxItems": 16,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 2, "maxLength": 64 }
+    },
+    "uses_f3_map": {
+      "description": "True when the modem logs of the family need an F3 map to be read. A phone of the family on a generic profile loses the log capabilities until a map for its modem build exists. Default false.",
+      "type": "boolean"
+    },
+    "diag_qrtr_service": {
+      "description": "The QRTR service number of the diagnostic channel, or null when the family has none that the app can use. A phone that lists this service is of this family, also when the maker property says something else.",
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "core_qrtr_services": {
+      "description": "QRTR service numbers that every supported modem of the family lists. The probe expects them.",
+      "type": "array",
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": { "type": "integer", "minimum": 0, "maximum": 4294967295 }
+    },
+    "qrtr_names": {
+      "description": "QRTR service number to the usual short name. A draft profile uses the name as the hint key. A number without a name gets svc_<number>.",
+      "type": "object",
+      "maxProperties": 64,
+      "propertyNames": { "pattern": "^[0-9]{1,10}$" },
+      "additionalProperties": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$" }
+    },
+    "efs": {
+      "description": "The modem file tree that the probe lists, names only. Null when the family has no such tree.",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["default_root", "do_not_open"],
+      "properties": {
+        "default_root": {
+          "description": "Canonical absolute path of the root folder. No dot-dot parts, no double slash, no trailing slash.",
+          "type": "string",
+          "maxLength": 256,
+          "pattern": "^(/[A-Za-z0-9_-][A-Za-z0-9_.-]*)+$"
+        },
+        "do_not_open": {
+          "description": "Folders under the root that the walk lists by name and never opens.",
+          "type": "array",
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 256,
+            "pattern": "^(/[A-Za-z0-9_-][A-Za-z0-9_.-]*)+$"
+          }
+        }
+      }
+    },
+    "uplink_setup_log": {
+      "description": "The modem log header that marks an uplink connection setup message, for the identity exposure analyzer. Null or absent when the family has none: the analyzer then counts no log header as a setup. A device profile can give its own length (uplink_setup_length); this length is the family default.",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["log_code", "length"],
+      "properties": {
+        "log_code": {
+          "description": "The modem log code of the setup message.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "length": {
+          "description": "The inner log length of the setup message.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "length_verified_on": {
+          "description": "The device profile ids where the length was checked on a phone. On any other phone of the family the same length is used without a check.",
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/id" }
+        }
+      }
+    },
+    "unverified_manufacturers": {
+      "description": "Values of soc_manufacturers or soc_manufacturer_contains that no one has checked on a phone. They match like the others; the list only marks them.",
+      "type": "array",
+      "maxItems": 16,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 2, "maxLength": 64 }
+    },
+    "notes": {
+      "description": "Notes for the people who write chipset files: where the data comes from and what is not verified.",
+      "type": "array",
+      "maxItems": 32,
+      "items": { "type": "string", "minLength": 1, "maxLength": 1024 }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    }
+  }
+}

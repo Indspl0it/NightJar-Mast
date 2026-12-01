@@ -1,0 +1,193 @@
+# Porting checklist: add a new Qualcomm phone.
+#
+# This file is data. A porting guide can be made from it. The steps are in this order.
+# Keep each sentence short and give one instruction in each item.
+#
+# Format:
+#   schemaVersion  The version of this format. Increase it when a field changes meaning.
+#   goal           What a contributor has at the end.
+#   rules          Rules that apply to every step.
+#   steps          The steps, in order. Each step has:
+#                    id        A stable name in lower snake case.
+#                    title     A short title.
+#                    optional  True when a contributor can skip the step. Default false.
+#                    why       Why the step is necessary.
+#                    do        The instructions, in order.
+#                    check     What must be true before the next step.
+#                    output    The file or result of the step.
+#   nv_allowlist_verification  The checks for one path before it goes into nv_allowlist.
+#   f3_map                     How to reuse or add an F3 map for a modem build family.
+#   draft_warnings             What each warning of the draft means and what to do.
+
+schemaVersion: 1
+
+goal: >-
+  A device profile for the new phone that passes the profile linter and the replay tests. The
+  phone then runs at tier T3. Core code, analyzers and screens do not change.
+
+rules:
+  - Do not change core code, analyzers or screens. A new phone adds data files only.
+  - Use a phone that you can reset. Do all write tests on a test phone, never on a phone that you use every day.
+  - Make a backup of the modem partitions before a write test. Keep the backup off the phone.
+  - Do not write to EFS2 or NV with the probe. The probe only reads.
+  - Do not change the IMEI, RF calibration items or MCFG files. Do not use DIAG peek or poke. The bridge refuses these writes on every phone.
+  - Do not put real identifiers in a file that you commit. Remove IMSI, IMEI, phone numbers, ICCID and cell positions. Use the test network 001-01 and the IMSI 001010000000001 in examples.
+  - Make sure that emergency calls work before and after each test.
+
+steps:
+  - id: probe
+    title: Make a draft profile with the probe
+    why: >-
+      The probe reads what the phone can do and writes it into a draft profile, so that you do not
+      write the profile by hand.
+    do:
+      - Root the phone and install the app. Connect the phone with adb.
+      - Build the probe tool with ./gradlew :dal:registry:probeCliJar.
+      - Run java -jar dal/registry/build/libs/nightjar-probe.jar --out draft.json. Add --serial <serial> when more than one phone is connected.
+      - Accept the root prompt on the phone. The tool starts the probe service of the app as root and waits for the report.
+      - "As an alternative, use the app: open Research, then Probe a new phone. Share the draft from the phone."
+    check:
+      - The tool wrote draft.json and the lint result. The lint result has warnings only, no errors.
+      - The draft has match, chipset, backend, qrtr_services, transports, ota_logs and the qdb identity.
+      - nv_allowlist is empty.
+      - The tool did not refuse the bridge. It refuses a bridge that is not signed with a release key on a release build.
+    output: draft.json
+
+  - id: profile_file
+    title: Put the draft into the profile folder
+    why: The app loads the bundled profiles from one folder. The linter checks every file in it.
+    do:
+      - Copy draft.json to profiles/src/main/assets/devices/<oem><model>-<model number>.json, for example oneplus13-cph2649.json.
+      - Set profile to the same name as the file, without .json. Set version to 1.
+      - Do a check of match. model must hold the exact model names of the phone. fingerprint_prefix can be empty.
+      - Read each warning of the draft. Do the action in draft_warnings for that warning.
+      - Do not add items to nv_allowlist in this step.
+    check:
+      - The profile has no real identifiers.
+      - The profile does not have the same match as an existing profile.
+    output: profiles/src/main/assets/devices/<name>.json
+
+  - id: nv_allowlist
+    title: Add only verified items to nv_allowlist
+    why: >-
+      nv_allowlist is the only list of EFS paths that the guarded writer can change on this phone.
+      A path that is not verified can break the radio.
+    do:
+      - Keep nv_allowlist empty if you cannot do the checks in nv_allowlist_verification. An empty list is correct. The phone then runs without protective writes.
+      - For each path, do all checks in nv_allowlist_verification, in order.
+      - Add the path with writable set to false first. Set writable to true only after the write test passed.
+    check:
+      - Each entry has path, encoding, max_bytes, applies and revert.
+    output: The nv_allowlist entries of the profile.
+
+  - id: f3_map
+    title: Reuse or add an F3 map for the modem build family
+    why: >-
+      The F3 map changes modem debug messages into normalized events. One map fits one modem build
+      family. Without a map, the detectors that need modem messages do not run.
+    do:
+      - Do the steps in f3_map.
+    check:
+      - qdb.f3_map in the profile names a map in profiles/src/main/assets/f3maps/.
+      - The qdb_sha256 list of that map holds the qdb digest of the phone.
+    output: The f3_map value of the profile, and a new or changed file in profiles/src/main/assets/f3maps/.
+
+  - id: oem_extension
+    title: Add an OEM plug-in for special signals
+    optional: true
+    why: >-
+      Some OEMs have more radio signals than Android shows. A plug-in can read them. The
+      app works without it.
+    do:
+      - Write the plug-in in its own OEM module, as oem/oplus/ does.
+      - Set oem_extension in the profile to the plug-in ID.
+      - Declare the capabilities of the plug-in. Do not change the capability catalog without a contract change.
+    check:
+      - The app works the same when the plug-in is not installed.
+    output: An OEM module and the oem_extension value of the profile.
+
+  - id: lint_and_replay
+    title: Run the linter and the replay tests
+    why: The linter and the replay tests make sure that the new data does not break the app on other phones.
+    do:
+      - Run ./gradlew :dal:registry:testDebugUnitTest. It lints every bundled profile.
+      - Run ./gradlew :replay:test.
+      - Run ./gradlew check.
+      - Put the probe report into profiles/probe-reports/<profile>.json, so that the compatibility matrix shows the phone. Remove real identifiers first.
+    check:
+      - The linter gives no errors. Warnings are permitted.
+      - All replay fixtures pass without a change to their expected results.
+      - The compatibility matrix has a row for the phone.
+    output: A pull request with data files only.
+
+nv_allowlist_verification:
+  summary: >-
+    Do all checks for each path. If one check fails, do not add the path. Record the result in the
+    entry.
+  checks:
+    - id: canonical_path
+      do: Write the path as an absolute EFS path with no dot-dot parts, no double slash and no slash at the end.
+    - id: read_first
+      do: Read the path on the phone. Read it again after a reboot. Record the value and its length. Do not write yet.
+    - id: known_meaning
+      do: Find what the item does and which values it takes, from a public source or from a capture on a test phone. Set encoding and max_bytes from this.
+    - id: test_phone_with_backup
+      do: Do the write test on a test phone only. Make a backup of the modem partitions first.
+    - id: write_and_read_back
+      do: Write one permitted value with the guarded writer. Read it back. The value must be the same.
+    - id: applies
+      do: Find when the change takes effect. Record live, on_modem_restart or unknown in applies.
+    - id: revert
+      do: Revert the change. Record restore_prev when the old value comes back, or unlink_if_absent when the item did not exist before. Read the path again to make sure that the revert worked.
+    - id: radio_still_works
+      do: Make sure that the phone registers on the network, makes a call and sends a message. Make sure that an emergency call is not blocked. Use the test mode of the emergency guard for this, not a real emergency call.
+    - id: writable
+      do: Set writable to true only when all checks passed. Else keep writable false.
+
+f3_map:
+  summary: >-
+    A map fits the modem builds whose build ID starts with its build_prefix and whose qdb digest
+    is in its qdb_sha256 list. Reuse a map when the family is the same. Add a map when no map fits.
+  find_identity:
+    - Read the qdb identity in the draft. It has the build ID and the qdb digest of the phone.
+    - Look for a map in profiles/src/main/assets/f3maps/ whose build_prefix is the start of the build ID.
+  reuse:
+    - When a map has the same build_prefix, add the qdb digest of the phone to its qdb_sha256 list.
+    - Increase the version of the map by 1.
+    - Set qdb.f3_map in the profile to the map ID.
+    - Make a capture on the phone and decode it with the map. Make sure that each rule with verified set to proven still matches a message.
+    - If a proven rule does not match, set it to pending in a new map for this family. Do not change a proven rule that other phones use.
+  new_map:
+    - Make a new file profiles/src/main/assets/f3maps/<map id>.json. Use the modem build family as the map ID, for example mpss-de-7.0.
+    - Set schemaVersion to 1 and version to 1.
+    - Set qdb_match.build_prefix to the family part of the build ID. Put the qdb digest of the phone in qdb_match.qdb_sha256.
+    - Copy the rules of the nearest family. Set verified to pending on each rule.
+    - For each rule, find the message in the qdb of the phone. Change file and pattern to the text of this build. Keep the format specifiers as they are.
+    - Set verified to proven only after a capture on the phone shows that the rule matches the message and gives the correct event.
+    - Remove a rule that has no message in this build. Do not keep a rule that cannot match.
+    - Set qdb.f3_map in the profile to the new map ID.
+  check:
+    - The linter finds the map and gives no errors.
+    - A rule never sets a protection field to protected without proof from the message. The context service fills fields that the message does not give.
+
+draft_warnings:
+  - key: match_unknown
+    do: Write the manufacturer and the exact model names into match.
+  - key: chipset_unsupported
+    do: Stop. The phone needs a new chipset family. This checklist is for Qualcomm phones only.
+  - key: qrtr_unknown
+    do: Run the probe again with the phone unlocked and the radio on. Keep qrtr_services empty if the list still does not answer.
+  - key: qdb_identity_unknown
+    do: Run the probe again. If the identity is still unknown, keep qdb.f3_map empty. The modem detectors then do not run.
+  - key: f3_map_missing
+    do: Do the f3_map step.
+  - key: efs_tree_unread
+    do: Run the probe again as root. The EFS tree is only for information. The profile is correct without it.
+  - key: efs_tree_partial
+    do: No action is necessary. The probe stopped the walk at a limit.
+  - key: oem_ril_unread
+    do: No action is necessary. Record the vendor radio services by hand if you know them.
+  - key: nv_allowlist_empty
+    do: No action is necessary. Do the nv_allowlist step only if you have a test phone.
+  - key: bridge_not_trusted
+    do: Install a release build of the app, or use a debug build of the app with a debug bridge.

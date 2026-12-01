@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nightjar.dev/schema/nv-features.schema.json",
+  "title": "NightJar modem hardening feature map",
+  "description": "Which modem setting files each modem hardening feature changes on one device, and the value of each file while the feature is on. One file per device profile: nvfeatures/<profile>.json. Every path must also be a writable entry of the nv_allowlist of that profile, or the app and the bridge refuse the change. The file of a generic profile is reference data only, because a generic profile has no writable allow-list. A feature that the file does not name is not supported on the device.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "profile", "features"],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "profile": {
+      "description": "The device profile id. It matches the file name without .json.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "notes": {
+      "description": "Notes for the people who write device profiles: where the data comes from and what is left out, and why.",
+      "type": "array",
+      "maxItems": 32,
+      "items": { "type": "string", "minLength": 1, "maxLength": 1024 }
+    },
+    "features": {
+      "description": "Feature id to the files of the feature. A path appears at most once in the whole file.",
+      "type": "object",
+      "maxProperties": 64,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]{0,63}$"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 16,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "value"],
+          "properties": {
+            "path": {
+              "description": "Canonical modem file path. No dot-dot parts, no double slash, no trailing slash.",
+              "type": "string",
+              "maxLength": 256,
+              "pattern": "^(/[A-Za-z0-9_-][A-Za-z0-9_.-]*)+$"
+            },
+            "value": {
+              "description": "The value of the file while the feature is on, as lower-case hexadecimal bytes.",
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 8192,
+              "pattern": "^([0-9a-f]{2})+$"
+            },
+            "applies": {
+              "description": "When the modem uses a new value, as far as the evidence shows. A note only: the bridge uses the applies value of the device profile allow-list entry.",
+              "type": "string",
+              "enum": ["live", "on_modem_restart", "unknown"]
+            },
+            "source": {
+              "description": "The evidence for the path, the value and the timing.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            }
+          }
+        }
+      }
+    }
+  }
+}

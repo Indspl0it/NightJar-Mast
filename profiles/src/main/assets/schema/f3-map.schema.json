@@ -1,0 +1,240 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nightjar.invalid/schema/f3-map.schema.json",
+  "title": "NightJar Mast F3 map",
+  "description": "One file per modem build family. Bundled in the APK and found by the asset glob f3maps/*.json. Maps modem F3 message templates to normalized events. Strict: unknown keys are errors. The linter checks emit types and fields against the event contract, and duplicate rule ids.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "map", "version", "qdb_match", "rules"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "maxLength": 256
+    },
+    "schemaVersion": {
+      "description": "Version of this schema. Integer.",
+      "type": "integer",
+      "const": 1
+    },
+    "map": {
+      "description": "Map id. Referenced by qdb.f3_map in device profiles.",
+      "$ref": "#/$defs/id"
+    },
+    "version": {
+      "description": "Revision of this map. Increase it on every content change.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000
+    },
+    "qdb_match": {
+      "description": "Which modem builds this map fits.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["build_prefix", "qdb_sha256"],
+      "properties": {
+        "build_prefix": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "qdb_sha256": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/sha256" }
+        }
+      }
+    },
+    "rules": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": { "$ref": "#/$defs/rule" }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+    },
+    "ruleId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+    },
+    "sha256": {
+      "description": "64 lower case hexadecimal characters.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "scalar": {
+      "type": ["string", "number", "boolean", "null"],
+      "maxLength": 256
+    },
+    "fieldValue": {
+      "description": "A constant, or a small expression object such as a value map or a comparison. Bounded size.",
+      "oneOf": [
+        { "$ref": "#/$defs/scalar" },
+        {
+          "type": "object",
+          "maxProperties": 16,
+          "propertyNames": { "type": "string", "maxLength": 64 },
+          "additionalProperties": {
+            "oneOf": [
+              { "$ref": "#/$defs/scalar" },
+              {
+                "type": "array",
+                "maxItems": 32,
+                "items": { "$ref": "#/$defs/scalar" }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "fields": {
+      "type": "object",
+      "maxProperties": 32,
+      "propertyNames": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" },
+      "additionalProperties": { "$ref": "#/$defs/fieldValue" }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "file", "pattern", "verified"],
+      "oneOf": [
+        { "required": ["emit"], "not": { "required": ["enrich"] } },
+        { "required": ["enrich"], "not": { "required": ["emit"] } }
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/ruleId" },
+        "file": {
+          "description": "Source file name from the F3 record. A star matches any characters.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9_*.-]+$"
+        },
+        "pattern": {
+          "description": "Template text from the qdb. Format specifiers stay as they are. A star matches any characters.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "args": {
+          "description": "Argument name to zero-based argument position.",
+          "type": "object",
+          "maxProperties": 16,
+          "propertyNames": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$" },
+          "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 31 }
+        },
+        "values": {
+          "description": "Argument name to a table. The table maps a raw value, written as a decimal string, to a result.",
+          "type": "object",
+          "maxProperties": 16,
+          "propertyNames": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$" },
+          "additionalProperties": {
+            "type": "object",
+            "maxProperties": 64,
+            "propertyNames": { "type": "string", "pattern": "^-?[0-9]{1,10}$" },
+            "additionalProperties": {
+              "type": ["string", "integer", "boolean"],
+              "maxLength": 64
+            }
+          }
+        },
+        "when": {
+          "description": "Condition on the bound arguments. Text.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "sim": {
+          "description": "The filter selects the event SIM index. Only any, or a number from 0 to 7.",
+          "oneOf": [
+            { "type": "integer", "minimum": 0, "maximum": 7 },
+            { "type": "string", "const": "any" }
+          ]
+        },
+        "emit": {
+          "description": "Produce one normalized event.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "fields"],
+          "properties": {
+            "type": {
+              "description": "Name of a normalized event body type.",
+              "type": "string",
+              "pattern": "^[A-Z][A-Za-z0-9]{0,63}$"
+            },
+            "fields": { "$ref": "#/$defs/fields" }
+          }
+        },
+        "enrich": {
+          "description": "Add fields to the event that rule id 'of' produced, if this line comes within within_ms.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["of", "within_ms", "fields"],
+          "properties": {
+            "of": { "$ref": "#/$defs/ruleId" },
+            "within_ms": { "type": "integer", "minimum": 1, "maximum": 60000 },
+            "fields": {
+              "allOf": [
+                { "$ref": "#/$defs/fields" },
+                { "minProperties": 1 }
+              ]
+            }
+          }
+        },
+        "verified": {
+          "type": "string",
+          "enum": ["proven", "pending"]
+        },
+        "provenance": {
+          "description": "Free text: the capture evidence that proves the rule on this build, or why it is still pending. The interpreter does not read it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "schemaVersion": 1,
+      "map": "example-modem-1.0",
+      "version": 1,
+      "qdb_match": {
+        "build_prefix": "EXAMPLE.MODEM.1.0",
+        "qdb_sha256": ["0000000000000000000000000000000000000000000000000000000000000001"]
+      },
+      "rules": [
+        {
+          "id": "example_reg_accept",
+          "file": "example_reg.c",
+          "pattern": "Registration Accept",
+          "emit": {
+            "type": "RegistrationState",
+            "fields": {
+              "net_type": "NET_TYPE_NR_SA",
+              "state": "STATE_REGISTERED_HOME"
+            }
+          },
+          "verified": "proven"
+        },
+        {
+          "id": "example_reg_roaming",
+          "file": "example_reg.c",
+          "pattern": "Accept roaming=%d",
+          "args": { "roaming": 0 },
+          "values": { "roaming": { "0": false, "1": true } },
+          "enrich": {
+            "of": "example_reg_accept",
+            "within_ms": 100,
+            "fields": { "roaming": { "arg": "roaming" } }
+          },
+          "verified": "pending"
+        }
+      ]
+    }
+  ]
+}

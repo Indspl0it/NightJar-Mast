@@ -1,0 +1,161 @@
+# Masked F3 records from five reference captures of one phone (main modem image 8832e367).
+# Columns: capture, t_ms, file, args, template. Tab separated.
+# t_ms is synthetic: the line number in the decoded capture, read as 1 ms per line.
+# The capture time fields mix two modem clocks, so they are not used. args are decimal, in frame order.
+# Identity and location arguments are masked (TMSI and AMF 0, area code 0).
+# In three templates the short network-type token is written net_type. The map rules have a star there.
+cap2	65806	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2	69340	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2	74279	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2	80289	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2	81068	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2	85166	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2	85957	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2	109945	nr5g_rrc_paging.c	0,0,0	RRC PAGING: UE ID (5G-S-TMSI), amf_pointer = %d, amf_set_id = %d, tmsi_5g = %d
+cap2	110411	nr5g_rrc_sec.c		RRC SEC: Received RRC Security Mode Command DLM
+cap2	132925	nr5g_rrc_paging.c	0,0,0	RRC PAGING: UE ID (5G-S-TMSI), amf_pointer = %d, amf_set_id = %d, tmsi_5g = %d
+cap2	133334	nr5g_rrc_paging.c	2	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2	135915	nr5g_rrc_sec.c		RRC SEC: Received RRC Security Mode Command DLM
+cap2	155528	nr5g_rrc_crp.c	50,-1	CRP: Sent NR5G_RRC_CONN_REL_IND to NAS, rel_reason %d, redir_net_type %d
+cap2	155541	mm5g_connection_handler.c	1,2,50,-1,0	DS: SUB %d =MM5G= NR5G_RRC_CONN_REL_IND: conn_state=%d, rel_reason=%d, redirected_net_type=%d, waitTime - %d
+cap2	165466	nr5g_rrc_crp.c	51,-1	CRP: Sent NR5G_RRC_CONN_REL_IND to NAS, rel_reason %d, redir_net_type %d
+cap2	165478	mm5g_connection_handler.c	0,4,51,-1,0	DS: SUB %d =MM5G= NR5G_RRC_CONN_REL_IND: conn_state=%d, rel_reason=%d, redirected_net_type=%d, waitTime - %d
+cap2	172367	nr5g_rrc_paging.c	0,0,0	RRC PAGING: UE ID (5G-S-TMSI), amf_pointer = %d, amf_set_id = %d, tmsi_5g = %d
+cap2	173730	nr5g_rrc_crp.c	51,-1	CRP: Sent NR5G_RRC_CONN_REL_IND to NAS, rel_reason %d, redir_net_type %d
+cap2	173736	mm5g_connection_handler.c	1,4,51,-1,0	DS: SUB %d =MM5G= NR5G_RRC_CONN_REL_IND: conn_state=%d, rel_reason=%d, redirected_net_type=%d, waitTime - %d
+cap2	232451	msg_lib_decode_mm5g.c	1,1	DS: SUB %d =MM5G NAS_MSG_LIB= MM5G_AUTHENTICATION_REQUEST, decoding passed(1)/failed(0) %d
+cap2	234263	mm5g_security.c	1	DS: SUB %d =MM5G= Sending AUTHENTICATION RESPONSE
+cap2	234877	nr5g_rrc_sec.c		RRC SEC: Received RRC Security Mode Command DLM
+cap2	236228	mm5g_security.c	1,2,1,1,3,0,0	DS: SUB %d =MM5G= Received SECURITY_MODE_CMD message. mo_deregistration_reason=%d, imeisv_req=%d, imeisv_req=%d, ksi-%d, eap_msg_present=%d, sec_ctxt_update_evt=%d
+cap2	236243	mm5g_security.c	1,1	DS: SUB %d =MM5G= SMC INTEGRITY CHECK (passed(1) /Failed(0)) = %d
+cap2	236372	mm5g_registration_handler.c	0	DS: SUB %d =MM5G= Registration Accept
+cap2	242655	mm5g_security.c	1,2,0,0,3,0,0	DS: SUB %d =MM5G= Received SECURITY_MODE_CMD message. mo_deregistration_reason=%d, imeisv_req=%d, imeisv_req=%d, ksi-%d, eap_msg_present=%d, sec_ctxt_update_evt=%d
+cap2	242670	mm5g_security.c	1,1	DS: SUB %d =MM5G= SMC INTEGRITY CHECK (passed(1) /Failed(0)) = %d
+cap2	244939	nr5g_rrc_sec.c		RRC SEC: Received RRC Security Mode Command DLM
+cap2	246001	mm5g_registration_handler.c	1	DS: SUB %d =MM5G= Registration Accept
+cap2	335126	nr5g_rrc_paging.c	2	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2	404599	nr5g_rrc_crp.c	59,-1	CRP: Sent NR5G_RRC_CONN_REL_IND to NAS, rel_reason %d, redir_net_type %d
+cap2	404607	mm5g_connection_handler.c	0,2,59,-1,0	DS: SUB %d =MM5G= NR5G_RRC_CONN_REL_IND: conn_state=%d, rel_reason=%d, redirected_net_type=%d, waitTime - %d
+cap2	414701	nr5g_rrc_paging.c	0,0,0	RRC PAGING: UE ID (5G-S-TMSI), amf_pointer = %d, amf_set_id = %d, tmsi_5g = %d
+cap2	434858	mm5g_registration_handler.c	0	DS: SUB %d =MM5G= Registration Accept
+cap2	441800	nr5g_rrc_crp.c	50,-1	CRP: Sent NR5G_RRC_CONN_REL_IND to NAS, rel_reason %d, redir_net_type %d
+cap2	441810	mm5g_connection_handler.c	0,2,50,-1,0	DS: SUB %d =MM5G= NR5G_RRC_CONN_REL_IND: conn_state=%d, rel_reason=%d, redirected_net_type=%d, waitTime - %d
+cap2	487016	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2	495631	nr5g_rrc_paging.c	0,0,0	RRC PAGING: UE ID (5G-S-TMSI), amf_pointer = %d, amf_set_id = %d, tmsi_5g = %d
+cap2	497070	nr5g_rrc_sec.c		RRC SEC: Received RRC Security Mode Command DLM
+cap2	533058	nr5g_rrc_paging.c	2	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2g	6447	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2g	8611	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2g	18177	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2g	26319	nr5g_rrc_paging.c	0,0,0	RRC PAGING: UE ID (5G-S-TMSI), amf_pointer = %d, amf_set_id = %d, tmsi_5g = %d
+cap2g	27418	nr5g_rrc_sec.c		RRC SEC: Received RRC Security Mode Command DLM
+cap2g	51077	nr5g_rrc_crp.c	50,-1	CRP: Sent NR5G_RRC_CONN_REL_IND to NAS, rel_reason %d, redir_net_type %d
+cap2g	51088	mm5g_connection_handler.c	0,2,50,-1,0	DS: SUB %d =MM5G= NR5G_RRC_CONN_REL_IND: conn_state=%d, rel_reason=%d, redirected_net_type=%d, waitTime - %d
+cap2g	54682	rr_l1_send.c	1,1,0,0,0,0	gs%d:Starting L1 (gsm_only: %d, x2g_resel: %d, x2g_cco: %d, x2g_ho: %d, x2g_redir: %d)
+cap2g	95804	mmmain.c	0	DS: SUB %d =MM= MM Received AUTHENTICATION_REQUEST
+cap2g	97179	mmsecurity.c	0	DS: SUB %d =MM= MM sent AUTHENTICATION FAILURE
+cap2g	97213	cmss_c.c	1,21,0,0,0,0	REG_REJECT_IND: domain %d, cause %d, net_type %d, tac %d, stack2_oper %d, sub %d
+cap2g	111741	mmmain.c	0	DS: SUB %d =MM= MM Received AUTHENTICATION_REQUEST
+cap2g	112150	mmsecurity.c	0	DS: SUB %d =MM= MM sent AUTHENTICATION RESPONSE
+cap2g	119555	rr_cipher.c	1	gs%d:OMsg(NW,CIPHERING_MODE_COMPLETE)
+cap2g	119560	mmsend.c	0,1,1	DS: SUB %d =MM= MM sent CM_CIPHER_IND for domain %d status %d
+cap2g	130210	mmmain.c	0	DS: SUB %d =MM= MM Received LOCATION_UPDATING_ACCEPT
+cap2g	146560	mmsend.c	0,1,0	DS: SUB %d =MM= MM sent CM_CIPHER_IND for domain %d status %d
+cap2g	164169	mmmain.c	0	DS: SUB %d =MM= MM Received IDENTITY_REQUEST
+cap2g	164170	mmidentity.c	0	DS: SUB %d =MM= MM sent IDENTITY RESPONSE
+cap2g	171366	mmmain.c	0	DS: SUB %d =MM= MM Received AUTHENTICATION_REQUEST
+cap2g	171854	mmsecurity.c	0	DS: SUB %d =MM= MM sent AUTHENTICATION RESPONSE
+cap2g	176319	rr_cipher.c	1	gs%d:OMsg(NW,CIPHERING_MODE_COMPLETE)
+cap2g	176324	mmsend.c	0,1,1	DS: SUB %d =MM= MM sent CM_CIPHER_IND for domain %d status %d
+cap2g	184668	mmmain.c	0	DS: SUB %d =MM= MM Received IDENTITY_REQUEST
+cap2g	184669	mmidentity.c	0	DS: SUB %d =MM= MM sent IDENTITY RESPONSE
+cap2g	212927	mmmain.c	0	DS: SUB %d =MM= MM Received LOCATION_UPDATING_ACCEPT
+cap2g	222883	mmsend.c	0,1,0	DS: SUB %d =MM= MM sent CM_CIPHER_IND for domain %d status %d
+cap2g	264844	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2g	309602	nr5g_rrc_paging.c	0,0,0	RRC PAGING: UE ID (5G-S-TMSI), amf_pointer = %d, amf_set_id = %d, tmsi_5g = %d
+cap2g	310029	mm5g_registration_handler.c	1	DS: SUB %d =MM5G= Registration Accept
+cap2g	312926	nr5g_rrc_crp.c	50,-1	CRP: Sent NR5G_RRC_CONN_REL_IND to NAS, rel_reason %d, redir_net_type %d
+cap2g	312944	mm5g_connection_handler.c	1,2,50,-1,0	DS: SUB %d =MM5G= NR5G_RRC_CONN_REL_IND: conn_state=%d, rel_reason=%d, redirected_net_type=%d, waitTime - %d
+cap2g	321515	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2g	326085	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2g	356371	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2g	361415	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2g	391823	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2g	395699	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2g	427004	nr5g_rrc_paging.c	0,0,0	RRC PAGING: UE ID (5G-S-TMSI), amf_pointer = %d, amf_set_id = %d, tmsi_5g = %d
+cap2g	432423	mm5g_registration_handler.c	1	DS: SUB %d =MM5G= Registration Accept
+cap2g	433276	nr5g_rrc_sec.c		RRC SEC: Received RRC Security Mode Command DLM
+cap2g	435450	mm5g_registration_handler.c	0	DS: SUB %d =MM5G= Registration Accept
+cap2g	454428	nr5g_rrc_crp.c	50,-1	CRP: Sent NR5G_RRC_CONN_REL_IND to NAS, rel_reason %d, redir_net_type %d
+cap2g	454436	mm5g_connection_handler.c	1,2,50,-1,0	DS: SUB %d =MM5G= NR5G_RRC_CONN_REL_IND: conn_state=%d, rel_reason=%d, redirected_net_type=%d, waitTime - %d
+cap2g	538520	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2g	549122	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2g	568675	nr5g_rrc_paging.c	2	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2g	596144	nr5g_rrc_paging.c	2	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap2g	615004	nr5g_rrc_crp.c	50,-1	CRP: Sent NR5G_RRC_CONN_REL_IND to NAS, rel_reason %d, redir_net_type %d
+cap2g	615020	mm5g_connection_handler.c	0,2,50,-1,0	DS: SUB %d =MM5G= NR5G_RRC_CONN_REL_IND: conn_state=%d, rel_reason=%d, redirected_net_type=%d, waitTime - %d
+cap2g	623108	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap3	11785	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap3	23435	nr5g_rrc_paging.c	0,0,0	RRC PAGING: UE ID (5G-S-TMSI), amf_pointer = %d, amf_set_id = %d, tmsi_5g = %d
+cap3	25634	nr5g_rrc_sec.c		RRC SEC: Received RRC Security Mode Command DLM
+cap3	48131	nr5g_rrc_crp.c	50,-1	CRP: Sent NR5G_RRC_CONN_REL_IND to NAS, rel_reason %d, redir_net_type %d
+cap3	48139	mm5g_connection_handler.c	0,2,50,-1,0	DS: SUB %d =MM5G= NR5G_RRC_CONN_REL_IND: conn_state=%d, rel_reason=%d, redirected_net_type=%d, waitTime - %d
+cap3	51800	rr_l1_send.c	1,1,0,0,0,0	gs%d:Starting L1 (gsm_only: %d, x2g_resel: %d, x2g_cco: %d, x2g_ho: %d, x2g_redir: %d)
+cap3	72463	rr_cipher.c	1	gs%d:OMsg(NW,CIPHERING_MODE_COMPLETE)
+cap3	72468	mmsend.c	0,1,1	DS: SUB %d =MM= MM sent CM_CIPHER_IND for domain %d status %d
+cap3	75060	mmmain.c	0	DS: SUB %d =MM= MM Received LOCATION_UPDATING_ACCEPT
+cap3	79213	mmsend.c	0,1,0	DS: SUB %d =MM= MM sent CM_CIPHER_IND for domain %d status %d
+cap3	136310	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap3	183758	nr5g_rrc_paging.c	0,0,0	RRC PAGING: UE ID (5G-S-TMSI), amf_pointer = %d, amf_set_id = %d, tmsi_5g = %d
+cap3	184187	mm5g_registration_handler.c	1	DS: SUB %d =MM5G= Registration Accept
+cap3	187563	nr5g_rrc_crp.c	50,-1	CRP: Sent NR5G_RRC_CONN_REL_IND to NAS, rel_reason %d, redir_net_type %d
+cap3	187569	mm5g_connection_handler.c	1,2,50,-1,0	DS: SUB %d =MM5G= NR5G_RRC_CONN_REL_IND: conn_state=%d, rel_reason=%d, redirected_net_type=%d, waitTime - %d
+cap3	223115	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap3	247301	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap3	285205	nr5g_rrc_paging.c	0,0,0	RRC PAGING: UE ID (5G-S-TMSI), amf_pointer = %d, amf_set_id = %d, tmsi_5g = %d
+cap3	286652	mm5g_registration_handler.c	1	DS: SUB %d =MM5G= Registration Accept
+cap3	287118	emm_security.c	0,1	DS: SUB %d =EMM= Received IDENTITY_REQ message. identity_type=%d
+cap3	290345	nr5g_rrc_crp.c	50,-1	CRP: Sent NR5G_RRC_CONN_REL_IND to NAS, rel_reason %d, redir_net_type %d
+cap3	290349	mm5g_connection_handler.c	1,2,50,-1,0	DS: SUB %d =MM5G= NR5G_RRC_CONN_REL_IND: conn_state=%d, rel_reason=%d, redirected_net_type=%d, waitTime - %d
+cap3	292760	emm_security.c	0	DS: SUB %d =EMM= Sending AUTHENTICATION RESPONSE message
+cap3	293153	emm_security.c	0,2	DS: SUB %d =EMM= Received SECURITY_MODE_CMD message. detach_reason=%d
+cap3	293182	emm_security.c	0,1	DS: SUB %d =EMM= SMC INTEGRITY CHECK (passed(1) /Failed(0)) = %d
+cap3	293220	emm_security.c	0	DS: SUB %d =EMM= 'ongoing_sec_procedure' = SECURITY_MODE_COMPLETE
+cap3	296832	lte_rrc_sec.c		RRC SEC: Received RRC Security Mode Command DLM
+cap3	296834	lte_rrc_sec.c	192,2,3	RRC SEC:EIA0 not valid: LTE rel = %d : Integrity algo = %d, Est cause = %d
+cap3	296835	lte_rrc_sec.c	2,2	RRC SEC:Null integrity is not valid: Integrity algo = %d, Ciphering = %d
+cap3	296845	lte_rrc_sec.c	3	Initial Security Activation: copy comp K-RRC-enc. Ciphering Algo = %d
+cap3	296846	lte_rrc_sec.c	3	Initial Security Activation: Copy pre comp K-UP-enc. Ciphering Algo = %d
+cap3	443448	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap3	470197	emm_connection_handler.c	0,2,0	DS: SUB %d =EMM= LTE_RRC_CONN_REL_IND from LRRC: emm_connection_state=%d, rel_reason=%d
+cap3	485023	emm_connection_handler.c	0,2,0	DS: SUB %d =EMM= LTE_RRC_CONN_REL_IND from LRRC: emm_connection_state=%d, rel_reason=%d
+cap3	540761	lte_rrc_sec.c		RRC SEC: Received RRC Security Mode Command DLM
+cap3	540763	lte_rrc_sec.c	192,2,4	RRC SEC:EIA0 not valid: LTE rel = %d : Integrity algo = %d, Est cause = %d
+cap3	540764	lte_rrc_sec.c	2,2	RRC SEC:Null integrity is not valid: Integrity algo = %d, Ciphering = %d
+cap3	540774	lte_rrc_sec.c	3	Initial Security Activation: copy comp K-RRC-enc. Ciphering Algo = %d
+cap3	540775	lte_rrc_sec.c	3	Initial Security Activation: Copy pre comp K-UP-enc. Ciphering Algo = %d
+cap3	541849	lte_rrc_ueinfo.c		UEINFO : RACH report is requested
+cap3	566098	emm_connection_handler.c	0,3,0	DS: SUB %d =EMM= LTE_RRC_CONN_REL_IND from LRRC: emm_connection_state=%d, rel_reason=%d
+cap3	579509	mm5g_security.c	0,1,0	DS: SUB %d =MM5G= Received IDENTITY_REQUEST message. type=%d, switching_off=%d
+cap3	579547	mm5g_security.c	0	DS: SUB %d =MM5G= Sending IDENTITY RESPONSE
+cap3	581511	msg_lib_decode_mm5g.c	0,1	DS: SUB %d =MM5G NAS_MSG_LIB= MM5G_AUTHENTICATION_REQUEST, decoding passed(1)/failed(0) %d
+cap3	582234	mm5g_security.c	0	DS: SUB %d =MM5G= Sending AUTHENTICATION RESPONSE
+cap3	583142	mm5g_security.c	0,2,1,1,0,0,0	DS: SUB %d =MM5G= Received SECURITY_MODE_CMD message. mo_deregistration_reason=%d, imeisv_req=%d, imeisv_req=%d, ksi-%d, eap_msg_present=%d, sec_ctxt_update_evt=%d
+cap3	583175	mm5g_security.c	0,1	DS: SUB %d =MM5G= SMC INTEGRITY CHECK (passed(1) /Failed(0)) = %d
+cap3	583524	mm5g_security.c	0,2,1,1,0,0,0	DS: SUB %d =MM5G= Received SECURITY_MODE_CMD message. mo_deregistration_reason=%d, imeisv_req=%d, imeisv_req=%d, ksi-%d, eap_msg_present=%d, sec_ctxt_update_evt=%d
+cap3	583538	mm5g_security.c	0,1	DS: SUB %d =MM5G= SMC INTEGRITY CHECK (passed(1) /Failed(0)) = %d
+cap3	588843	nr5g_rrc_sec.c		RRC SEC: Received RRC Security Mode Command DLM
+cap3	590067	mm5g_registration_handler.c	0	DS: SUB %d =MM5G= Registration Accept
+cap3	674185	nr5g_rrc_paging.c	2	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap3	695277	nr5g_rrc_paging.c	2	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap4	24016	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap4	38371	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap4	43620	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap4	77647	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap5	9401	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap5	13794	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap5	16057	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap5	20603	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap5	22408	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
+cap5	38031	rr_cipher.c		gs%d:OMsg(NW,CIPHERING_MODE_COMPLETE)
+cap5	38042	mmsend.c	0,1,1	DS: SUB %d =MM= MM sent CM_CIPHER_IND for domain %d status %d

@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "profile": "generic-qualcomm",
+  "notes": [
+    "Reference data for Qualcomm device profiles, from the SM8750 modem firmware (MPSS.DE.7.0) carrier configurations and its debug message database. The generic profile has no writable allow-list, so nothing here is written on a phone that uses the generic profile. A device profile that copies an item must list the path as a writable allow-list entry, with the applies timing it has verified on that build.",
+    "Encoding: every item is one byte, except the reject back-off items, which are three bytes. The carrier configurations store each item as a 0x07 prefix byte and then the value. Laboratory configurations store the plain byte. A device read and write of the fake base station items on SM8750 confirmed a file size of one byte.",
+    "Redirection hardening is not in this file. The firmware has GERAN, LTE and NAS redirection items (g2l_blind_redir_control, redirection_opt_params, lte_redirect_opt), but no evidence gives the meaning of their fields or a value that blocks redirects to weaker network types. g2l_blind_redir_control controls redirects from GSM up to LTE, which is the opposite direction."
+  ],
+  "features": {
+    "qcom_fake_bts_barring": [
+      {
+        "path": "/nv/item_files/modem/geran/grr/fake_bs_detection_enabled",
+        "value": "01",
+        "applies": "on_modem_restart",
+        "source": "Debug strings 'fake bs detection is ENABLED' and 'Release connection due to fake cell detection'. Nine carrier configurations set 01. Device test on SM8750: the file was absent, accepted one byte 01 and read it back. The GSM stack reads it at init, so it takes effect after a modem restart."
+      },
+      {
+        "path": "/nv/item_files/modem/geran/grr/fake_bts_cell_barring_enabled",
+        "value": "01",
+        "applies": "on_modem_restart",
+        "source": "Debug string 'FAKE BTS barring is disabled'. Nine carrier configurations set 01 and two set 00. Device test on SM8750: the stored value 00 was replaced by 01 and read back. The GSM stack reads it at init, so it takes effect after a modem restart."
+      }
+    ],
+    "disable_mdt": [
+      {
+        "path": "/nv/item_files/modem/lte/rrc/cap/mdt_r10_feature_disable",
+        "value": "01",
+        "applies": "on_modem_restart",
+        "source": "T-Mobile US configuration sets 01. Debug strings in lte_rrc_cap_core.c ('UE_CAP_CFG: mdt_disable set to %d') and lte_rrc_mdt.c ('MDT: Disabled support for MDT'). The LTE RRC reads the item while it builds the UE capability configuration and skips an NV refresh while its controller is active ('Controller not INACTIVE; skip NV refresh'), so the change takes effect after a modem restart. This timing is inferred from these strings and is not measured."
+      }
+    ],
+    "lpp_gating": [
+      {
+        "path": "/nv/item_files/gps/cgps/sm/gnss_lpp_enable",
+        "value": "00",
+        "applies": "unknown",
+        "source": "LPP control plane and user plane enable bitmask. 391 carrier configurations set 03, T-Mobile US sets 0f, AT&T and Sprint set 02, KDDI sets 01, and the CMCC laboratory RRLP configuration sets 02. 00 sets no LPP bit, so it turns LPP off. No configuration ships 00, and nobody has measured when the modem reads the item."
+      }
+    ],
+    "legacy_positioning_knobs": [
+      {
+        "path": "/nv/item_files/gps/cgps/sm/gnss_1x_up_supl_enable",
+        "value": "00",
+        "applies": "unknown",
+        "source": "SUPL user plane positioning over CDMA 1x. Twelve configurations set it, and all of them set 00 (nine China Telecom configurations and three CMCC laboratory configurations). Nobody has measured when the modem reads the item."
+      }
+    ],
+    "reject_backoff": [
+      {
+        "path": "/nv/item_files/modem/nas/dos_mitigation_feature_config",
+        "value": "01040a",
+        "applies": "on_modem_restart",
+        "source": "Three bytes: T3247 handling on (01), at most 4 counts (04), at most 10 entries (0a). The debug strings name the fields ('dos_mitigation_feature_config efs read status, t3247 enabled, max_count value, max_entries'). Carrier configurations set 01040a. The NAS stack reads the item at start, so it takes effect after a modem restart. Nobody has written it in a lab."
+      },
+      {
+        "path": "/nv/item_files/modem/nas/mm5g_dos_mitigation_feature_config",
+        "value": "01040a",
+        "applies": "on_modem_restart",
+        "source": "The 5G NAS form of the same item ('=MM5G= dos_mitigation_feature_config efs read status ...'), with the same layout and the same carrier value. Nobody has written it in a lab."
+      }
+    ]
+  }
+}

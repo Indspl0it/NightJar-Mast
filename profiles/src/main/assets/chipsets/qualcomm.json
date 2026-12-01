@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "chipset": "qualcomm",
+  "modem_backend": "qualcomm",
+  "fallback_profile": "generic-qualcomm",
+  "soc_manufacturers": ["qti", "qualcomm", "qcom"],
+  "diag_qrtr_service": 4097,
+  "uses_f3_map": true,
+  "core_qrtr_services": [21, 36, 4097],
+  "qrtr_names": {
+    "1": "wds",
+    "2": "dms",
+    "3": "nas",
+    "5": "wms",
+    "9": "voice",
+    "10": "cat",
+    "11": "uim",
+    "14": "rmtfs",
+    "16": "loc",
+    "21": "efs",
+    "36": "pdc",
+    "4096": "tftp"
+  },
+  "uplink_setup_log": {
+    "log_code": 47137,
+    "length": 53,
+    "length_verified_on": ["oneplus13-cph2649"]
+  },
+  "efs": {
+    "default_root": "/nv/item_files",
+    "do_not_open": ["/nv/item_files/rfnv", "/nv/item_files/mcfg"]
+  },
+  "notes": [
+    "Service numbers and names are the QRTR services that a Qualcomm modem lists, as read on the reference phone and in the public QMI documentation.",
+    "The do_not_open folders hold RF calibration and modem configuration. The probe lists their names and never opens them.",
+    "uplink_setup_log: log code 47137 is 0xB821, the uplink setup message in the modem log headers. The length 53 was checked only on the reference phone (oneplus13-cph2649). Other Qualcomm phones use the same value without a check, until their device profile gives uplink_setup_length."
+  ]
+}
