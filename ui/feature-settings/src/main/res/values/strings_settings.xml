@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="settings_back">Back</string>
+
+    <string name="settings_section_alerts">Alerts</string>
+    <string name="settings_alert_frequency_title">Alert frequency</string>
+    <string name="settings_frequency_fewer">Fewer</string>
+    <string name="settings_frequency_balanced">Balanced</string>
+    <string name="settings_frequency_more">More</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_notifications_sub">Alerts per verdict</string>
+    <string name="settings_muted_checks">Muted checks</string>
+    <string name="settings_morning_summary">Morning summary</string>
+    <string name="settings_morning_summary_sub">Yesterday in one notification</string>
+
+    <string name="settings_section_data">Data</string>
+    <string name="settings_history">Keep history</string>
+    <string name="settings_storage">Storage</string>
+    <string name="settings_storage_sub">Remove history from this phone</string>
+    <string name="settings_export">Export a report</string>
+    <string name="settings_map_data">Map data</string>
+    <string name="settings_pinned_data">Pinned data</string>
+    <string name="settings_pinned_data_sub">Modem data held until you free it</string>
+    <string name="settings_map_data_sub">Areas on this phone and download log</string>
+    <string name="settings_mask_identifiers">Mask identifiers in logs</string>
+    <string name="settings_mask_identifiers_on">IMSI ***0001</string>
+    <string name="settings_mask_identifiers_off">Full identifiers in logs</string>
+
+    <string name="settings_section_app_lock">App lock</string>
+
+    <string name="settings_section_device">Device</string>
+    <string name="settings_monitoring">Monitoring</string>
+    <string name="settings_monitoring_service">Background monitoring</string>
+    <string name="settings_monitoring_on">Monitoring service and modem log recorder run while NightJar is closed</string>
+    <string name="settings_monitoring_off">Off. Monitoring service and modem log recorder stop. Protection, Lockdown and the firewall stay on</string>
+    <string name="settings_health_live">Live</string>
+    <string name="settings_health_starting">Starting</string>
+    <string name="settings_health_degraded">Limited</string>
+    <string name="settings_health_blind">Not monitored</string>
+    <string name="settings_research">Research tools</string>
+    <string name="settings_research_on">On</string>
+    <string name="settings_research_off">Off</string>
+
+    <string name="settings_section_display">Display</string>
+    <string name="settings_theme_title">Theme</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_system">System</string>
+
+    <string name="settings_section_guide">Guide</string>
+    <string name="settings_legend">Legend</string>
+    <string name="settings_legend_sub">Colours, lines and shapes</string>
+    <string name="settings_help_pages">Help pages</string>
+    <string name="settings_cannot_see">What NightJar cannot see</string>
+    <string name="settings_how_it_works">How NightJar works</string>
+
+    <string name="settings_section_about">About</string>
+    <string name="settings_about">About NightJar</string>
+    <string name="settings_about_sub">Open source · GPL-3.0</string>
+    <string name="settings_about_name">NightJar Mast</string>
+    <string name="settings_about_name_device">NightJar Mast · %1$s</string>
+    <string name="settings_about_version">Version %1$s</string>
+    <string name="settings_about_licence_title">Licence</string>
+    <string name="settings_about_licence">GNU General Public License, version 3. Other parts keep their own licences, which are in the app files.</string>
+    <string name="settings_about_docs_title">Help</string>
+    <string name="settings_about_docs">Help pages open in the browser. Open Settings, Guide, Help pages.</string>
+    <string name="settings_about_close">Close</string>
+
+    <string name="settings_summary_title">Morning summary</string>
+    <string name="settings_summary_effect">Time of the daily notification, in 24-hour time.</string>
+    <string name="settings_summary_set">Set</string>
+    <string name="settings_summary_cancel">Cancel</string>
+
+    <string name="settings_unknown">Unknown</string>
+    <string name="settings_not_available">Not available</string>
+    <string name="settings_loading">Reading</string>
+</resources>

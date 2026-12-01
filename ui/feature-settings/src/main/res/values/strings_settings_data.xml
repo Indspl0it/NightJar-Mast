@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="settings_data_retention_short">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="settings_data_history_title">History</string>
+    <string name="settings_data_history_body">Events older than this leave this phone each night. Incidents and their evidence stay.</string>
+    <string name="settings_data_history_size_unknown">Size unknown</string>
+    <string name="settings_data_history_keep">Keep events for</string>
+    <string name="settings_data_history_on_phone">On this phone</string>
+    <string name="settings_data_history_since">since %1$s</string>
+    <string name="settings_data_history_database">encrypted database</string>
+    <string name="settings_data_part_signal">Signal samples</string>
+    <string name="settings_data_part_cells">Cells</string>
+    <string name="settings_data_part_events">Events and incidents</string>
+    <string name="settings_data_part_captures">Captures</string>
+    <string name="settings_data_done">Done</string>
+    <string name="settings_data_wipe_title">Remove history</string>
+    <string name="settings_data_wipe_body">Events, signal samples and the download log. Incidents, evidence and protection settings stay.</string>
+    <string name="settings_data_wipe_button">Remove history</string>
+    <string name="settings_data_wipe_running">Removing…</string>
+    <plurals name="settings_data_wipe_done">
+        <item quantity="one">%1$d item is removed.</item>
+        <item quantity="other">%1$d items are removed.</item>
+    </plurals>
+    <plurals name="settings_data_wipe_partial">
+        <item quantity="one">%1$d item is removed. Some history could not be removed. Remove the history again to remove the rest.</item>
+        <item quantity="other">%1$d items are removed. Some history could not be removed. Remove the history again to remove the rest.</item>
+    </plurals>
+
+    <string name="settings_data_map_title">Map data</string>
+    <string name="settings_data_map_body">A region downloads by itself when you enter it. NightJar sends the region name, never your position.</string>
+    <string name="settings_data_map_boxes_none">No region downloaded</string>
+
+    <string name="settings_data_map_regions">Regions</string>
+    <string name="settings_data_map_on_phone">On this phone</string>
+    <string name="settings_data_map_regions_title">Regions</string>
+    <string name="settings_data_map_region_updated">updated %1$s</string>
+    <!-- %1$s is a region name or host, %2$s the outcome. -->
+    <string name="settings_data_log_row_title">%1$s · %2$s</string>
+    <string name="settings_data_log_no_change">no change</string>
+    <string name="settings_data_log_downloaded">downloaded</string>
+    <string name="settings_data_log_failed">failed</string>
+    <string name="settings_data_log_title">Download log</string>
+    <string name="settings_data_log_empty">No download</string>
+    <string name="settings_data_log_blocked">Blocked</string>
+
+    <string name="settings_data_pinned_title">Pinned data</string>
+    <string name="settings_data_pinned_body">Raw modem data around incidents. Retention never deletes it. Free applies at once.</string>
+    <string name="settings_data_pinned_held">Windows: %1$d</string>
+    <string name="settings_data_pinned_over">Pinned data is above the limit. NightJar does not delete it. Free windows you do not need.</string>
+    <string name="settings_data_pinned_list">Windows</string>
+    <string name="settings_data_pinned_none">No pinned data.</string>
+    <string name="settings_data_pinned_by_incident">Pinned by an incident</string>
+    <string name="settings_data_pinned_by_you">Pinned by you</string>
+    <string name="settings_data_pinned_free">Free</string>
+    <string name="settings_data_pinned_free_all">Free all</string>
+    <string name="settings_data_pinned_failed">Some windows stayed pinned. Try again.</string>
+    <string name="settings_data_close">Close</string>
+    <string name="settings_data_not_available">Not available</string>
+    <string name="settings_data_unknown">Unknown</string>
+</resources>
