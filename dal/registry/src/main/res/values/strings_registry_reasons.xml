@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Why a feature is not available on this phone. The screens show one of these texts. -->
+  <string name="cap_reason_needs_root">This feature needs root access. Grant root access to NightJar.</string>
+  <string name="cap_reason_needs_boot_module">This feature needs the NightJar boot module. Install the boot module and restart the phone.</string>
+  <string name="cap_reason_needs_lsposed">This feature needs the NightJar LSPosed module. Install the module and restart the phone.</string>
+  <string name="cap_reason_t2_only">This feature needs plain modem logs. This phone does not supply them.</string>
+  <string name="cap_reason_qdb_mismatch">The message table does not match the modem software on this phone.</string>
+  <string name="cap_reason_not_probed">NightJar has not tested this feature on this phone yet.</string>
+  <string name="cap_reason_future_standard">This feature needs a future network standard. No phone supplies it yet.</string>
+  <string name="cap_reason_unverified">This phone reports this feature, but NightJar has not confirmed it.</string>
+  <string name="cap_reason_oem_absent">This feature needs software from the OEM. This phone does not have it.</string>
+  <string name="cap_reason_bridge_api_mismatch">The NightJar app and its root bridge have different versions. Install the latest NightJar version and restart the phone.</string>
+  <string name="cap_reason_not_provided">No part of NightJar supplies this feature on this phone.</string>
+  <string name="cap_reason_probe_failed">NightJar tested this feature on this phone. The test failed.</string>
+  <string name="cap_reason_modem_unsupported">The modem of this phone does not support this feature.</string>
+  <string name="cap_reason_probe_inconclusive">NightJar tested this feature on this phone. The result is not clear.</string>
+  <string name="cap_reason_install_level_unknown">NightJar does not know the install level yet. Wait for the test to finish.</string>
+  <string name="cap_reason_available">This feature works on this phone.</string>
+  <string name="cap_reason_degraded">This feature works on this phone, but with less coverage or accuracy.</string>
+  <string name="cap_reason_needs_permission">This feature needs a permission. Grant the permission to NightJar.</string>
+  <string name="cap_reason_unavailable">This feature does not work on this phone.</string>
+  <string name="cap_reason_no_root">NightJar does not have root access. Give root access to NightJar to use this feature.</string>
+  <string name="cap_reason_no_diag">The modem of this phone does not supply diagnostic data. This feature cannot work on this phone.</string>
+  <string name="cap_reason_bridge_not_connected">The NightJar root bridge is not connected now. NightJar tries to connect again.</string>
+  <string name="cap_reason_profile_no_entry">The device profile of this phone does not list what this feature needs.</string>
+  <string name="cap_reason_no_action">NightJar cannot change this setting yet.</string>
+  <string name="cap_reason_not_implemented">This phone has no path to send this setting to the modem. This feature cannot work on this phone.</string>
+  <string name="cap_reason_android_too_old">This feature needs a newer Android version.</string>
+  <string name="cap_reason_restore_not_proven">NightJar has not proven that it can restore this setting fast enough. The feature is not available yet.</string>
+  <string name="cap_reason_invalid_feature">The definition of this feature has an error. NightJar does not use it.</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Why a feature is not available on a phone that has only a generic device profile. The screens show one of these texts. -->
+  <string name="cap_reason_no_verified_nv_paths">NightJar does not change modem settings on this phone. The modem settings for this phone model are not checked yet.</string>
+  <string name="cap_reason_no_f3_map_for_build">NightJar cannot read the modem log messages on this phone. No log map matches the modem software.</string>
+</resources>

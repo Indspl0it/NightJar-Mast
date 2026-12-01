@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Health shows this when no message table and modem log map fit the modem software. The argument is the modem software build ID. -->
+  <string name="qdb_health_mismatch">NightJar cannot read the modem log messages. No message table matches modem software %1$s.</string>
+</resources>

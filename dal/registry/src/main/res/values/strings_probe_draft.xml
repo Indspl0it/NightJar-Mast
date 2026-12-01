@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The notification while the phone test makes a draft device profile. -->
+  <string name="probe_draft_channel">Phone test</string>
+  <string name="probe_draft_running_title">NightJar tests this phone</string>
+  <string name="probe_draft_running_text">NightJar reads the modem settings. It does not change them.</string>
+</resources>
