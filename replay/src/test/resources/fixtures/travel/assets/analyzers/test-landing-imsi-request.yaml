@@ -1,0 +1,27 @@
+# Synthetic test analyzer for the landing replay fixtures. It is not an app analyzer: only the
+# replay of this folder loads it. A Medium signal for each IMSI identity request. Its only gate is
+# arrival, one of the signals that the arrival window covers.
+id: test_landing_imsi_request
+version: 1
+feature_id: identity_request
+kind: signature
+requires:
+  all: [obs.nas.identity_request]
+min_install_level: L1
+tiers: [T1, T2, T3, T4, T5]
+consumes: [IdentityRequested]
+min_confidence: MEDIUM
+default_enabled: true
+severity_out: [LOW]
+signals:
+  - { key: test_imsi_request, raw: LOW, class: MEDIUM, incident_type: SIM_ID_REQUESTED }
+predicate: "event.identity_type == IMSI"
+emit: { reason: test_imsi_request, severity: LOW }
+gates: [arrival]
+strings:
+  title: "@string/identity_request_title"
+  summary: "@string/identity_request_summary"
+sources:
+  - ref: "Synthetic test analyzer of the replay fixtures. No device source."
+changelog:
+  - { version: 1, date: "2026-11-23", change: "First version." }

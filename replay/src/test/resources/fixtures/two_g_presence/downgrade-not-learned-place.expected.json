@@ -1,0 +1,6 @@
+{
+  "incidents": [
+    {"sim": 0, "type": "forced_2g", "verdict": "worth_a_look", "gatesFired": []}
+  ],
+  "maxLikelyAttack": 0
+}

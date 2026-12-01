@@ -1,0 +1,12 @@
+{
+  "about": "Synthetic one-event replay on test network 001-01. SIM 1 registers on LTE, security is established, and five minutes later one redirect moves it from LTE to GSM. Two test analyzers in assets/analyzers read that one change under different phenomena: one makes a Strong signal, the other a Medium signal, both of incident type forced_2g, with no gates. The position fix is a synthetic point near 0.01 N, 0.01 E.",
+  "analyzers": ["test_one_event_strong", "test_one_event_medium"],
+  "fixtures": [
+    {
+      "name": "one-redirect-two-detectors",
+      "file": "one-redirect-two-detectors.events.jsonl",
+      "expected": "one-redirect-two-detectors.expected.json",
+      "description": "Both findings name the same triggering event, so they count as one Strong signal. The incident is Worth a look, never Likely attack: Strong plus Medium from one event is not two pieces of evidence."
+    }
+  ]
+}

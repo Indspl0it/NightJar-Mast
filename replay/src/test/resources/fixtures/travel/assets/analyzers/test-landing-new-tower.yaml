@@ -1,0 +1,27 @@
+# Synthetic test analyzer for the landing replay fixtures. It is not an app analyzer: only the
+# replay of this folder loads it. A Medium signal for each serving cell report, as a stand-in for
+# "a tower this phone never saw". Its only gate is arrival.
+id: test_landing_new_tower
+version: 1
+feature_id: cloned_cell
+kind: signature
+requires:
+  all: [obs.fw.cell_info]
+min_install_level: L1
+tiers: [T1, T2, T3, T4, T5]
+consumes: [CellObserved]
+min_confidence: MEDIUM
+default_enabled: true
+severity_out: [LOW]
+signals:
+  - { key: test_new_tower, raw: LOW, class: MEDIUM, incident_type: UNTRUSTED_TOWER }
+predicate: "event.serving"
+emit: { reason: test_new_tower, severity: LOW }
+gates: [arrival]
+strings:
+  title: "@string/cloned_cell_title"
+  summary: "@string/cloned_cell_summary"
+sources:
+  - ref: "Synthetic test analyzer of the replay fixtures. No device source."
+changelog:
+  - { version: 1, date: "2026-11-23", change: "First version." }

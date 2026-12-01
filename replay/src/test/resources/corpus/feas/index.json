@@ -1,0 +1,164 @@
+{
+  "about": "Normalized events from five reference-device captures of 2026-11-21, decoded and mapped with the reference F3 map, with user actions as framework events. Synthetic times start at 1000 s per capture. Identifiers are masked. The raw captures are not committed.",
+  "f3Map": "mpss-de-7.0 v5",
+  "f3MapRulesSkipped": 7,
+  "qdbSha256": [
+    "5bedca35748ac8cc808aab2f1f7dff50d7aa05300eeca5fec75b17b93ed1473c"
+  ],
+  "fixtures": [
+    {
+      "name": "cap2-airplane-cycle",
+      "capture": "cap2",
+      "description": "Capture A: idle, airplane mode on for 12 s, then off. Default log mask.",
+      "file": "cap2-airplane-cycle.events.jsonl",
+      "sha256": "c266870fabb64b315a2e3776529f2240fa09235ff2da2407f6276ab9ecdc20f8",
+      "events": 529,
+      "f3Events": 527,
+      "f3EventsByBody": {
+        "GenericEvent": 470,
+        "NasProcedureObserved": 15,
+        "PagingObserved": 17,
+        "RegistrationState": 3,
+        "RrcEventObserved": 15,
+        "SecurityModeObserved": 7
+      },
+      "f3Records": 540321,
+      "f3RecordsUnmatched": 539779,
+      "f3RecordsTakenBySkippedRules": 3,
+      "droppedEnrich": 5,
+      "framesOtherDatabase": 10,
+      "framesUnknownHash": 697229,
+      "marks": [
+        {
+          "kind": "AIRPLANE_ON",
+          "placedBy": "evidence"
+        },
+        {
+          "kind": "AIRPLANE_OFF",
+          "placedBy": "evidence"
+        }
+      ],
+      "redactedFields": {}
+    },
+    {
+      "name": "cap2g-sim1-gsm-only",
+      "capture": "cap2g",
+      "description": "Capture B: SIM 1 set to GSM only for about 75 s, then restored. Default log mask.",
+      "file": "cap2g-sim1-gsm-only.events.jsonl",
+      "sha256": "fa145e60fce80cf48ed3e19b2c206f0f32f2b3c88ae9df9ef8d0d2abf6618e2d",
+      "events": 304,
+      "f3Events": 302,
+      "f3EventsByBody": {
+        "GenericEvent": 238,
+        "IdentityRequested": 2,
+        "NasProcedureObserved": 14,
+        "NetTypeChanged": 1,
+        "PagingObserved": 18,
+        "RegistrationState": 5,
+        "RejectReceived": 1,
+        "RrcEventObserved": 11,
+        "SecurityModeObserved": 12
+      },
+      "f3Records": 623910,
+      "f3RecordsUnmatched": 623600,
+      "f3RecordsTakenBySkippedRules": 0,
+      "droppedEnrich": 4,
+      "framesOtherDatabase": 22,
+      "framesUnknownHash": 826557,
+      "marks": [
+        {
+          "kind": "GSM_ONLY",
+          "placedBy": "evidence"
+        },
+        {
+          "kind": "RESTORE",
+          "placedBy": "evidence"
+        }
+      ],
+      "redactedFields": {}
+    },
+    {
+      "name": "cap3-gsm-then-lte",
+      "capture": "cap3",
+      "description": "Capture C: SIM 1 GSM only for 60 s, LTE only for 60 s, then restored. All log levels.",
+      "file": "cap3-gsm-then-lte.events.jsonl",
+      "sha256": "72343f24e65af2542dea0421be89bd7d05ab026f6d3999a1caf250225ac0f626",
+      "events": 474,
+      "f3Events": 471,
+      "f3EventsByBody": {
+        "GenericEvent": 388,
+        "IdentityRequested": 2,
+        "NasProcedureObserved": 15,
+        "NetTypeChanged": 1,
+        "PagingObserved": 27,
+        "RegistrationState": 4,
+        "RrcEventObserved": 19,
+        "SecurityModeObserved": 15
+      },
+      "f3Records": 735004,
+      "f3RecordsUnmatched": 734513,
+      "f3RecordsTakenBySkippedRules": 0,
+      "droppedEnrich": 3,
+      "framesOtherDatabase": 30,
+      "framesUnknownHash": 1396142,
+      "marks": [
+        {
+          "kind": "GSM_ONLY",
+          "placedBy": "evidence"
+        },
+        {
+          "kind": "LTE_ONLY",
+          "placedBy": "evidence"
+        },
+        {
+          "kind": "RESTORE",
+          "placedBy": "evidence"
+        }
+      ],
+      "redactedFields": {}
+    },
+    {
+      "name": "cap4-full-mask-idle",
+      "capture": "cap4",
+      "description": "Capture D1: full log mask, idle for 60 s.",
+      "file": "cap4-full-mask-idle.events.jsonl",
+      "sha256": "59d66032472b0bdefcf83bb87a43a45cbac7593ec5615a55352630906f070563",
+      "events": 12,
+      "f3Events": 12,
+      "f3EventsByBody": {
+        "GenericEvent": 8,
+        "PagingObserved": 4
+      },
+      "f3Records": 116694,
+      "f3RecordsUnmatched": 116682,
+      "f3RecordsTakenBySkippedRules": 0,
+      "droppedEnrich": 0,
+      "framesOtherDatabase": 12,
+      "framesUnknownHash": 225430,
+      "marks": [],
+      "redactedFields": {}
+    },
+    {
+      "name": "cap5-full-mask-voice-call",
+      "capture": "cap5",
+      "description": "Capture D2: full log mask, idle and one voice call.",
+      "file": "cap5-full-mask-voice-call.events.jsonl",
+      "sha256": "8c6cb985cd0ee2281f0d2217f5f649d25f597ee5b1e1e32b1f7813bd80983e35",
+      "events": 30,
+      "f3Events": 30,
+      "f3EventsByBody": {
+        "GenericEvent": 19,
+        "PagingObserved": 5,
+        "SecurityModeObserved": 6
+      },
+      "f3Records": 477206,
+      "f3RecordsUnmatched": 477176,
+      "f3RecordsTakenBySkippedRules": 0,
+      "droppedEnrich": 0,
+      "framesOtherDatabase": 12,
+      "framesUnknownHash": 112855,
+      "marks": [],
+      "redactedFields": {}
+    }
+  ]
+}

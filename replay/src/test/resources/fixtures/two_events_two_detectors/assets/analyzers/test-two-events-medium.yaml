@@ -1,0 +1,29 @@
+# Synthetic test analyzer for the two-event control replay fixture. It is not an app analyzer: only
+# the replay suite of this folder loads it (--assets with this folder, --analyzers with this ID). It
+# makes one Medium signal of incident type forced_2g for each change from LTE to UMTS, a different
+# event from the one test_two_events_strong reads. Strong plus Medium from two events is real
+# corroboration and must still reach "likely attack".
+id: test_two_events_medium
+version: 1
+feature_id: network_downgrade
+kind: signature
+requires:
+  all: [obs.net_type.current]
+min_install_level: L1
+tiers: [T1, T2, T3, T4, T5]
+consumes: [NetTypeChanged]
+min_confidence: MEDIUM
+default_enabled: true
+severity_out: [LOW]
+signals:
+  - { key: test_two_events_medium, raw: LOW, class: MEDIUM, incident_type: FORCED_2G }
+predicate: "event.from_net_type == LTE && event.to_net_type == UMTS"
+emit: { reason: test_two_events_medium, severity: LOW }
+gates: []
+strings:
+  title: "@string/network_downgrade_title"
+  summary: "@string/network_downgrade_summary"
+sources:
+  - ref: "Synthetic test analyzer of the replay fixtures. No device source."
+changelog:
+  - { version: 1, date: "2026-11-30", change: "First version." }

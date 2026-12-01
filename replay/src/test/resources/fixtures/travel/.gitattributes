@@ -1,0 +1,2 @@
+# The replay reader gets the same bytes on every checkout.
+* text eol=lf

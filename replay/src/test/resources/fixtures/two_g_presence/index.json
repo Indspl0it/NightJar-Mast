@@ -1,0 +1,18 @@
+{
+  "about": "Synthetic learned 2G presence replays on test network 001-01. The two inputs are identical except for one line: the SIB7 block of the serving LTE cell. In the learned input it lists 2 GSM neighbours after security is established, so 2G is learned as normal at this place. In the not-learned input it lists none. Five minutes later a redirect moves SIM 1 from LTE to GSM. The position fix is a synthetic point near 0.01 N, 0.01 E. The test analyzer in assets/analyzers makes one Strong signal with the downgrade tag for that change; its only gate is two_g_normal_here.",
+  "analyzers": ["test_forced_2g_signal"],
+  "fixtures": [
+    {
+      "name": "downgrade-learned-place",
+      "file": "downgrade-learned-place.events.jsonl",
+      "expected": "downgrade-learned-place.expected.json",
+      "description": "2G is normal at this place (learned from SIB7). The downgrade gives Info only, with the gate two_g_normal_here fired."
+    },
+    {
+      "name": "downgrade-not-learned-place",
+      "file": "downgrade-not-learned-place.events.jsonl",
+      "expected": "downgrade-not-learned-place.expected.json",
+      "description": "2G is not learned at this place. The same downgrade gives Worth a look, with no 2G gate fired."
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+# Synthetic test analyzer for the landing replay fixtures. It is not an app analyzer: only the
+# replay of this folder loads it. The second Strong signal of the attack: a GSM security mode with
+# ciphering off, so the same event gives two Strong signals of one incident. Its only gate is
+# arrival.
+id: test_landing_2g_no_cipher
+version: 1
+feature_id: network_downgrade
+kind: signature
+requires:
+  all: [obs.gsm.cipher_state]
+min_install_level: L1
+tiers: [T1, T2, T3, T4, T5]
+consumes: [SecurityModeObserved]
+min_confidence: MEDIUM
+default_enabled: true
+severity_out: [HIGH]
+signals:
+  - { key: test_2g_no_cipher, raw: HIGH, class: STRONG, incident_type: FORCED_2G }
+predicate: "event.net_type == GSM && !event.ciphering_on"
+emit: { reason: test_2g_no_cipher, severity: HIGH }
+gates: [arrival]
+strings:
+  title: "@string/network_downgrade_title"
+  summary: "@string/network_downgrade_summary"
+sources:
+  - ref: "Synthetic test analyzer of the replay fixtures. No device source."
+changelog:
+  - { version: 1, date: "2026-11-23", change: "First version." }

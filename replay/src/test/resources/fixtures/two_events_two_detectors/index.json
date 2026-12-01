@@ -1,0 +1,12 @@
+{
+  "about": "Synthetic two-event control replay on test network 001-01, the counterpart of one_event_two_detectors. SIM 1 registers on LTE and security is established. Five minutes later one redirect moves it from LTE to UMTS, it returns to LTE, and ten seconds after that a second redirect moves it from LTE to GSM. Two test analyzers in assets/analyzers each read one of the two moves: a Medium signal for the move to UMTS and a Strong signal for the move to GSM, both of incident type forced_2g, with no gates. The position fix is a synthetic point near 0.01 N, 0.01 E.",
+  "analyzers": ["test_two_events_strong", "test_two_events_medium"],
+  "fixtures": [
+    {
+      "name": "two-moves-two-detectors",
+      "file": "two-moves-two-detectors.events.jsonl",
+      "expected": "two-moves-two-detectors.expected.json",
+      "description": "The two findings have different triggering events, so they stay a Strong and a Medium signal. The incident is Likely attack: counting one event once never removes real corroboration from two events."
+    }
+  ]
+}

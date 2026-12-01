@@ -1,0 +1,18 @@
+{
+  "about": "Synthetic landing replays: a flight from a home network (MCC 404, test MNC 99) to a new country (MCC 424). Airplane mode is on for 2 hours. Then the phone camps on a cell of the new country, so the arrival window opens for 30 minutes. Cell IDs are small test numbers. There is no position fix. The synthetic test analyzers in assets/analyzers list only the arrival gate. Incidents of verdict Info that the expected file does not name do not fail the check.",
+  "analyzers": ["test_landing_imsi_request", "test_landing_new_tower", "test_landing_null_cipher", "test_landing_2g_no_cipher"],
+  "fixtures": [
+    {
+      "name": "landing-new-country",
+      "file": "landing-new-country.events.jsonl",
+      "expected": "landing-new-country.expected.json",
+      "description": "The landing: camp on a new cell, attach with an IMSI identity request, then more cells of the new country. Two Medium signals give Worth a look, and the arrival gate lowers it to Info. No Worth a look and no Likely attack."
+    },
+    {
+      "name": "landing-null-cipher-2g",
+      "file": "landing-null-cipher-2g.events.jsonl",
+      "expected": "landing-null-cipher-2g.expected.json",
+      "description": "The same landing, then 10 minutes later (inside the arrival window) a redirect to 2G and a GSM cipher mode without ciphering (A5/0). The null cipher and the 2G cipher-off signal are two Strong signals, so Likely attack. The arrival gate lowers it one step: one Worth a look incident."
+    }
+  ]
+}

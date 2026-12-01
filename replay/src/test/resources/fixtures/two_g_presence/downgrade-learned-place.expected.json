@@ -1,0 +1,7 @@
+{
+  "incidents": [
+    {"sim": 0, "type": "forced_2g", "verdict": "info", "gatesFired": ["two_g_normal_here"]}
+  ],
+  "maxWorthALookPerWeekPerSim": 0,
+  "maxLikelyAttack": 0
+}

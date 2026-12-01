@@ -1,0 +1,27 @@
+# Synthetic test analyzer for the landing replay fixtures. It is not an app analyzer: only the
+# replay of this folder loads it. A Strong signal for a GSM cipher mode without ciphering (A5/0).
+# Its only gate is arrival.
+id: test_landing_null_cipher
+version: 1
+feature_id: null_cipher
+kind: signature
+requires:
+  all: [obs.gsm.cipher_state]
+min_install_level: L1
+tiers: [T1, T2, T3, T4, T5]
+consumes: [SecurityModeObserved]
+min_confidence: MEDIUM
+default_enabled: true
+severity_out: [HIGH]
+signals:
+  - { key: test_null_cipher, raw: HIGH, class: STRONG, incident_type: ENCRYPTION_OFF }
+predicate: "event.enc_alg == A5_0"
+emit: { reason: test_null_cipher, severity: HIGH }
+gates: [arrival]
+strings:
+  title: "@string/null_cipher_title"
+  summary: "@string/null_cipher_summary"
+sources:
+  - ref: "Synthetic test analyzer of the replay fixtures. No device source."
+changelog:
+  - { version: 1, date: "2026-11-23", change: "First version." }
