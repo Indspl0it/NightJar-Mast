@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The Health line of the OPLUS OEM extension. OPLUS is the OEM name and is not translated. -->
+  <string name="oplus_health_title">OPLUS extras</string>
+  <string name="oplus_health_keylog_on">Key log: on</string>
+  <string name="oplus_health_keylog_off">Key log: off</string>
+  <string name="oplus_health_ril_found">RIL extensions: found</string>
+  <string name="oplus_health_ril_not_found">RIL extensions: not found</string>
+  <!-- The probe has not decided yet. -->
+  <string name="oplus_health_unknown">Not known yet</string>
+</resources>

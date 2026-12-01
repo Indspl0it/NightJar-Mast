@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The Health card for the OEM reports of blocked fake cells. -->
+    <string name="oplus_fake_bs_summary">Fake cells: %1$d in %2$d days</string>
+    <string name="oplus_fake_bs_summary_loading">Fake cells: reading</string>
+    <string name="oplus_fake_bs_summary_failed">Fake cells: not read</string>
+    <string name="oplus_fake_bs_sub">OEM modem reports</string>
+    <string name="oplus_fake_bs_sub_latest">OEM modem reports · latest %1$s</string>
+    <string name="oplus_fake_bs_chart_title">Blocked per day</string>
+    <string name="oplus_fake_bs_chart_total">%1$d in %2$d days</string>
+    <string name="oplus_fake_bs_reports_label">Reports</string>
+    <string name="oplus_fake_bs_empty">No fake cell reports stored.</string>
+    <string name="oplus_fake_bs_today">Today</string>
+    <string name="oplus_fake_bs_row_cell">Cell %1$s</string>
+    <string name="oplus_fake_bs_row_cell_unknown">Cell not known</string>
+    <string name="oplus_fake_bs_sim">SIM %1$d</string>
+    <string name="oplus_fake_bs_arfcn">ARFCN %1$d</string>
+    <string name="oplus_fake_bs_pci">PCI %1$d</string>
+    <string name="oplus_fake_bs_bsic">BSIC %1$d</string>
+    <string name="oplus_fake_bs_show_all">Show all %1$d</string>
+    <string name="oplus_fake_bs_show_fewer">Show fewer</string>
+    <string name="oplus_fake_bs_not_drawn">%1$d older reports are not drawn.</string>
+    <string name="oplus_fake_bs_truncated">Older stored reports are not listed.</string>
+    <plurals name="oplus_fake_bs_unreadable">
+        <item quantity="one">%1$d stored report could not be read.</item>
+        <item quantity="other">%1$d stored reports could not be read.</item>
+    </plurals>
+    <string name="oplus_fake_bs_failed">The stored reports could not be read.</string>
+    <string name="oplus_fake_bs_read_again">Read again</string>
+    <string name="oplus_fake_bs_source">The OEM modem blocks the cell and writes a report. NightJar receives the report through the LSPosed module.</string>
+    <string name="oplus_fake_bs_needs_lsposed">New reports need the LSPosed module. The list shows stored reports.</string>
+    <string name="oplus_fake_bs_live_unknown">The LSPosed module state is not known. New reports may not arrive.</string>
+</resources>

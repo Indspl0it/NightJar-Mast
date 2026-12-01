@@ -83,6 +83,7 @@ val nightjarProjects: Map<String, String> = linkedMapOf(
     ":backend:bridgeclient" to "backend/bridgeclient",
     // Root bridge: Kotlin launcher and packaging of the Rust binary (the Rust workspace shares the folder)
     ":bridge" to "bridge",
+    ":oem:oplus" to "oem/oplus",
     // LSPosed module
     // Boot module (shell scripts and files, no Kotlin). The release workflow runs :module:zip.
     // The only module allowed an HTTP client

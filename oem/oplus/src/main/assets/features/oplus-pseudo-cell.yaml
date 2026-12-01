@@ -1,0 +1,28 @@
+id: oplus_pseudo_cell
+kind: enforcement
+category: oem_levers
+title: "@string/feature_oplus_pseudo_cell_title"
+summary: "@string/feature_oplus_pseudo_cell_summary"
+requires:
+  all: [oem.pseudocell.mode]
+min_install_level: L3
+status: investigate
+per_sim: false
+cost:
+  text: "@string/oplus_pseudo_cell_cost"
+  impact: coverage_loss
+revert:
+  type: automatic
+  text: "@string/oplus_pseudo_cell_revert"
+restart_required: false
+presets:
+  watch: "off"
+  guard: "off"
+  lockdown: "on"
+shield:
+  visible: true
+  group: modem_hardening
+  order: 250
+action_ids: [oplus_pseudo_cell]
+safety_radio_write: true
+honest_limit: "@string/feature_oplus_pseudo_cell_honest_limit"

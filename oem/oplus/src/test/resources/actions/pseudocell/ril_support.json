@@ -1,0 +1,51 @@
+{
+  "schema": "oem-lever-research/1",
+  "action": "oplus_pseudo_cell",
+  "device": {
+    "model": "CPH2649",
+    "build": "CPH2649_16.0.10.501(EX01)",
+    "android": "16",
+    "chipset": "qualcomm"
+  },
+  "question": "Does the radio of this phone accept the OPLUS requests SET_PSEUDO_CELL_MODE (2021), GET_PSEUDO_CELL_INFO (2022) and OEM_SET_FAKEBS_WEIGHT (6017), does it send the unsolicited PSEUDO_CELL_INFO (3017), and what are the argument encodings?",
+  "method": "Static analysis of the same build: decompiled oplus-telephony-common, the OPLUS radio AIDL stub, the odm and vendor HAL libraries and the VINTF manifests. Read-only live checks of the service list, VINTF, lshal and process maps. No request was sent. A lab capture is not needed: no send path exists for these numbers, so no request can reach the radio to return REQUEST_NOT_SUPPORTED.",
+  "requests": [
+    {
+      "id": 2021,
+      "name": "SET_PSEUDO_CELL_MODE",
+      "direction": "app_to_modem",
+      "supported": false,
+      "evidence": "Constant in RILConstantsExt and a name in RILUtilsExt only. It is a MediaTek request name. No AIDL or HIDL method on this phone carries it."
+    },
+    {
+      "id": 2022,
+      "name": "GET_PSEUDO_CELL_INFO",
+      "direction": "app_to_modem",
+      "supported": false,
+      "evidence": "Constant and name only, MediaTek. No method carries it, so there is no read-back."
+    },
+    {
+      "id": 3017,
+      "name": "UNSOL_PSEUDO_CELL_INFO",
+      "direction": "modem_to_app",
+      "supported": false,
+      "evidence": "IOplusRadioIndication has no pseudo-cell indication. On this build OplusTelephonyExtServiceImpl.notifyGameSceneForPaging reuses the number as an internal game-scene event {gameState, name}."
+    },
+    {
+      "id": 6017,
+      "name": "OEM_SET_FAKEBS_WEIGHT",
+      "direction": "app_to_modem",
+      "supported": false,
+      "evidence": "Only in the HIDL interface vendor.oplus.hardware.radio@1.0 as setFakesBsWeight(serial, vec<int>). That interface has no VINTF entry and no lshal instance. hwservicemanager is disabled on this build (hwservicemanager.disabled=true), and no process maps the library. The SIM-lock maps of the AIDL code return -1 for this number."
+    }
+  ],
+  "transport_checks": [
+    "The OPLUS radio HAL is the AIDL vendor.oplus.hardware.radio.IOplusRadio version 2, served by qcrilNrd. Its 42 methods take no raw request number. None of them sets a pseudo-cell mode or a fake-BS weight.",
+    "OplusPhoneImpl.invokeOemRilRequestRaw and invokeOemRilRequestStrings return false unless the platform is MediaTek.",
+    "AOSP removed RIL.invokeOemRilRequestRaw in Android 15, so the phone process has no generic raw request path on Android 16."
+  ],
+  "argument_encoding": "Not applicable: no request can be sent. The orphan HIDL signature is setFakesBsWeight(serial, vec<int>).",
+  "related_vendor_defence": "The modem blocks fake cells itself. The radio library has qcril_qmi_nas_check_fake_bs, and the OPLUS key-log type 70 reports a blocked fake cell with its ARFCN. NightJar reads that event through the key-log path. It is an observation, not a control.",
+  "confidence": "high",
+  "verdict": "not_implemented. The four numbers are MediaTek requests and this Qualcomm phone has no path that sends or receives them. The action is unavailable with reason not_implemented."
+}

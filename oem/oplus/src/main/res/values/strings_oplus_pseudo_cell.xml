@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="oplus_pseudo_cell_cost">Some real cells look like fake cells to the phone. The phone can avoid these real cells.</string>
+    <string name="oplus_pseudo_cell_revert">Set the shield to Off to restore the previous mode and weight. NightJar makes sure that the phone uses them.</string>
+    <string name="feature_oplus_pseudo_cell_title">OEM fake cell filter</string>
+    <string name="feature_oplus_pseudo_cell_summary">Controls the fake cell filter of OxygenOS: the filter mode and how strictly the filter judges cells.</string>
+    <string name="feature_oplus_pseudo_cell_honest_limit">Phones with a Qualcomm modem have no path to send these settings to the modem, so this feature does not work on them. The modem blocks some fake cells itself, and NightJar shows each cell that the modem blocks.</string>
+</resources>

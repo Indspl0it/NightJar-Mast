@@ -1,0 +1,29 @@
+# A read feature, not a protection: the list only shows the blocked fake tower history and
+# changes no setting, so no action serves it and the reconciler never sees it.
+id: oplus_fake_bs_list
+kind: platform
+category: oem_levers
+title: "@string/feature_oplus_fake_bs_list_title"
+summary: "@string/feature_oplus_fake_bs_list_summary"
+requires:
+  all: [sys.root]
+min_install_level: L1
+status: feasible
+per_sim: false
+cost:
+  text: "@string/oplus_fake_bs_list_cost"
+  impact: none
+revert:
+  type: none
+  text: "@string/oplus_fake_bs_list_revert"
+restart_required: false
+presets:
+  watch: "on"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: false
+  group: common
+  order: 0
+safety_radio_write: false
+honest_limit: "@string/feature_oplus_fake_bs_list_honest_limit"

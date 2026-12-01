@@ -1,0 +1,30 @@
+# OxygenOS pseudo cell controls: the pseudo cell mode and the fake base station weight.
+#
+# Mechanism: the OEM RIL requests that set the pseudo cell mode and the fake base station
+# weight, with the pseudo cell information request as the read-back. The research result found
+# no send path for these requests on the Qualcomm build of the reference phone: they are not
+# implemented there. So the OEM extension never serves oem.pseudocell.mode, and the action stays
+# unavailable. Nobody has measured yet when the change takes effect, so applies is unknown.
+#
+# Lockdown uses this action for unknown towers when the mechanism is proven. The presets carry that
+# condition.
+id: oplus_pseudo_cell
+feature_id: oplus_pseudo_cell
+requires:
+  all: [oem.pseudocell.mode]
+min_install_level: L3
+status: investigate
+proven_by: oem.pseudocell.mode
+cost:
+  text: "@string/oplus_pseudo_cell_cost"
+  impact: coverage_loss
+revert:
+  type: automatic
+  text: "@string/oplus_pseudo_cell_revert"
+applies: unknown
+risky: true
+writes_efs2: false
+levels:
+  watch: "off"
+  guard: "off"
+  lockdown: "on"
