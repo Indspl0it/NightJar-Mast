@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Top bar and states -->
+    <string name="incident_title">Incident</string>
+    <string name="incident_loading">Loading incident</string>
+    <string name="incident_unavailable">Incident: not available</string>
+    <string name="incident_unavailable_sub">This build has no incident source, or reading it failed.</string>
+    <string name="incident_not_found">Incident: not found</string>
+    <string name="incident_not_found_sub">Clearing old data can remove an incident.</string>
+
+    <!-- Verdict words -->
+    <string name="incident_verdict_bad">Threat</string>
+    <string name="incident_verdict_warn">Suspicious</string>
+    <string name="incident_verdict_info">Info</string>
+
+    <!-- Header lines -->
+    <string name="incident_header_sim">SIM %1$d · %2$s</string>
+    <string name="incident_header_device">All SIMs · %1$s</string>
+    <string name="incident_when_today">Today %1$s</string>
+    <string name="incident_when_yesterday">Yesterday %1$s</string>
+    <string name="incident_when_weekday">%1$s %2$s</string>
+    <string name="incident_when_date">%1$s %2$s</string>
+    <string name="incident_range_ended">%1$s–%2$s · Ended</string>
+    <string name="incident_range_ongoing">%1$s · Ongoing</string>
+    <string name="incident_range_seconds">%1$s · %2$d s</string>
+
+    <!-- Kind of incident, second header line -->
+    <string name="incident_kind_forced_2g">Forced to 2G</string>
+    <string name="incident_kind_network_type">Network type</string>
+    <string name="incident_kind_encryption_off">Encryption off</string>
+    <string name="incident_kind_sim_id">Identity requests</string>
+    <string name="incident_kind_untrusted_cell">Untrusted cell</string>
+    <string name="incident_kind_locked_out">Network reject</string>
+    <string name="incident_kind_location">Location requests</string>
+    <string name="incident_kind_sim_command">SIM command</string>
+    <string name="incident_kind_forwarding">Call forwarding</string>
+    <string name="incident_kind_modem_crashed">Modem restart</string>
+    <string name="incident_kind_service_dropped">Service dropped</string>
+    <string name="incident_kind_integrity">Phone integrity</string>
+    <string name="incident_kind_info">Information</string>
+
+    <!-- Sections -->
+    <string name="incident_what_happened">What happened</string>
+    <string name="incident_network">Network</string>
+    <string name="incident_network_aside_sim">SIM %1$d · %2$s–%3$s</string>
+    <string name="incident_network_aside_device">%1$s–%2$s</string>
+    <string name="incident_network_not_visible">Network: not visible on this phone</string>
+    <string name="incident_identity_requests">Identity requests</string>
+    <string name="incident_identity_aside">SIM %1$d · per 3 h · 7 days</string>
+    <string name="incident_signals">Signals</string>
+    <string name="incident_cell">Cell</string>
+    <string name="incident_open_cell">Open cell</string>
+
+    <!-- What happened steps -->
+    <string name="incident_step_change">NightJar change: %1$s</string>
+    <string name="incident_step_change_unnamed">NightJar change</string>
+    <string name="incident_step_change_applied">Applied %1$s</string>
+    <string name="incident_step_change_restored">Applied %1$s · restored %2$s</string>
+    <string name="incident_step_return">Back on %1$s</string>
+    <string name="incident_step_cell">Cell %1$s</string>
+    <string name="incident_signal_seen">Seen %1$s</string>
+
+    <!-- Network chart legend -->
+    <string name="incident_legend_incident">Incident</string>
+    <string name="incident_legend_not_encrypted">Not encrypted</string>
+    <string name="incident_legend_change">NightJar change</string>
+    <string name="incident_legend_hatched">Not visible</string>
+    <string name="incident_legend_rate_bin">Identity requests</string>
+    <string name="incident_legend_rate_usual">Usual range</string>
+
+    <!-- Why box -->
+    <string name="incident_why_worth_title">Not a threat</string>
+    <string name="incident_why_no_strong">No strong signal.</string>
+    <string name="incident_why_no_change">NightJar changed nothing.</string>
+
+    <!-- Cell section -->
+    <string name="incident_cell_name">Cell %1$s</string>
+    <string name="incident_cell_new">New</string>
+    <string name="incident_cell_known">Known</string>
+    <string name="incident_cell_untrusted">Untrusted</string>
+    <string name="incident_cell_position_km">Position ± %1$s km</string>
+    <string name="incident_cell_position_m">Position ± %1$d m</string>
+    <string name="incident_cell_position_unknown">Position not visible</string>
+    <string name="incident_cell_arfcn">ARFCN %1$d</string>
+    <string name="incident_show_on_map">Show on map</string>
+
+    <!-- Actions -->
+    <string name="incident_action_lockdown_sim">Lock down SIM %1$d</string>
+    <string name="incident_action_lockdown_all">Lock down</string>
+    <string name="incident_action_mark_untrusted">Mark untrusted</string>
+    <string name="incident_action_clear_untrusted">Remove untrusted mark</string>
+    <string name="incident_untrusted_failed">Could not save the untrusted mark.</string>
+    <string name="incident_false_alarm">Mark as false alarm</string>
+    <string name="incident_false_alarm_done">Marked as false alarm</string>
+    <string name="incident_false_alarm_failed">Could not save the false alarm mark.</string>
+    <string name="incident_show_timeline">Show in Timeline</string>
+    <string name="incident_export">Export</string>
+    <string name="incident_mute">Mute this check</string>
+
+    <!-- Technical details -->
+    <string name="incident_technical">Technical details</string>
+    <string name="incident_sequence">Message sequence</string>
+    <string name="incident_sequence_aside">%1$s · %2$s–%3$s</string>
+    <string name="incident_sequence_phone">Phone</string>
+    <string name="incident_sequence_phone_sim">SIM %1$d</string>
+    <string name="incident_sequence_phone_device">All SIMs</string>
+    <string name="incident_sequence_cell">Cell</string>
+    <string name="incident_sequence_cell_unknown">Not visible</string>
+    <string name="incident_sequence_legend_flagged">Outlined and bold = flagged by NightJar</string>
+    <string name="incident_sequence_legend_types">Message types only</string>
+    <string name="incident_raw_events">Raw events</string>
+    <plurals name="incident_raw_rows">
+        <item quantity="one">%1$d row</item>
+        <item quantity="other">%1$d rows</item>
+    </plurals>
+    <plurals name="incident_raw_more">
+        <item quantity="one">%1$d more row is not shown.</item>
+        <item quantity="other">%1$d more rows are not shown.</item>
+    </plurals>
+    <string name="incident_raw_legend">Bold rows are flagged</string>
+    <string name="incident_events_unavailable">Modem events: not available on this build</string>
+    <string name="incident_events_none">Modem events: none cited by this incident</string>
+    <string name="incident_cell_at">Cell at %1$s</string>
+    <string name="incident_id_plmn">PLMN</string>
+    <string name="incident_id_area">Area</string>
+    <string name="incident_id_cell">Cell</string>
+    <string name="incident_id_arfcn">ARFCN</string>
+    <string name="incident_id_band">Band</string>
+    <string name="incident_band_value">%1$s · %2$s</string>
+
+    <!-- Event types and sources -->
+    <string name="incident_event_identity_requested">Identity request</string>
+    <string name="incident_event_security_mode_observed">Encryption mode command</string>
+    <string name="incident_event_reject_received">Reject</string>
+    <string name="incident_event_redirect_observed">Redirect</string>
+    <string name="incident_event_paging_observed">Paging</string>
+    <string name="incident_event_location_request">Location request</string>
+    <string name="incident_event_system_info_observed">System information</string>
+    <string name="incident_event_network_time_observed">Network time</string>
+    <string name="incident_event_registration_state">Registration state</string>
+    <string name="incident_event_nas_procedure_observed">NAS procedure</string>
+    <string name="incident_event_cell_observed">Cell seen</string>
+    <string name="incident_event_net_type_changed">Network type change</string>
+    <string name="incident_event_enforcement_event">NightJar change</string>
+    <string name="incident_event_journal_applied">Change applied</string>
+    <string name="incident_event_journal_reverted">Change restored</string>
+    <string name="incident_source_modem">modem</string>
+    <string name="incident_source_android">android</string>
+    <string name="incident_source_app">app</string>
+    <string name="incident_source_journal">journal</string>
+
+    <!-- Limits, one per screen -->
+    <!-- Shown after the limit above on every incident. -->
+
+    <!-- Can also happen when, one list per incident type -->
+    <string-array name="incident_harmless_forced_2g">
+        <item>Weak 4G/5G coverage.</item>
+        <item>Network redirect to 2G during maintenance.</item>
+        <item>2G-only coverage at this place.</item>
+    </string-array>
+    <string-array name="incident_harmless_encryption_off">
+        <item>Network sets A5/0 during maintenance.</item>
+        <item>Weak 4G/5G coverage: fallback to 2G.</item>
+        <item>Phone moved or network added a cell.</item>
+    </string-array>
+    <string-array name="incident_harmless_sim_id">
+        <item>Network added a cell: re-registration.</item>
+        <item>Cell change between two carriers at a border.</item>
+        <item>Phone restart or flight mode exit.</item>
+    </string-array>
+    <string-array name="incident_harmless_untrusted_cell">
+        <item>New carrier cell.</item>
+        <item>Phone moved to a new place.</item>
+    </string-array>
+    <string-array name="incident_harmless_locked_out">
+        <item>Network rejects phones during a fault.</item>
+        <item>SIM or account fault.</item>
+        <item>Network congestion.</item>
+    </string-array>
+    <string-array name="incident_harmless_location">
+        <item>Emergency services position request.</item>
+        <item>Network feature position request.</item>
+    </string-array>
+    <string-array name="incident_harmless_sim_command">
+        <item>Carrier SIM update or settings push.</item>
+    </string-array>
+    <string-array name="incident_harmless_forwarding">
+        <item>User or app changed call forwarding.</item>
+        <item>Carrier changed a service.</item>
+    </string-array>
+    <string-array name="incident_harmless_modem_crashed">
+        <item>Modem restart after an update.</item>
+        <item>Modem firmware fault.</item>
+    </string-array>
+    <string-array name="incident_harmless_service_dropped">
+        <item>Weak signal in a tunnel or building.</item>
+        <item>Network fault.</item>
+    </string-array>
+    <string-array name="incident_harmless_integrity">
+        <item>Update changed the checks.</item>
+        <item>Root tool change altered the checks.</item>
+    </string-array>
+    <string-array name="incident_harmless_info">
+        <item>Information only.</item>
+    </string-array>
+    <string-array name="incident_harmless_network_type">
+        <item>Weak 5G coverage indoors.</item>
+        <item>Network load balancing.</item>
+    </string-array>
+    <string name="incident_sib_lte">SIB4/5</string>
+    <string name="incident_sib_nr">SIB3/4</string>
+    <string name="incident_sib_umts">SIB11</string>
+    <string name="incident_sib_gsm">SI2</string>
+    <string name="incident_cid">CID %1$s</string>
+    <string name="incident_neighbour_empty">CID %1$s · %2$s empty</string>
+</resources>

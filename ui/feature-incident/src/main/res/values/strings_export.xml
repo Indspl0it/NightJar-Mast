@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The line under the sheet title. -->
+    <string name="export_lead">The file stays on this phone until you share it.</string>
+    <!-- Range control: what the file covers. -->
+    <string name="export_range_incident">This incident</string>
+    <!-- The range that the screen showed when the sheet opened, for example the Timeline window. -->
+    <string name="export_range_shown">Shown range</string>
+    <string name="export_range_day">Day</string>
+    <string name="export_range_week">7 days</string>
+    <string name="export_building">Making the file…</string>
+    <string name="export_ready">File ready · %1$s</string>
+    <string name="export_shared">Shared · %1$s</string>
+    <string name="export_empty">Nothing to export in this range.</string>
+    <string name="export_failed">Could not make the file.</string>
+    <string name="export_unavailable">Export: not available on this build.</string>
+    <string name="export_unmasked_warning">The file shows your full SIM ID and phone ID.</string>
+    <string name="export_chooser">Share NightJar report</string>
+    <!-- Before the file is made. %1$s is a file size, for example "2.4 MB". -->
+    <string name="export_estimate_about">About %1$s</string>
+    <!-- Before the file is made, when only the largest size is known. %1$s is a file size. -->
+    <string name="export_estimate_up_to">Up to %1$s</string>
+    <!-- Why the PCAP choice is off: the modem log holds the radio messages encrypted. -->
+    <string name="export_pcap_encrypted_logs">Messages are encrypted in this phone\'s logs</string>
+    <!-- Why the PCAP choice is off: the phone gives no modem log (no root or no diagnostic port). -->
+    <string name="export_pcap_no_modem_log">No modem log on this phone</string>
+    <!-- Why the PCAP choice is off: NightJar does not know if the messages in the log are plain. -->
+    <string name="export_pcap_tier_unknown">Modem log type not known</string>
+    <!-- Export sheet: heading of the list of earlier exports. -->
+    <string name="export_recent_title">Recent exports</string>
+    <!-- A recent export whose file is still on the phone. %1$s is the file type (PDF), %2$s the size. -->
+    <string name="export_recent_ready">%1$s · %2$s · Tap to share</string>
+    <!-- A recent export whose file is not on the phone now (files stay for 24 hours). -->
+    <string name="export_recent_removed">File removed</string>
+</resources>
