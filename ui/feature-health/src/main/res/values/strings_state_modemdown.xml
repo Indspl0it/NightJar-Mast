@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="state_modemdown_health_title">Not monitored</string>
+    <string name="state_modemdown_health_sub">NightJar cannot read the modem now. Checks that need modem data show "Unknown right now".</string>
+    <string name="state_modemdown_health_limited_title">Monitoring limited</string>
+    <string name="state_modemdown_health_limited_sub">The modem link stopped. NightJar still reads the Android signals. Checks that need modem data show "Unknown right now".</string>
+    <string name="state_modemdown_table">Modem updated. Message decoding is paused until NightJar has a matching table.</string>
+    <string name="state_modemdown_restart">Restart monitoring</string>
+    <string name="state_modemdown_extract">Extract from this phone\'s modem</string>
+</resources>

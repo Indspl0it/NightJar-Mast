@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="health_modem_refuses_reject_events">Network-reject events are not available on this phone. NightJar uses the other modem events.</string>
+    <string name="health_modem_refuses_log_memory">A memory disk for the modem log is not available on this phone. NightJar saves the log to storage.</string>
+    <string name="health_modem_refuses_log_folder">NightJar does not use the modem log folder on this phone. The folder settings are not safe for the log.</string>
+    <string name="health_modem_refuses_log_space">This phone does not free the space of old modem log data early. The log can use more storage.</string>
+    <string name="health_modem_refuses_chipset_log">NightJar cannot read the modem log of the chipset in this phone yet. NightJar uses the other radio data on this phone.</string>
+    <string name="health_modem_refuses_other">One more modem feature is not available on this phone.</string>
+    <string name="health_modem_limit">Message contents are encrypted in the modem\'s logs on this phone. NightJar reads events and metadata.</string>
+    <!-- Limit line: shown only when the Keystore says the database key is kept in software. -->
+</resources>

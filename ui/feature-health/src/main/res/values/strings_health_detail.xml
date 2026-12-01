@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="restarts_title">Restarts</string>
+    <string name="restarts_hero_none">No restarts</string>
+    <plurals name="restarts_hero_count">
+        <item quantity="one">%d restart</item>
+        <item quantity="other">%d restarts</item>
+    </plurals>
+    <string name="restarts_hero_not_known">Not visible</string>
+    <string name="restarts_hero_range">Last 7 days</string>
+    <string name="restarts_hero_back">Modem came back each time</string>
+    <string name="restarts_hero_no_list">No restart list from the health source</string>
+    <string name="restarts_legend_modem">Modem</string>
+    <string name="restarts_group">Restarts</string>
+    <string name="restarts_empty">No modem restarts in the last 7 days</string>
+    <string name="restarts_not_known">The health source gives no restart list</string>
+    <plurals name="restarts_hidden">
+        <item quantity="one">%d older restart not shown</item>
+        <item quantity="other">%d older restarts not shown</item>
+    </plurals>
+    <string name="restart_key_cause">Cause</string>
+    <string name="restart_card_title">Modem</string>
+    <string name="restart_key_back">Back</string>
+    <string name="restart_key_place">Place</string>
+    <string name="restart_back_after">After %1$s</string>
+    <string name="restart_show_timeline">Show in Timeline</string>
+    <string name="duration_seconds">%1$d s</string>
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_hours">%1$d h %2$d min</string>
+    <string name="duration_hours_whole">%1$d h</string>
+</resources>

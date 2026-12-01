@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+        The LSPosed guide opens the LSPosed manager when the phone has it. Android 11 and later hide other
+        apps from a package lookup unless the manifest names them. The merged app manifest holds this entry.
+    -->
+    <queries>
+        <package android:name="org.lsposed.manager" />
+    </queries>
+
+</manifest>

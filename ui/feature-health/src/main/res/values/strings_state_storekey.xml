@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Health banner: the key of the stored data is lost, so the stored data cannot be read. -->
+    <string name="state_storekey_health_title">Stored data cannot be read</string>
+    <string name="state_storekey_health_sub">NightJar cannot read its stored data on this phone, because the key of the data is gone. Start fresh to remove the old data and make new keys. Then NightJar starts again.</string>
+    <string name="state_storekey_running">NightJar removes the old data. Then NightJar starts again.</string>
+    <string name="state_storekey_not_authorized">Unlock NightJar to start fresh.</string>
+    <string name="state_storekey_failed">NightJar could not remove all old data. Start fresh again.</string>
+    <!-- Honest limit of the start fresh action. -->
+    <string name="state_storekey_limit_title">Old radio changes stay</string>
+    <string name="state_storekey_limit">NightJar cannot restore radio settings that it changed before the key was lost.</string>
+    <string name="state_storekey_start_fresh">Start fresh</string>
+</resources>
