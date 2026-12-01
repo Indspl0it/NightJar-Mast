@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="device_check_module_install">Install</string>
+    <string name="device_check_module_not_available">The installer is missing from this app. Reinstall NightJar.</string>
+    <string name="device_check_module_working">Installing the boot module…</string>
+    <string name="device_check_module_installed">The installer added the boot module.</string>
+    <string name="device_check_module_restart">Restart the phone to start it.</string>
+    <string name="device_check_module_failed">The install did not complete.</string>
+    <string name="device_check_module_failed_reason">The install did not complete: %1$s</string>
+    <string name="device_check_module_try_again">Try again</string>
+    <string name="device_check_module_close">Close</string>
+</resources>

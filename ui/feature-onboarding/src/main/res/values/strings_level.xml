@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="level_title">Level</string>
+    <string name="level_lead">How much NightJar changes on this phone. Change it any time in Protect.</string>
+    <string name="level_recommended">Recommended</string>
+
+    <string name="level_watch">Detect</string>
+    <string name="level_watch_effect">Reports only. Changes nothing.</string>
+    <string name="level_guard">Prevent</string>
+    <string name="level_guard_effect">Blocks 2G. Refuses connections without encryption.</string>
+    <string name="level_lockdown">Lockdown</string>
+    <string name="level_lockdown_effect">Allows 4G and 5G only. Blocks unknown cells. Calls can drop where 4G is weak.</string>
+    <string name="level_lockdown_effect_unproven">Allows 4G and 5G only. Calls can drop where 4G is weak.</string>
+    <string name="level_card_description">%1$s, %2$d of %3$d</string>
+    <string name="level_card_description_recommended">%1$s, recommended, %2$d of %3$d</string>
+    <string name="level_enc_required">Required</string>
+    <string name="level_enc_not_required">Not required</string>
+
+    <string name="level_start">Start protecting</string>
+    <string name="level_saving">Saving</string>
+    <string name="level_error_unknown">The level was not saved. Try again.</string>
+</resources>

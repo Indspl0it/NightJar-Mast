@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="device_check_title">Access</string>
+    <string name="device_check_lead">NightJar needs root. The rest is optional.</string>
+    <string name="device_check_share">Share the phone report</string>
+    <string name="device_check_share_title">Share the phone report</string>
+
+    <string name="device_check_headline_full">Full protection available on %1$s</string>
+    <string name="device_check_headline_partial">Partial protection on %1$s</string>
+    <string name="device_check_headline_basic">Basic protection on %1$s</string>
+    <string name="device_check_headline_checking">Checking this phone</string>
+    <string name="device_check_headline_failed">The phone check failed</string>
+    <string name="device_check_headline_not_available">The phone check is not available</string>
+    <string name="device_check_not_available_note">You can continue. Each check shows as not known until the phone check runs.</string>
+    <string name="device_check_try_again">Try again</string>
+
+    <string name="device_check_group_needed">Needed</string>
+    <string name="device_check_group_phone">On this phone</string>
+    <string name="device_check_group_addons">Adds more checks</string>
+    <string name="device_check_required">Required</string>
+    <string name="device_check_optional">Optional</string>
+
+    <string name="device_check_root_title">Root</string>
+    <string name="device_check_root_ok">Reads the modem and applies changes.</string>
+    <string name="device_check_root_missing">Not granted. NightJar needs root to read the modem.</string>
+    <string name="device_check_root_grant">Grant</string>
+    <string name="device_check_modem_title">Modem data</string>
+    <string name="device_check_modem_ok">Radio messages are visible.</string>
+    <string name="device_check_modem_missing">Radio messages are not visible on this phone.</string>
+    <string name="device_check_radio_title">Radio control</string>
+    <string name="device_check_radio_ok">Can block 2G and weak links.</string>
+    <string name="device_check_radio_missing">Network type changes are not available on this phone.</string>
+    <string name="device_check_notifications_title">Notifications</string>
+    <string name="device_check_notifications_ok">Alerts reach you.</string>
+    <string name="device_check_notifications_missing">Alerts when something looks wrong.</string>
+    <string name="device_check_location_title">Location</string>
+    <string name="device_check_location_line">Places cells on the map and runs place rules.</string>
+    <string name="device_check_location_ok">Allowed. Places cells on the map and runs place rules.</string>
+    <string name="device_check_allow">Allow</string>
+    <string name="device_check_open_settings">Open settings</string>
+    <string name="device_check_granted">Granted</string>
+    <string name="device_check_available">Available</string>
+    <string name="device_check_not_available_word">Not available</string>
+    <string name="device_check_running">Checking</string>
+    <string name="device_check_not_checked">Not checked</string>
+    <string name="device_check_not_granted">Not granted</string>
+
+    <string name="device_check_boot_title">Boot module</string>
+    <string name="device_check_boot_line">Monitors from power-on, before you unlock.</string>
+    <string name="device_check_boot_installed">Installed</string>
+    <string name="device_check_boot_not_installed">Not installed</string>
+    <string name="device_check_boot_restart_needed">Restart needed</string>
+    <string name="device_check_lsposed_title">LSPosed</string>
+    <string name="device_check_lsposed_line">Adds eSIM confirm and a call audit.</string>
+    <string name="device_check_lsposed_active">Active</string>
+    <string name="device_check_lsposed_guide">Guide</string>
+    <string name="device_check_state_unknown">Not known</string>
+
+    <string name="device_check_no_root_banner">Root is not available. NightJar uses the signals of Android only.</string>
+    <string name="device_check_still_works">What still works</string>
+    <string name="device_check_still_works_empty">No feature works without root on this phone.</string>
+
+    <string name="device_check_continue">Continue</string>
+    <string name="device_check_continue_disabled">Continue, disabled until root is granted</string>
+
+    <string name="device_check_share_phone">Phone</string>
+    <string name="device_check_share_build">Build</string>
+    <string name="device_check_share_source">Data source</string>
+    <string name="device_check_share_available">Available</string>
+    <string name="device_check_share_not_available">Not available</string>
+    <string name="device_check_share_not_checked">The phone check has no result.</string>
+    <string name="device_check_share_tier">Tier</string>
+</resources>

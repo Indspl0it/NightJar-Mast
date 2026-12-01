@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_wordmark">NightJar</string>
+    <string name="onboarding_back">Back</string>
+    <!-- %1$d is the step number, %2$d the number of steps. -->
+    <string name="onboarding_step_of">%1$d of %2$d</string>
+
+    <string name="welcome_name">NightJar Mast</string>
+    <string name="welcome_headline">Cellular security\nfor rooted Android</string>
+    <string name="welcome_lead">Detects fake cells and forced network downgrades. Hardens modem settings.</string>
+    <string name="welcome_detection_title">Detection</string>
+    <string name="welcome_detection_text">Fake cells, forced 2G, unencrypted links and SIM identity requests.</string>
+    <string name="welcome_hardening_title">Hardening</string>
+    <string name="welcome_hardening_text">Modem and network settings. Stock values are saved first.</string>
+    <string name="welcome_research_title">Research mode</string>
+    <string name="welcome_research_text">Live modem log, QMI console, NV and EFS explorer, capture and replay.</string>
+    <string name="welcome_requirements">Requirements</string>
+    <string name="welcome_req_root">Root</string>
+    <string name="welcome_req_root_value">Required</string>
+    <string name="welcome_req_lsposed">LSPosed module</string>
+    <string name="welcome_req_lsposed_value">Optional, more checks</string>
+    <string name="welcome_req_boot">Boot module</string>
+    <string name="welcome_req_boot_value">Optional, applies at boot</string>
+    <string name="welcome_continue">Continue</string>
+    <string name="welcome_next">Next</string>
+</resources>
