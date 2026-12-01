@@ -1,0 +1,21 @@
+[package]
+name = "nj-exec"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Runner for the fixed command list"
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+nj-core = { path = "../nj-core" }
+nj-qmi = { path = "../nj-qmi" }
+nj-qrtr = { path = "../nj-qrtr" }
+thiserror.workspace = true
+log.workspace = true
+rustix = { workspace = true, features = ["process", "event"] }

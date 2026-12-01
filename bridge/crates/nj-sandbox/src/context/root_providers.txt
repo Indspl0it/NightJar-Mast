@@ -1,0 +1,16 @@
+# Root providers and the SELinux domains of their root shells and boot scripts.
+#
+# One line per provider: name|domain[,domain...]
+# - name: a-z, 0-9 and _, at most 32 characters.
+# - domain: the type part of the context (the third field of u:r:<domain>:s0), a-z, 0-9 and _,
+#   at most 64 characters, at most 8 per line.
+# Two providers can share a domain. A new provider is a new line here, not new code.
+#
+# Checked against the provider sources (2026-11):
+# - Magisk: SEPOL_PROC_DOMAIN "magisk" (native/src/include/consts.rs).
+# - KernelSU: KERNEL_SU_DOMAIN "ksu" (kernel/selinux/selinux.h). Older releases used "su".
+# - APatch: boot scripts and the default su context are u:r:magisk:s0, and apd applies the Magisk
+#   rule set (KernelPatch kernel/patch/android/userd.c, apd/src/supercall.rs).
+magisk|magisk
+kernelsu|ksu,su
+apatch|magisk

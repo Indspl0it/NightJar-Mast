@@ -1,0 +1,25 @@
+[package]
+name = "nj-sandbox"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Seccomp filter, capability drop and SELinux context report"
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+nj-core = { path = "../nj-core" }
+thiserror.workspace = true
+log.workspace = true
+
+# seccomp, prctl and the capability calls exist only on Linux and Android. On other hosts the
+# crate builds without them, so the workspace still builds and tests there.
+[target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
+libc.workspace = true
+seccompiler.workspace = true
+rustix = { workspace = true, features = ["process", "thread", "fs"] }

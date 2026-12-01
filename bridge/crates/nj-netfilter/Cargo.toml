@@ -1,0 +1,21 @@
+[package]
+name = "nj-netfilter"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Chain commands for njmast_* firewall chains and NFLOG reader"
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+nj-core = { path = "../nj-core" }
+nj-proto = { path = "../nj-proto" }
+nj-exec = { path = "../nj-exec" }
+thiserror.workspace = true
+log.workspace = true
+rustix = { workspace = true, features = ["net"] }

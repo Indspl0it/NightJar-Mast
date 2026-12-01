@@ -1,0 +1,34 @@
+[package]
+name = "nj-ringbuf"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Memory-mapped ring buffer and crash snapshots"
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+nj-core = { path = "../nj-core" }
+nj-qrtr = { path = "../nj-qrtr" }
+memmap2.workspace = true
+crc32c.workspace = true
+thiserror.workspace = true
+rustix = { workspace = true, features = ["fs"] }
+
+[dev-dependencies]
+proptest.workspace = true
+
+# criterion pulls in C code (alloca) that needs an Android C compiler, so the
+# append bench is host-only. The p99 latency check on the device is a separate
+# device run.
+[target.'cfg(not(target_os = "android"))'.dev-dependencies]
+criterion.workspace = true
+
+[[bench]]
+name = "ring_append"
+harness = false

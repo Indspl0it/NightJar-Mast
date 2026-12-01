@@ -1,0 +1,20 @@
+[package]
+name = "nj-remoteproc"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Remoteproc and devcoredump watcher"
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+nj-core = { path = "../nj-core" }
+nj-proto = { path = "../nj-proto" }
+thiserror.workspace = true
+log.workspace = true
+rustix = { workspace = true, features = ["fs", "event", "time"] }

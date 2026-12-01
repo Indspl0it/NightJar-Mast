@@ -1,0 +1,24 @@
+[package]
+name = "nj-ringbuf-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+# An empty workspace table keeps this crate out of the bridge workspace.
+[workspace]
+
+# This crate stays outside the bridge workspace (`exclude = ["crates/*/fuzz"]`), so it pins
+# the same libfuzzer-sys version as the workspace instead of inheriting it.
+[dependencies]
+libfuzzer-sys = "0.4.13"
+nj-ringbuf = { path = ".." }
+
+[[bin]]
+name = "crash_snapshot"
+path = "fuzz_targets/crash_snapshot.rs"
+test = false
+doc = false
+bench = false
