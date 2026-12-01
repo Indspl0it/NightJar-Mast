@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Tile icon when the verdict is not known: an open ring with a bar. It is never a filled circle,
+  so a state that the app cannot read never looks like "Secure". The system UI tints the icon.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="24dp"
+  android:height="24dp"
+  android:viewportWidth="24"
+  android:viewportHeight="24">
+  <path
+    android:fillColor="@android:color/white"
+    android:fillType="evenOdd"
+    android:pathData="M2,12 A10,10 0 1 0 22,12 A10,10 0 1 0 2,12 Z M4,12 A8,8 0 1 0 20,12 A8,8 0 1 0 4,12 Z M7.5,11 L16.5,11 A1,1 0 0 1 16.5,13 L7.5,13 A1,1 0 0 1 7.5,11 Z" />
+</vector>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Home screen widget: the description in the widget picker. -->
+  <string name="widget_description">Shows the NightJar verdict and the state of each SIM.</string>
+
+  <!-- Verdict words. Short: the 2x2 widget shows them in two lines at a large font. -->
+  <string name="widget_word_all_clear">Secure</string>
+  <string name="widget_word_info">Info</string>
+  <string name="widget_word_worth_a_look">Suspicious</string>
+  <string name="widget_word_likely_attack">Threat</string>
+  <string name="widget_word_limited">Limited</string>
+  <string name="widget_word_not_known">Not known</string>
+
+  <!-- SIM row label. %1$d is the SIM number, 1 or more. -->
+  <string name="widget_sim_label">SIM %1$d</string>
+  <!-- SIM number in the SIM chip of a 4x2 SIM row. %1$d is the SIM number, 1 or more. -->
+  <string name="widget_sim_number">%1$d</string>
+
+  <!-- Network types in a SIM row. -->
+  <string name="widget_net_5g">5G</string>
+  <string name="widget_net_4g">4G</string>
+  <string name="widget_net_3g">3G</string>
+  <string name="widget_net_2g">2G</string>
+  <string name="widget_net_satellite">Satellite</string>
+  <string name="widget_net_wifi_calling">Wi-Fi calling</string>
+  <string name="widget_net_no_service">No service</string>
+  <string name="widget_net_not_known">Not known</string>
+  <!-- 4x2 SIM row: network type and band, for example "5G n78". The text wraps at the space. -->
+  <string name="widget_net_with_band">%1$s %2$s</string>
+
+  <!-- Monitoring chip: Live, Limited, Not watching, Starting. -->
+  <string name="widget_health_live">Live</string>
+  <string name="widget_health_limited">Limited</string>
+  <string name="widget_health_blind">Limited</string>
+  <string name="widget_health_starting">Starting</string>
+  <string name="widget_health_off">Not monitored</string>
+  <string name="widget_health_not_known">Not known</string>
+
+  <!-- 4x2 footer: protection level and time of the last check, for example "Detect · checked 14:02". -->
+  <string name="widget_footer_level_checked">%1$s · checked %2$s</string>
+  <string name="widget_footer_checked">Checked %1$s</string>
+
+  <!-- TalkBack text of the widget and of one SIM row. -->
+  <string name="widget_content_description">NightJar. %1$s. Open Status.</string>
+  <string name="widget_sim_content_description">%1$s. %2$s. %3$s. Open the radio details.</string>
+</resources>

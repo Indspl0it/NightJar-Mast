@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+  <application>
+
+    <!--
+      Turns the tile long press into an open-route intent for the shell. The system UI finds the
+      activity only when it is exported. The permission is held by the system UI only, so another
+      app cannot start it. It accepts no data: the deep links belong to the shell alias.
+    -->
+    <activity
+      android:name=".router.SurfaceRouterActivity"
+      android:excludeFromRecents="true"
+      android:exported="true"
+      android:noHistory="true"
+      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+      android:taskAffinity=""
+      android:theme="@android:style/Theme.NoDisplay">
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+        <category android:name="android.intent.category.DEFAULT" />
+      </intent-filter>
+    </activity>
+
+    <!-- The quick settings tile. Only the system UI can bind it. -->
+    <service
+      android:name=".tile.NightJarTileService"
+      android:exported="true"
+      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.service.quicksettings.ACTIVE_TILE"
+        android:value="true" />
+    </service>
+
+    <!-- The home screen widget. Only the system can send to it. -->
+    <receiver
+      android:name=".widget.NightJarWidgetReceiver"
+      android:exported="true"
+      android:permission="android.permission.BIND_APPWIDGET">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/nightjar_widget_info" />
+    </receiver>
+
+  </application>
+
+</manifest>

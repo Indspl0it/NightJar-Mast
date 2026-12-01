@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Quick settings tile. The label is the app name and is not translated. -->
+  <string name="tile_label" translatable="false">NightJar</string>
+
+  <!-- Tile subtitle: the protection level and the verdict word, for example "Prevent · Secure". -->
+  <string name="tile_subtitle_level_verdict">%1$s · %2$s</string>
+  <string name="tile_subtitle_monitoring_off">Not monitored</string>
+  <!-- Subtitle when the app has not given a state to the tile yet. -->
+  <string name="tile_subtitle_not_known">Status not known</string>
+
+  <!-- Protection level names in the subtitle. -->
+  <string name="tile_level_watch">Detect</string>
+  <string name="tile_level_guard">Prevent</string>
+  <string name="tile_level_lockdown">Lockdown</string>
+  <string name="tile_level_not_known">Level not known</string>
+
+  <!-- Verdict words that TalkBack reads for the tile. -->
+  <string name="tile_word_all_clear">Secure</string>
+  <string name="tile_word_info">Info</string>
+  <string name="tile_word_worth_a_look">Suspicious</string>
+  <string name="tile_word_likely_attack">Threat</string>
+  <string name="tile_word_limited">Limited</string>
+  <string name="tile_word_not_known">Not known</string>
+
+  <!-- TalkBack text of the tile: app name, verdict word, subtitle. -->
+  <string name="tile_content_description">%1$s. %2$s. %3$s.</string>
+</resources>

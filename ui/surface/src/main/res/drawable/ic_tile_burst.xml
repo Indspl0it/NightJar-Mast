@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Tile icon for "Threat": a 12 point burst with a bar and a dot cut out. The same shape as
+  the verdict glyph of the app. The system UI tints the icon.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="24dp"
+  android:height="24dp"
+  android:viewportWidth="24"
+  android:viewportHeight="24">
+  <path
+    android:fillColor="@android:color/white"
+    android:fillType="evenOdd"
+    android:pathData="M12,0.6 L14.28,3.5 L17.7,2.13 L18.22,5.78 L21.87,6.3 L20.5,9.72 L23.4,12 L20.5,14.28 L21.87,17.7 L18.22,18.22 L17.7,21.87 L14.28,20.5 L12,23.4 L9.72,20.5 L6.3,21.87 L5.78,18.22 L2.13,17.7 L3.5,14.28 L0.6,12 L3.5,9.72 L2.13,6.3 L5.78,5.78 L6.3,2.13 L9.72,3.5 Z M10.8,7.2 A1.2,1.2 0 0 1 13.2,7.2 L13.2,12.6 A1.2,1.2 0 0 1 10.8,12.6 Z M10.6,16.3 A1.4,1.4 0 1 0 13.4,16.3 A1.4,1.4 0 1 0 10.6,16.3 Z" />
+</vector>
