@@ -1,0 +1,32 @@
+{
+  "format": "nightjar-export/1",
+  "nonce": "synthetic-nonce-empty",
+  "created_ms": 1767225600000,
+  "app_version": "0.0.0-test",
+  "analyzers": [
+    {
+      "id": "test.analyzer",
+      "version": 1
+    }
+  ],
+  "device_model": "TEST-DEVICE",
+  "build_fingerprint": "test/test/test:16/TEST/1:user/release-keys",
+  "modem_build": "TEST.MODEM.BUILD",
+  "tier": "T1",
+  "profile": {
+    "id": "test-profile",
+    "version": 1
+  },
+  "range": {
+    "from_ms": 1767225600000,
+    "to_ms": 1767229200000
+  },
+  "incident_ids": [
+    1
+  ],
+  "redaction": "default",
+  "record_count": 0,
+  "chain_head": "d9a367c5842f5a078420f37f633d0550ffd990e101dbaaa1fd5871909642ff00",
+  "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEXMHzEmSLo7DrhzgYRmWLLpxBp5y/srBZGPXORDd6J7AgaJh4PgF2NHfHKKEOuer8hsbLmT/RmUZaF3ZCYse6yA==",
+  "signature": "MEYCIQCy2qHhsN+wnYkCUg5YoJWID9+mtsQAjz/nK4u5KMM6NAIhAN5wiqdOU0dUMJsuf3T217SnzsAGs1gLSL9hnkvQQAbO"
+}

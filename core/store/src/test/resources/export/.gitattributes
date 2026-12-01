@@ -1,0 +1,4 @@
+# Export test bundles are hashed and signed byte for byte. Never convert line endings.
+* -text
+test_verify_chain.py text eol=lf
+.gitattributes text eol=lf

@@ -63,6 +63,7 @@ val nightjarProjects: Map<String, String> = linkedMapOf(
     ":core:api:ui" to "core/api/ui",
     ":dal:api" to "dal/api",
     // Core runtime
+    ":core:store" to "core/store",
     // Quality: debug tooling, shared test harness, static checks
     // Device abstraction layer and vendor backends
     // Root bridge: Kotlin launcher and packaging of the Rust binary (the Rust workspace shares the folder)

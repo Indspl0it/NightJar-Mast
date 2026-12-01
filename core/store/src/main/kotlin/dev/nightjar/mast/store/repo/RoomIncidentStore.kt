@@ -1,0 +1,545 @@
+package dev.nightjar.mast.store.repo
+
+import androidx.room.withTransaction
+import androidx.sqlite.db.SimpleSQLiteQuery
+import dev.nightjar.mast.core.api.model.detection.Finding
+import dev.nightjar.mast.core.api.model.detection.GateId
+import dev.nightjar.mast.core.api.model.detection.Incident
+import dev.nightjar.mast.core.api.model.detection.IncidentId
+import dev.nightjar.mast.core.api.model.detection.IncidentType
+import dev.nightjar.mast.core.api.model.detection.RawSeverity
+import dev.nightjar.mast.core.api.model.detection.SignalClass
+import dev.nightjar.mast.core.api.model.detection.UserVerdict
+import dev.nightjar.mast.core.api.model.detection.Verdict
+import dev.nightjar.mast.core.api.model.detection.defaultSignalClass
+import dev.nightjar.mast.core.api.model.entity.JournalRecord
+import dev.nightjar.mast.core.api.model.policy.JournalState
+import dev.nightjar.mast.core.api.store.IncidentStore
+import dev.nightjar.mast.core.api.store.JournalStore
+import dev.nightjar.mast.dal.api.plugin.SimSlot
+import dev.nightjar.mast.dal.api.plugin.TxnId
+import dev.nightjar.mast.store.api.CellKey
+import dev.nightjar.mast.store.api.FindingEvidenceRow
+import dev.nightjar.mast.store.api.FindingRow
+import dev.nightjar.mast.store.api.IncidentActionRow
+import dev.nightjar.mast.store.api.IncidentCellRow
+import dev.nightjar.mast.store.api.IncidentGateRow
+import dev.nightjar.mast.store.api.IncidentRow
+import dev.nightjar.mast.store.api.IncidentState
+import dev.nightjar.mast.store.db.NightJarDatabase
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.mapLatest
+import nightjar.contract.v1.Confidence
+import java.security.MessageDigest
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * The Room-backed [IncidentStore] over the incident group tables.
+ *
+ * How the model maps to the tables:
+ * - `incidents` holds the incident row. The verdict codes, the state, the wall-clock span, the fold
+ *   count, the user verdict and the review time map one to one. `verdict_max` keeps the highest
+ *   verdict that was ever stored. `signature_hash` is a SHA-256 of the incident type, the signal
+ *   keys and the tower clusters.
+ * - `incident_sims` links the SIM rows of the real slots. A slot with no `sims` row at the
+ *   incident start cannot be linked; the slot then comes back from the findings of that slot.
+ *   An incident with no linked SIM and no SIM finding comes back as device-wide.
+ * - `incident_cells` holds each cell in the role "serving". The first cell is also the primary
+ *   cell. Cells come back with the primary cell first, then the others in key order.
+ * - `incident_gates` holds one row per applied gate. A gate that stays keeps its first fired time.
+ * - `incident_actions` holds one row per journal transaction. An action row is history: a later
+ *   upsert without the transaction does not remove it. A transaction with no journal row cannot be
+ *   linked and is skipped. The feature, the outcome and the initiator come from the journal
+ *   record of the transaction; each upsert refreshes the outcome. A value the journal does not
+ *   tell is "unknown", never a guess.
+ * - `findings` holds each finding. The fields without a column go into the gate column, see
+ *   [FindingCodec]. `finding_evidence` links the `events` rows of each evidence sequence number
+ *   near the finding time, so retention keeps the evidence events. A sequence number is unique
+ *   only per source and boot, so every match in the window is linked. An event that is not yet
+ *   committed when the finding is written stays unlinked; the sequence numbers stay in the detail.
+ *
+ * The tables hold no elapsed real time. [Incident.startNs], [Incident.endNs] and
+ * [Finding.tsElapsedNs] come back recomputed from the wall-clock times against the current boot,
+ * as the model allows. [Incident.endNs] is never before [Incident.startNs].
+ *
+ * Findings come back ordered by wall-clock time, then by insertion order. Rows that do not decode
+ * (an unknown incident type, verdict or severity, or a time before the epoch) are left out.
+ *
+ * Every write runs in one transaction.
+ */
+@Singleton
+class RoomIncidentStore @Inject constructor(
+    private val db: NightJarDatabase,
+    private val clock: StoreRepoClock,
+    private val journal: JournalStore,
+) : IncidentStore {
+
+    override suspend fun upsert(incident: Incident): IncidentId {
+        require(incident.id.value >= 0) { "An incident ID cannot be negative: ${incident.id.value}" }
+        return db.withTransaction { write(incident) }
+    }
+
+    override suspend fun addFindings(id: IncidentId, findings: List<Finding>) {
+        if (findings.isEmpty()) return
+        db.withTransaction<Unit> {
+            val row = db.incidentDao().incident(id.value) ?: return@withTransaction
+            val current = load(row, ClockReading.of(clock)) ?: return@withTransaction
+            val added = findings.distinct().filter { wanted -> current.signals.none { sameFinding(it, wanted) } }
+            if (added.isNotEmpty()) write(current.copy(signals = current.signals + added))
+        }
+    }
+
+    override suspend fun get(id: IncidentId): Incident? = db.withTransaction {
+        db.incidentDao().incident(id.value)?.let { load(it, ClockReading.of(clock)) }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeOpen(): Flow<List<Incident>> = combine(
+        db.incidentDao().observeIncidents(IncidentState.OPEN),
+        db.invalidationTracker.createFlow(*CHILD_TABLES, emitInitialState = true),
+    ) { rows, _ -> rows }
+        .conflate()
+        .mapLatest { rows ->
+            db.withTransaction {
+                val now = ClockReading.of(clock)
+                rows.mapNotNull { row ->
+                    // Read the row again inside the transaction, so the list is one consistent state.
+                    db.incidentDao().incident(row.id)?.takeIf { it.state == IncidentState.OPEN }?.let { load(it, now) }
+                }.sortedWith(NEWEST_FIRST)
+            }
+        }
+        .distinctUntilChanged()
+
+    override suspend fun list(fromMs: Long, toMs: Long, limit: Int): List<Incident> {
+        require(limit >= 1) { "The limit must be 1 or more: $limit" }
+        if (fromMs > toMs) return emptyList()
+        return db.withTransaction {
+            val ids = ArrayList<Long>()
+            db.query(SimpleSQLiteQuery(LIST_IDS_SQL, arrayOf<Any>(fromMs, toMs, limit))).use { cursor ->
+                while (cursor.moveToNext()) ids += cursor.getLong(0)
+            }
+            val now = ClockReading.of(clock)
+            ids.mapNotNull { id -> db.incidentDao().incident(id)?.let { load(it, now) } }.sortedWith(NEWEST_FIRST)
+        }
+    }
+
+    override suspend fun markReviewed(id: IncidentId) {
+        db.withTransaction<Unit> {
+            val row = db.incidentDao().incident(id.value) ?: return@withTransaction
+            if (row.reviewedMs == null) db.incidentDao().updateIncident(row.copy(reviewedMs = clock.wallMs()))
+        }
+    }
+
+    override suspend fun setUserVerdict(id: IncidentId, verdict: UserVerdict) {
+        db.withTransaction<Unit> {
+            val row = db.incidentDao().incident(id.value) ?: return@withTransaction
+            if (row.userVerdict == verdict.key) return@withTransaction
+            val at = if (verdict.key == null) null else clock.wallMs()
+            db.incidentDao().updateIncident(row.copy(userVerdict = verdict.key, userVerdictMs = at))
+        }
+    }
+
+    // ----- Write path (inside a transaction) -----
+
+    private suspend fun write(incident: Incident): IncidentId {
+        val incidents = db.incidentDao()
+        val nowMs = clock.wallMs()
+        val existing = if (incident.id.value == 0L) null else incidents.incident(incident.id.value)
+        val cellKeys = incident.cells.mapNotNull { CellKey.of(it) }.distinct()
+        val userVerdictKey = incident.userVerdict.key
+        val row = IncidentRow(
+            id = existing?.id ?: incident.id.value,
+            kind = incident.type.key,
+            verdict = incident.verdict.code,
+            verdictMax = maxOf(existing?.verdictMax ?: incident.verdict.code, incident.verdict.code),
+            verdictPreGate = incident.verdictBeforeGates.code,
+            state = if (incident.open) IncidentState.OPEN else IncidentState.CLOSED,
+            signatureHash = signatureOf(incident),
+            primaryCellKey = cellKeys.firstOrNull(),
+            openedMs = incident.startEpochMs,
+            lastMs = incident.endEpochMs,
+            closedMs = if (incident.open) null else existing?.closedMs ?: nowMs,
+            foldCount = incident.foldCount,
+            userVerdict = userVerdictKey,
+            userVerdictMs = when {
+                userVerdictKey == null -> null
+                existing?.userVerdict == userVerdictKey -> existing.userVerdictMs ?: nowMs
+                else -> nowMs
+            },
+            reviewedMs = if (incident.reviewed) existing?.reviewedMs ?: nowMs else null,
+            ruleVersion = existing?.ruleVersion ?: RULE_VERSION,
+        )
+        val id = if (existing == null) incidents.insertIncident(row) else row.id.also { incidents.updateIncident(row) }
+
+        writeSims(id, incident)
+        exec("DELETE FROM incident_cells WHERE incident_id = ?", id)
+        incidents.addCells(cellKeys.map { IncidentCellRow(incidentId = id, cellKey = it, role = ROLE_SERVING) })
+        writeGates(id, incident.gatesApplied, nowMs)
+        writeActions(id, incident.actionsTaken, nowMs)
+        writeFindings(id, incident.type, incident.signals)
+        return IncidentId(id)
+    }
+
+    private suspend fun writeSims(id: Long, incident: Incident) {
+        exec("DELETE FROM incident_sims WHERE incident_id = ?", id)
+        val simIds = incident.sims.filterNot { it.isDevice }
+            .mapNotNull { db.eventDao().simIdForSlot(it, incident.startEpochMs) }
+            .distinct()
+        db.incidentDao().addSims(id, simIds)
+    }
+
+    private suspend fun writeGates(id: Long, gates: Set<GateId>, nowMs: Long) {
+        val incidents = db.incidentDao()
+        val before = incidents.gates(id).associateBy { it.gateId }
+        exec("DELETE FROM incident_gates WHERE incident_id = ?", id)
+        for (gate in gates.sortedBy { it.id }) {
+            val kept = before[gate.id]
+            incidents.putGate(
+                IncidentGateRow(
+                    incidentId = id,
+                    gateId = gate.id,
+                    firedMs = kept?.firedMs ?: nowMs,
+                    detail = kept?.detail,
+                ),
+            )
+        }
+    }
+
+    /**
+     * Links each journal transaction of [txns] to incident [id]. The feature, the outcome and who
+     * started it come from the journal record of the transaction, never from a guess. A row that is
+     * already linked gets the current outcome of its record, so a later revert shows. A record that
+     * cannot be read gives [UNKNOWN] for the values it would give.
+     */
+    private suspend fun writeActions(id: Long, txns: List<TxnId>, nowMs: Long) {
+        val incidents = db.incidentDao()
+        val linked = incidents.actions(id).filter { it.journalTxn != null }.associateBy { it.journalTxn }
+        val written = HashSet<String>()
+        for (txn in txns.distinct()) {
+            val text = txn.toText()
+            if (!written.add(text) || !journalHas(text)) continue
+            val record = journal.get(txn)
+            val outcome = outcomeOf(record)
+            val existing = linked[text]
+            if (existing != null) {
+                if (existing.outcome != outcome) updateOutcome(existing.id, outcome)
+                continue
+            }
+            incidents.insertAction(
+                IncidentActionRow(
+                    incidentId = id,
+                    featureId = record?.featureId ?: UNKNOWN,
+                    journalTxn = text,
+                    initiatedBy = initiatedByOf(record),
+                    outcome = outcome,
+                    tsMs = record?.begunMs ?: nowMs,
+                ),
+            )
+        }
+    }
+
+    private fun updateOutcome(actionId: Long, outcome: String) {
+        db.openHelper.writableDatabase.compileStatement(UPDATE_OUTCOME_SQL).use { statement ->
+            statement.bindString(1, outcome)
+            statement.bindLong(2, actionId)
+            statement.executeUpdateDelete()
+        }
+    }
+
+    /**
+     * Makes the finding rows of incident [id] hold exactly [signals]. A stored row that decodes to a
+     * wanted finding is kept with its id; the other stored rows are deleted and the missing findings
+     * are inserted.
+     */
+    private suspend fun writeFindings(id: Long, incidentType: IncidentType, signals: List<Finding>) {
+        val now = ClockReading.of(clock)
+        val stored = db.findingDao().findingsForIncident(id).map { row ->
+            row to decodeFinding(row, incidentType, now)
+        }.toMutableList()
+        for (finding in signals) {
+            val match = stored.indexOfFirst { (_, decoded) -> decoded != null && sameFinding(decoded, finding) }
+            if (match >= 0) {
+                stored.removeAt(match)
+                continue
+            }
+            insertFinding(id, finding)
+        }
+        for ((row, _) in stored) exec("DELETE FROM findings WHERE id = ?", row.id)
+    }
+
+    private suspend fun insertFinding(incidentId: Long, finding: Finding) {
+        val simId = if (finding.sim.isDevice) null else db.eventDao().simIdForSlot(finding.sim, finding.tsEpochMs)
+        val findingId = db.findingDao().insertFinding(
+            FindingRow(
+                incidentId = incidentId,
+                analyzerId = finding.analyzerId,
+                analyzerVersion = finding.analyzerVersion,
+                analyzerOrigin = ORIGIN_BUNDLED,
+                signalId = finding.signalKey,
+                severity = finding.rawSeverity.key,
+                strength = finding.signalClass.key,
+                reasonKey = finding.reason,
+                simId = simId,
+                cellKey = finding.cellKey?.let { CellKey.of(it) },
+                tsMs = finding.tsEpochMs,
+                gatesEvaluated = FindingCodec.encode(finding),
+                replayRunId = null,
+            ),
+        )
+        val evidence = finding.evidenceSeqs.distinct().flatMapIndexed { index, seq ->
+            eventIdsFor(seq, finding.tsEpochMs).map { eventId ->
+                FindingEvidenceRow(findingId = findingId, eventId = eventId, seq = index)
+            }
+        }
+        db.findingDao().insertEvidence(evidence)
+    }
+
+    /** The sequence numbers of the `events` rows [eventIds], in that order. Rows that aged out are left out. */
+    private fun seqsOfEvents(eventIds: List<Long>): List<Long> = eventIds.mapNotNull { id ->
+        db.openHelper.writableDatabase.query(EVENT_SEQ_SQL, arrayOf<Any?>(id)).use { cursor ->
+            if (cursor.moveToFirst()) cursor.getLong(0) else null
+        }
+    }.distinct()
+
+    /**
+     * The `events` row IDs of the event sequence number [seq] near the finding time [findingMs]:
+     * from [EVIDENCE_LOOKBACK_MS] before it to [EVIDENCE_LOOKAHEAD_MS] after it. A sequence number is
+     * unique only per source and boot, so every match in the window is linked; keeping one event
+     * too many is safe, losing evidence is not.
+     */
+    private fun eventIdsFor(seq: Long, findingMs: Long): List<Long> {
+        val args = arrayOf<Any?>(
+            seq,
+            saturatingSubtract(findingMs, EVIDENCE_LOOKBACK_MS),
+            saturatingAdd(findingMs, EVIDENCE_LOOKAHEAD_MS),
+        )
+        val ids = ArrayList<Long>()
+        db.openHelper.writableDatabase.query(EVENT_IDS_SQL, args).use { cursor ->
+            while (cursor.moveToNext()) ids += cursor.getLong(0)
+        }
+        return ids
+    }
+
+    // ----- Read path (inside a transaction) -----
+
+    private suspend fun load(row: IncidentRow, now: ClockReading): Incident? {
+        val type = IncidentType.fromKey(row.kind) ?: return null
+        val verdict = Verdict.fromCode(row.verdict) ?: return null
+        val verdictBeforeGates = Verdict.fromCode(row.verdictPreGate) ?: return null
+        if (row.openedMs < 0 || row.lastMs < 0) return null
+        val incidents = db.incidentDao()
+        val signals = db.findingDao().findingsForIncident(row.id).mapNotNull { decodeFinding(it, type, now) }
+        val cellRows = incidents.cells(row.id).map { it.cellKey }.distinct()
+        val primary = row.primaryCellKey?.takeIf { it in cellRows }
+        val orderedCells = listOfNotNull(primary) + cellRows.filter { it != primary }.sorted()
+        val startNs = now.elapsedNsAt(row.openedMs)
+        return try {
+            Incident(
+                id = IncidentId(row.id),
+                type = type,
+                verdict = verdict,
+                verdictBeforeGates = verdictBeforeGates,
+                sims = simsOf(row.id, signals),
+                cells = orderedCells.mapNotNull { CellKey.toProto(it) },
+                startNs = startNs,
+                endNs = maxOf(startNs, now.elapsedNsAt(row.lastMs)),
+                startEpochMs = row.openedMs,
+                endEpochMs = row.lastMs,
+                open = row.state == IncidentState.OPEN,
+                foldCount = maxOf(1, row.foldCount),
+                signals = signals,
+                gatesApplied = incidents.gates(row.id).mapNotNullTo(LinkedHashSet()) { GateId.fromId(it.gateId) },
+                actionsTaken = incidents.actions(row.id)
+                    .mapNotNull { action -> action.journalTxn?.let { TxnId.parse(it) } }
+                    .distinct(),
+                userVerdict = UserVerdict.fromKey(row.userVerdict) ?: UserVerdict.NONE,
+                reviewed = row.reviewedMs != null,
+            )
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
+    /** The linked SIM slots; else the SIM slots of the findings; else the device. */
+    private suspend fun simsOf(incidentId: Long, signals: List<Finding>): Set<SimSlot> {
+        val linked = db.incidentDao().simIds(incidentId)
+            .mapNotNullTo(LinkedHashSet()) { db.eventDao().slotForSimId(it) }
+        if (linked.isNotEmpty()) return linked
+        val fromFindings = signals.map { it.sim }.filterNotTo(LinkedHashSet()) { it.isDevice }
+        return fromFindings.ifEmpty { setOf(SimSlot.DEVICE) }
+    }
+
+    private suspend fun decodeFinding(row: FindingRow, incidentType: IncidentType, now: ClockReading): Finding? {
+        if (row.tsMs < 0) return null
+        val column = FindingCodec.decode(row.gatesEvaluated)
+        val detail = column.detail
+        val rawSeverity = RawSeverity.fromKey(row.severity) ?: return null
+        val sim = detail?.sim ?: row.simId?.let { db.eventDao().slotForSimId(it) } ?: SimSlot.DEVICE
+        val evidence = detail?.evidenceSeqs ?: seqsOfEvents(db.findingDao().evidence(row.id).map { it.eventId })
+        return try {
+            Finding(
+                analyzerId = row.analyzerId,
+                analyzerVersion = row.analyzerVersion,
+                sim = sim,
+                rawSeverity = rawSeverity,
+                signalClass = SignalClass.fromKey(row.strength) ?: defaultSignalClass(rawSeverity),
+                incidentType = detail?.incidentType ?: incidentType,
+                reason = row.reasonKey,
+                signalKey = row.signalId,
+                phenomenon = detail?.phenomenon ?: row.signalId,
+                tags = detail?.tags.orEmpty(),
+                clusterKey = detail?.clusterKey ?: Finding.NO_CLUSTER,
+                evidenceSeqs = evidence,
+                gatesEvaluated = column.gates,
+                rateBased = detail?.rateBased ?: false,
+                // A row without the detail claims the lowest confidence, never more than it can show.
+                confidence = detail?.confidence ?: Confidence.CONFIDENCE_LOW,
+                cellKey = row.cellKey?.let { CellKey.toProto(it) },
+                tsElapsedNs = now.elapsedNsAt(row.tsMs),
+                tsEpochMs = row.tsMs,
+                formatArgs = detail?.formatArgs.orEmpty(),
+                // The trigger survives a restart, so a reloaded finding still counts once with
+                // the other findings of the same event.
+                sourceEventSeq = detail?.sourceEventSeq,
+                sourceEventSource = detail?.sourceEventSource,
+                sourceEventBackend = detail?.sourceEventBackend,
+            )
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
+    // ----- Helpers -----
+
+    private fun exec(sql: String, vararg args: Any) {
+        db.openHelper.writableDatabase.execSQL(sql, args)
+    }
+
+    private fun journalHas(txnText: String): Boolean =
+        db.query(SimpleSQLiteQuery(JOURNAL_HAS_SQL, arrayOf<Any>(txnText))).use { it.moveToFirst() }
+
+    internal companion object {
+        /** The rule-set version written to a new incident row. */
+        const val RULE_VERSION: String = "1"
+
+        /** The cell role of every incident cell: the model holds the involved serving cells. */
+        const val ROLE_SERVING: String = "serving"
+
+        /**
+         * The action value when the journal does not tell it. The schema comments list
+         * applied | failed | vetoed | reverted for the outcome and user | policy | notification for
+         * the initiator; the columns have no check, and no listed value is honest here.
+         */
+        const val UNKNOWN: String = "unknown"
+
+        const val OUTCOME_APPLIED: String = "applied"
+        const val OUTCOME_FAILED: String = "failed"
+        const val OUTCOME_VETOED: String = "vetoed"
+        const val OUTCOME_REVERTED: String = "reverted"
+
+        const val INITIATED_BY_USER: String = "user"
+        const val INITIATED_BY_POLICY: String = "policy"
+
+        private const val UPDATE_OUTCOME_SQL = "UPDATE incident_actions SET outcome = ? WHERE id = ?"
+
+        /**
+         * The outcome of the transaction [record]: committed is applied, failed is failed, reverted
+         * is reverted, and an abort whose reason names a veto is vetoed. A transaction that is still
+         * open, another abort, or a missing record is [UNKNOWN].
+         */
+        fun outcomeOf(record: JournalRecord?): String = when (record?.state) {
+            JournalState.COMMITTED -> OUTCOME_APPLIED
+            JournalState.FAILED -> OUTCOME_FAILED
+            JournalState.REVERTED -> OUTCOME_REVERTED
+            JournalState.ABORTED ->
+                if (record?.abortReason?.contains("veto", ignoreCase = true) == true) OUTCOME_VETOED else UNKNOWN
+            JournalState.BEGUN, null -> UNKNOWN
+        }
+
+        /**
+         * Who started the transaction [record], from its journal trigger. The reconciler writes
+         * `source:` and the layer that wanted the value, or `user` for the user's own toggle. A preset or
+         * an overlay (a trigger rule or an attack response) is the policy; the user's toggle, an
+         * override, a research change or a restore-all is the user. A lockdown can come from the user or
+         * from a rule, and a missing record or another trigger is [UNKNOWN].
+         */
+        fun initiatedByOf(record: JournalRecord?): String {
+            val trigger = record?.trigger ?: return UNKNOWN
+            val source = trigger.removePrefix(SOURCE_TRIGGER_PREFIX)
+            return when {
+                source == "preset" || source.startsWith("overlay:") || trigger.startsWith("trigger:") -> INITIATED_BY_POLICY
+                source == "override" || trigger == "user" || trigger == "research" || trigger == "restore_all" -> INITIATED_BY_USER
+                else -> UNKNOWN
+            }
+        }
+
+        /** The prefix of a reconciler trigger that names the source of the desired value. */
+        private const val SOURCE_TRIGGER_PREFIX: String = "source:"
+
+        /** The finding model has no origin. Every stored finding is marked as bundled. */
+        const val ORIGIN_BUNDLED: String = "bundled"
+
+        private val CHILD_TABLES = arrayOf(
+            "incident_sims",
+            "incident_cells",
+            "incident_gates",
+            "incident_actions",
+            "findings",
+            "finding_evidence",
+            "sims",
+        )
+
+        private const val LIST_IDS_SQL =
+            "SELECT id FROM incidents WHERE opened_ms >= ? AND opened_ms <= ? ORDER BY opened_ms DESC, id DESC LIMIT ?"
+
+        private const val JOURNAL_HAS_SQL = "SELECT 1 FROM journal WHERE txn_id = ? LIMIT 1"
+
+        /** The most `events` rows linked for one sequence number. */
+        const val MAX_EVIDENCE_MATCHES: Int = 16
+
+        private const val EVENT_IDS_SQL = "SELECT id FROM events WHERE seq = ? AND ts_ms >= ? AND ts_ms <= ? " +
+            "ORDER BY id LIMIT $MAX_EVIDENCE_MATCHES"
+
+        private const val EVENT_SEQ_SQL = "SELECT seq FROM events WHERE id = ?"
+
+        /** How far before a finding its evidence events can be. */
+        const val EVIDENCE_LOOKBACK_MS: Long = 24L * 60L * 60L * 1_000L
+
+        /** How far after a finding its evidence events can be (a wall clock that moved back). */
+        const val EVIDENCE_LOOKAHEAD_MS: Long = 60L * 1_000L
+
+        /** Newest first: by start time, then by ID. */
+        val NEWEST_FIRST: Comparator<Incident> =
+            compareByDescending<Incident> { it.startEpochMs }.thenByDescending { it.id.value }
+
+        /**
+         * True when [stored] is [wanted] as the tables can hold it: equal apart from the elapsed time,
+         * which the tables recompute.
+         */
+        fun sameFinding(stored: Finding, wanted: Finding): Boolean =
+            stored == wanted.copy(tsElapsedNs = stored.tsElapsedNs)
+
+        /** The folding key: incident type, signal keys and tower clusters, sorted, hashed. */
+        fun signatureOf(incident: Incident): String {
+            val signals = incident.signals.map { it.signalKey }.distinct().sorted()
+            val clusters = incident.signals.map { it.clusterKey }
+                .filter { it != Finding.NO_CLUSTER }
+                .distinct()
+                .sorted()
+            val text = buildString {
+                append(incident.type.key)
+                append('|')
+                append(signals.joinToString(","))
+                append('|')
+                append(clusters.joinToString(","))
+            }
+            val digest = MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
+            return digest.joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        }
+    }
+}

@@ -1,0 +1,4006 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 3,
+    "identityHash": "cdd1f352e23078c009a20301929871fa",
+    "entities": [
+      {
+        "tableName": "schema_meta",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`key` TEXT NOT NULL, `value` TEXT NOT NULL, PRIMARY KEY(`key`))",
+        "fields": [
+          {
+            "fieldPath": "key",
+            "columnName": "key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "value",
+            "columnName": "value",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "key"
+          ]
+        }
+      },
+      {
+        "tableName": "sims",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `iccid_hash` TEXT NOT NULL, `iccid_tail` TEXT, `slot` INTEGER, `sub_id` INTEGER, `home_plmn` TEXT, `operator_name` TEXT, `chip_color` TEXT NOT NULL, `first_seen_ms` INTEGER NOT NULL, `last_seen_ms` INTEGER NOT NULL, `active` INTEGER NOT NULL DEFAULT 1)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "iccidHash",
+            "columnName": "iccid_hash",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "iccidTail",
+            "columnName": "iccid_tail",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "slot",
+            "columnName": "slot",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "subId",
+            "columnName": "sub_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "homePlmn",
+            "columnName": "home_plmn",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "operatorName",
+            "columnName": "operator_name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "chipColor",
+            "columnName": "chip_color",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "firstSeenMs",
+            "columnName": "first_seen_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSeenMs",
+            "columnName": "last_seen_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "active",
+            "columnName": "active",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_sims_iccid_hash",
+            "unique": true,
+            "columnNames": [
+              "iccid_hash"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `idx_sims_iccid_hash` ON `${TABLE_NAME}` (`iccid_hash`)"
+          },
+          {
+            "name": "idx_sims_slot",
+            "unique": false,
+            "columnNames": [
+              "slot"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_sims_slot` ON `${TABLE_NAME}` (`slot`)"
+          }
+        ]
+      },
+      {
+        "tableName": "events",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `boot_id` TEXT NOT NULL, `source` INTEGER NOT NULL, `seq` INTEGER NOT NULL, `ts_elapsed_ns` INTEGER NOT NULL, `ts_ms` INTEGER NOT NULL, `sim_id` INTEGER, `confidence` INTEGER NOT NULL, `backend` TEXT NOT NULL, `type` INTEGER NOT NULL, `schema_version` INTEGER NOT NULL, `payload` BLOB NOT NULL, `raw_refs` BLOB, `qdb_ref` TEXT, `cell_key` TEXT, `emergency` INTEGER NOT NULL DEFAULT 0, FOREIGN KEY(`sim_id`) REFERENCES `sims`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bootId",
+            "columnName": "boot_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "seq",
+            "columnName": "seq",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tsElapsedNs",
+            "columnName": "ts_elapsed_ns",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tsMs",
+            "columnName": "ts_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "simId",
+            "columnName": "sim_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "confidence",
+            "columnName": "confidence",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "backend",
+            "columnName": "backend",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "type",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "schemaVersion",
+            "columnName": "schema_version",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "payload",
+            "columnName": "payload",
+            "affinity": "BLOB",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rawRefs",
+            "columnName": "raw_refs",
+            "affinity": "BLOB"
+          },
+          {
+            "fieldPath": "qdbRef",
+            "columnName": "qdb_ref",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "cellKey",
+            "columnName": "cell_key",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "emergency",
+            "columnName": "emergency",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_events_boot_source_seq",
+            "unique": true,
+            "columnNames": [
+              "boot_id",
+              "source",
+              "seq"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `idx_events_boot_source_seq` ON `${TABLE_NAME}` (`boot_id`, `source`, `seq`)"
+          },
+          {
+            "name": "idx_events_ts",
+            "unique": false,
+            "columnNames": [
+              "ts_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_events_ts` ON `${TABLE_NAME}` (`ts_ms`)"
+          },
+          {
+            "name": "idx_events_sim_type_ts",
+            "unique": false,
+            "columnNames": [
+              "sim_id",
+              "type",
+              "ts_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_events_sim_type_ts` ON `${TABLE_NAME}` (`sim_id`, `type`, `ts_ms`)"
+          },
+          {
+            "name": "idx_events_cell_ts",
+            "unique": false,
+            "columnNames": [
+              "cell_key",
+              "ts_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_events_cell_ts` ON `${TABLE_NAME}` (`cell_key`, `ts_ms`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "sims",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sim_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "raw_frames",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `boot_id` TEXT NOT NULL, `raw_ref` INTEGER NOT NULL, `ts_ms` INTEGER NOT NULL, `codec` TEXT NOT NULL, `log_code` INTEGER, `identifier_bearing` INTEGER NOT NULL DEFAULT 0, `available` INTEGER NOT NULL DEFAULT 1, `bytes` BLOB)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bootId",
+            "columnName": "boot_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rawRef",
+            "columnName": "raw_ref",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tsMs",
+            "columnName": "ts_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "codec",
+            "columnName": "codec",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "logCode",
+            "columnName": "log_code",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "identifierBearing",
+            "columnName": "identifier_bearing",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "available",
+            "columnName": "available",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "bytes",
+            "columnName": "bytes",
+            "affinity": "BLOB"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_raw_frames_boot_ref",
+            "unique": true,
+            "columnNames": [
+              "boot_id",
+              "raw_ref"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `idx_raw_frames_boot_ref` ON `${TABLE_NAME}` (`boot_id`, `raw_ref`)"
+          },
+          {
+            "name": "idx_raw_frames_ts",
+            "unique": false,
+            "columnNames": [
+              "ts_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_raw_frames_ts` ON `${TABLE_NAME}` (`ts_ms`)"
+          }
+        ]
+      },
+      {
+        "tableName": "raw_slices",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `kind` TEXT NOT NULL, `from_ms` INTEGER NOT NULL, `to_ms` INTEGER NOT NULL, `file_name` TEXT NOT NULL, `size_bytes` INTEGER NOT NULL, `sha256` TEXT NOT NULL, `incident_id` INTEGER, `reason` TEXT NOT NULL, `state` TEXT NOT NULL, `created_ms` INTEGER NOT NULL, FOREIGN KEY(`incident_id`) REFERENCES `incidents`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fromMs",
+            "columnName": "from_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "toMs",
+            "columnName": "to_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fileName",
+            "columnName": "file_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sizeBytes",
+            "columnName": "size_bytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sha256",
+            "columnName": "sha256",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "incidentId",
+            "columnName": "incident_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "reason",
+            "columnName": "reason",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "state",
+            "columnName": "state",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdMs",
+            "columnName": "created_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_raw_slices_incident",
+            "unique": false,
+            "columnNames": [
+              "incident_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_raw_slices_incident` ON `${TABLE_NAME}` (`incident_id`)"
+          },
+          {
+            "name": "idx_raw_slices_from",
+            "unique": false,
+            "columnNames": [
+              "from_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_raw_slices_from` ON `${TABLE_NAME}` (`from_ms`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "incidents",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "incident_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "pins",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `incident_id` INTEGER, `from_ms` INTEGER NOT NULL, `to_ms` INTEGER NOT NULL, `sim_id` INTEGER, `reason` TEXT NOT NULL, `created_ms` INTEGER NOT NULL, FOREIGN KEY(`incident_id`) REFERENCES `incidents`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`sim_id`) REFERENCES `sims`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "incidentId",
+            "columnName": "incident_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "fromMs",
+            "columnName": "from_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "toMs",
+            "columnName": "to_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "simId",
+            "columnName": "sim_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "reason",
+            "columnName": "reason",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdMs",
+            "columnName": "created_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_pins_range",
+            "unique": false,
+            "columnNames": [
+              "from_ms",
+              "to_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_pins_range` ON `${TABLE_NAME}` (`from_ms`, `to_ms`)"
+          },
+          {
+            "name": "idx_pins_incident",
+            "unique": false,
+            "columnNames": [
+              "incident_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_pins_incident` ON `${TABLE_NAME}` (`incident_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "incidents",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "incident_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "sims",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sim_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "pinned_events",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`incident_id` INTEGER NOT NULL, `event_id` INTEGER NOT NULL, PRIMARY KEY(`incident_id`, `event_id`), FOREIGN KEY(`incident_id`) REFERENCES `incidents`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`event_id`) REFERENCES `events`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "incidentId",
+            "columnName": "incident_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "eventId",
+            "columnName": "event_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "incident_id",
+            "event_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_pinned_events_event",
+            "unique": false,
+            "columnNames": [
+              "event_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_pinned_events_event` ON `${TABLE_NAME}` (`event_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "incidents",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "incident_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "events",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "event_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "incident_sims",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`incident_id` INTEGER NOT NULL, `sim_id` INTEGER NOT NULL, PRIMARY KEY(`incident_id`, `sim_id`), FOREIGN KEY(`incident_id`) REFERENCES `incidents`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`sim_id`) REFERENCES `sims`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "fields": [
+          {
+            "fieldPath": "incidentId",
+            "columnName": "incident_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "simId",
+            "columnName": "sim_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "incident_id",
+            "sim_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_incident_sims_sim",
+            "unique": false,
+            "columnNames": [
+              "sim_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_incident_sims_sim` ON `${TABLE_NAME}` (`sim_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "incidents",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "incident_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "sims",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sim_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "incident_cells",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`incident_id` INTEGER NOT NULL, `cell_key` TEXT NOT NULL, `role` TEXT NOT NULL, PRIMARY KEY(`incident_id`, `cell_key`, `role`), FOREIGN KEY(`incident_id`) REFERENCES `incidents`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "incidentId",
+            "columnName": "incident_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cellKey",
+            "columnName": "cell_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "role",
+            "columnName": "role",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "incident_id",
+            "cell_key",
+            "role"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_incident_cells_cell",
+            "unique": false,
+            "columnNames": [
+              "cell_key"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_incident_cells_cell` ON `${TABLE_NAME}` (`cell_key`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "incidents",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "incident_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "incident_gates",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`incident_id` INTEGER NOT NULL, `gate_id` TEXT NOT NULL, `fired_ms` INTEGER NOT NULL, `detail` TEXT, PRIMARY KEY(`incident_id`, `gate_id`), FOREIGN KEY(`incident_id`) REFERENCES `incidents`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "incidentId",
+            "columnName": "incident_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "gateId",
+            "columnName": "gate_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "firedMs",
+            "columnName": "fired_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "detail",
+            "columnName": "detail",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "incident_id",
+            "gate_id"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "incidents",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "incident_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "incident_actions",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `incident_id` INTEGER NOT NULL, `feature_id` TEXT NOT NULL, `journal_txn` TEXT, `initiated_by` TEXT NOT NULL, `outcome` TEXT NOT NULL, `ts_ms` INTEGER NOT NULL, FOREIGN KEY(`incident_id`) REFERENCES `incidents`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`journal_txn`) REFERENCES `journal`(`txn_id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "incidentId",
+            "columnName": "incident_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "featureId",
+            "columnName": "feature_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "journalTxn",
+            "columnName": "journal_txn",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "initiatedBy",
+            "columnName": "initiated_by",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "outcome",
+            "columnName": "outcome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tsMs",
+            "columnName": "ts_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_incident_actions_incident",
+            "unique": false,
+            "columnNames": [
+              "incident_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_incident_actions_incident` ON `${TABLE_NAME}` (`incident_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "incidents",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "incident_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "journal",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "journal_txn"
+            ],
+            "referencedColumns": [
+              "txn_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "finding_evidence",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`finding_id` INTEGER NOT NULL, `event_id` INTEGER NOT NULL, `seq` INTEGER NOT NULL, PRIMARY KEY(`finding_id`, `event_id`), FOREIGN KEY(`finding_id`) REFERENCES `findings`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "findingId",
+            "columnName": "finding_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "eventId",
+            "columnName": "event_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "seq",
+            "columnName": "seq",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "finding_id",
+            "event_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_finding_evidence_event",
+            "unique": false,
+            "columnNames": [
+              "event_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_finding_evidence_event` ON `${TABLE_NAME}` (`event_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "findings",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "finding_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "cells",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`cell_key` TEXT NOT NULL, `net_type` TEXT NOT NULL, `mcc` INTEGER, `mnc` INTEGER, `tac_lac` INTEGER, `cid` INTEGER, `pci` INTEGER, `arfcn` INTEGER, `band` TEXT, `first_seen_ms` INTEGER NOT NULL, `last_seen_ms` INTEGER NOT NULL, `serving_count` INTEGER NOT NULL DEFAULT 0, `neighbour_count` INTEGER NOT NULL DEFAULT 0, `approx_lat` REAL, `approx_lon` REAL, `approx_acc_m` REAL, `last_rsrp` REAL, `incident_count` INTEGER NOT NULL DEFAULT 0, `tower_listed` INTEGER, PRIMARY KEY(`cell_key`))",
+        "fields": [
+          {
+            "fieldPath": "cellKey",
+            "columnName": "cell_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "netType",
+            "columnName": "net_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mcc",
+            "columnName": "mcc",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "mnc",
+            "columnName": "mnc",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "tacLac",
+            "columnName": "tac_lac",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "cid",
+            "columnName": "cid",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "pci",
+            "columnName": "pci",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "arfcn",
+            "columnName": "arfcn",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "band",
+            "columnName": "band",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "firstSeenMs",
+            "columnName": "first_seen_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSeenMs",
+            "columnName": "last_seen_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "servingCount",
+            "columnName": "serving_count",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "neighbourCount",
+            "columnName": "neighbour_count",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "approxLat",
+            "columnName": "approx_lat",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "approxLon",
+            "columnName": "approx_lon",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "approxAccM",
+            "columnName": "approx_acc_m",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "lastRsrp",
+            "columnName": "last_rsrp",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "incidentCount",
+            "columnName": "incident_count",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "towerListed",
+            "columnName": "tower_listed",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "cell_key"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_cells_last_seen",
+            "unique": false,
+            "columnNames": [
+              "last_seen_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_cells_last_seen` ON `${TABLE_NAME}` (`last_seen_ms`)"
+          },
+          {
+            "name": "idx_cells_plmn_tac",
+            "unique": false,
+            "columnNames": [
+              "mcc",
+              "mnc",
+              "tac_lac"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_cells_plmn_tac` ON `${TABLE_NAME}` (`mcc`, `mnc`, `tac_lac`)"
+          },
+          {
+            "name": "idx_cells_pci_arfcn",
+            "unique": false,
+            "columnNames": [
+              "pci",
+              "arfcn"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_cells_pci_arfcn` ON `${TABLE_NAME}` (`pci`, `arfcn`)"
+          }
+        ]
+      },
+      {
+        "tableName": "cell_sightings",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `ts_ms` INTEGER NOT NULL, `sim_id` INTEGER, `cell_key` TEXT NOT NULL, `role` TEXT NOT NULL, `rsrp` REAL, `lat` REAL, `lon` REAL, `acc_m` REAL, FOREIGN KEY(`sim_id`) REFERENCES `sims`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tsMs",
+            "columnName": "ts_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "simId",
+            "columnName": "sim_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "cellKey",
+            "columnName": "cell_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "role",
+            "columnName": "role",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rsrp",
+            "columnName": "rsrp",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "lat",
+            "columnName": "lat",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "lon",
+            "columnName": "lon",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "accM",
+            "columnName": "acc_m",
+            "affinity": "REAL"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_cell_sightings_cell_ts",
+            "unique": false,
+            "columnNames": [
+              "cell_key",
+              "ts_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_cell_sightings_cell_ts` ON `${TABLE_NAME}` (`cell_key`, `ts_ms`)"
+          },
+          {
+            "name": "idx_cell_sightings_ts",
+            "unique": false,
+            "columnNames": [
+              "ts_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_cell_sightings_ts` ON `${TABLE_NAME}` (`ts_ms`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "sims",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sim_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "cell_samples",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `ts_ms` INTEGER NOT NULL, `sim_id` INTEGER NOT NULL, `net_type` TEXT NOT NULL, `band` TEXT, `arfcn` INTEGER, `pci` INTEGER, `cell_key` TEXT, `tac` INTEGER, `rsrp` REAL, `rsrq` REAL, `sinr` REAL, `ta` INTEGER, `nr_state` TEXT, `screen_on` INTEGER NOT NULL, FOREIGN KEY(`sim_id`) REFERENCES `sims`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tsMs",
+            "columnName": "ts_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "simId",
+            "columnName": "sim_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "netType",
+            "columnName": "net_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "band",
+            "columnName": "band",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "arfcn",
+            "columnName": "arfcn",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "pci",
+            "columnName": "pci",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "cellKey",
+            "columnName": "cell_key",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "tac",
+            "columnName": "tac",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "rsrp",
+            "columnName": "rsrp",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "rsrq",
+            "columnName": "rsrq",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "sinr",
+            "columnName": "sinr",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "ta",
+            "columnName": "ta",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "nrState",
+            "columnName": "nr_state",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "screenOn",
+            "columnName": "screen_on",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_cell_samples_sim_ts",
+            "unique": false,
+            "columnNames": [
+              "sim_id",
+              "ts_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_cell_samples_sim_ts` ON `${TABLE_NAME}` (`sim_id`, `ts_ms`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "sims",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sim_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "cell_sample_rollups",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`sim_id` INTEGER NOT NULL, `minute_ms` INTEGER NOT NULL, `cell_key` TEXT, `net_type` TEXT, `net_type_seconds` TEXT NOT NULL, `rsrp_min` REAL, `rsrp_mean` REAL, `rsrp_max` REAL, `rsrq_min` REAL, `rsrq_mean` REAL, `rsrq_max` REAL, `sinr_min` REAL, `sinr_mean` REAL, `sinr_max` REAL, `ta_min` INTEGER, `ta_max` INTEGER, `sample_count` INTEGER NOT NULL, PRIMARY KEY(`sim_id`, `minute_ms`), FOREIGN KEY(`sim_id`) REFERENCES `sims`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "fields": [
+          {
+            "fieldPath": "simId",
+            "columnName": "sim_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "minuteMs",
+            "columnName": "minute_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cellKey",
+            "columnName": "cell_key",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "netType",
+            "columnName": "net_type",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "netTypeSeconds",
+            "columnName": "net_type_seconds",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rsrpMin",
+            "columnName": "rsrp_min",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "rsrpMean",
+            "columnName": "rsrp_mean",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "rsrpMax",
+            "columnName": "rsrp_max",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "rsrqMin",
+            "columnName": "rsrq_min",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "rsrqMean",
+            "columnName": "rsrq_mean",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "rsrqMax",
+            "columnName": "rsrq_max",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "sinrMin",
+            "columnName": "sinr_min",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "sinrMean",
+            "columnName": "sinr_mean",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "sinrMax",
+            "columnName": "sinr_max",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "taMin",
+            "columnName": "ta_min",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "taMax",
+            "columnName": "ta_max",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sampleCount",
+            "columnName": "sample_count",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "sim_id",
+            "minute_ms"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "sims",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sim_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "neighbour_reports",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `ts_ms` INTEGER NOT NULL, `sim_id` INTEGER NOT NULL, `serving_cell_key` TEXT, `neighbours` BLOB NOT NULL, FOREIGN KEY(`sim_id`) REFERENCES `sims`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tsMs",
+            "columnName": "ts_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "simId",
+            "columnName": "sim_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "servingCellKey",
+            "columnName": "serving_cell_key",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "neighbours",
+            "columnName": "neighbours",
+            "affinity": "BLOB",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_neighbour_reports_sim_ts",
+            "unique": false,
+            "columnNames": [
+              "sim_id",
+              "ts_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_neighbour_reports_sim_ts` ON `${TABLE_NAME}` (`sim_id`, `ts_ms`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "sims",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sim_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "sib_neighbour_lists",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `ts_ms` INTEGER NOT NULL, `sim_id` INTEGER NOT NULL, `serving_cell_key` TEXT NOT NULL, `advertised` BLOB NOT NULL, FOREIGN KEY(`sim_id`) REFERENCES `sims`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tsMs",
+            "columnName": "ts_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "simId",
+            "columnName": "sim_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "servingCellKey",
+            "columnName": "serving_cell_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "advertised",
+            "columnName": "advertised",
+            "affinity": "BLOB",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_sib_lists_cell",
+            "unique": false,
+            "columnNames": [
+              "serving_cell_key",
+              "ts_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_sib_lists_cell` ON `${TABLE_NAME}` (`serving_cell_key`, `ts_ms`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "sims",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sim_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "location_fixes",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `ts_ms` INTEGER NOT NULL, `lat` REAL NOT NULL, `lon` REAL NOT NULL, `acc_m` REAL, `speed_mps` REAL, `provider` TEXT NOT NULL, `moving` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tsMs",
+            "columnName": "ts_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lat",
+            "columnName": "lat",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lon",
+            "columnName": "lon",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "accM",
+            "columnName": "acc_m",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "speedMps",
+            "columnName": "speed_mps",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "provider",
+            "columnName": "provider",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "moving",
+            "columnName": "moving",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_location_ts",
+            "unique": false,
+            "columnNames": [
+              "ts_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_location_ts` ON `${TABLE_NAME}` (`ts_ms`)"
+          }
+        ]
+      },
+      {
+        "tableName": "modem_rates",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ts_ms` INTEGER NOT NULL, `sim_id` INTEGER NOT NULL DEFAULT -1, `msg_class` TEXT NOT NULL, `count` INTEGER NOT NULL, `bytes` INTEGER NOT NULL, PRIMARY KEY(`ts_ms`, `msg_class`, `sim_id`))",
+        "fields": [
+          {
+            "fieldPath": "tsMs",
+            "columnName": "ts_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "simId",
+            "columnName": "sim_id",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "-1"
+          },
+          {
+            "fieldPath": "msgClass",
+            "columnName": "msg_class",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "count",
+            "columnName": "count",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bytes",
+            "columnName": "bytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "ts_ms",
+            "msg_class",
+            "sim_id"
+          ]
+        }
+      },
+      {
+        "tableName": "modem_rate_rollups",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`minute_ms` INTEGER NOT NULL, `sim_id` INTEGER NOT NULL DEFAULT -1, `msg_class` TEXT NOT NULL, `count` INTEGER NOT NULL, `bytes` INTEGER NOT NULL, PRIMARY KEY(`minute_ms`, `msg_class`, `sim_id`))",
+        "fields": [
+          {
+            "fieldPath": "minuteMs",
+            "columnName": "minute_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "simId",
+            "columnName": "sim_id",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "-1"
+          },
+          {
+            "fieldPath": "msgClass",
+            "columnName": "msg_class",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "count",
+            "columnName": "count",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bytes",
+            "columnName": "bytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "minute_ms",
+            "msg_class",
+            "sim_id"
+          ]
+        }
+      },
+      {
+        "tableName": "modem_restarts",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `ts_ms` INTEGER NOT NULL, `reason` TEXT, `ssr_count` INTEGER, `cell_key` TEXT, `crash_marker_ref` INTEGER, `event_id` INTEGER)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tsMs",
+            "columnName": "ts_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "reason",
+            "columnName": "reason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "ssrCount",
+            "columnName": "ssr_count",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "cellKey",
+            "columnName": "cell_key",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "crashMarkerRef",
+            "columnName": "crash_marker_ref",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "eventId",
+            "columnName": "event_id",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_modem_restarts_ts",
+            "unique": false,
+            "columnNames": [
+              "ts_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_modem_restarts_ts` ON `${TABLE_NAME}` (`ts_ms`)"
+          }
+        ]
+      },
+      {
+        "tableName": "monitoring_gaps",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `start_ms` INTEGER NOT NULL, `end_ms` INTEGER, `cause` TEXT NOT NULL, `sim_id` INTEGER)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "startMs",
+            "columnName": "start_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "endMs",
+            "columnName": "end_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "cause",
+            "columnName": "cause",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "simId",
+            "columnName": "sim_id",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_gaps_start",
+            "unique": false,
+            "columnNames": [
+              "start_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_gaps_start` ON `${TABLE_NAME}` (`start_ms`)"
+          }
+        ]
+      },
+      {
+        "tableName": "net_type_spans",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `sim_id` INTEGER NOT NULL, `start_ms` INTEGER NOT NULL, `end_ms` INTEGER, `net_type` TEXT NOT NULL, `nr_state` TEXT, `cipher` TEXT, `cell_key` TEXT, FOREIGN KEY(`sim_id`) REFERENCES `sims`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "simId",
+            "columnName": "sim_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "startMs",
+            "columnName": "start_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "endMs",
+            "columnName": "end_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "netType",
+            "columnName": "net_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nrState",
+            "columnName": "nr_state",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "cipher",
+            "columnName": "cipher",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "cellKey",
+            "columnName": "cell_key",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_net_type_spans_sim_start",
+            "unique": false,
+            "columnNames": [
+              "sim_id",
+              "start_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_net_type_spans_sim_start` ON `${TABLE_NAME}` (`sim_id`, `start_ms`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "sims",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sim_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "two_g_presence",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`plmn` TEXT NOT NULL, `place_key` TEXT NOT NULL, `days_seen` INTEGER NOT NULL DEFAULT 0, `first_day` INTEGER, `last_day` INTEGER, `sib_geran_seen` INTEGER NOT NULL DEFAULT 0, `last_incident_ms` INTEGER, PRIMARY KEY(`plmn`, `place_key`))",
+        "fields": [
+          {
+            "fieldPath": "plmn",
+            "columnName": "plmn",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "placeKey",
+            "columnName": "place_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "daysSeen",
+            "columnName": "days_seen",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "firstDay",
+            "columnName": "first_day",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "lastDay",
+            "columnName": "last_day",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sibGeranSeen",
+            "columnName": "sib_geran_seen",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "lastIncidentMs",
+            "columnName": "last_incident_ms",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "plmn",
+            "place_key"
+          ]
+        }
+      },
+      {
+        "tableName": "wifi_familiar",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`bssid_hash` TEXT NOT NULL, `ssid_hash` TEXT NOT NULL, `days_seen` INTEGER NOT NULL DEFAULT 0, `first_day` INTEGER NOT NULL, `last_day` INTEGER NOT NULL, PRIMARY KEY(`bssid_hash`))",
+        "fields": [
+          {
+            "fieldPath": "bssidHash",
+            "columnName": "bssid_hash",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ssidHash",
+            "columnName": "ssid_hash",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "daysSeen",
+            "columnName": "days_seen",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "firstDay",
+            "columnName": "first_day",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastDay",
+            "columnName": "last_day",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "bssid_hash"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_wifi_familiar_ssid",
+            "unique": false,
+            "columnNames": [
+              "ssid_hash"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_wifi_familiar_ssid` ON `${TABLE_NAME}` (`ssid_hash`)"
+          }
+        ]
+      },
+      {
+        "tableName": "tower_packs",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `source` TEXT NOT NULL, `mcc` INTEGER NOT NULL, `version` TEXT NOT NULL, `row_count` INTEGER NOT NULL, `sha256` TEXT NOT NULL, `region_filter` TEXT, `state` TEXT NOT NULL, `imported_ms` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mcc",
+            "columnName": "mcc",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rowCount",
+            "columnName": "row_count",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sha256",
+            "columnName": "sha256",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "regionFilter",
+            "columnName": "region_filter",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "state",
+            "columnName": "state",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "importedMs",
+            "columnName": "imported_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_tower_packs_mcc",
+            "unique": false,
+            "columnNames": [
+              "mcc",
+              "state"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_tower_packs_mcc` ON `${TABLE_NAME}` (`mcc`, `state`)"
+          }
+        ]
+      },
+      {
+        "tableName": "towers",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `pack_id` INTEGER, `source` TEXT NOT NULL, `radio` TEXT NOT NULL, `mcc` INTEGER NOT NULL, `mnc` INTEGER NOT NULL, `area` INTEGER NOT NULL, `cid` INTEGER NOT NULL, `lat` REAL, `lon` REAL, `range_m` INTEGER, `samples` INTEGER, `src_created_ms` INTEGER, `src_updated_ms` INTEGER, `first_seen_ms` INTEGER, `last_seen_ms` INTEGER, `trust` TEXT, FOREIGN KEY(`pack_id`) REFERENCES `tower_packs`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "packId",
+            "columnName": "pack_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "radio",
+            "columnName": "radio",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mcc",
+            "columnName": "mcc",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mnc",
+            "columnName": "mnc",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "area",
+            "columnName": "area",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cid",
+            "columnName": "cid",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lat",
+            "columnName": "lat",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "lon",
+            "columnName": "lon",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "rangeM",
+            "columnName": "range_m",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "samples",
+            "columnName": "samples",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "srcCreatedMs",
+            "columnName": "src_created_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "srcUpdatedMs",
+            "columnName": "src_updated_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "firstSeenMs",
+            "columnName": "first_seen_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "lastSeenMs",
+            "columnName": "last_seen_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "trust",
+            "columnName": "trust",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_towers_key",
+            "unique": true,
+            "columnNames": [
+              "radio",
+              "mcc",
+              "mnc",
+              "area",
+              "cid",
+              "source"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `idx_towers_key` ON `${TABLE_NAME}` (`radio`, `mcc`, `mnc`, `area`, `cid`, `source`)"
+          },
+          {
+            "name": "idx_towers_pack",
+            "unique": false,
+            "columnNames": [
+              "pack_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_towers_pack` ON `${TABLE_NAME}` (`pack_id`)"
+          },
+          {
+            "name": "idx_towers_geo",
+            "unique": false,
+            "columnNames": [
+              "lat",
+              "lon"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_towers_geo` ON `${TABLE_NAME}` (`lat`, `lon`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "tower_packs",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "pack_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "data_packs",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `kind` TEXT NOT NULL, `pack_key` TEXT NOT NULL, `version` INTEGER NOT NULL, `sha256` TEXT NOT NULL, `size_bytes` INTEGER NOT NULL, `signer_key` TEXT, `path` TEXT NOT NULL, `state` TEXT NOT NULL, `reject_reason` TEXT, `installed_ms` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "packKey",
+            "columnName": "pack_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sha256",
+            "columnName": "sha256",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sizeBytes",
+            "columnName": "size_bytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "signerKey",
+            "columnName": "signer_key",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "path",
+            "columnName": "path",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "state",
+            "columnName": "state",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rejectReason",
+            "columnName": "reject_reason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "installedMs",
+            "columnName": "installed_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_data_packs_key_version",
+            "unique": true,
+            "columnNames": [
+              "pack_key",
+              "version"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `idx_data_packs_key_version` ON `${TABLE_NAME}` (`pack_key`, `version`)"
+          }
+        ]
+      },
+      {
+        "tableName": "tile_boxes",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `west` REAL NOT NULL, `south` REAL NOT NULL, `east` REAL NOT NULL, `north` REAL NOT NULL, `zmin` INTEGER NOT NULL, `zmax` INTEGER NOT NULL, `kind` TEXT NOT NULL, `city_key` TEXT, `tile_count` INTEGER NOT NULL, `done_count` INTEGER NOT NULL DEFAULT 0, `bytes` INTEGER NOT NULL DEFAULT 0, `state` TEXT NOT NULL, `created_ms` INTEGER NOT NULL, `last_used_ms` INTEGER)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "west",
+            "columnName": "west",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "south",
+            "columnName": "south",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "east",
+            "columnName": "east",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "north",
+            "columnName": "north",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "zmin",
+            "columnName": "zmin",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "zmax",
+            "columnName": "zmax",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cityKey",
+            "columnName": "city_key",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "tileCount",
+            "columnName": "tile_count",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "doneCount",
+            "columnName": "done_count",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "bytes",
+            "columnName": "bytes",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "state",
+            "columnName": "state",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdMs",
+            "columnName": "created_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastUsedMs",
+            "columnName": "last_used_ms",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "downloads",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `ts_ms` INTEGER NOT NULL, `job_id` TEXT NOT NULL, `purpose` TEXT NOT NULL, `host` TEXT NOT NULL, `path` TEXT NOT NULL, `method` TEXT NOT NULL, `bytes_in` INTEGER NOT NULL, `bytes_out` INTEGER NOT NULL, `status` INTEGER, `duration_ms` INTEGER, `region_box` TEXT, `blocked_reason` TEXT)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tsMs",
+            "columnName": "ts_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "jobId",
+            "columnName": "job_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "purpose",
+            "columnName": "purpose",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "host",
+            "columnName": "host",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "path",
+            "columnName": "path",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "method",
+            "columnName": "method",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bytesIn",
+            "columnName": "bytes_in",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bytesOut",
+            "columnName": "bytes_out",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "durationMs",
+            "columnName": "duration_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "regionBox",
+            "columnName": "region_box",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "blockedReason",
+            "columnName": "blocked_reason",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_downloads_ts",
+            "unique": false,
+            "columnNames": [
+              "ts_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_downloads_ts` ON `${TABLE_NAME}` (`ts_ms`)"
+          }
+        ]
+      },
+      {
+        "tableName": "baselines",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `sim_id` INTEGER NOT NULL, `plmn` TEXT NOT NULL, `metric` TEXT NOT NULL, `area_key` TEXT NOT NULL DEFAULT '', `bin` INTEGER NOT NULL, `stats` BLOB NOT NULL, `learning_state` TEXT NOT NULL, `learning_days` INTEGER NOT NULL, `updated_ms` INTEGER NOT NULL, FOREIGN KEY(`sim_id`) REFERENCES `sims`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "simId",
+            "columnName": "sim_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "plmn",
+            "columnName": "plmn",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "metric",
+            "columnName": "metric",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "areaKey",
+            "columnName": "area_key",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "bin",
+            "columnName": "bin",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stats",
+            "columnName": "stats",
+            "affinity": "BLOB",
+            "notNull": true
+          },
+          {
+            "fieldPath": "learningState",
+            "columnName": "learning_state",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "learningDays",
+            "columnName": "learning_days",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedMs",
+            "columnName": "updated_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_baselines_sim_plmn_metric_area_bin",
+            "unique": true,
+            "columnNames": [
+              "sim_id",
+              "plmn",
+              "metric",
+              "area_key",
+              "bin"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `idx_baselines_sim_plmn_metric_area_bin` ON `${TABLE_NAME}` (`sim_id`, `plmn`, `metric`, `area_key`, `bin`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "sims",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sim_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "analyzer_state",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`analyzer_id` TEXT NOT NULL, `sim_id` INTEGER NOT NULL, `analyzer_version` INTEGER NOT NULL, `state` BLOB NOT NULL, `last_seq` INTEGER, `checkpoint_ms` INTEGER NOT NULL, PRIMARY KEY(`analyzer_id`, `sim_id`))",
+        "fields": [
+          {
+            "fieldPath": "analyzerId",
+            "columnName": "analyzer_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "simId",
+            "columnName": "sim_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "analyzerVersion",
+            "columnName": "analyzer_version",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "state",
+            "columnName": "state",
+            "affinity": "BLOB",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSeq",
+            "columnName": "last_seq",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "checkpointMs",
+            "columnName": "checkpoint_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "analyzer_id",
+            "sim_id"
+          ]
+        }
+      },
+      {
+        "tableName": "policy_state",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`sim_id` INTEGER NOT NULL, `level` TEXT NOT NULL, `lockdown_active` INTEGER NOT NULL DEFAULT 0, `lockdown_end_kind` TEXT, `lockdown_end_value` TEXT, `lockdown_started_ms` INTEGER, `updated_ms` INTEGER NOT NULL, PRIMARY KEY(`sim_id`))",
+        "fields": [
+          {
+            "fieldPath": "simId",
+            "columnName": "sim_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "level",
+            "columnName": "level",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lockdownActive",
+            "columnName": "lockdown_active",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "lockdownEndKind",
+            "columnName": "lockdown_end_kind",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lockdownEndValue",
+            "columnName": "lockdown_end_value",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lockdownStartedMs",
+            "columnName": "lockdown_started_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "updatedMs",
+            "columnName": "updated_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "sim_id"
+          ]
+        }
+      },
+      {
+        "tableName": "policy_overrides",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`sim_id` INTEGER NOT NULL, `feature_id` TEXT NOT NULL, `value` TEXT NOT NULL, `set_ms` INTEGER NOT NULL, PRIMARY KEY(`sim_id`, `feature_id`))",
+        "fields": [
+          {
+            "fieldPath": "simId",
+            "columnName": "sim_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "featureId",
+            "columnName": "feature_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "value",
+            "columnName": "value",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "setMs",
+            "columnName": "set_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "sim_id",
+            "feature_id"
+          ]
+        }
+      },
+      {
+        "tableName": "policy_triggers",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `kind` TEXT NOT NULL, `config` TEXT NOT NULL, `overlay` TEXT NOT NULL, `enabled` INTEGER NOT NULL, `active` INTEGER NOT NULL DEFAULT 0, `last_change_ms` INTEGER)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "config",
+            "columnName": "config",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "overlay",
+            "columnName": "overlay",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "enabled",
+            "columnName": "enabled",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "active",
+            "columnName": "active",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "lastChangeMs",
+            "columnName": "last_change_ms",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "desired_state",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`sim_id` INTEGER NOT NULL, `feature_id` TEXT NOT NULL, `value` TEXT NOT NULL, `source` TEXT NOT NULL, `computed_ms` INTEGER NOT NULL, PRIMARY KEY(`sim_id`, `feature_id`))",
+        "fields": [
+          {
+            "fieldPath": "simId",
+            "columnName": "sim_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "featureId",
+            "columnName": "feature_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "value",
+            "columnName": "value",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "computedMs",
+            "columnName": "computed_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "sim_id",
+            "feature_id"
+          ]
+        }
+      },
+      {
+        "tableName": "journal",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`txn_id` TEXT NOT NULL, `feature_id` TEXT NOT NULL, `action_id` TEXT NOT NULL, `mechanism` TEXT NOT NULL, `target` TEXT NOT NULL, `sim_id` INTEGER, `prev_value` BLOB, `prev_absent` INTEGER NOT NULL DEFAULT 0, `new_value` BLOB, `readback` BLOB, `state` TEXT NOT NULL, `trigger` TEXT NOT NULL, `abort_reason` TEXT, `risky` INTEGER NOT NULL DEFAULT 0, `watchdog_until_ms` INTEGER, `revert_of_txn` TEXT, `begun_ms` INTEGER NOT NULL, `committed_ms` INTEGER, `reverted_ms` INTEGER, PRIMARY KEY(`txn_id`), FOREIGN KEY(`revert_of_txn`) REFERENCES `journal`(`txn_id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "fields": [
+          {
+            "fieldPath": "txnId",
+            "columnName": "txn_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "featureId",
+            "columnName": "feature_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "actionId",
+            "columnName": "action_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mechanism",
+            "columnName": "mechanism",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "target",
+            "columnName": "target",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "simId",
+            "columnName": "sim_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "prevValue",
+            "columnName": "prev_value",
+            "affinity": "BLOB"
+          },
+          {
+            "fieldPath": "prevAbsent",
+            "columnName": "prev_absent",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "newValue",
+            "columnName": "new_value",
+            "affinity": "BLOB"
+          },
+          {
+            "fieldPath": "readback",
+            "columnName": "readback",
+            "affinity": "BLOB"
+          },
+          {
+            "fieldPath": "state",
+            "columnName": "state",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "trigger",
+            "columnName": "trigger",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "abortReason",
+            "columnName": "abort_reason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "risky",
+            "columnName": "risky",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "watchdogUntilMs",
+            "columnName": "watchdog_until_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "revertOfTxn",
+            "columnName": "revert_of_txn",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "begunMs",
+            "columnName": "begun_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "committedMs",
+            "columnName": "committed_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "revertedMs",
+            "columnName": "reverted_ms",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "txn_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_journal_state",
+            "unique": false,
+            "columnNames": [
+              "state"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_journal_state` ON `${TABLE_NAME}` (`state`)"
+          },
+          {
+            "name": "idx_journal_feature",
+            "unique": false,
+            "columnNames": [
+              "feature_id",
+              "begun_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_journal_feature` ON `${TABLE_NAME}` (`feature_id`, `begun_ms`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "journal",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "revert_of_txn"
+            ],
+            "referencedColumns": [
+              "txn_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "backups",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `partition` TEXT NOT NULL, `sha256` TEXT NOT NULL, `size_bytes` INTEGER NOT NULL, `ts_ms` INTEGER NOT NULL, `location` TEXT NOT NULL, `modem_build` TEXT, `verified_ms` INTEGER, `exported_ms` INTEGER)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "partition",
+            "columnName": "partition",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sha256",
+            "columnName": "sha256",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sizeBytes",
+            "columnName": "size_bytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tsMs",
+            "columnName": "ts_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "location",
+            "columnName": "location",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "modemBuild",
+            "columnName": "modem_build",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "verifiedMs",
+            "columnName": "verified_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "exportedMs",
+            "columnName": "exported_ms",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_backups_partition_ts",
+            "unique": false,
+            "columnNames": [
+              "partition",
+              "ts_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_backups_partition_ts` ON `${TABLE_NAME}` (`partition`, `ts_ms`)"
+          }
+        ]
+      },
+      {
+        "tableName": "notifications",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `ts_ms` INTEGER NOT NULL, `incident_id` INTEGER, `sim_id` INTEGER, `kind` TEXT NOT NULL, `channel` TEXT, `verdict` INTEGER, `suppressed_reason` TEXT, `digest_id` INTEGER, `delivered_ms` INTEGER, FOREIGN KEY(`incident_id`) REFERENCES `incidents`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tsMs",
+            "columnName": "ts_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "incidentId",
+            "columnName": "incident_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "simId",
+            "columnName": "sim_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "channel",
+            "columnName": "channel",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "verdict",
+            "columnName": "verdict",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "suppressedReason",
+            "columnName": "suppressed_reason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "digestId",
+            "columnName": "digest_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "deliveredMs",
+            "columnName": "delivered_ms",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_notifications_sim_kind_ts",
+            "unique": false,
+            "columnNames": [
+              "sim_id",
+              "kind",
+              "ts_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_notifications_sim_kind_ts` ON `${TABLE_NAME}` (`sim_id`, `kind`, `ts_ms`)"
+          },
+          {
+            "name": "idx_notifications_digest",
+            "unique": false,
+            "columnNames": [
+              "digest_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_notifications_digest` ON `${TABLE_NAME}` (`digest_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "incidents",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "incident_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "mutes",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `signal_id` TEXT NOT NULL, `sim_id` INTEGER, `muted_ms` INTEGER NOT NULL, `until_ms` INTEGER, `source` TEXT NOT NULL, `unmuted_ms` INTEGER)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "signalId",
+            "columnName": "signal_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "simId",
+            "columnName": "sim_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "mutedMs",
+            "columnName": "muted_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "untilMs",
+            "columnName": "until_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "unmutedMs",
+            "columnName": "unmuted_ms",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_mutes_signal",
+            "unique": false,
+            "columnNames": [
+              "signal_id",
+              "unmuted_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_mutes_signal` ON `${TABLE_NAME}` (`signal_id`, `unmuted_ms`)"
+          }
+        ]
+      },
+      {
+        "tableName": "exports",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `ts_ms` INTEGER NOT NULL, `kind` TEXT NOT NULL, `incident_ids` TEXT, `from_ms` INTEGER, `to_ms` INTEGER, `redaction` TEXT NOT NULL, `includes_raw` INTEGER NOT NULL DEFAULT 0, `chain_head` TEXT, `file_sha256` TEXT NOT NULL, `size_bytes` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tsMs",
+            "columnName": "ts_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "incidentIds",
+            "columnName": "incident_ids",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "fromMs",
+            "columnName": "from_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "toMs",
+            "columnName": "to_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "redaction",
+            "columnName": "redaction",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "includesRaw",
+            "columnName": "includes_raw",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "chainHead",
+            "columnName": "chain_head",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "fileSha256",
+            "columnName": "file_sha256",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sizeBytes",
+            "columnName": "size_bytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "replay_runs",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `created_ms` INTEGER NOT NULL, `source` TEXT NOT NULL, `source_ref` TEXT, `analyzers` TEXT NOT NULL, `state` TEXT NOT NULL, `checkpoint` BLOB, `summary` TEXT, `finished_ms` INTEGER)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdMs",
+            "columnName": "created_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceRef",
+            "columnName": "source_ref",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "analyzers",
+            "columnName": "analyzers",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "state",
+            "columnName": "state",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "checkpoint",
+            "columnName": "checkpoint",
+            "affinity": "BLOB"
+          },
+          {
+            "fieldPath": "summary",
+            "columnName": "summary",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "finishedMs",
+            "columnName": "finished_ms",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "corpus_traces",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `origin` TEXT NOT NULL, `file_name` TEXT NOT NULL, `sha256` TEXT NOT NULL, `labels` TEXT NOT NULL, `imported_ms` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "origin",
+            "columnName": "origin",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fileName",
+            "columnName": "file_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sha256",
+            "columnName": "sha256",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "labels",
+            "columnName": "labels",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "importedMs",
+            "columnName": "imported_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_corpus_traces_sha256",
+            "unique": true,
+            "columnNames": [
+              "sha256"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `idx_corpus_traces_sha256` ON `${TABLE_NAME}` (`sha256`)"
+          }
+        ]
+      },
+      {
+        "tableName": "corpus_results",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`run_id` INTEGER NOT NULL, `analyzer_id` TEXT NOT NULL, `analyzer_version` INTEGER NOT NULL, `tp` INTEGER NOT NULL, `fp` INTEGER NOT NULL, `fn` INTEGER NOT NULL, `precision` REAL, `recall` REAL, PRIMARY KEY(`run_id`, `analyzer_id`, `analyzer_version`), FOREIGN KEY(`run_id`) REFERENCES `replay_runs`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "runId",
+            "columnName": "run_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "analyzerId",
+            "columnName": "analyzer_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "analyzerVersion",
+            "columnName": "analyzer_version",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tp",
+            "columnName": "tp",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fp",
+            "columnName": "fp",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fn",
+            "columnName": "fn",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "precision",
+            "columnName": "precision",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "recall",
+            "columnName": "recall",
+            "affinity": "REAL"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "run_id",
+            "analyzer_id",
+            "analyzer_version"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "replay_runs",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "run_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "research_audit",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `ts_ms` INTEGER NOT NULL, `tool` TEXT NOT NULL, `action` TEXT NOT NULL, `target` TEXT, `is_write` INTEGER NOT NULL, `journal_txn` TEXT, `result` TEXT, FOREIGN KEY(`journal_txn`) REFERENCES `journal`(`txn_id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tsMs",
+            "columnName": "ts_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tool",
+            "columnName": "tool",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "action",
+            "columnName": "action",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "target",
+            "columnName": "target",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isWrite",
+            "columnName": "is_write",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "journalTxn",
+            "columnName": "journal_txn",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "result",
+            "columnName": "result",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_research_audit_ts",
+            "unique": false,
+            "columnNames": [
+              "ts_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_research_audit_ts` ON `${TABLE_NAME}` (`ts_ms`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "journal",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "journal_txn"
+            ],
+            "referencedColumns": [
+              "txn_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "wipe_log",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `ts_ms` INTEGER NOT NULL, `scope` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tsMs",
+            "columnName": "ts_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scope",
+            "columnName": "scope",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "arrival_entries",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `ts_ms` INTEGER NOT NULL, `sim_id` INTEGER NOT NULL, `mcc` TEXT NOT NULL, `place_name` TEXT, `reason` TEXT NOT NULL, `off_minutes` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tsMs",
+            "columnName": "ts_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "simId",
+            "columnName": "sim_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mcc",
+            "columnName": "mcc",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "placeName",
+            "columnName": "place_name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "reason",
+            "columnName": "reason",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "offMinutes",
+            "columnName": "off_minutes",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_arrival_ts",
+            "unique": false,
+            "columnNames": [
+              "ts_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_arrival_ts` ON `${TABLE_NAME}` (`ts_ms`)"
+          }
+        ]
+      },
+      {
+        "tableName": "incidents",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `kind` TEXT NOT NULL, `verdict` INTEGER NOT NULL, `verdict_max` INTEGER NOT NULL, `verdict_pre_gate` INTEGER NOT NULL, `state` TEXT NOT NULL, `signature_hash` TEXT NOT NULL, `primary_cell_key` TEXT, `opened_ms` INTEGER NOT NULL, `last_ms` INTEGER NOT NULL, `closed_ms` INTEGER, `fold_count` INTEGER NOT NULL DEFAULT 1, `user_verdict` TEXT, `user_verdict_ms` INTEGER, `reviewed_ms` INTEGER, `rule_version` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "verdict",
+            "columnName": "verdict",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "verdictMax",
+            "columnName": "verdict_max",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "verdictPreGate",
+            "columnName": "verdict_pre_gate",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "state",
+            "columnName": "state",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "signatureHash",
+            "columnName": "signature_hash",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "primaryCellKey",
+            "columnName": "primary_cell_key",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "openedMs",
+            "columnName": "opened_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastMs",
+            "columnName": "last_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "closedMs",
+            "columnName": "closed_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "foldCount",
+            "columnName": "fold_count",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "userVerdict",
+            "columnName": "user_verdict",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "userVerdictMs",
+            "columnName": "user_verdict_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "reviewedMs",
+            "columnName": "reviewed_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "ruleVersion",
+            "columnName": "rule_version",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_incidents_state_verdict",
+            "unique": false,
+            "columnNames": [
+              "state",
+              "verdict"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_incidents_state_verdict` ON `${TABLE_NAME}` (`state`, `verdict`)"
+          },
+          {
+            "name": "idx_incidents_opened",
+            "unique": false,
+            "columnNames": [
+              "opened_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_incidents_opened` ON `${TABLE_NAME}` (`opened_ms`)"
+          },
+          {
+            "name": "idx_incidents_signature",
+            "unique": false,
+            "columnNames": [
+              "signature_hash",
+              "last_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_incidents_signature` ON `${TABLE_NAME}` (`signature_hash`, `last_ms`)"
+          }
+        ]
+      },
+      {
+        "tableName": "findings",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `incident_id` INTEGER, `analyzer_id` TEXT NOT NULL, `analyzer_version` INTEGER NOT NULL, `analyzer_origin` TEXT NOT NULL, `signal_id` TEXT NOT NULL, `severity` TEXT NOT NULL, `strength` TEXT NOT NULL, `reason_key` TEXT NOT NULL, `sim_id` INTEGER, `cell_key` TEXT, `ts_ms` INTEGER NOT NULL, `gates_evaluated` TEXT NOT NULL, `replay_run_id` INTEGER, FOREIGN KEY(`incident_id`) REFERENCES `incidents`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`sim_id`) REFERENCES `sims`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION , FOREIGN KEY(`replay_run_id`) REFERENCES `replay_runs`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "incidentId",
+            "columnName": "incident_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "analyzerId",
+            "columnName": "analyzer_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "analyzerVersion",
+            "columnName": "analyzer_version",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "analyzerOrigin",
+            "columnName": "analyzer_origin",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "signalId",
+            "columnName": "signal_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "severity",
+            "columnName": "severity",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "strength",
+            "columnName": "strength",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "reasonKey",
+            "columnName": "reason_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "simId",
+            "columnName": "sim_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "cellKey",
+            "columnName": "cell_key",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "tsMs",
+            "columnName": "ts_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "gatesEvaluated",
+            "columnName": "gates_evaluated",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "replayRunId",
+            "columnName": "replay_run_id",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_findings_incident",
+            "unique": false,
+            "columnNames": [
+              "incident_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_findings_incident` ON `${TABLE_NAME}` (`incident_id`)"
+          },
+          {
+            "name": "idx_findings_signal_ts",
+            "unique": false,
+            "columnNames": [
+              "signal_id",
+              "ts_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_findings_signal_ts` ON `${TABLE_NAME}` (`signal_id`, `ts_ms`)"
+          },
+          {
+            "name": "idx_findings_replay",
+            "unique": false,
+            "columnNames": [
+              "replay_run_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_findings_replay` ON `${TABLE_NAME}` (`replay_run_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "incidents",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "incident_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "sims",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sim_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "replay_runs",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "replay_run_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'cdd1f352e23078c009a20301929871fa')"
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The only folder that the export file provider shares: cacheDir/exports/. -->
+<paths>
+    <cache-path
+        name="exports"
+        path="exports/" />
+</paths>

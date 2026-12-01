@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text of the HTML evidence summary inside an export bundle. Plain English (ASD-STE100). -->
+<resources>
+    <string name="export_summary_title">NightJar evidence summary</string>
+    <string name="export_summary_intro">This file shows what NightJar recorded on this phone. Each section is one incident. An alert is evidence, not proof.</string>
+    <string name="export_summary_range">Time range: %1$s to %2$s</string>
+    <string name="export_summary_created">File made: %1$s</string>
+    <string name="export_summary_redacted">Identifiers are hidden. NightJar replaced phone numbers, SIM numbers and device numbers with dots and kept the last 2 digits. Locations are rounded to about 1 km.</string>
+    <string name="export_summary_unredacted">Identifiers are included. The person who made this file chose to show phone numbers, SIM numbers, device numbers and exact locations. Keep this file safe.</string>
+    <string name="export_summary_no_incidents">This file has no incidents. It holds only the records of the time range.</string>
+    <string name="export_summary_incident_heading">Incident %1$d</string>
+
+    <string name="export_verdict_likely_attack">Threat</string>
+    <string name="export_verdict_worth_a_look">Suspicious</string>
+    <string name="export_verdict_info">Information</string>
+    <string name="export_verdict_unknown">Not known</string>
+
+    <string name="export_what_where_when">%1$s on SIM %2$s, on %3$s, from %4$s to %5$s.</string>
+    <string name="export_what_where_when_open">%1$s on SIM %2$s, on %3$s, from %4$s. The incident is still open.</string>
+    <string name="export_sim_unknown">not known</string>
+    <string name="export_network_unknown">a network that is not known</string>
+    <string name="export_network_on">%1$s network %2$s</string>
+    <string name="export_network_type_only">%1$s network</string>
+    <string name="export_net_satellite">Satellite</string>
+
+    <string name="export_kind_forced_2g">The phone was moved to a 2G network</string>
+    <string name="export_kind_encryption_off">Encryption was off on the radio link</string>
+    <string name="export_kind_sim_id_asked">The network asked for the SIM identity</string>
+    <string name="export_kind_untrusted_tower">The phone used a cell that NightJar does not trust</string>
+    <string name="export_kind_locked_out">The network rejected the phone</string>
+    <string name="export_kind_location_asked">The network asked for the phone location</string>
+    <string name="export_kind_sim_command">The SIM card received a command</string>
+    <string name="export_kind_forwarding_changed">Call forwarding changed</string>
+    <string name="export_kind_modem_crashed">The modem stopped and started again</string>
+    <string name="export_kind_service_dropped">The phone lost mobile service</string>
+    <string name="export_kind_device_integrity">A device safety check failed</string>
+    <string name="export_kind_info">NightJar recorded an event</string>
+    <string name="export_kind_other">NightJar recorded an incident</string>
+
+    <string name="export_chart_heading">What happened</string>
+    <string name="export_chart_ladder_summary">Network type over time: %1$s.</string>
+    <string name="export_chart_no_data">No chart: this incident has no network data in the file.</string>
+    <string name="export_chart_time_axis">Time (UTC)</string>
+
+    <string name="export_evidence_heading">Evidence</string>
+    <string name="export_evidence_strong">Strong</string>
+    <string name="export_evidence_medium">Medium</string>
+    <string name="export_evidence_weak">Weak</string>
+    <string name="export_evidence_line">%1$s: %2$d</string>
+    <string name="export_evidence_none">No findings are in this file for this incident.</string>
+
+    <string name="export_harmless_heading">Could it be harmless?</string>
+    <string name="export_harmless_generic">A network fault or network work can cause this.</string>
+    <string name="export_harmless_forced_2g">Some places have only 2G coverage, for example far from towns or inside large buildings.</string>
+    <string name="export_harmless_encryption_off">Some carriers stop encryption for a short time during maintenance.</string>
+    <string name="export_harmless_sim_id_asked">The network can ask for the SIM identity after a network fault or when you travel.</string>
+    <string name="export_harmless_untrusted_tower">A new cell or a cell that is not in the downloaded list can cause this.</string>
+    <string name="export_harmless_locked_out">An account problem or a SIM problem can cause this.</string>
+    <string name="export_harmless_location_asked">An emergency service or a location service of the carrier can ask for the location.</string>
+    <string name="export_harmless_sim_command">The carrier can send SIM commands for updates.</string>
+    <string name="export_harmless_forwarding_changed">You or the carrier can change call forwarding.</string>
+    <string name="export_harmless_modem_crashed">A software fault in the modem can cause this.</string>
+    <string name="export_harmless_service_dropped">Weak coverage or a network fault can cause this.</string>
+    <string name="export_harmless_device_integrity">A system update or a changed setting can cause this.</string>
+
+    <string name="export_actions_heading">What NightJar did</string>
+    <string name="export_actions_none">NightJar did not change a setting for this incident.</string>
+    <string name="export_action_line">%1$s: %2$s, %3$s</string>
+
+    <string name="export_limits_heading">What NightJar cannot see</string>
+    <string name="export_limits_text">NightJar sees only what this phone and its modem report. It cannot see the network side. It cannot prove who caused an event. A gap in the records means that NightJar did not record during that time. NightJar cannot see problems inside your carrier, including the sale of location data.</string>
+
+    <string name="export_verify_heading">How to verify this file</string>
+    <string name="export_verify_step1">1. Unzip the bundle on a computer.</string>
+    <string name="export_verify_step2">2. Run: python3 verify/verify_chain.py with the bundle folder.</string>
+    <string name="export_verify_step3">3. The script must show OK. If a record changed, the script shows the first changed record.</string>
+    <string name="export_verify_chain">Records: %1$d. Last hash: %2$s</string>
+
+    <!-- The PDF report: a title, key and value rows, a chart. -->
+    <string name="export_pdf_title">NightJar evidence report</string>
+    <string name="export_pdf_key_device">Device</string>
+    <string name="export_pdf_key_range">Time range (UTC)</string>
+    <string name="export_pdf_key_created">File made (UTC)</string>
+    <string name="export_pdf_key_masking">Identifiers</string>
+    <string name="export_pdf_range_selection">Selected incidents</string>
+    <string name="export_pdf_masking_on">Masked. Phone, SIM and device numbers show only the last 2 digits. Locations are rounded to about 1 km.</string>
+    <string name="export_pdf_masking_off">Not masked. The file shows phone, SIM and device numbers and exact locations. Keep it safe.</string>
+    <string name="export_pdf_not_known">Not known</string>
+    <string name="export_pdf_none">None</string>
+    <string name="export_pdf_key_time">Time (UTC)</string>
+    <string name="export_pdf_time_closed">%1$s to %2$s</string>
+    <string name="export_pdf_time_open">%1$s, still open</string>
+    <string name="export_pdf_key_sim">SIM</string>
+    <string name="export_pdf_key_network">Network</string>
+    <string name="export_pdf_key_type">Network type</string>
+    <string name="export_pdf_key_verdict">Verdict</string>
+    <string name="export_pdf_key_rule">Rule</string>
+    <string name="export_pdf_key_findings">Findings</string>
+    <string name="export_pdf_key_action">NightJar action</string>
+    <string name="export_pdf_chart_caption">Network type</string>
+</resources>
