@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="timeline_title">Timeline</string>
+    <string name="timeline_action_export">Export</string>
+    <string name="timeline_action_settings">Settings</string>
+
+    <!-- Range segment and day stepper. -->
+    <string name="timeline_range_day">Day</string>
+    <string name="timeline_range_week">7 days</string>
+    <string name="timeline_range_month">30 days</string>
+    <string name="timeline_step_earlier">Earlier</string>
+    <string name="timeline_step_later">Later</string>
+
+    <!-- States. -->
+    <string name="timeline_loading">Loading.</string>
+    <string name="timeline_unavailable">Timeline data is not available.</string>
+    <string name="timeline_unavailable_action">Open Monitoring</string>
+    <string name="timeline_no_network_data">No network data in this range.</string>
+
+    <!-- Share of time on each network, one line for each SIM when the phone has two. -->
+    <string name="timeline_share_sim">SIM %1$d</string>
+    <string name="timeline_share_sim_carrier">SIM %1$d · %2$s</string>
+
+    <!-- Chart key. -->
+    <string name="timeline_key_likely_attack">Threat</string>
+    <string name="timeline_key_worth_a_look">Suspicious</string>
+    <string name="timeline_key_change">NightJar change</string>
+    <string name="timeline_key_cell_change">Cell change</string>
+    <string name="timeline_key_not_encrypted">Not encrypted</string>
+    <string name="timeline_key_not_watching">Not monitored</string>
+
+    <!-- Stat tiles. -->
+    <plurals name="timeline_tile_incidents">
+        <item quantity="one">Incident</item>
+        <item quantity="other">Incidents</item>
+    </plurals>
+    <string name="timeline_tile_two_g">On 2G</string>
+    <plurals name="timeline_tile_new_cells">
+        <item quantity="one">New cell</item>
+        <item quantity="other">New cells</item>
+    </plurals>
+    <string name="timeline_tile_not_watching">Not monitored</string>
+    <!-- Tile of a day with a gap and no incident: the watched time. -->
+    <string name="timeline_tile_watched_clear">Monitored, no incident</string>
+    <string name="timeline_duration">%1$s %2$s</string>
+    <string name="timeline_tile_unit_min">min</string>
+    <string name="timeline_tile_unit_hour">h</string>
+    <string name="timeline_tile_under_one_min">&lt;1</string>
+    <string name="timeline_tile_sim">SIM %1$d</string>
+    <string name="timeline_tile_previous">Before: %1$s</string>
+
+    <!-- Filters. -->
+    <string name="timeline_filter_all">All</string>
+    <string name="timeline_filter_incidents">Incidents</string>
+    <string name="timeline_filter_network">Network</string>
+    <string name="timeline_filter_cells">Cells</string>
+    <string name="timeline_filter_changes">Changes</string>
+    <string name="timeline_filter_gaps">Gaps</string>
+
+    <!-- Scope banner: the list shows less than the range. %1$s lists what it shows. -->
+    <string name="timeline_scope_banner">Showing %1$s</string>
+    <string name="timeline_scope_action">Show all</string>
+    <string name="timeline_scope_incident">one incident</string>
+    <string name="timeline_scope_sim">SIM %1$d</string>
+    <string name="timeline_scope_cell">one cell</string>
+    <string name="timeline_scope_check">one check</string>
+    <string name="timeline_scope_join">%1$s, %2$s</string>
+
+    <!-- Empty list. -->
+    <string name="timeline_empty_all">No events in this range.</string>
+    <string name="timeline_empty_incidents">No incidents in this range.</string>
+    <string name="timeline_empty_network">No network changes in this range.</string>
+    <string name="timeline_empty_cells">No cell changes in this range.</string>
+    <string name="timeline_empty_changes">No NightJar changes in this range.</string>
+    <string name="timeline_empty_gaps">No gaps in monitoring in this range.</string>
+    <string name="timeline_empty_unwatched">Not monitored in this range.</string>
+    <string name="timeline_empty_unwatched_sub">Events in this range are not known.</string>
+    <string name="timeline_empty_partly">Not monitored: %1$s.</string>
+    <!-- Shown only when the encryption state of every SIM was known all range, with no unencrypted time and no new cell. -->
+    <string name="timeline_empty_secure">All time encrypted. Known cells only.</string>
+    <string name="timeline_empty_action">Show all events</string>
+
+    <!-- Event list paging. -->
+    <string name="timeline_show_more">Show more</string>
+    <plurals name="timeline_hidden_rows">
+        <item quantity="one">%1$d more event is not listed. Pick a shorter range.</item>
+        <item quantity="other">%1$d more events are not listed. Pick a shorter range.</item>
+    </plurals>
+
+    <!-- Event rows. -->
+    <string name="timeline_sub_join">%1$s · %2$s</string>
+    <string name="timeline_sub_sim">SIM %1$d</string>
+    <string name="timeline_sub_whole_phone">Whole phone</string>
+    <string name="timeline_sub_all_sims">All SIMs</string>
+    <string name="timeline_level_bad">Threat</string>
+    <string name="timeline_level_warn">Suspicious</string>
+    <string name="timeline_level_info">Info</string>
+    <string name="timeline_sub_blocked">Blocked</string>
+    <string name="timeline_sub_times">%1$d times</string>
+    <string name="timeline_sub_until">until %1$s</string>
+    <string name="timeline_sub_from_net">from %1$s</string>
+
+    <string name="timeline_row_network">Changed to %1$s</string>
+    <plurals name="timeline_row_network_folded">
+        <item quantity="one">%1$d network change</item>
+        <item quantity="other">%1$d network changes</item>
+    </plurals>
+    <string name="timeline_row_cell">Cell change</string>
+    <string name="timeline_row_cell_new">New cell</string>
+    <string name="timeline_row_cell_untrusted">Untrusted cell</string>
+    <plurals name="timeline_row_cell_folded">
+        <item quantity="one">%1$d cell change</item>
+        <item quantity="other">%1$d cell changes</item>
+    </plurals>
+    <string name="timeline_row_arrived">Arrived: %1$s</string>
+    <string name="timeline_arrival_country_code">country code %1$s</string>
+    <string name="timeline_row_change">NightJar change</string>
+    <string name="timeline_row_gap">Not monitored</string>
+    <string name="timeline_row_gap_ongoing">Ongoing</string>
+    <string name="timeline_row_resume">Monitoring again</string>
+
+    <string name="timeline_net_5g">5G</string>
+    <string name="timeline_net_4g">4G</string>
+    <string name="timeline_net_3g">3G</string>
+    <string name="timeline_net_2g">2G</string>
+    <string name="timeline_net_unknown">unknown network</string>
+
+    <string name="timeline_outcome_applied">Applied</string>
+    <string name="timeline_outcome_held">Held</string>
+    <string name="timeline_outcome_failed">Failed</string>
+    <string name="timeline_source_you">You</string>
+    <string name="timeline_source_level">Level</string>
+    <string name="timeline_source_rule">Rule</string>
+    <string name="timeline_source_attack">Attack response</string>
+
+    <string name="timeline_type_forced_2g">Forced onto 2G</string>
+    <string name="timeline_type_encryption_off">Encryption off</string>
+    <string name="timeline_type_sim_id">Identity requests</string>
+    <string name="timeline_type_untrusted_cell">Unusual cell</string>
+    <string name="timeline_type_locked_out">Locked out of the network</string>
+    <string name="timeline_type_location">Location requests</string>
+    <string name="timeline_type_sim_command">Hidden SIM command</string>
+    <string name="timeline_type_forwarding">Call forwarding changed</string>
+    <string name="timeline_type_modem_crashed">Modem restarted</string>
+    <string name="timeline_type_service_dropped">Service dropped</string>
+    <string name="timeline_type_integrity">Device integrity changed</string>
+    <string name="timeline_type_info">Info</string>
+
+    <!-- Limits: one line at the bottom of the screen. -->
+</resources>
