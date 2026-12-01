@@ -1,0 +1,45 @@
+name: Device report
+description: Tell us how NightJar Mast works on your phone.
+labels: ["device-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A device report shows us which phones work.
+        Do not include real IMSI, IMEI, phone numbers or cell IDs.
+  - type: input
+    id: model
+    attributes:
+      label: Phone model
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: Android and system build
+    validations:
+      required: true
+  - type: input
+    id: modem
+    attributes:
+      label: Modem or chipset, if you know it
+  - type: dropdown
+    id: level
+    attributes:
+      label: Install level
+      options:
+        - L1 (app with root)
+        - L2 (app with boot module)
+        - L3 (app with boot module and LSPosed module)
+    validations:
+      required: true
+  - type: textarea
+    id: works
+    attributes:
+      label: What works
+    validations:
+      required: true
+  - type: textarea
+    id: fails
+    attributes:
+      label: What does not work, or shows "Unknown on this phone"

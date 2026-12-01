@@ -1,0 +1,488 @@
+name: android
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Must match androidCompileSdk and androidBuildTools in gradle/libs.versions.toml.
+  ANDROID_PLATFORM: "android-37.1"
+  ANDROID_BUILD_TOOLS: "37.0.0"
+  # The Android NDK of the release bridge. Same value as RELEASE_NDK_REVISION in bridge/build.gradle.kts.
+  NDK_REVISION: "30.0.16248370"
+
+# Every job calls an aggregate Gradle task. An aggregate with no module that
+# registers a matching task does nothing and passes, so no job needs a
+# "no targets" guard here. A real build error always fails the job.
+# Reports are uploaded even when the job fails, kept for 14 days.
+
+jobs:
+  android-build:
+    name: android-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK platform and build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$sdk" ] || [ ! -d "$sdk" ]; then
+            echo "::error::Android SDK not found (ANDROID_HOME and ANDROID_SDK_ROOT are unset or missing)"
+            exit 1
+          fi
+          mgr="$(echo "$sdk"/cmdline-tools/*/bin/sdkmanager | awk '{print $NF}')"
+          if [ ! -x "$mgr" ]; then
+            echo "::error::sdkmanager not found under $sdk/cmdline-tools"
+            exit 1
+          fi
+          # Accept licences without a pipe that fails under pipefail.
+          "$mgr" --licenses < <(yes) > /dev/null || true
+          "$mgr" --install "platforms;$ANDROID_PLATFORM" "build-tools;$ANDROID_BUILD_TOOLS" "platform-tools"
+          test -d "$sdk/platforms/$ANDROID_PLATFORM"
+
+      # The Gradle build runs cargo with --locked --offline to build the root bridge. The toolchain
+      # (bridge/rust-toolchain.toml), the crates and the pinned NDK must be there before Gradle starts.
+      # The NDK revision must match RELEASE_NDK_REVISION in bridge/build.gradle.kts.
+      - name: Install the pinned Rust toolchain, the pinned NDK and the bridge crates
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd bridge && { rustup show active-toolchain || rustup toolchain install; } && cargo fetch --locked)
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          mgr="$(echo "$sdk"/cmdline-tools/*/bin/sdkmanager | awk '{print $NF}')"
+          "$mgr" --licenses < <(yes) > /dev/null || true
+          "$mgr" --install "ndk;$NDK_REVISION"
+          test -f "$sdk/ndk/$NDK_REVISION/source.properties"
+          echo "ANDROID_NDK_HOME=$sdk/ndk/$NDK_REVISION" >> "$GITHUB_ENV"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Run android-build
+        run: ./gradlew assembleDebug assembleRelease --stacktrace
+
+      # The scan reads the dex code of the release APK: no network egress outside
+      # the downloader and no tracking SDK. Without an APK the test reports
+      # itself as skipped, so the second command fails unless it ran and passed.
+      - name: Scan the release APK dex code for egress
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=(app/build/outputs/apk/release/*.apk)
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "::error::expected one release APK in app/build/outputs/apk/release, found ${#apks[@]}"
+            exit 1
+          fi
+          echo "scanning ${apks[0]}"
+          export NIGHTJAR_RELEASE_APK="$PWD/${apks[0]}"
+          ./gradlew :quality:static:test \
+            --tests 'dev.nightjar.mast.quality.static.privacy.ApkEgressScanTest' --rerun --stacktrace
+          python3 .github/scripts/junit_require.py \
+            --reports quality/static/build/test-results/test \
+            --case 'dev.nightjar.mast.quality.static.privacy.ApkEgressScanTest#the release APK has no egress outside the downloader and no tracking SDK'
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-build-reports
+          path: |
+            **/build/outputs/apk/**/*.apk
+            !**/build/outputs/apk/**/androidTest/**
+            quality/static/build/test-results/
+            quality/static/build/reports/tests/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  unit:
+    name: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK platform and build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$sdk" ] || [ ! -d "$sdk" ]; then
+            echo "::error::Android SDK not found (ANDROID_HOME and ANDROID_SDK_ROOT are unset or missing)"
+            exit 1
+          fi
+          mgr="$(echo "$sdk"/cmdline-tools/*/bin/sdkmanager | awk '{print $NF}')"
+          if [ ! -x "$mgr" ]; then
+            echo "::error::sdkmanager not found under $sdk/cmdline-tools"
+            exit 1
+          fi
+          # Accept licences without a pipe that fails under pipefail.
+          "$mgr" --licenses < <(yes) > /dev/null || true
+          "$mgr" --install "platforms;$ANDROID_PLATFORM" "build-tools;$ANDROID_BUILD_TOOLS" "platform-tools"
+          test -d "$sdk/platforms/$ANDROID_PLATFORM"
+
+      # The Gradle build runs cargo with --locked --offline to build the root bridge. The toolchain
+      # (bridge/rust-toolchain.toml), the crates and the pinned NDK must be there before Gradle starts.
+      # The NDK revision must match RELEASE_NDK_REVISION in bridge/build.gradle.kts.
+      - name: Install the pinned Rust toolchain, the pinned NDK and the bridge crates
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd bridge && { rustup show active-toolchain || rustup toolchain install; } && cargo fetch --locked)
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          mgr="$(echo "$sdk"/cmdline-tools/*/bin/sdkmanager | awk '{print $NF}')"
+          "$mgr" --licenses < <(yes) > /dev/null || true
+          "$mgr" --install "ndk;$NDK_REVISION"
+          test -f "$sdk/ndk/$NDK_REVISION/source.properties"
+          echo "ANDROID_NDK_HOME=$sdk/ndk/$NDK_REVISION" >> "$GITHUB_ENV"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Run unit
+        run: ./gradlew nightjarUnit --stacktrace
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unit-reports
+          path: |
+            **/build/reports/
+            **/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK platform and build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$sdk" ] || [ ! -d "$sdk" ]; then
+            echo "::error::Android SDK not found (ANDROID_HOME and ANDROID_SDK_ROOT are unset or missing)"
+            exit 1
+          fi
+          mgr="$(echo "$sdk"/cmdline-tools/*/bin/sdkmanager | awk '{print $NF}')"
+          if [ ! -x "$mgr" ]; then
+            echo "::error::sdkmanager not found under $sdk/cmdline-tools"
+            exit 1
+          fi
+          # Accept licences without a pipe that fails under pipefail.
+          "$mgr" --licenses < <(yes) > /dev/null || true
+          "$mgr" --install "platforms;$ANDROID_PLATFORM" "build-tools;$ANDROID_BUILD_TOOLS" "platform-tools"
+          test -d "$sdk/platforms/$ANDROID_PLATFORM"
+
+      # The Gradle build runs cargo with --locked --offline to build the root bridge. The toolchain
+      # (bridge/rust-toolchain.toml), the crates and the pinned NDK must be there before Gradle starts.
+      # The NDK revision must match RELEASE_NDK_REVISION in bridge/build.gradle.kts.
+      - name: Install the pinned Rust toolchain, the pinned NDK and the bridge crates
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd bridge && { rustup show active-toolchain || rustup toolchain install; } && cargo fetch --locked)
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          mgr="$(echo "$sdk"/cmdline-tools/*/bin/sdkmanager | awk '{print $NF}')"
+          "$mgr" --licenses < <(yes) > /dev/null || true
+          "$mgr" --install "ndk;$NDK_REVISION"
+          test -f "$sdk/ndk/$NDK_REVISION/source.properties"
+          echo "ANDROID_NDK_HOME=$sdk/ndk/$NDK_REVISION" >> "$GITHUB_ENV"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Run lint
+        run: ./gradlew nightjarLint checkModuleDependencies --stacktrace
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lint-reports
+          path: |
+            **/build/reports/lint-results*
+            **/build/reports/lint*/
+            **/build/reports/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  static:
+    name: static
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK platform and build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$sdk" ] || [ ! -d "$sdk" ]; then
+            echo "::error::Android SDK not found (ANDROID_HOME and ANDROID_SDK_ROOT are unset or missing)"
+            exit 1
+          fi
+          mgr="$(echo "$sdk"/cmdline-tools/*/bin/sdkmanager | awk '{print $NF}')"
+          if [ ! -x "$mgr" ]; then
+            echo "::error::sdkmanager not found under $sdk/cmdline-tools"
+            exit 1
+          fi
+          # Accept licences without a pipe that fails under pipefail.
+          "$mgr" --licenses < <(yes) > /dev/null || true
+          "$mgr" --install "platforms;$ANDROID_PLATFORM" "build-tools;$ANDROID_BUILD_TOOLS" "platform-tools"
+          test -d "$sdk/platforms/$ANDROID_PLATFORM"
+
+      # The Gradle build runs cargo with --locked --offline to build the root bridge. The toolchain
+      # (bridge/rust-toolchain.toml), the crates and the pinned NDK must be there before Gradle starts.
+      # The NDK revision must match RELEASE_NDK_REVISION in bridge/build.gradle.kts.
+      - name: Install the pinned Rust toolchain, the pinned NDK and the bridge crates
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd bridge && { rustup show active-toolchain || rustup toolchain install; } && cargo fetch --locked)
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          mgr="$(echo "$sdk"/cmdline-tools/*/bin/sdkmanager | awk '{print $NF}')"
+          "$mgr" --licenses < <(yes) > /dev/null || true
+          "$mgr" --install "ndk;$NDK_REVISION"
+          test -f "$sdk/ndk/$NDK_REVISION/source.properties"
+          echo "ANDROID_NDK_HOME=$sdk/ndk/$NDK_REVISION" >> "$GITHUB_ENV"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Run static
+        run: ./gradlew nightjarStaticChecks --stacktrace
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: static-reports
+          path: |
+            **/build/reports/ktlint/
+            **/build/reports/detekt/
+            **/build/reports/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  replay:
+    name: replay
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK platform and build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$sdk" ] || [ ! -d "$sdk" ]; then
+            echo "::error::Android SDK not found (ANDROID_HOME and ANDROID_SDK_ROOT are unset or missing)"
+            exit 1
+          fi
+          mgr="$(echo "$sdk"/cmdline-tools/*/bin/sdkmanager | awk '{print $NF}')"
+          if [ ! -x "$mgr" ]; then
+            echo "::error::sdkmanager not found under $sdk/cmdline-tools"
+            exit 1
+          fi
+          # Accept licences without a pipe that fails under pipefail.
+          "$mgr" --licenses < <(yes) > /dev/null || true
+          "$mgr" --install "platforms;$ANDROID_PLATFORM" "build-tools;$ANDROID_BUILD_TOOLS" "platform-tools"
+          test -d "$sdk/platforms/$ANDROID_PLATFORM"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Run replay
+        run: ./gradlew nightjarReplay --stacktrace
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: replay-reports
+          path: |
+            replay/build/reports/
+            replay/build/test-results/
+            **/build/reports/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  profile-lint:
+    name: profile-lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK platform and build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$sdk" ] || [ ! -d "$sdk" ]; then
+            echo "::error::Android SDK not found (ANDROID_HOME and ANDROID_SDK_ROOT are unset or missing)"
+            exit 1
+          fi
+          mgr="$(echo "$sdk"/cmdline-tools/*/bin/sdkmanager | awk '{print $NF}')"
+          if [ ! -x "$mgr" ]; then
+            echo "::error::sdkmanager not found under $sdk/cmdline-tools"
+            exit 1
+          fi
+          # Accept licences without a pipe that fails under pipefail.
+          "$mgr" --licenses < <(yes) > /dev/null || true
+          "$mgr" --install "platforms;$ANDROID_PLATFORM" "build-tools;$ANDROID_BUILD_TOOLS" "platform-tools"
+          test -d "$sdk/platforms/$ANDROID_PLATFORM"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Run profile-lint
+        run: ./gradlew nightjarProfileLint --stacktrace
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: profile-lint-reports
+          path: |
+            **/build/reports/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  build-logic:
+    name: build-logic
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Check version catalog and convention plugins
+        run: ./gradlew verifyVersionCatalog :build-logic:convention:check --stacktrace
+
+      - name: Test git hooks
+        run: sh .githooks/test-hooks.sh
+
+      - name: Test release asset scripts
+        run: python3 -m unittest discover -s fastlane/release
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-logic-reports
+          path: |
+            **/build/reports/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # The shell scripts of the boot module (install, firewall, restore, uninstall and more) run on
+  # the host with the root manager functions replaced by recorders. They run once with dash and
+  # once with BusyBox ash, the shell of the root managers on the phone.
+  module-shell:
+    name: module-shell
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      # Five of the suites use pytest. module/test/device holds the checks that need a phone.
+      - name: Install pytest
+        run: python3 -m pip install "pytest==8.4.2"
+
+      - name: Test the module scripts with dash
+        run: python3 -m pytest module/test --ignore=module/test/device -q -p no:cacheprovider
+
+      - name: Test the module scripts with BusyBox ash
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y --no-install-recommends busybox-static
+          shell_dir="$RUNNER_TEMP/busybox-sh"
+          mkdir -p "$shell_dir"
+          ln -s "$(command -v busybox)" "$shell_dir/sh"
+          PATH="$shell_dir:$PATH" python3 -m pytest module/test --ignore=module/test/device -q -p no:cacheprovider

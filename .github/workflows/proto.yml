@@ -1,0 +1,78 @@
+name: proto
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: proto-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  proto:
+    name: proto
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Find schemas and the pinned buf version
+        id: find
+        run: |
+          set -eu
+          if [ -d contract ] && [ ! -d contract/src/main/proto ]; then
+            echo "contract/ exists but contract/src/main/proto is missing" >&2
+            exit 1
+          fi
+          count=$(find contract/src/main/proto -name '*.proto' 2>/dev/null | wc -l | tr -d ' ')
+          if [ "$count" = "0" ]; then
+            echo "no targets"
+            echo "has_protos=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "has_protos=true" >> "$GITHUB_OUTPUT"
+          version=$(sed -n 's/^bufCli *= *"\([0-9][0-9.]*\)".*/\1/p' gradle/libs.versions.toml)
+          if [ -z "$version" ]; then
+            echo "bufCli is missing from gradle/libs.versions.toml" >&2
+            exit 1
+          fi
+          echo "buf_version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Install buf
+        if: steps.find.outputs.has_protos == 'true'
+        uses: bufbuild/buf-action@37ac33d8960807670a6e9719080e885197b09cc6 # v1.7.0
+        with:
+          version: ${{ steps.find.outputs.buf_version }}
+          setup_only: true
+          github_token: ${{ github.token }}
+
+      - name: Lint
+        if: steps.find.outputs.has_protos == 'true'
+        run: buf lint
+
+      # Breaking-change checks compare a pull request with the default branch, so they run on
+      # pull requests only. Pushes to the default branch run lint only.
+      - name: Check for breaking changes against the default branch
+        if: steps.find.outputs.has_protos == 'true' && github.event_name == 'pull_request'
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -eu
+          base="refs/remotes/origin/${DEFAULT_BRANCH}"
+          if ! git cat-file -e "${base}:buf.yaml" 2>/dev/null; then
+            echo "no baseline: the default branch has no buf.yaml yet"
+            exit 0
+          fi
+          if ! git ls-tree -r --name-only "${base}" -- contract/src/main/proto | grep -q '\.proto$'; then
+            echo "no baseline: the default branch has no schemas yet"
+            exit 0
+          fi
+          buf breaking --against ".git#ref=${base}"

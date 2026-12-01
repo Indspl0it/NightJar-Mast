@@ -1,0 +1,14 @@
+#!/bin/sh
+# Refuse any push that updates or deletes refs/heads/main on a remote.
+# Git sends one line per ref on standard input:
+#   <local ref> <local sha> <remote ref> <remote sha>
+
+. "$(dirname "$0")/hook-lib.sh"
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+    : "$local_ref" "$local_sha" "$remote_sha"
+    if [ "$remote_ref" = "refs/heads/$NJ_MAIN_BRANCH" ]; then
+        nj_refuse_main
+    fi
+done
+exit 0

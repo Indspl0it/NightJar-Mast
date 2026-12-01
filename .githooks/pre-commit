@@ -1,0 +1,43 @@
+#!/bin/sh
+# Refuse a commit on main. Refuse staged internal Markdown files.
+# Enable once per clone with: git config core.hooksPath .githooks
+
+. "$(dirname "$0")/hook-lib.sh"
+
+if nj_on_main; then
+    nj_refuse_main
+fi
+
+# Markdown is allowed only in .github/ (issue and pull request templates).
+# Every other Markdown file is internal (specs, plans, notes).
+bad=""
+staged=$(git -c core.quotepath=off diff --cached --name-only --diff-filter=ACMR 2>/dev/null) || staged=""
+oldifs=$IFS
+IFS='
+'
+# Turn off globbing so a name such as a*.md is not expanded.
+set -f
+for path in $staged; do
+    lower=$(printf '%s' "$path" | tr 'A-Z' 'a-z')
+    case "$lower" in
+        *.md | *.markdown | *.mdx) ;;
+        *) continue ;;
+    esac
+    case "$path" in
+        .github/*) ;;
+        *)
+            bad="$bad
+  $path"
+            ;;
+    esac
+done
+set +f
+IFS=$oldifs
+
+if [ -n "$bad" ]; then
+    printf 'nightjar hook: these files are internal and must stay out of the repository:%s\n' "$bad" >&2
+    printf '%s\n' \
+        "Markdown is allowed only in .github/ (issue and pull request templates)." >&2
+    exit 1
+fi
+exit 0

@@ -1,0 +1,302 @@
+name: release
+
+# A tag that starts with "v" makes a DRAFT release. The workflow never publishes it.
+# The release holds the unsigned APK, the signed data files, the key fingerprint and SHA256SUMS.
+# CI never holds the APK key. The maintainer signs the APK offline.
+#
+# Every check below blocks the release when it fails: a bad tag, a missing secret, an APK that is
+# not reproducible, a stub class in the APK, a bad data signature, a signed APK.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # Must match androidCompileSdk and androidBuildTools in gradle/libs.versions.toml (same as android.yml).
+  ANDROID_PLATFORM: "android-37.1"
+  ANDROID_BUILD_TOOLS: "37.0.0"
+  # The Android NDK of the release bridge. Same value as RELEASE_NDK_REVISION in bridge/build.gradle.kts.
+  NDK_REVISION: "30.0.16248370"
+  # Release data public key (Ed25519, SubjectPublicKeyInfo, base64). It is public.
+  DATA_PUBLIC_KEY: "MCowBQYDK2VwAyEAaV/VYXvDgqUC32Z/wcwUTWpgBzuenQCKdMXr8a0guO0="
+  UNSIGNED_APK: "app/build/outputs/apk/release/app-release-unsigned.apk"
+
+jobs:
+  release:
+    name: draft-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the tag with full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the tag
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            echo "::error::This workflow runs for tags only."
+            exit 1
+          fi
+          pattern='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$'
+          if [[ ! "$TAG" =~ $pattern ]]; then
+            echo "::error::The tag '$TAG' is not a version tag. Use vMAJOR.MINOR.PATCH, for example v1.0.0."
+            exit 1
+          fi
+          tag_commit="$(git rev-parse "refs/tags/$TAG^{commit}")"
+          if [ "$tag_commit" != "$GITHUB_SHA" ]; then
+            echo "::error::The tag '$TAG' points to $tag_commit, but this run is for $GITHUB_SHA."
+            exit 1
+          fi
+          if ! git rev-parse --verify --quiet refs/remotes/origin/main > /dev/null; then
+            echo "::error::The branch main is missing. Cannot check that the tag is on main."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$tag_commit" refs/remotes/origin/main; then
+            echo "::error::The tag '$TAG' is not on main. Release only commits that are on main."
+            exit 1
+          fi
+          existing="$(gh release list --repo "$REPO" --limit 1000 --json tagName --jq '.[].tagName')"
+          if printf '%s\n' "$existing" | grep -Fxq -- "$TAG"; then
+            echo "::error::A release for '$TAG' exists already. Delete it first, or use a new tag."
+            exit 1
+          fi
+
+      - name: Check the signing secrets
+        env:
+          NJ_DATA_SIGNING_KEY: ${{ secrets.NJ_DATA_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          set +x
+          if [ -z "${NJ_DATA_SIGNING_KEY//[[:space:]]/}" ]; then
+            echo "::error::The secret NJ_DATA_SIGNING_KEY is missing or empty. The release cannot sign the data files."
+            exit 1
+          fi
+          # CI must never hold the APK key. This checks the job environment only (workflow, job
+          # and runner variables). The check that the APK is unsigned covers the result.
+          for name in NJ_KEYSTORE NJ_KEY_ALIAS NJ_KEYSTORE_PASSWORD NJ_KEY_PASSWORD; do
+            if [ -n "${!name:-}" ]; then
+              echo "::error::The value $name is set in CI. The APK key must stay offline."
+              exit 1
+            fi
+          done
+
+      - name: Test the release helper
+        run: python3 -m unittest discover -s fastlane/release -v
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK platform and build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$sdk" ] || [ ! -d "$sdk" ]; then
+            echo "::error::Android SDK not found (ANDROID_HOME and ANDROID_SDK_ROOT are unset or missing)"
+            exit 1
+          fi
+          mgr="$(echo "$sdk"/cmdline-tools/*/bin/sdkmanager | awk '{print $NF}')"
+          if [ ! -x "$mgr" ]; then
+            echo "::error::sdkmanager not found under $sdk/cmdline-tools"
+            exit 1
+          fi
+          # Accept licences without a pipe that fails under pipefail.
+          "$mgr" --licenses < <(yes) > /dev/null || true
+          "$mgr" --install "platforms;$ANDROID_PLATFORM" "build-tools;$ANDROID_BUILD_TOOLS" "platform-tools"
+          test -d "$sdk/platforms/$ANDROID_PLATFORM"
+
+      # The Gradle build runs cargo with --locked --offline to build the root bridge. The toolchain
+      # (bridge/rust-toolchain.toml), the crates and the pinned NDK must be there before Gradle starts.
+      # The NDK revision must match RELEASE_NDK_REVISION in bridge/build.gradle.kts.
+      - name: Install the pinned Rust toolchain, the pinned NDK and the bridge crates
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd bridge && { rustup show active-toolchain || rustup toolchain install; } && cargo fetch --locked)
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          mgr="$(echo "$sdk"/cmdline-tools/*/bin/sdkmanager | awk '{print $NF}')"
+          "$mgr" --licenses < <(yes) > /dev/null || true
+          "$mgr" --install "ndk;$NDK_REVISION"
+          test -f "$sdk/ndk/$NDK_REVISION/source.properties"
+          echo "ANDROID_NDK_HOME=$sdk/ndk/$NDK_REVISION" >> "$GITHUB_ENV"
+
+      # A release build starts from clean state: no Gradle cache and no build cache.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-disabled: true
+
+      - name: Fix the build time
+        run: |
+          set -euo pipefail
+          epoch="$(git log -1 --format=%ct "$GITHUB_SHA")"
+          if [[ ! "$epoch" =~ ^[0-9]{1,12}$ ]]; then
+            echo "::error::Cannot read the commit time of $GITHUB_SHA."
+            exit 1
+          fi
+          echo "SOURCE_DATE_EPOCH=$epoch" >> "$GITHUB_ENV"
+
+      - name: Build the unsigned release APK with signed data files
+        env:
+          NJ_DATA_SIGNING_KEY: ${{ secrets.NJ_DATA_SIGNING_KEY }}
+        run: ./gradlew :app:assembleRelease -Pnightjar.requireDataSigning=true --no-build-cache --console=plain --stacktrace
+
+      - name: Check that no stub class is in the APK
+        env:
+          NJ_DATA_SIGNING_KEY: ${{ secrets.NJ_DATA_SIGNING_KEY }}
+        run: ./gradlew :app:checkNoStubsInApk --no-build-cache --console=plain --stacktrace
+
+      - name: Check the APK is unsigned and matches the tag
+        run: |
+          set -euo pipefail
+          if [ ! -f "$UNSIGNED_APK" ]; then
+            echo "::error::The build made no file at $UNSIGNED_APK."
+            exit 1
+          fi
+          python3 fastlane/release/release_assets.py check-unsigned "$UNSIGNED_APK"
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          aapt2="$sdk/build-tools/$ANDROID_BUILD_TOOLS/aapt2"
+          if [ ! -x "$aapt2" ]; then
+            echo "::error::aapt2 not found at $aapt2."
+            exit 1
+          fi
+          badging="$("$aapt2" dump badging "$UNSIGNED_APK")"
+          version_name="$(printf '%s\n' "$badging" | sed -n "s/^package:.* versionName='\([^']*\)'.*/\1/p" | head -n 1)"
+          expected="${GITHUB_REF_NAME#v}"
+          if [ -z "$version_name" ]; then
+            echo "::error::The APK has no versionName. Set it to $expected."
+            exit 1
+          fi
+          if [ "$version_name" != "$expected" ]; then
+            echo "::error::The APK versionName '$version_name' is not the tag version '$expected'."
+            exit 1
+          fi
+
+      - name: Check the build is reproducible
+        env:
+          NJ_DATA_SIGNING_KEY: ${{ secrets.NJ_DATA_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          # Builds the unsigned release APK twice in separate folders and compares them.
+          ./gradlew verifyReproducible --console=plain --stacktrace
+          mapfile -t runs < <(find build/verify-reproducible/run-1 -type f -path '*/outputs/apk/release/*-unsigned.apk')
+          if [ "${#runs[@]}" -ne 1 ]; then
+            echo "::error::Expected one unsigned APK in the first reproducibility build, found ${#runs[@]}."
+            exit 1
+          fi
+          built="$(sha256sum "$UNSIGNED_APK" | cut -d' ' -f1)"
+          again="$(sha256sum "${runs[0]}" | cut -d' ' -f1)"
+          if [ "$built" != "$again" ]; then
+            echo "::error::The release APK differs from the APK of the reproducibility build ($built and $again)."
+            exit 1
+          fi
+
+      - name: Build the release boot module zip
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/release-assets"
+          # The zip holds the release bridge, the same one as in the APK. :module:zip would hold the debug bridge.
+          # A release always holds the boot module zip. A missing task is an error, never a notice.
+          tasks="$(./gradlew -q :module:tasks --all --console=plain)"
+          if ! printf '%s\n' "$tasks" | grep -Eq '^zipRelease( - .*)?$'; then
+            echo "::error::The :module project has no zipRelease task, so this release would have no boot module zip."
+            exit 1
+          fi
+          ./gradlew :module:zipRelease --no-build-cache --console=plain --stacktrace
+          mapfile -t zips < <(find module/build/module/release/out -type f -name '*.zip')
+          if [ "${#zips[@]}" -ne 1 ]; then
+            echo "::error::Expected one boot module zip, found ${#zips[@]}."
+            exit 1
+          fi
+          cp -- "${zips[0]}" "$RUNNER_TEMP/release-assets/nightjar-mast-boot-module.zip"
+
+      - name: Verify the data signatures and collect the release files
+        run: |
+          set -euo pipefail
+          assets="$RUNNER_TEMP/release-assets"
+          mkdir -p "$assets"
+          python3 fastlane/release/release_assets.py verify-data "$UNSIGNED_APK" \
+            --public-key "$DATA_PUBLIC_KEY" --out-dir "$assets" --epoch "$SOURCE_DATE_EPOCH" \
+            --exempt-file fastlane/release/unsigned-assets.txt
+          cp -- "$UNSIGNED_APK" "$assets/"
+          python3 fastlane/release/release_assets.py sums "$assets"
+          (cd "$assets" && sha256sum --check --strict SHA256SUMS)
+          ls -l "$assets"
+
+      - name: Write the release notes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          fingerprint="$(tr -d '\r\n' < "$RUNNER_TEMP/release-assets/data-signing-key.fingerprint")"
+          if [ -z "$fingerprint" ]; then
+            echo "::error::The key fingerprint file is incomplete."
+            exit 1
+          fi
+          cat > "$RUNNER_TEMP/release-notes.md" <<EOF
+          This is a draft. The APK in this release is not signed. The maintainer signs it offline.
+
+          Tag: $TAG
+          Commit: $GITHUB_SHA
+          Build time (SOURCE_DATE_EPOCH): $SOURCE_DATE_EPOCH
+
+          Data signing key SHA-256 fingerprint: $fingerprint
+
+          To check the files, run: sha256sum --check SHA256SUMS
+          EOF
+
+      - name: Create the draft release
+        id: create
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          assets="$RUNNER_TEMP/release-assets"
+          mapfile -t files < <(find "$assets" -maxdepth 1 -type f | sort)
+          flags=()
+          if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$TAG" "${files[@]}" \
+            --repo "$REPO" --draft --verify-tag \
+            --title "NightJar Mast ${TAG#v}" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" --generate-notes \
+            "${flags[@]}"
+          state="$(gh release view "$TAG" --repo "$REPO" --json isDraft,assets --jq '[.isDraft, (.assets | length)] | @tsv')"
+          if [ "$state" != "$(printf 'true\t%s' "${#files[@]}")" ]; then
+            echo "::error::The release is not a draft with ${#files[@]} files (found: $state)."
+            exit 1
+          fi
+
+      # The check step proved that no release existed for this tag, so any draft now is from this run.
+      # Only a draft is deleted. The tag stays.
+      - name: Remove the incomplete draft
+        if: always() && steps.create.outcome != 'success' && steps.create.outcome != 'skipped'
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -uo pipefail
+          is_draft="$(gh release view "$TAG" --repo "$REPO" --json isDraft --jq '.isDraft' 2>/dev/null || true)"
+          if [ "$is_draft" = "true" ]; then
+            gh release delete "$TAG" --repo "$REPO" --yes
+          fi

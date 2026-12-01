@@ -1,0 +1,370 @@
+name: nightly
+
+on:
+  schedule:
+    - cron: "17 2 * * *"   # daily: fuzz-long, replay-full, perf
+    - cron: "43 3 * * 0"   # weekly (Sunday): repro
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_FUZZ_VERSION: "0.13.2"
+  # The Android NDK of the release bridge. Same value as NDK_REVISION in android.yml and
+  # RELEASE_NDK_REVISION in bridge/build.gradle.kts.
+  NDK_REVISION: "30.0.16248370"
+
+jobs:
+  # Every cargo-fuzz target in bridge/fuzz and bridge/crates/*/fuzz runs for one
+  # hour, one matrix job per target, with its corpus cached between nights.
+  fuzz-discover:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 2 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      has_targets: ${{ steps.list.outputs.has_targets }}
+      targets: ${{ steps.list.outputs.targets }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: List every fuzz target
+        id: list
+        run: python3 .github/scripts/fuzz_targets.py discover --github-output
+
+  fuzz-long:
+    name: fuzz-long (${{ matrix.fuzz.id }})
+    needs: fuzz-discover
+    if: needs.fuzz-discover.outputs.has_targets == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        fuzz: ${{ fromJSON(needs.fuzz-discover.outputs.targets) }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install nightly Rust and cargo-fuzz
+        run: |
+          set -eu
+          rustup toolchain install nightly --profile minimal
+          cargo +nightly install cargo-fuzz --locked --version "$CARGO_FUZZ_VERSION"
+
+      - name: Restore fuzz corpus
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ matrix.fuzz.dir }}/corpus/${{ matrix.fuzz.target }}
+          key: fuzz-corpus-${{ matrix.fuzz.id }}-${{ github.run_id }}
+          restore-keys: |
+            fuzz-corpus-${{ matrix.fuzz.id }}-
+
+      - name: Run the target for 30 minutes
+        if: startsWith(matrix.fuzz.dir, 'bridge/crates/')
+        env:
+          FUZZ_DIR: ${{ matrix.fuzz.dir }}
+          FUZZ_TARGET: ${{ matrix.fuzz.target }}
+        run: |
+          set -eu
+          crate="${FUZZ_DIR#bridge/crates/}"
+          crate="${crate%%/*}"
+          bash bridge/ci/fuzz-nightly.sh --seconds 1800 "${crate}/${FUZZ_TARGET}"
+
+      - name: Run the target for one hour
+        if: "!startsWith(matrix.fuzz.dir, 'bridge/crates/')"
+        working-directory: ${{ matrix.fuzz.project }}
+        env:
+          FUZZ_TARGET: ${{ matrix.fuzz.target }}
+        run: cargo +nightly fuzz run "$FUZZ_TARGET" -- -max_total_time=3600
+
+      - name: Save fuzz corpus
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ matrix.fuzz.dir }}/corpus/${{ matrix.fuzz.target }}
+          key: fuzz-corpus-${{ matrix.fuzz.id }}-${{ github.run_id }}
+
+      - name: Upload crashes
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-long-crashes-${{ matrix.fuzz.id }}
+          path: |
+            ${{ matrix.fuzz.dir }}/artifacts/${{ matrix.fuzz.target }}/
+            ${{ matrix.fuzz.dir }}/../tests/regress/${{ matrix.fuzz.target }}/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  replay-full:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 2 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Run the full replay corpus
+        run: |
+          set -eu
+          ./gradlew --quiet tasks --all > tasks.txt
+          if ! grep -qE '^nightjarReplayFull( |$)' tasks.txt; then
+            echo "no targets"
+            exit 0
+          fi
+          ./gradlew nightjarReplayFull --stacktrace
+
+      - name: Upload precision and recall report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: replay-full-report
+          path: |
+            **/build/reports/replay/**
+            **/build/test-results/**
+          if-no-files-found: ignore
+          retention-days: 14
+
+  perf:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 2 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Run JVM micro-benchmarks
+        run: |
+          set -eu
+          ./gradlew --quiet tasks --all > tasks.txt
+          if ! grep -qE '^nightjarPerf( |$)' tasks.txt; then
+            echo "no targets"
+            exit 0
+          fi
+          ./gradlew nightjarPerf --stacktrace
+
+      - name: Upload benchmark results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: perf-results
+          path: |
+            **/build/reports/perf/**
+            **/build/reports/benchmarks/**
+          if-no-files-found: ignore
+          retention-days: 14
+
+  repro:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '43 3 * * 0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Look for the driver
+        id: probe
+        run: |
+          set -eu
+          if [ -f quality/host/repro/run.py ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "no driver"
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Python
+        if: steps.probe.outputs.present == 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Set up JDK 17
+        if: steps.probe.outputs.present == 'true'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Run the reproducible-build check
+        if: steps.probe.outputs.present == 'true'
+        run: python quality/host/repro/run.py
+
+      - name: Upload repro report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: repro-report
+          path: quality/host/repro/out/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Two clean builds of the root bridge, one in this checkout and one in a fresh clone, must be
+  # byte-identical for both Android targets (bridge/ci/repro-check.sh).
+  bridge-repro:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '43 3 * * 0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Install the pinned Rust toolchain and the pinned NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          # bridge/rust-toolchain.toml names the toolchain and both Android targets.
+          (cd bridge && { rustup show active-toolchain || rustup toolchain install; })
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$sdk" ] || [ ! -d "$sdk" ]; then
+            echo "::error::Android SDK not found (ANDROID_HOME and ANDROID_SDK_ROOT are unset or missing)"
+            exit 1
+          fi
+          mgr="$(echo "$sdk"/cmdline-tools/*/bin/sdkmanager | awk '{print $NF}')"
+          if [ ! -x "$mgr" ]; then
+            echo "::error::sdkmanager not found under $sdk/cmdline-tools"
+            exit 1
+          fi
+          "$mgr" --licenses < <(yes) > /dev/null || true
+          "$mgr" --install "ndk;$NDK_REVISION"
+          ndk="$sdk/ndk/$NDK_REVISION"
+          test -f "$ndk/source.properties"
+          # .cargo/config.toml names the linkers; they are in this folder of the NDK.
+          echo "$(echo "$ndk"/toolchains/llvm/prebuilt/*/bin)" >> "$GITHUB_PATH"
+
+      - name: Compare two clean builds
+        run: bash bridge/ci/repro-check.sh
+
+  # The write-gate suite drives the real bridge, so it runs
+  # only on the lab device, through a self-hosted runner with the label
+  # nightjar-lab. Set the repository variable NIGHTJAR_LAB_RUNNER to true when
+  # that runner is registered. Never register the runner on a personal phone:
+  # the tests also check the lab marker file and the lab fingerprint.
+  nightly-lab:
+    if: >-
+      vars.NIGHTJAR_LAB_RUNNER == 'true' &&
+      (github.event_name == 'workflow_dispatch' || github.event.schedule == '17 2 * * *')
+    runs-on: [self-hosted, nightjar-lab]
+    timeout-minutes: 120
+    env:
+      RESULTS_DIR: quality/tests/build/outputs/androidTest-results/connected
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Run the lab suites on the lab device
+        shell: bash
+        env:
+          LAB_FINGERPRINT: ${{ secrets.NIGHTJAR_LAB_FINGERPRINT }}
+          LAB_SCRATCH_EFS_PATH: ${{ secrets.NIGHTJAR_LAB_SCRATCH_EFS_PATH }}
+          LAB_OFF_LIST_EFS_PATH: ${{ secrets.NIGHTJAR_LAB_OFF_LIST_EFS_PATH }}
+          LAB_PROFILE_B64: ${{ secrets.NIGHTJAR_LAB_PROFILE_B64 }}
+          LAB_PROFILE_SIG_B64: ${{ secrets.NIGHTJAR_LAB_PROFILE_SIG_B64 }}
+          LAB_QDB_SHA256_HEX: ${{ secrets.NIGHTJAR_LAB_QDB_SHA256_HEX }}
+          LAB_CERT_PIN_HEX: ${{ secrets.NIGHTJAR_LAB_CERT_PIN_HEX }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in LAB_FINGERPRINT LAB_SCRATCH_EFS_PATH LAB_OFF_LIST_EFS_PATH LAB_PROFILE_B64             LAB_PROFILE_SIG_B64 LAB_QDB_SHA256_HEX LAB_CERT_PIN_HEX; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::secret NIGHTJAR_$name is not set"
+              missing=1
+            fi
+          done
+          [ "$missing" -eq 0 ] || exit 1
+          arg=-Pandroid.testInstrumentationRunnerArguments
+          ./gradlew :quality:tests:connectedCheck --stacktrace             "$arg.nightjar.labDevice=true"             "$arg.nightjarLabFingerprint=$LAB_FINGERPRINT"             "$arg.scratchEfsPath=$LAB_SCRATCH_EFS_PATH"             "$arg.offListEfsPath=$LAB_OFF_LIST_EFS_PATH"             "$arg.profileB64=$LAB_PROFILE_B64"             "$arg.profileSigB64=$LAB_PROFILE_SIG_B64"             "$arg.qdbSha256Hex=$LAB_QDB_SHA256_HEX"             "$arg.certPinHex=$LAB_CERT_PIN_HEX"
+
+      # Runs also when the suites failed, so the report names each problem.
+      - name: Check that the nightly suites ran green
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -d "$RESULTS_DIR" ]; then
+            echo "::error::no lab results in $RESULTS_DIR"
+            exit 1
+          fi
+          export NIGHTJAR_NIGHTLY_RESULTS="$PWD/$RESULTS_DIR"
+          ./gradlew :quality:static:test             --tests 'dev.nightjar.mast.quality.static.principles.PrincipleScansTest' --rerun --stacktrace
+          python3 .github/scripts/junit_require.py             --reports quality/static/build/test-results/test             --case 'dev.nightjar.mast.quality.static.principles.PrincipleScansTest#the write-gate suite ran green in the last nightly run'
+
+      - name: Upload lab results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly-lab-results
+          path: |
+            quality/tests/build/outputs/androidTest-results/
+            quality/tests/build/reports/androidTests/
+            quality/static/build/test-results/
+            quality/static/build/reports/tests/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # The nightly-green verdict. A night without lab results is not green: the
+  # check fails when the lab job did not run or did not pass.
+  nightly-green:
+    needs: nightly-lab
+    if: always() && (github.event_name == 'workflow_dispatch' || github.event.schedule == '17 2 * * *')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the lab job
+        env:
+          LAB: ${{ needs.nightly-lab.result }}
+        run: |
+          set -eu
+          case "$LAB" in
+            success)
+              echo "the write-gate suite ran green" ;;
+            skipped)
+              echo "::error::the lab job did not run: register a self-hosted runner with the label nightjar-lab and set the repository variable NIGHTJAR_LAB_RUNNER to true"
+              exit 1 ;;
+            *)
+              echo "::error::the lab job ended with $LAB"
+              exit 1 ;;
+          esac

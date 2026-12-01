@@ -1,0 +1,51 @@
+name: Bug report
+description: Report something that does not work as expected.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not report a security problem here. Report it privately to the maintainers.
+        Do not include real IMSI, IMEI, phone numbers or cell IDs.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: Describe the problem in a few short sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to repeat the problem
+      description: Write one step on each line.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone model and Android build
+    validations:
+      required: true
+  - type: dropdown
+    id: level
+    attributes:
+      label: Install level
+      options:
+        - L1 (app with root)
+        - L2 (app with boot module)
+        - L3 (app with boot module and LSPosed module)
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Paste a short log. Remove all real identifiers first.
+      render: text

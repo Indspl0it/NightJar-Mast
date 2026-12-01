@@ -1,0 +1,11 @@
+#!/bin/sh
+# Refuse a merge commit on main.
+# A fast-forward merge makes no merge commit and no hook runs for it.
+# Server-side branch protection covers that case.
+
+. "$(dirname "$0")/hook-lib.sh"
+
+if nj_on_main; then
+    nj_refuse_main
+fi
+exit 0

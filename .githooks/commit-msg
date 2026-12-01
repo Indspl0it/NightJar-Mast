@@ -1,0 +1,34 @@
+#!/bin/sh
+# Refuse a commit message that holds a requirement ID.
+
+. "$(dirname "$0")/hook-lib.sh"
+
+msg_file=${1:-}
+if [ -z "$msg_file" ] || [ ! -f "$msg_file" ]; then
+    nj_refuse "commit-msg hook did not get a message file."
+fi
+
+# Git drops comment lines and everything after a scissors line. Do the same.
+# The comment character is "#" unless core.commentChar names another single character.
+comment_char=$(git config --get core.commentChar 2>/dev/null) || comment_char=""
+case "$comment_char" in
+    "" | auto) comment_char="#" ;;
+esac
+
+# Strip carriage returns first, so a CRLF message still matches the scissors line.
+body=$(tr -d '\r' <"$msg_file" | awk -v c="$comment_char" '
+    BEGIN { c = substr(c, 1, 1) }
+    index($0, c " ") == 1 && $0 ~ / -+ >8 -+$/ { exit }
+    substr($0, 1, 1) == c { next }
+    { print }
+')
+
+# Requirement IDs: a known prefix, a hyphen and a digit. R- counts only with two digits.
+# The leading class stops a match inside a longer word.
+id_prefixes='ST|TK|EP|DET|ENF|SAF|EMG|LOG|DAL|PRD|US|NFR|SAC|REC|ARC|ONB|RES|ALR|SUI|POL|AC'
+id_pattern="(^|[^A-Za-z0-9])(($id_prefixes)-[0-9]|R-[0-9][0-9]([^0-9]|\$)|PRD[[:space:]]*§|§[0-9])"
+ids=$(printf '%s\n' "$body" | grep -n -E "$id_pattern") || ids=""
+if [ -n "$ids" ]; then
+    nj_refuse "the commit message names a requirement ID. Say the requirement in words." "$ids"
+fi
+exit 0

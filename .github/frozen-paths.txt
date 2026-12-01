@@ -1,0 +1,15 @@
+# Frozen contract paths. One glob per line. "*" matches inside one folder,
+# "**" matches across folders. A pull request that edits a path listed here
+# needs the label contract-change.
+# Later stories add their own anchor paths to this list.
+settings.gradle.kts
+build.gradle.kts
+gradle/libs.versions.toml
+contract/src/main/proto/**
+core/api/src/main/**
+core/api/ui/src/main/**
+dal/api/src/main/**
+# The guard itself.
+.github/workflows/contract-guard.yml
+.github/scripts/contract_guard.py
+.github/frozen-paths.txt

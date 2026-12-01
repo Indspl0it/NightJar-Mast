@@ -1,0 +1,2 @@
+# Hooks and their test script must keep LF line endings. CRLF breaks the shebang line.
+* text eol=lf
