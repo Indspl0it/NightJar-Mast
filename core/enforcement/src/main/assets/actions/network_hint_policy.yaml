@@ -1,0 +1,21 @@
+# Stops the use of network types that the registered network says it no longer operates. Per network, with a user override.
+id: network_hint_policy
+feature_id: network_hint_policy
+requires:
+  all: [ctl.net_type.allowed_types]
+min_install_level: L1
+status: investigate
+proven_by: future.disallowed_net_type_hint
+cost:
+  text: "@string/network_hint_policy_cost"
+  impact: coverage_loss
+revert:
+  type: automatic
+  text: "@string/network_hint_policy_revert"
+applies: live
+risky: true
+writes_efs2: false
+levels:
+  watch: "off"
+  guard: "on"
+  lockdown: "on"

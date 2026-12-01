@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Shield sheet: the cost of coarse location mode. -->
+  <string name="coarse_location_cost">Network and carrier services get only cell-level location. The first GPS fix can take longer.</string>
+  <!-- Shield sheet: how to stop coarse location mode. -->
+  <string name="coarse_location_revert">Tap Restore to stop coarse location mode. NightJar restores the earlier value of each location setting.</string>
+</resources>

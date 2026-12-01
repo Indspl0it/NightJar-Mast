@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="enforcement_watchdog_heartbeat_missed">The root bridge stopped responding. NightJar keeps your settings as they are and does not change them. NightJar tries to start the root bridge again.</string>
+    <string name="enforcement_watchdog_socket_closed">The root bridge closed the connection. NightJar keeps your settings as they are and does not change them. NightJar tries to start the root bridge again.</string>
+    <string name="enforcement_watchdog_not_connected">The root bridge is not connected. NightJar does not change your settings until it connects.</string>
+    <string name="enforcement_watchdog_lost">The connection to the root bridge is lost. NightJar keeps your settings as they are and does not change them. NightJar tries to start the root bridge again.</string>
+</resources>

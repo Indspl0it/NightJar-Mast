@@ -1,0 +1,28 @@
+id: forwarding_revert
+kind: enforcement
+category: reactive
+title: "@string/feature_forwarding_revert_title"
+summary: "@string/feature_forwarding_revert_summary"
+requires:
+  all: [ctl.ss.forwarding_set, obs.ss.forwarding_query]
+min_install_level: L1
+status: feasible
+per_sim: true
+cost:
+  text: "@string/forwarding_revert_cost"
+  impact: feature_loss
+revert:
+  type: user_confirmed
+  text: "@string/forwarding_revert_revert"
+restart_required: false
+presets:
+  watch: suggest
+  guard: suggest
+  lockdown: suggest
+shield:
+  visible: false
+  group: common
+  order: 0
+action_ids: [forwarding_revert]
+safety_radio_write: true
+honest_limit: "@string/feature_forwarding_revert_honest_limit"

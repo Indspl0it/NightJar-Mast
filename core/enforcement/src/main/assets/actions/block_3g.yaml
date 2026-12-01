@@ -1,0 +1,24 @@
+# Block 3G, so that the phone stays on LTE and NR.
+#
+# Mechanism: a contribution to the user-reason network type mask that clears every 3G bit. Backup:
+# the modem mode preference LTE and NR. Neither path has an emergency exemption, so the plug-in
+# removes the contribution during an emergency and adds it again after the restoring state.
+id: block_3g
+feature_id: block_3g
+requires:
+  all: [ctl.net_type.disable_3g]
+min_install_level: L1
+status: feasible
+cost:
+  text: "@string/block_3g_cost"
+  impact: coverage_loss
+revert:
+  type: automatic
+  text: "@string/block_3g_revert"
+applies: live
+risky: true
+writes_efs2: false
+levels:
+  watch: "off"
+  guard: shield_off
+  lockdown: "on"

@@ -1,0 +1,28 @@
+id: require_encryption
+kind: enforcement
+category: net_type_cipher_policy
+title: "@string/feature_require_encryption_title"
+summary: "@string/feature_require_encryption_summary"
+requires:
+  all: [ctl.cipher.require]
+min_install_level: L1
+status: feasible
+per_sim: true
+cost:
+  text: "@string/require_encryption_cost"
+  impact: coverage_loss
+revert:
+  type: automatic
+  text: "@string/require_encryption_revert"
+restart_required: false
+presets:
+  watch: "off"
+  guard: on_where_available
+  lockdown: "on"
+shield:
+  visible: true
+  group: common
+  order: 30
+action_ids: [require_encryption]
+safety_radio_write: true
+honest_limit: "@string/feature_require_encryption_honest_limit"

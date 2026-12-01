@@ -1,0 +1,28 @@
+id: volte_vowifi_kill
+kind: enforcement
+category: telemetry_ims
+title: "@string/feature_volte_vowifi_kill_title"
+summary: "@string/feature_volte_vowifi_kill_summary"
+requires:
+  any: [ctl.ims.volte, ctl.ims.vowifi]
+min_install_level: L1
+status: feasible
+per_sim: true
+cost:
+  text: "@string/volte_vowifi_kill_cost"
+  impact: feature_loss
+revert:
+  type: automatic
+  text: "@string/volte_vowifi_kill_revert"
+restart_required: false
+presets:
+  watch: "off"
+  guard: "mode:vowifi_known_only"
+  lockdown: "mode:vowifi_off_volte_if_fallback"
+shield:
+  visible: true
+  group: common
+  order: 50
+action_ids: [volte_vowifi_kill]
+safety_radio_write: true
+honest_limit: "@string/feature_volte_vowifi_kill_honest_limit"

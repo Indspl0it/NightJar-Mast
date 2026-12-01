@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The backup flow. Keys follow BackupFailure, BackupValidity and the copy prompt. -->
+    <string name="enforcement_backup_title">Modem backup</string>
+    <string name="enforcement_backup_needed">NightJar must make a backup of the modem before it changes a modem setting. The backup stays on this phone.</string>
+    <string name="enforcement_backup_start">Make backup</string>
+    <string name="enforcement_backup_running">Copying %1$s (%2$d of %3$d)</string>
+    <string name="enforcement_backup_done">The backup is complete and verified.</string>
+
+    <!-- Why a backup run stopped. No modem setting changes until a backup is complete. -->
+    <string name="enforcement_backup_failed_build_unknown">NightJar cannot read the modem version. Try again when the modem is ready.</string>
+    <string name="enforcement_backup_failed_no_partitions">The phone profile lists no part of the modem to back up. Modem settings stay unchanged.</string>
+    <string name="enforcement_backup_failed_bad_partition_name">The phone profile has an incorrect backup list. Modem settings stay unchanged.</string>
+    <string name="enforcement_backup_failed_size_unknown">NightJar cannot read the size of the modem data. Try again.</string>
+    <string name="enforcement_backup_failed_space_unknown">NightJar cannot read the free space on the phone. Try again.</string>
+    <string name="enforcement_backup_failed_low_space">The phone does not have sufficient free space for the backup. Make space free and try again.</string>
+    <string name="enforcement_backup_failed_folder_failed">NightJar cannot make the backup folder. Try again.</string>
+    <string name="enforcement_backup_failed_read_failed">NightJar cannot read %1$s from the modem. Try again.</string>
+    <string name="enforcement_backup_failed_outside_private_storage">The copy of %1$s was not in the private folder of the app. NightJar did not keep it.</string>
+    <string name="enforcement_backup_failed_hash_mismatch">The copy of %1$s is not the same as the modem data. NightJar did not keep it. Try again.</string>
+    <string name="enforcement_backup_failed_store_failed">NightJar cannot save the backup list. Try again.</string>
+    <string name="enforcement_backup_no_change">Modem settings stay unchanged until a backup is complete.</string>
+
+    <!-- Why no valid backup exists for a modem setting change. -->
+    <string name="enforcement_backup_invalid_missing">No backup exists.</string>
+    <string name="enforcement_backup_invalid_build_unknown">The modem version is not known.</string>
+    <string name="enforcement_backup_invalid_build_changed">The modem software changed. NightJar keeps the old backup and makes a new backup before the next change.</string>
+    <string name="enforcement_backup_invalid_incomplete">The backup is not complete.</string>
+    <string name="enforcement_backup_invalid_no_partitions">The phone profile lists no part of the modem to back up.</string>
+    <string name="enforcement_backup_invalid_unreadable">NightJar cannot read the backup status.</string>
+</resources>

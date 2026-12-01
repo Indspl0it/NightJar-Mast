@@ -1,0 +1,31 @@
+# Avoid a suspect cell while the user keeps it marked as untrusted.
+#
+# Mechanisms: the band preference (the Android system selection channels, set through the root
+# helper) that excludes the band of the suspect cell (only when the cell history has a known good
+# cell on another band of the same network), or the OEM RIL request that bars the channel of the
+# cell. One of these must be usable. The OEM cell locks
+# are not mechanisms here: they lock the phone to a cell, not away from it. An avoidance has no
+# time limit: it ends only when the user removes the untrusted mark.
+#
+# The behaviour is lifted: every avoidance is removed within one second when an emergency starts.
+# After the restoring state the plug-in applies it again while the mark stays.
+id: avoid_suspect_cell
+feature_id: avoid_suspect_cell
+requires:
+  all: [ctl.cell.avoid]
+  any: [ctl.band.preference, oem.ril.filter_arfcn]
+min_install_level: L1
+status: feasible
+cost:
+  text: "@string/avoid_suspect_cell_cost"
+  impact: coverage_loss
+revert:
+  type: automatic
+  text: "@string/avoid_suspect_cell_revert"
+applies: live
+risky: true
+writes_efs2: false
+levels:
+  watch: suggest
+  guard: "off"
+  lockdown: "off"

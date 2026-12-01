@@ -1,0 +1,28 @@
+id: coarse_location
+kind: enforcement
+category: location_privacy
+title: "@string/feature_coarse_location_title"
+summary: "@string/feature_coarse_location_summary"
+requires:
+  any: [ctl.location.mdt, ctl.location.lpp, ctl.gps_conf.overlay]
+min_install_level: L1
+status: feasible
+per_sim: false
+cost:
+  text: "@string/coarse_location_cost"
+  impact: feature_loss
+revert:
+  type: automatic
+  text: "@string/coarse_location_revert"
+restart_required: false
+presets:
+  watch: shield_off
+  guard: shield_off
+  lockdown: shield_off
+shield:
+  visible: true
+  group: modem_hardening
+  order: 110
+action_ids: [coarse_location]
+safety_radio_write: true
+honest_limit: "@string/feature_coarse_location_honest_limit"

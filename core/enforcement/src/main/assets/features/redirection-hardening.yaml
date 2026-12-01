@@ -1,0 +1,29 @@
+id: redirection_hardening
+kind: enforcement
+category: nv_hardening
+title: "@string/feature_redirection_hardening_title"
+summary: "@string/feature_redirection_hardening_summary"
+requires:
+  all: [ctl.nv.write, ctl.backup.partitions]
+min_install_level: L1
+status: design
+per_sim: false
+cost:
+  text: "@string/redirection_hardening_cost"
+  impact: service_gap
+revert:
+  type: automatic
+  text: "@string/redirection_hardening_revert"
+restart_required: true
+presets:
+  watch: "off"
+  guard: "off"
+  lockdown: "off"
+shield:
+  visible: true
+  group: modem_hardening
+  order: 270
+action_ids: [redirection_hardening]
+safety_radio_write: true
+honest_limit: "@string/feature_redirection_hardening_honest_limit"
+research_only: true

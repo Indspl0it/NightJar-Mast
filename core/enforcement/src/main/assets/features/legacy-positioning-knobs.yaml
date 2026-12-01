@@ -1,0 +1,29 @@
+id: legacy_positioning_knobs
+kind: enforcement
+category: location_privacy
+title: "@string/feature_legacy_positioning_knobs_title"
+summary: "@string/feature_legacy_positioning_knobs_summary"
+requires:
+  all: [ctl.location.supl_legacy, ctl.nv.write, ctl.backup.partitions]
+min_install_level: L1
+status: investigate
+per_sim: false
+cost:
+  text: "@string/legacy_positioning_knobs_cost"
+  impact: feature_loss
+revert:
+  type: automatic
+  text: "@string/legacy_positioning_knobs_revert"
+restart_required: true
+presets:
+  watch: "off"
+  guard: "off"
+  lockdown: "off"
+shield:
+  visible: true
+  group: modem_hardening
+  order: 210
+action_ids: [legacy_positioning_knobs]
+safety_radio_write: true
+research_only: true
+honest_limit: "@string/feature_legacy_positioning_knobs_honest_limit"

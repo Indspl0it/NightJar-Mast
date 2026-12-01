@@ -1,0 +1,30 @@
+# Modem settings explorer for research mode. It only reads.
+#
+# Mechanism: modem file system directory listings and reads through the bridge, with a catalogue of
+# known knobs and a comparison with the operator configuration defaults. It never writes, so there
+# is nothing to revert and the action is not risky. The knob catalogue is the asset
+# knobs/nv_knob_explorer.json. The descriptor schema has no field for it, so only this comment names it.
+#
+# Reads pause while the emergency guard state is not normal, so that the bridge stays idle. The
+# behaviour is blocked_during.
+#
+# The explorer is shown only in research mode, so it is off in every protection level.
+id: nv_knob_explorer
+feature_id: nv_knob_explorer
+requires:
+  all: [obs.efs.read]
+min_install_level: L1
+status: feasible
+cost:
+  text: "@string/nv_knob_explorer_cost"
+  impact: none
+revert:
+  type: none
+  text: "@string/nv_knob_explorer_revert"
+applies: live
+risky: false
+writes_efs2: false
+levels:
+  watch: "off"
+  guard: "off"
+  lockdown: "off"

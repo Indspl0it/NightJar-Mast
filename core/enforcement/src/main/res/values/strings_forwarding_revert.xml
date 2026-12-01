@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Shield sheet: the cost of cancelling call forwarding. The value is the forwarding number, masked. -->
+  <string name="forwarding_revert_cost">The carrier forwarding stops. A forwarding that you set must be set again.</string>
+  <!-- Shield sheet: how to set the earlier call forwarding again. -->
+  <string name="forwarding_revert_revert">NightJar keeps a record of the earlier forwarding. To set it again, tap Restore.</string>
+</resources>

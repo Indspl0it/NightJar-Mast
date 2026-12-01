@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lpp_gating_cost">Carrier services that find your phone with network positioning stop working.</string>
+    <string name="lpp_gating_revert">Set the shield to Off to restore the previous modem setting from the backup. NightJar makes sure that the modem uses it.</string>
+</resources>

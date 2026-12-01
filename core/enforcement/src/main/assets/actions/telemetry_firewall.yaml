@@ -1,0 +1,20 @@
+# Blocks outgoing telemetry from location, OEM and carrier diagnostic apps with firewall rules.
+id: telemetry_firewall
+feature_id: telemetry_firewall
+requires:
+  all: [ctl.firewall.egress]
+min_install_level: L1
+status: feasible
+cost:
+  text: "@string/telemetry_firewall_cost"
+  impact: feature_loss
+revert:
+  type: automatic
+  text: "@string/telemetry_firewall_revert"
+applies: live
+risky: false
+writes_efs2: false
+levels:
+  watch: "off"
+  guard: "shield_off"
+  lockdown: "on"

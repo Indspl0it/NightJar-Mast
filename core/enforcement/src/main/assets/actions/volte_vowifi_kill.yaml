@@ -1,0 +1,20 @@
+# Limits Wi-Fi calling to known Wi-Fi networks, and sets VoLTE and Wi-Fi calling to Off at Lockdown.
+id: volte_vowifi_kill
+feature_id: volte_vowifi_kill
+requires:
+  any: [ctl.ims.volte, ctl.ims.vowifi]
+min_install_level: L1
+status: feasible
+cost:
+  text: "@string/volte_vowifi_kill_cost"
+  impact: feature_loss
+revert:
+  type: automatic
+  text: "@string/volte_vowifi_kill_revert"
+applies: live
+risky: true
+writes_efs2: false
+levels:
+  watch: "off"
+  guard: "mode:vowifi_known_only"
+  lockdown: "mode:vowifi_off_volte_if_fallback"

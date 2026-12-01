@@ -1,0 +1,28 @@
+id: block_3g
+kind: enforcement
+category: net_type_cipher_policy
+title: "@string/feature_block_3g_title"
+summary: "@string/feature_block_3g_summary"
+requires:
+  all: [ctl.net_type.disable_3g]
+min_install_level: L1
+status: feasible
+per_sim: true
+cost:
+  text: "@string/block_3g_cost"
+  impact: coverage_loss
+revert:
+  type: automatic
+  text: "@string/block_3g_revert"
+restart_required: false
+presets:
+  watch: "off"
+  guard: shield_off
+  lockdown: "on"
+shield:
+  visible: true
+  group: common
+  order: 20
+action_ids: [block_3g]
+safety_radio_write: true
+honest_limit: "@string/feature_block_3g_honest_limit"

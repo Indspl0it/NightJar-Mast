@@ -1,0 +1,28 @@
+id: disable_log_upload
+kind: enforcement
+category: egress
+title: "@string/feature_disable_log_upload_title"
+summary: "@string/feature_disable_log_upload_summary"
+requires:
+  any: [ctl.package.disable, ctl.settings.bugreport_upload]
+min_install_level: L1
+status: feasible
+per_sim: false
+cost:
+  text: "@string/disable_log_upload_cost"
+  impact: feature_loss
+revert:
+  type: automatic
+  text: "@string/disable_log_upload_revert"
+restart_required: false
+presets:
+  watch: shield_off
+  guard: shield_off
+  lockdown: shield_on
+shield:
+  visible: true
+  group: modem_hardening
+  order: 130
+action_ids: [disable_log_upload]
+safety_radio_write: false
+honest_limit: "@string/feature_disable_log_upload_honest_limit"

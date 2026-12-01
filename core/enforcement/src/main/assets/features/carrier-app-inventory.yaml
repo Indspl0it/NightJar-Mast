@@ -1,0 +1,28 @@
+id: carrier_app_inventory
+kind: enforcement
+category: carrier_config
+title: "@string/feature_carrier_app_inventory_title"
+summary: "@string/feature_carrier_app_inventory_summary"
+requires:
+  all: [obs.carrier.privileges]
+min_install_level: L1
+status: feasible
+per_sim: false
+cost:
+  text: "@string/carrier_app_inventory_cost"
+  impact: feature_loss
+revert:
+  type: automatic
+  text: "@string/carrier_app_inventory_revert"
+restart_required: false
+presets:
+  watch: detect
+  guard: detect
+  lockdown: detect
+shield:
+  visible: false
+  group: common
+  order: 0
+action_ids: [carrier_app_inventory]
+safety_radio_write: false
+honest_limit: "@string/feature_carrier_app_inventory_honest_limit"

@@ -1,0 +1,28 @@
+id: apply_now_restart
+kind: enforcement
+category: platform
+title: "@string/feature_apply_now_restart_title"
+summary: "@string/feature_apply_now_restart_summary"
+requires:
+  all: [ctl.modem.restart]
+min_install_level: L1
+status: investigate
+per_sim: false
+cost:
+  text: "@string/apply_now_restart_cost"
+  impact: service_gap
+revert:
+  type: automatic
+  text: "@string/apply_now_restart_revert"
+restart_required: false
+presets:
+  watch: "off"
+  guard: "off"
+  lockdown: "off"
+shield:
+  visible: false
+  group: common
+  order: 0
+action_ids: [apply_now_restart]
+safety_radio_write: true
+honest_limit: "@string/feature_apply_now_restart_honest_limit"

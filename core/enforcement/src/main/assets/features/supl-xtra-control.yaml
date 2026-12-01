@@ -1,0 +1,31 @@
+# The installed action holds the A-GPS switch, the XTRA overlay (boot module), the
+# network-initiated GNSS lock (carrier configuration override) and the SET ID hold (LSPosed hook).
+# mode:strip_imsi holds only the SET ID part; mode:off holds every part the phone can do.
+id: supl_xtra_control
+kind: enforcement
+category: location_privacy
+title: "@string/feature_supl_xtra_control_title"
+summary: "@string/feature_supl_xtra_control_summary"
+requires:
+  all: [ctl.gps_conf.overlay]
+min_install_level: L2
+status: feasible
+per_sim: false
+cost:
+  text: "@string/supl_xtra_control_cost"
+  impact: feature_loss
+revert:
+  type: automatic
+  text: "@string/supl_xtra_control_revert"
+restart_required: false
+presets:
+  watch: "off"
+  guard: "mode:strip_imsi"
+  lockdown: "mode:off"
+shield:
+  visible: true
+  group: modem_hardening
+  order: 320
+action_ids: [supl_xtra_control]
+safety_radio_write: true
+honest_limit: "@string/feature_supl_xtra_control_honest_limit"

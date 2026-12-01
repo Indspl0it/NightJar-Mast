@@ -1,0 +1,28 @@
+id: network_hint_policy
+kind: enforcement
+category: net_type_cipher_policy
+title: "@string/feature_network_hint_policy_title"
+summary: "@string/feature_network_hint_policy_summary"
+requires:
+  all: [ctl.net_type.allowed_types]
+min_install_level: L1
+status: investigate
+per_sim: true
+cost:
+  text: "@string/network_hint_policy_cost"
+  impact: coverage_loss
+revert:
+  type: automatic
+  text: "@string/network_hint_policy_revert"
+restart_required: false
+presets:
+  watch: "off"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: true
+  group: modem_hardening
+  order: 240
+action_ids: [network_hint_policy]
+safety_radio_write: true
+honest_limit: "@string/feature_network_hint_policy_honest_limit"

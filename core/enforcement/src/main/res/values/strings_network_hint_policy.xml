@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Shield sheet: the cost of the network hint policy. The first value is the network type, the second value is the carrier name. -->
+  <string name="network_hint_policy_cost">The phone does not use a network type that the network says it no longer operates.</string>
+  <!-- Shield sheet: how to remove the network hint policy. -->
+  <string name="network_hint_policy_revert">Tap Restore to let your phone use this network type again.</string>
+</resources>

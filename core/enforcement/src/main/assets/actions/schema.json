@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nightjar:mast:schema:action-descriptor",
+  "title": "Action descriptor",
+  "description": "One enforcement action of NightJar Mast. Each file is YAML in assets/actions/. The file name is the id, then .yaml, for example block_2g.yaml. The loader also checks that every capability ID is in the capability catalog, that a risky action and an action that writes modem settings files have a revert, and that the emergency behaviour agrees with the plug-in.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "feature_id",
+    "requires",
+    "min_install_level",
+    "status",
+    "cost",
+    "revert",
+    "applies",
+    "risky",
+    "writes_efs2",
+    "levels"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/pluginId",
+      "description": "The descriptive name of the action in lower snake case, for example block_2g. It is the file name without .yaml and the ID of the action plug-in."
+    },
+    "feature_id": {
+      "$ref": "#/$defs/pluginId",
+      "description": "The ID of the feature that the action serves."
+    },
+    "requires": {
+      "type": "object",
+      "description": "The capabilities that the action needs. Every ID in all must be usable. If any is not empty, one ID in any must be usable. Together the two lists name at least one capability. Only catalog IDs are allowed, never aliases.",
+      "additionalProperties": false,
+      "properties": {
+        "all": { "type": "array", "items": { "$ref": "#/$defs/capabilityId" }, "uniqueItems": true, "maxItems": 32 },
+        "any": { "type": "array", "items": { "$ref": "#/$defs/capabilityId" }, "uniqueItems": true, "maxItems": 32 }
+      },
+      "anyOf": [
+        { "required": ["all"], "properties": { "all": { "minItems": 1 } } },
+        { "required": ["any"], "properties": { "any": { "minItems": 1 } } }
+      ]
+    },
+    "min_install_level": {
+      "enum": ["L1", "L2", "L3"]
+    },
+    "status": {
+      "enum": ["proven", "feasible", "investigate", "t2_only", "design"],
+      "description": "An investigate action is unavailable until the capability in proven_by is available. A design action is always unavailable."
+    },
+    "proven_by": {
+      "$ref": "#/$defs/capabilityId",
+      "description": "Only for status investigate: the capability that the research result sets in the device profile."
+    },
+    "cost": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "impact"],
+      "properties": {
+        "text": { "$ref": "#/$defs/stringRef" },
+        "impact": { "enum": ["none", "coverage_loss", "service_gap", "feature_loss", "battery"] }
+      }
+    },
+    "revert": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "text"],
+      "properties": {
+        "type": { "enum": ["none", "automatic", "modem_restart", "user_confirmed"] },
+        "text": { "$ref": "#/$defs/stringRef" }
+      }
+    },
+    "applies": {
+      "enum": ["live", "on_modem_restart", "unknown"],
+      "description": "When a change takes effect. Any value other than live makes the shield sheet say that the change needs a modem restart."
+    },
+    "risky": {
+      "type": "boolean",
+      "description": "True when a change can leave the phone without service. The safe-mode watchdog then watches the change."
+    },
+    "writes_efs2": {
+      "type": "boolean",
+      "description": "True when the action writes modem settings files. The shield sheet then shows the backup status."
+    },
+    "levels": {
+      "type": "object",
+      "description": "The value of the action in each protection level.",
+      "additionalProperties": false,
+      "required": ["watch", "guard", "lockdown"],
+      "properties": {
+        "watch": { "$ref": "#/$defs/presetValue" },
+        "guard": { "$ref": "#/$defs/presetValue" },
+        "lockdown": { "$ref": "#/$defs/presetValue" }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "description": "proven_by is present exactly when the status is investigate.",
+      "if": {
+        "properties": { "status": { "const": "investigate" } },
+        "required": ["status"]
+      },
+      "then": { "required": ["proven_by"] },
+      "else": { "not": { "required": ["proven_by"] } }
+    },
+    {
+      "description": "A risky action has a revert.",
+      "if": {
+        "properties": { "risky": { "const": true } },
+        "required": ["risky"]
+      },
+      "then": { "properties": { "revert": { "properties": { "type": { "not": { "const": "none" } } } } } }
+    },
+    {
+      "description": "An action that writes modem settings files has a revert.",
+      "if": {
+        "properties": { "writes_efs2": { "const": true } },
+        "required": ["writes_efs2"]
+      },
+      "then": { "properties": { "revert": { "properties": { "type": { "not": { "const": "none" } } } } } }
+    }
+  ],
+  "$defs": {
+    "stringRef": {
+      "type": "string",
+      "description": "A reference to a string resource in the strings file of the action.",
+      "pattern": "^@string/[a-z][a-z0-9_]*$"
+    },
+    "pluginId": {
+      "type": "string",
+      "description": "Lower snake case, at most 64 characters. A name that starts like a requirement or ticket number is not allowed.",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
+      "not": { "pattern": "^(st|tk|ep|r|det|enf|saf|emg|pol|alr|log|res|rec|onb|dal|nfr)_?[0-9]" }
+    },
+    "capabilityId": {
+      "type": "string",
+      "pattern": "^(sys|obs|ctl|ctx|oem|data|future)(\\.[a-z0-9_]+)+$"
+    },
+    "presetValue": {
+      "description": "A fixed word, interval:<duration> (for example interval:15m) or mode:<key> (for example mode:strict).",
+      "oneOf": [
+        {
+          "enum": [
+            "off",
+            "on",
+            "on_where_available",
+            "shield_off",
+            "shield_on",
+            "suggest",
+            "auto_on_likely_attack",
+            "auto_on_worth_a_look",
+            "detect",
+            "detect_prompt",
+            "block"
+          ]
+        },
+        { "type": "string", "pattern": "^interval:(?=[0-9])(?=.*[1-9])(?!.* $)(?!.*\\..* )(?:[0-9]+(?:\\.[0-9]+)?d(?: |$))?(?:[0-9]+(?:\\.[0-9]+)?h(?: |$))?(?:[0-9]+(?:\\.[0-9]+)?m(?: |$))?(?:[0-9]+(?:\\.[0-9]+)?s(?: |$))?(?:[0-9]+(?:\\.[0-9]+)?ms(?: |$))?(?:[0-9]+(?:\\.[0-9]+)?us(?: |$))?(?:[0-9]+(?:\\.[0-9]+)?ns)?$" },
+        { "type": "string", "pattern": "^mode:[a-z][a-z0-9_]*$" }
+      ]
+    }
+  }
+}

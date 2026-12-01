@@ -1,0 +1,21 @@
+# Research mode only. Selects a signed carrier configuration that is already on the phone. Never loads a custom or unsigned configuration.
+id: pdc_mcfg_selection
+feature_id: pdc_mcfg_selection
+requires:
+  all: [ctl.pdc.select, ctl.modem.restart]
+min_install_level: L1
+status: investigate
+proven_by: ctl.pdc.select
+cost:
+  text: "@string/pdc_mcfg_selection_cost"
+  impact: service_gap
+revert:
+  type: modem_restart
+  text: "@string/pdc_mcfg_selection_revert"
+applies: on_modem_restart
+risky: true
+writes_efs2: false
+levels:
+  watch: "off"
+  guard: "off"
+  lockdown: "off"

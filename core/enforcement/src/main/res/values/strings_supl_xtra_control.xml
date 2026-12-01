@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="supl_xtra_control_cost">Requests for location help do not contain your SIM identity. The strict option has a larger cost. GPS needs more time to find your first position. Carrier location services stop.</string>
+    <string name="supl_xtra_control_cost_strip_imsi">Requests for location help do not contain your SIM identity.</string>
+    <string name="supl_xtra_control_cost_off">GPS needs more time to find your first position. Carrier location services stop.</string>
+    <string name="supl_xtra_control_revert">Set the shield to Off to remove the changed settings. The phone uses the original settings after the next restart of the location service or the phone.</string>
+</resources>

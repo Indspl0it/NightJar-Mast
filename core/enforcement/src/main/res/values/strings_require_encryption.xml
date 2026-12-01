@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="require_encryption_cost">This is rare. Some real networks do not use encryption. You have no service on these networks.</string>
+    <string name="require_encryption_revert">Set the shield to Off to allow networks without encryption again. NightJar restores the previous setting and makes sure that the phone uses it.</string>
+</resources>

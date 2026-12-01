@@ -1,0 +1,28 @@
+id: transparency_events
+kind: enforcement
+category: baseband
+title: "@string/feature_transparency_events_title"
+summary: "@string/feature_transparency_events_summary"
+requires:
+  all: [ctl.transparency.enable]
+min_install_level: L1
+status: feasible
+per_sim: true
+cost:
+  text: "@string/transparency_events_cost"
+  impact: none
+revert:
+  type: automatic
+  text: "@string/transparency_events_revert"
+restart_required: false
+presets:
+  watch: on_where_available
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: true
+  group: modem_hardening
+  order: 330
+action_ids: [transparency_events]
+safety_radio_write: true
+honest_limit: "@string/feature_transparency_events_honest_limit"

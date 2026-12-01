@@ -1,0 +1,28 @@
+id: esim_change_confirm
+kind: enforcement
+category: stk_mmi
+title: "@string/feature_esim_change_confirm_title"
+summary: "@string/feature_esim_change_confirm_summary"
+requires:
+  all: [ctl.esim.confirm]
+min_install_level: L3
+status: investigate
+per_sim: false
+cost:
+  text: "@string/esim_change_confirm_cost"
+  impact: none
+revert:
+  type: automatic
+  text: "@string/esim_change_confirm_revert"
+restart_required: false
+presets:
+  watch: "off"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: true
+  group: modem_hardening
+  order: 150
+action_ids: [esim_change_confirm]
+safety_radio_write: true
+honest_limit: "@string/feature_esim_change_confirm_honest_limit"

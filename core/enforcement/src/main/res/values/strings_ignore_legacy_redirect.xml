@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ignore_legacy_redirect_cost">Sometimes the network sends your phone to 2G or 3G for a real reason. Then you can have no service for a short time.</string>
+    <string name="ignore_legacy_redirect_revert">Set the shield to Off to restore the previous setting. NightJar makes sure that the phone uses it.</string>
+</resources>

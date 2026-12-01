@@ -1,0 +1,24 @@
+# Require encryption: the modem refuses null ciphering and null integrity protection.
+#
+# Mechanism: the radio HAL null cipher and integrity preference, set through the root binder
+# invoker. The modem still allows null algorithms for emergency calls, so the action needs no
+# suspension. The capability catalog puts this control at install level L1.
+id: require_encryption
+feature_id: require_encryption
+requires:
+  all: [ctl.cipher.require]
+min_install_level: L1
+status: feasible
+cost:
+  text: "@string/require_encryption_cost"
+  impact: coverage_loss
+revert:
+  type: automatic
+  text: "@string/require_encryption_revert"
+applies: live
+risky: true
+writes_efs2: false
+levels:
+  watch: "off"
+  guard: on_where_available
+  lockdown: "on"

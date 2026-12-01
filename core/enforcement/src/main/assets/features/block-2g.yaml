@@ -1,0 +1,28 @@
+id: block_2g
+kind: enforcement
+category: net_type_cipher_policy
+title: "@string/feature_block_2g_title"
+summary: "@string/feature_block_2g_summary"
+requires:
+  all: [ctl.net_type.disable_2g]
+min_install_level: L1
+status: feasible
+per_sim: true
+cost:
+  text: "@string/block_2g_cost"
+  impact: coverage_loss
+revert:
+  type: automatic
+  text: "@string/block_2g_revert"
+restart_required: false
+presets:
+  watch: "off"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: true
+  group: common
+  order: 10
+action_ids: [block_2g]
+safety_radio_write: true
+honest_limit: "@string/feature_block_2g_honest_limit"

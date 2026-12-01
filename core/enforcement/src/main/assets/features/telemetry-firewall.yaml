@@ -1,0 +1,28 @@
+id: telemetry_firewall
+kind: enforcement
+category: egress
+title: "@string/feature_telemetry_firewall_title"
+summary: "@string/feature_telemetry_firewall_summary"
+requires:
+  all: [ctl.firewall.egress]
+min_install_level: L1
+status: feasible
+per_sim: false
+cost:
+  text: "@string/telemetry_firewall_cost"
+  impact: feature_loss
+revert:
+  type: automatic
+  text: "@string/telemetry_firewall_revert"
+restart_required: false
+presets:
+  watch: "off"
+  guard: shield_off
+  lockdown: "on"
+shield:
+  visible: true
+  group: common
+  order: 60
+action_ids: [telemetry_firewall]
+safety_radio_write: false
+honest_limit: "@string/feature_telemetry_firewall_honest_limit"

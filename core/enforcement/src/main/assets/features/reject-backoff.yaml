@@ -1,0 +1,28 @@
+id: reject_backoff
+kind: enforcement
+category: nv_hardening
+title: "@string/feature_reject_backoff_title"
+summary: "@string/feature_reject_backoff_summary"
+requires:
+  all: [ctl.nv.write, ctl.backup.partitions]
+min_install_level: L1
+status: feasible
+per_sim: false
+cost:
+  text: "@string/reject_backoff_cost"
+  impact: none
+revert:
+  type: automatic
+  text: "@string/reject_backoff_revert"
+restart_required: true
+presets:
+  watch: "off"
+  guard: "off"
+  lockdown: "off"
+shield:
+  visible: true
+  group: modem_hardening
+  order: 360
+action_ids: [reject_backoff]
+safety_radio_write: true
+honest_limit: "@string/feature_reject_backoff_honest_limit"

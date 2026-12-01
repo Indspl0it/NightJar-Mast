@@ -1,0 +1,28 @@
+id: radio_kill_switch
+kind: enforcement
+category: reactive
+title: "@string/feature_radio_kill_switch_title"
+summary: "@string/feature_radio_kill_switch_summary"
+requires:
+  all: [ctl.radio.power, obs.radio.power]
+min_install_level: L1
+status: feasible
+per_sim: false
+cost:
+  text: "@string/radio_kill_switch_cost"
+  impact: service_gap
+revert:
+  type: automatic
+  text: "@string/radio_kill_switch_revert"
+restart_required: false
+presets:
+  watch: "off"
+  guard: "off"
+  lockdown: auto_on_likely_attack
+shield:
+  visible: true
+  group: modem_hardening
+  order: 260
+action_ids: [radio_kill_switch]
+safety_radio_write: true
+honest_limit: "@string/feature_radio_kill_switch_honest_limit"

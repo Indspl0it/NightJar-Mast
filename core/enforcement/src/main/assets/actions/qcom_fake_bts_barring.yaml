@@ -1,0 +1,27 @@
+# Qualcomm fake 2G base station detection and cell barring.
+#
+# Mechanism: two modem settings files under the GERAN GRR folder, each set to 01. One journal
+# transaction per file. The feature is on only when both commit. The change takes effect after a
+# modem restart.
+#
+# Emergency calls on 2G are not affected. The emergency guard still vetoes every modem settings
+# file write while its state is not normal, so the behaviour is blocked_during.
+id: qcom_fake_bts_barring
+feature_id: qcom_fake_bts_barring
+requires:
+  all: [ctl.nv.write, ctl.backup.partitions]
+min_install_level: L1
+status: proven
+cost:
+  text: "@string/qcom_fake_bts_barring_cost"
+  impact: none
+revert:
+  type: automatic
+  text: "@string/qcom_fake_bts_barring_revert"
+applies: on_modem_restart
+risky: true
+writes_efs2: true
+levels:
+  watch: "off"
+  guard: "on"
+  lockdown: "on"

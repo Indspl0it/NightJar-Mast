@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transparency_events_cost">None. The modem only sends more reports to NightJar.</string>
+    <string name="transparency_events_revert">Set the shield to Off to stop the reports. NightJar restores the previous settings and makes sure that the phone uses them.</string>
+</resources>

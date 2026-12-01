@@ -1,0 +1,22 @@
+# Sample action descriptor for the loader tests. It is not a real action.
+id: sample_modem_setting
+feature_id: sample_modem_hardening
+requires:
+  all: [ctl.nv.write, ctl.backup.partitions]
+  any: [ctl.modem.restart, ctl.nv.write_live]
+min_install_level: L2
+status: investigate
+proven_by: oem.nv.mdt_disable
+cost:
+  text: "@string/sample_modem_setting_cost"
+  impact: service_gap
+revert:
+  type: user_confirmed
+  text: "@string/sample_modem_setting_revert"
+applies: on_modem_restart
+risky: true
+writes_efs2: true
+levels:
+  watch: "off"
+  guard: shield_off
+  lockdown: "mode:strict"

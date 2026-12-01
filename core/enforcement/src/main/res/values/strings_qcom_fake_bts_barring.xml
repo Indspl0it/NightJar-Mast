@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qcom_fake_bts_barring_cost">We did not see a cost. The change starts to work after a modem restart.</string>
+    <string name="qcom_fake_bts_barring_revert">Set the shield to Off to restore the previous modem settings from the backup. The modem uses them after the next modem restart.</string>
+</resources>

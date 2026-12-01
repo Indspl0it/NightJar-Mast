@@ -1,0 +1,28 @@
+id: qcom_fake_bts_barring
+kind: enforcement
+category: nv_hardening
+title: "@string/feature_qcom_fake_bts_barring_title"
+summary: "@string/feature_qcom_fake_bts_barring_summary"
+requires:
+  all: [ctl.nv.write, ctl.backup.partitions]
+min_install_level: L1
+status: proven
+per_sim: false
+cost:
+  text: "@string/qcom_fake_bts_barring_cost"
+  impact: none
+revert:
+  type: automatic
+  text: "@string/qcom_fake_bts_barring_revert"
+restart_required: true
+presets:
+  watch: "off"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: true
+  group: common
+  order: 40
+action_ids: [qcom_fake_bts_barring]
+safety_radio_write: true
+honest_limit: "@string/feature_qcom_fake_bts_barring_honest_limit"

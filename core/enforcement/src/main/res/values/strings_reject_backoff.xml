@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reject_backoff_cost">The modem waits for a short time and then tries again after a false reject. Nothing else changes.</string>
+    <string name="reject_backoff_revert">Set the shield to Off to restore the previous modem settings from the backup. The modem can need a restart to use them.</string>
+</resources>

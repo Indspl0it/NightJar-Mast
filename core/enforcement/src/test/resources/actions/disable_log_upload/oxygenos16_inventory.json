@@ -1,0 +1,384 @@
+{
+  "schema": "log-upload-package-inventory/1",
+  "device": {
+    "model": "CPH2649",
+    "build": "CPH2649_16.0.10.501(EX01)",
+    "android": "16"
+  },
+  "method": "Read-only survey: pm list packages, dumpsys package, getprop, settings list and get, and APK pull for static inspection of manifests and dex strings. No traffic capture. Nothing was changed on the device.",
+  "disable_candidates": [
+    {
+      "package": "com.oplus.lfeh",
+      "role": "Log file encrypter and uploader. Encrypts files in the OEM statistics log folder and uploads them through a scheduled upload job.",
+      "evidence": [
+        "Dex strings: UploadJobService, DcsScanReceiver, ILogFileEncrypterService, and shouldUpload decisions by rule, sampling and status",
+        "Reads and writes /data/persist_log/DCS/en and /data/persist_log/DCS/de/network_logs",
+        "Has persisted jobs registered with the job scheduler",
+        "Runs in the system shared UID. It does not request INTERNET itself but the system UID may hold it, so it could upload directly. The upload path (own network call or through the statistics SDK) is inferred, not observed",
+        "Gated by the property persist.sys.log.lfeh, which is true on the reference phone"
+      ],
+      "uploads": "Encrypted OEM log bundles, including network logs, chosen by server-side sampling rules.",
+      "disable_safety": "likely_safe_needs_lab_check",
+      "confidence": "high",
+      "flags": [
+        "system_uid",
+        "test_only_flag_set"
+      ],
+      "notes": "Role evidence is high confidence. Safety needs a lab check because it runs in the system UID. Off by default until a lab device shows calls, emergency calls and data still work."
+    },
+    {
+      "package": "com.oplus.statistics.rom",
+      "role": "Basic Data Services. OEM statistics client with event upload and log-file upload over Wi-Fi.",
+      "evidence": [
+        "Dex strings: startLogUploadTask failed: not wifi, uploadEventLogInfo, a logupload module, and a check that a file is a log before upload",
+        "Holds INTERNET, PACKAGE_USAGE_STATS and READ_PRIVILEGED_PHONE_STATE",
+        "Reads the system setting oplus_customize_cta_user_experience in a method named isLogToggleOn",
+        "Registers persisted jobs with the job scheduler"
+      ],
+      "uploads": "App usage events and OEM log files to OEM statistics servers, gated by the user-experience toggle.",
+      "disable_safety": "safe_for_calls_and_emergency",
+      "confidence": "medium",
+      "notes": "Other OEM apps link its SDK, so their reporting calls fail quietly when it is disabled. No telephony, IMS or emergency component was found in its manifest."
+    },
+    {
+      "package": "com.oplus.postmanservice",
+      "role": "Diagnostics app. Collects logs and uploads them for remote diagnosis.",
+      "evidence": [
+        "Dex strings: UploadLogService, logcollection classes, uploadUrls, a remote-diagnosis test upload key",
+        "Reads /data/persist_log/oidt_logs and /data/persist_log/com.oplus.olc/files/Log",
+        "Names an OEM global file server host",
+        "Holds INTERNET, MODIFY_PHONE_STATE, location and READ_PRIVILEGED_PHONE_STATE",
+        "Reads oplus_customize_cta_user_experience",
+        "Own manifest requests MODIFY_PHONE_STATE, READ_PRIVILEGED_PHONE_STATE and REBOOT, and declares DetectRepairService and EngineerCallbackService"
+      ],
+      "uploads": "Collected diagnostic logs when the OEM remote-diagnosis flow asks for them.",
+      "disable_safety": "likely_safe_needs_lab_check",
+      "confidence": "low",
+      "flags": [
+        "system_uid"
+      ],
+      "notes": "Optional tier, off by default until a lab device shows calls, emergency calls and data still work.",
+      "tier": "optional_off_by_default"
+    },
+    {
+      "package": "com.oplus.framework.network.drs",
+      "role": "Data reporting service for network statistics. Has trigger-upload actions and an upload bookkeeping database.",
+      "evidence": [
+        "Dex strings: ACTION_TRIGGER_UPLOAD, ACTION_TRIGGER_NR_UPLOAD, ACTION_TRIGGER_RT_UPLOAD, UPLOAD_URL, upload_success_log table",
+        "Holds INTERNET",
+        "Reads oplus_customize_cta_user_experience"
+      ],
+      "uploads": "Network-related event records in batches.",
+      "disable_safety": "likely_safe_needs_lab_check",
+      "confidence": "low",
+      "notes": "The name says network framework. Check on a lab device that mobile data and network selection still work with it disabled."
+    },
+    {
+      "package": "com.oplus.gleanerservice",
+      "role": "Smart Data Sensing. On-device data sensing with an INTERNET grant and references to the statistics SDK.",
+      "evidence": [
+        "Dex strings reference statistics, log collector and feedback names",
+        "Holds INTERNET",
+        "No upload URL and no log-upload method name found"
+      ],
+      "uploads": "Not shown to upload logs. Collects usage signals.",
+      "disable_safety": "likely_safe_needs_lab_check",
+      "confidence": "low",
+      "notes": "Weak evidence of log upload. Keep in an optional tier until a lab capture shows traffic."
+    },
+    {
+      "package": "com.google.android.feedback",
+      "role": "Market Feedback Agent. Sends Google feedback and bug reports.",
+      "evidence": [
+        "Dex strings: BugReport, Feedback, and the Google feedback submit URL",
+        "Holds INTERNET, READ_LOGS, PACKAGE_USAGE_STATS and READ_PRIVILEGED_PHONE_STATE"
+      ],
+      "uploads": "Bug reports and system logs when feedback is sent.",
+      "disable_safety": "safe_for_calls_and_emergency",
+      "confidence": "high"
+    }
+  ],
+  "never_disable_rule": "Never disable a package that shares the phone or qtiphone UID, or that provides telephony, IMS, radio interface, emergency location, OTA or carrier configuration, or whose purpose is unknown. Any package not in disable_candidates is never touched by this action. Any candidate in the system shared UID (android.uid.system, UID 1000) needs a lab check before default use.",
+  "never_disable": [
+    {
+      "package": "com.oplus.nhs",
+      "shared_uid": "android.uid.phone",
+      "reason": "Network Health Service. Persistent, shares the phone UID, handles radio recovery and signal monitoring, and triggers local modem-log saves. Its uploads go through the statistics and log-upload packages, so disabling those covers it."
+    },
+    {
+      "package": "com.qualcomm.qti.devicestatisticsservice",
+      "shared_uid": "android.uid.qtiphone",
+      "reason": "Qualcomm device statistics. Shares the qtiphone UID with telephony. Has no INTERNET grant, so it cannot upload."
+    },
+    {
+      "package": "com.qualcomm.qti.telephonyservice",
+      "shared_uid": "android.uid.qtiphone",
+      "reason": "Qualcomm telephony service, persistent."
+    },
+    {
+      "package": "com.qualcomm.qcrilmsgtunnel",
+      "shared_uid": "android.uid.qtiphone",
+      "reason": "Qualcomm radio interface message tunnel, persistent."
+    },
+    {
+      "package": "com.qualcomm.atfwd",
+      "shared_uid": "android.uid.phone",
+      "reason": "Modem AT command forwarder."
+    },
+    {
+      "package": "com.qti.dpmserviceapp",
+      "shared_uid": "android.uid.phone",
+      "reason": "Qualcomm data path manager."
+    },
+    {
+      "package": "com.qualcomm.qti.cne",
+      "shared_uid": null,
+      "reason": "Qualcomm connectivity engine, persistent."
+    },
+    {
+      "package": "com.qualcomm.location",
+      "shared_uid": null,
+      "reason": "Location service needed for emergency location."
+    },
+    {
+      "package": "com.oplus.location",
+      "shared_uid": null,
+      "reason": "OEM location service needed for emergency location."
+    },
+    {
+      "package": "com.oplus.vdc",
+      "shared_uid": null,
+      "reason": "Holds MODIFY_PHONE_STATE and background location. Purpose not established."
+    },
+    {
+      "package": "com.oplus.virtualcomm",
+      "shared_uid": null,
+      "reason": "Virtual modem communication component."
+    },
+    {
+      "package": "com.oplus.virtualcomm2",
+      "shared_uid": null,
+      "reason": "Virtual modem communication component."
+    },
+    {
+      "package": "com.oplus.nrMode",
+      "shared_uid": null,
+      "reason": "OEM network mode control."
+    },
+    {
+      "package": "com.oplus.cellularqoe",
+      "shared_uid": null,
+      "reason": "Cellular quality network plugin."
+    },
+    {
+      "package": "com.oplus.nwestimate",
+      "shared_uid": null,
+      "reason": "Network estimate plugin."
+    },
+    {
+      "package": "com.oplus.cell.map",
+      "shared_uid": null,
+      "reason": "Cell map network plugin."
+    },
+    {
+      "package": "com.oplus.networksense",
+      "shared_uid": null,
+      "reason": "Network sense. Reads phone state and location."
+    },
+    {
+      "package": "com.oplus.nas",
+      "shared_uid": "android.uid.system",
+      "reason": "Network assistant, persistent."
+    },
+    {
+      "package": "com.oplus.subsys",
+      "shared_uid": "android.uid.system",
+      "reason": "Subsystem service, persistent."
+    },
+    {
+      "package": "com.oplus.exsystemservice",
+      "shared_uid": "android.uid.system",
+      "reason": "OEM system service, persistent, holds phone-state grants."
+    },
+    {
+      "package": "com.oplus.sau",
+      "shared_uid": "android.uid.system",
+      "reason": "System upgrade service. Keeps security updates working."
+    },
+    {
+      "package": "com.oplus.sauhelper",
+      "shared_uid": "android.uid.system",
+      "reason": "System upgrade helper."
+    },
+    {
+      "package": "com.oplus.romupdate",
+      "shared_uid": null,
+      "reason": "ROM configuration update service."
+    },
+    {
+      "package": "com.oplus.cota",
+      "shared_uid": null,
+      "reason": "Carrier configuration update."
+    },
+    {
+      "package": "com.oplus.onetrace",
+      "shared_uid": "android.uid.system",
+      "reason": "Local trace collector. Writes into the statistics log folder but has no INTERNET grant. Local tracing is not an upload."
+    },
+    {
+      "package": "com.oplus.athena",
+      "shared_uid": "android.uid.system",
+      "reason": "Persistent system component. No upload evidence."
+    },
+    {
+      "package": "com.oplus.obrain",
+      "shared_uid": "android.uid.system",
+      "reason": "System component. No upload evidence."
+    },
+    {
+      "package": "com.oplus.qualityprotect",
+      "shared_uid": "android.uid.system",
+      "reason": "System component. No upload evidence."
+    },
+    {
+      "package": "com.oplus.healthservice",
+      "shared_uid": "android.uid.system",
+      "reason": "Persistent health service."
+    },
+    {
+      "package": "com.oplus.engineernetwork",
+      "shared_uid": "android.uid.system",
+      "reason": "Engineering network tools."
+    },
+    {
+      "package": "com.oplus.engineermode",
+      "shared_uid": "android.uid.system",
+      "reason": "Engineering mode."
+    },
+    {
+      "package": "com.oplus.trafficmonitor",
+      "shared_uid": "android.uid.system",
+      "reason": "Traffic monitor."
+    },
+    {
+      "package": "com.oplus.powermonitor",
+      "shared_uid": "android.uid.system",
+      "reason": "Power monitor."
+    },
+    {
+      "package": "com.oplus.cosa",
+      "shared_uid": null,
+      "reason": "App enhancement service. Not a log uploader."
+    },
+    {
+      "package": "com.oplus.stdsp",
+      "shared_uid": null,
+      "reason": "Ads and consent SDK host. Large and not a log uploader. Left alone."
+    },
+    {
+      "package": "com.oplus.dfs",
+      "shared_uid": null,
+      "reason": "Distributed framework service."
+    },
+    {
+      "package": "com.android.traceur",
+      "shared_uid": null,
+      "reason": "System tracing UI. No INTERNET grant."
+    },
+    {
+      "package": "com.android.devicediagnostics",
+      "shared_uid": null,
+      "reason": "Android device diagnostics and attestation check."
+    },
+    {
+      "package": "com.oplus.securityguard",
+      "shared_uid": null,
+      "reason": "Security component. Keep enabled."
+    },
+    {
+      "package": "com.oplus.upgradeguide",
+      "shared_uid": null,
+      "reason": "Upgrade guide."
+    }
+  ],
+  "settings": [
+    {
+      "namespace": "system",
+      "key": "oplus_customize_cta_user_experience",
+      "observed": "0",
+      "role": "User-experience plan toggle read by the statistics, network reporting, diagnostics and StdSP packages. The statistics app reads it in a method named isLogToggleOn. Value 0 means off.",
+      "evidence": "The key string appears in the dex of four packages. Verified present in the system namespace and absent from secure and global.",
+      "action": "Set to 0 and restore the previous value on revert.",
+      "confidence": "medium"
+    },
+    {
+      "namespace": "global",
+      "key": "bug_report",
+      "observed": "0",
+      "role": "Standard Android bug report shortcut switch.",
+      "evidence": "Standard Android key. Value read from the device.",
+      "action": "Set to 0 if not already 0, and restore on revert.",
+      "confidence": "high"
+    },
+    {
+      "namespace": "secure",
+      "key": "dropbox:data_app_crash",
+      "observed": "disabled",
+      "role": "Stops app crash entries from being kept in the system crash store.",
+      "evidence": "Value read from the device.",
+      "action": "Read only. Already disabled.",
+      "confidence": "medium"
+    }
+  ],
+  "settings_observed_not_used": [
+    "system:is_feedback_change_by_user",
+    "system:data_statistics_switch",
+    "global:upload_apk_enable",
+    "system:instant_usage_stats_user_consent"
+  ],
+  "settings_observed_not_used_note": "These keys exist on the device but no reading code was found in the inspected packages, so their effect is unknown. They are not part of the action.",
+  "props": [
+    {
+      "name": "persist.sys.log.lfeh",
+      "observed": "true",
+      "role": "Enables the log file encrypt-and-upload path. Read by LFEH, the statistics app and QualityProtect.",
+      "evidence": "String found in three packages.",
+      "action": "Unverified. Do not write until a lab device shows the effect.",
+      "confidence": "low"
+    },
+    {
+      "name": "persist.sys.log.lfeh.delete",
+      "observed": "false",
+      "role": "LFEH delete-after-handling flag.",
+      "evidence": "String found in LFEH.",
+      "action": "Read only.",
+      "confidence": "low"
+    },
+    {
+      "name": "persist.sys.feedback",
+      "observed": "",
+      "role": "Feedback flag read by the OEM system service.",
+      "evidence": "String found in that package.",
+      "action": "Read only.",
+      "confidence": "low"
+    },
+    {
+      "name": "persist.sys.mdlogtype",
+      "observed": "0",
+      "role": "Modem log type selector.",
+      "evidence": "Property present. Reader not identified.",
+      "action": "Read only. Never write, because it controls modem logging.",
+      "confidence": "low"
+    }
+  ],
+  "observations": [
+    "Local log folders on the reference phone: /data/persist_log/DCS (encrypted and plain parts), /data/persist_log/oidt_logs, /data/persist_log/com.oplus.olc.",
+    "A native OEM log collector runs as an init service and has no package to disable.",
+    "Three vendor packages (heytap mcs, htms and market) were already disabled before this survey. The plug-in must treat an already-disabled package as done."
+  ],
+  "not_verified": [
+    "No network capture was made, so upload destinations and payloads are inferred from strings and not observed.",
+    "The effect of disabling each candidate on a running phone was not tested, because the survey was read-only.",
+    "Candidates with low confidence need a lab-device check before default use."
+  ]
+}

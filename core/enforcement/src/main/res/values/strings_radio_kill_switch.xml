@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Shield sheet: the cost of the radio kill switch. -->
+  <string name="radio_kill_switch_cost">You have no calls, SMS or mobile data until you restore the radio. Emergency calls still work.</string>
+  <!-- Shield sheet: how to restore the radio. -->
+  <string name="radio_kill_switch_revert">Tap Restore to set airplane mode to Off. NightJar changes airplane mode only if NightJar set it to On.</string>
+</resources>

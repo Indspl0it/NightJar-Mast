@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Shield sheet: the cost of the telemetry firewall. -->
+  <string name="telemetry_firewall_cost">Some OEM and carrier diagnostic features stop. Without XTRA data, the first GPS fix can take longer.</string>
+  <!-- Shield sheet: how to remove the telemetry firewall. -->
+  <string name="telemetry_firewall_revert">Tap Restore to remove all the telemetry rules of NightJar.</string>
+</resources>

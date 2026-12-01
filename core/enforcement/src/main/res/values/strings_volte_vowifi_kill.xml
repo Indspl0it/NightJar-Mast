@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Shield sheet: the cost of the VoLTE and Wi-Fi calling switch. -->
+  <string name="volte_vowifi_kill_cost">Wi-Fi calling works only on Wi-Fi networks that this phone knows well. At Lockdown, calls use 3G or 2G if available. Where there is no 3G or 2G, you cannot make normal calls.</string>
+  <!-- Shield sheet: how to restore VoLTE and Wi-Fi calling. -->
+  <string name="volte_vowifi_kill_revert">Tap Restore to set VoLTE and Wi-Fi calling to their earlier values.</string>
+</resources>

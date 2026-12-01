@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="enforcement_restore_item_reverted">Restored. The read-back value is correct.</string>
+    <string name="enforcement_restore_item_already">This setting already had its previous value.</string>
+    <string name="enforcement_restore_item_failed">Not restored. Use the guide to restore this setting manually.</string>
+    <string name="enforcement_restore_item_no_action">Not restored. This app cannot change this setting now. Use the guide.</string>
+    <string name="enforcement_restore_done">NightJar restored all of its changes. Protection stays off until you start it again.</string>
+    <string name="enforcement_restore_incomplete">NightJar did not restore all of its changes. Look at the list for the settings that are not restored.</string>
+    <string name="enforcement_restore_out_of_app_done">NightJar restored the changes of an earlier run when it started. All of them have their previous value.</string>
+    <string name="enforcement_restore_out_of_app_incomplete">NightJar restored the changes of an earlier run when it started. Some settings are not restored. Look at the guide for them.</string>
+    <string name="enforcement_restore_item_call">Not restored. A call is active. Restore again after the call.</string>
+    <string name="enforcement_restore_call_active">A call is active. NightJar makes no change during a call, so it restored nothing. Restore again after the call.</string>
+    <string name="enforcement_restore_pause_failed">NightJar could not pause protection. Protection can apply the changes again.</string>
+</resources>

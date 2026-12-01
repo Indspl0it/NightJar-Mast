@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="block_3g_cost">You have no service in areas that have only 3G networks.</string>
+    <string name="block_3g_revert">Set the shield to Off to allow 3G again. NightJar removes only the 3G block. A 2G block stays on.</string>
+</resources>

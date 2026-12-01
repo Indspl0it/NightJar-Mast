@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "about": "Test catalogue with synthetic builds. Entry 2 has a path that is not canonical, entry 3 has a bad value, entry 4 repeats a path.",
+  "futureField": "ignored",
+  "knobs": [
+    {
+      "path": "/nv/item_files/modem/test/knob_a",
+      "area": "lte",
+      "description": "@string/test_knob_a",
+      "action": "test_action",
+      "encoding": "u8_bool",
+      "actionValue": "01",
+      "seenInFirmware": ["TEST_BUILD_1"]
+    },
+    {
+      "path": "/nv/item_files/modem/test/knob_b",
+      "area": "nr5g",
+      "description": "@string/test_knob_b",
+      "action": null,
+      "encoding": "unknown",
+      "actionValue": null,
+      "seenInFirmware": ["TEST_BUILD_1", "TEST_BUILD_2"]
+    },
+    {
+      "path": "/nv/item_files/modem/test/../knob_c",
+      "area": "lte",
+      "description": "@string/test_bad_path",
+      "action": null,
+      "encoding": "unknown",
+      "actionValue": null,
+      "seenInFirmware": ["TEST_BUILD_1"]
+    },
+    {
+      "path": "/nv/item_files/modem/test/bad_value",
+      "area": "lte",
+      "description": "@string/test_bad",
+      "action": "test_action",
+      "encoding": "u8",
+      "actionValue": "XYZ",
+      "seenInFirmware": []
+    },
+    {
+      "path": "/nv/item_files/modem/test/knob_a",
+      "area": "lte",
+      "description": "@string/test_knob_a",
+      "action": null,
+      "encoding": "u8",
+      "actionValue": null,
+      "seenInFirmware": []
+    }
+  ]
+}

@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 1,
+  "question": "For each redirection knob: what do the modem log strings say it does, what do the carrier configurations set, and which value hardens without loss of service?",
+  "firmware": {
+    "device": "reference phone, OxygenOS 16.0.10.501",
+    "modem_build_prefix": "MPSS.DE.7.0",
+    "method": "Modem log format strings from the firmware string database (file name and format text). Carrier defaults from the data bytes that each carrier configuration file in the firmware sets for the path. The first data byte is 0x07 on almost every value; it is read as an item attribute byte, and the value follows it."
+  },
+  "lab_redirect_test": "not_done",
+  "lab_redirect_note": "A redirect test needs a shielded lab with a test network. None was available, so no knob is validated. Every knob stays research mode only.",
+  "follow_up": "Lab confirmation after the whole app is built: run a shielded-lab redirect test per candidate knob, then set validated and add the knob to the device feature map.",
+  "knobs": [
+    {
+      "path": "/nv/item_files/modem/geran/grr/g2l_blind_redir_control",
+      "direction": "2G to LTE",
+      "meaning": "Lets the 2G stack send the phone back to LTE without a measurement (blind redirection) after it leaves a 2G cell, for example after a call re-establishment.",
+      "log_evidence": [
+        "rr_nv.c: g2l_blind_redir_control not present",
+        "rr_cell_reestablish.c: gs%d:EV_G2L_BLIND_REDIR_REQUIRED is generated",
+        "rr_cell_reestablish.c: gs%d:State changed to RR_REEST_ABORT_THEN_EXIT for blind redirection"
+      ],
+      "carrier_defaults": [
+        { "value_hex": "0701", "configs": 23, "examples": ["China CMCC", "China CT", "China CU", "Bangladesh Banglalink"] }
+      ],
+      "absent_default": "not present in most configurations; the modem logs 'not present' and uses its built-in default",
+      "hardening_value": "enabled (0x01)",
+      "hardening_reason": "It moves the phone up from 2G to LTE sooner. It never moves the phone down. It reduces time on 2G after a downgrade.",
+      "reduces_reachability": false,
+      "emergency_sensitive": false,
+      "risk": "A blind redirect to an LTE frequency that has no coverage costs a short search. The phone then returns to the best cell.",
+      "validated": false
+    },
+    {
+      "path": "/nv/item_files/modem/geran/grr/g2l_blind_redir_after_csfb_control",
+      "direction": "2G to LTE",
+      "meaning": "Blind redirection from 2G back to LTE after a circuit-switched fallback call ends.",
+      "log_evidence": [
+        "rr_nv.c: g2l_blind_redir_after_csfb_control not present",
+        "rr_nv.c: g2l_blind_redir_after_csfb_enabled is ENABLED",
+        "rr_nv.c: g2l_blind_redir_after_csfb_enabled is DISABLED",
+        "mmsend.c: MM sent RR_CSFB_BLIND_REDIR_TO_LTE_REQ call aborted = %d",
+        "lte_rrc_csp.c: CSP: set ue_blind_redir_after_csfb %d"
+      ],
+      "carrier_defaults": [
+        { "value_hex": "0701", "configs": 36, "examples": ["China CMCC", "China CT"] },
+        { "value_hex": "0700", "configs": 6, "examples": ["France Bouygues", "Spain Telefonica", "UK Telefonica", "Italy Vodafone"] },
+        { "value_hex": "01", "configs": 3, "examples": ["China CMCC location test configurations"] }
+      ],
+      "hardening_value": "enabled (0x01)",
+      "hardening_reason": "Same direction as the main control: back to LTE after the fallback call. Some European carriers set it off, so a change from their default is a change of carrier behaviour.",
+      "reduces_reachability": false,
+      "emergency_sensitive": false,
+      "risk": "Carriers that set 0 may rely on a measured return instead. A blind return can fail on their LTE layer and cost a short search.",
+      "validated": false
+    },
+    {
+      "path": "/nv/item_files/modem/geran/grr/g2l_blind_redir_after_srvcc_control",
+      "direction": "2G to LTE",
+      "meaning": "Blind redirection from 2G back to LTE after a voice call that moved from LTE to 2G during the call (SRVCC) ends.",
+      "log_evidence": [
+        "rr_nv.c: g2l_blind_redir_after_srvcc_control not present",
+        "rr_nv.c: g2l_blind_redir_after_srvcc_enabled is ENABLED",
+        "rr_nv.c: g2l_blind_redir_after_srvcc_enabled is DISABLED"
+      ],
+      "carrier_defaults": [
+        { "value_hex": "0701", "configs": 13, "examples": ["China CMCC"] }
+      ],
+      "hardening_value": "enabled (0x01)",
+      "hardening_reason": "It moves the phone up from 2G to LTE after the call.",
+      "reduces_reachability": false,
+      "emergency_sensitive": false,
+      "risk": "Same as the main control.",
+      "validated": false
+    },
+    {
+      "path": "/nv/item_files/modem/geran/grr/g2l_blind_redir_blacklist",
+      "direction": "2G to LTE",
+      "meaning": "A list of networks for which the 2G to LTE blind redirection is not used. The one carrier value holds three PLMN entries.",
+      "log_evidence": [],
+      "carrier_defaults": [
+        { "value_hex": "0702f80202f81202f888", "configs": 1, "examples": ["France Bouygues"] }
+      ],
+      "hardening_value": "none",
+      "hardening_reason": "It only narrows the upward redirection. It has no hardening value of its own. Not a knob for NightJar.",
+      "reduces_reachability": false,
+      "emergency_sensitive": false,
+      "risk": "An entry stops the upward redirection on that network.",
+      "validated": false
+    },
+    {
+      "path": "/nv/item_files/modem/lte/rrc/csp/redirection_opt_params",
+      "direction": "LTE to 2G",
+      "meaning": "Parameters of the LTE stack's circuit-switched fallback redirection optimisation toward 2G (the log calls it 'CSFB L2G redir optmz'). The exact field layout is not known.",
+      "log_evidence": [
+        "lte_rrc_crp.c: lte_rrc_crp_check_csfb_l2g_redir_optmz_preconds",
+        "lte_rrc_crp.c: CSFB L2G redir optmz is not enabled.",
+        "lte_rrc_crp.c: C-SCell on B29, redir optmz skipped"
+      ],
+      "carrier_defaults": [
+        { "value_hex": "070704040000000000", "configs": 6, "examples": ["China CMCC", "Hong Kong CMHK", "China CBN"] }
+      ],
+      "hardening_value": "unknown",
+      "hardening_reason": "The fields are not decoded. It tunes how the phone follows a fallback redirection to 2G, not whether it accepts one. No safe value can be stated without a lab test.",
+      "reduces_reachability": true,
+      "emergency_sensitive": true,
+      "risk": "A wrong value can break circuit-switched fallback calls, which carry voice where VoLTE is not available, and emergency calls on such networks.",
+      "validated": false
+    },
+    {
+      "path": "/nv/item_files/modem/nas/lte_redirect_opt",
+      "direction": "LTE to other network types",
+      "meaning": "Inferred: the LTE NAS redirection policy. The NAS log prints a home and a roaming redirection policy and a flag that allows redirection before security is active (unsecured redirection). The NAS layer sends 'not allow unsecured redirection' to the LTE stack. The link between this path and those log lines is an inference from the NAS directory and the log text.",
+      "log_evidence": [
+        "emm_utility.c: emm_nas_nv.version %d redirection_policy_home is %d redirection_policy_roam %d status %d emm_unsec_redir_allowed %d",
+        "emm_utility.c: emm_unsec_redir_allowed provided by network",
+        "emm_utility.c: set HPLMN value as emm_unsec_redir_allowed not provided by network",
+        "emm_rrc_if.c: Sent LTE_RRC_SYSTEM_UPDATE_REQ: not_allow_unsecured_redir=%d",
+        "lte_rrc_sec.c: <ssgccs> unsec redir msg handler is registered"
+      ],
+      "carrier_defaults": [
+        { "value_hex": "07017dfaff", "configs": 2, "examples": ["China CMCC", "China CU"] },
+        { "value_hex": "07016e0000", "configs": 1, "examples": ["China CBN"] }
+      ],
+      "hardening_value": "unknown",
+      "hardening_reason": "This is the most promising knob: refusing an unsecured redirection blocks the classic fake-cell redirect, which comes in an RRC release before security. But the byte layout is not decoded, and a home network can legitimately redirect before security. A lab test must show which byte sets the unsecured-redirection policy.",
+      "reduces_reachability": true,
+      "emergency_sensitive": true,
+      "risk": "Refusing every unsecured redirection can leave the phone on a cell that tries to move it for load or for a fallback call.",
+      "validated": false
+    },
+    {
+      "path": "/nv/item_files/modem/nr5g/RRC/csp_resel_plmn_mismatch_bar_cell",
+      "direction": "NR reselection",
+      "meaning": "Inferred from the name and the LTE log lines: bar a cell during reselection when its PLMN does not match the expected PLMN. The NR string database has no line that prints this item; the LTE stack logs the same check as 'PLMN mismatch is barred' and 'Freq Barred (PLMN Mismatch)'.",
+      "log_evidence": [
+        "lte_rrc_csp.c: CSP: (other network type) PLMN mismatch is barred",
+        "lte_rrc_irat_to_nr5g_mgr.c: Resel Fail Cause = Freq Barred (PLMN Mismatch)"
+      ],
+      "carrier_defaults": [
+        { "value_hex": "0701", "configs": 4, "examples": ["China CMCC", "China CT", "China CU"] }
+      ],
+      "hardening_value": "enabled (0x01)",
+      "hardening_reason": "A fake cell that broadcasts a PLMN other than the one the phone looks for is barred instead of tried again. Chinese carriers ship it on.",
+      "reduces_reachability": false,
+      "emergency_sensitive": false,
+      "risk": "A cell with a shared or misconfigured PLMN list can be barred for a time.",
+      "validated": false
+    },
+    {
+      "path": "/nv/item_files/wcdma/rrc/rrc_cell_bar_duration_secs_nv",
+      "direction": "3G",
+      "meaning": "How long the 3G stack bars a cell after a random access failure, in seconds. It works with rrc_cell_bar_upon_rach_failure_nv, which turns the bar on.",
+      "log_evidence": [
+        "rrcnv.c: rrc_cell_bar_duration_secs_nv set to %d",
+        "rrcrce.c: rrc_cell_bar_upon_rach_failure_nv:%d, rrc_cell_bar_duration_secs_nv:%dsecs"
+      ],
+      "carrier_defaults": [
+        { "value_hex": "07b004", "value": 1200, "unit": "seconds", "configs": 3, "examples": ["China CU"] }
+      ],
+      "hardening_value": "unknown",
+      "hardening_reason": "A longer bar keeps the phone off a 3G cell that failed random access, which can be a jammer or a fake cell. The bar only works when the companion item is on, and that item is not in the carrier list. No safe value can be stated without the companion item.",
+      "reduces_reachability": true,
+      "emergency_sensitive": true,
+      "risk": "A long bar can keep the phone off the only 3G cell in an area.",
+      "validated": false
+    }
+  ],
+  "summary": {
+    "validated": [],
+    "hardening_candidates": [
+      "/nv/item_files/modem/geran/grr/g2l_blind_redir_control",
+      "/nv/item_files/modem/geran/grr/g2l_blind_redir_after_csfb_control",
+      "/nv/item_files/modem/geran/grr/g2l_blind_redir_after_srvcc_control",
+      "/nv/item_files/modem/nr5g/RRC/csp_resel_plmn_mismatch_bar_cell"
+    ],
+    "needs_decoding": [
+      "/nv/item_files/modem/lte/rrc/csp/redirection_opt_params",
+      "/nv/item_files/modem/nas/lte_redirect_opt",
+      "/nv/item_files/wcdma/rrc/rrc_cell_bar_duration_secs_nv"
+    ],
+    "not_a_knob": [
+      "/nv/item_files/modem/geran/grr/g2l_blind_redir_blacklist"
+    ]
+  }
+}

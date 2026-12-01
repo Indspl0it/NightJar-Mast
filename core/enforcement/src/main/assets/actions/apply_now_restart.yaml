@@ -1,0 +1,34 @@
+# Apply now: a controlled modem restart, so that modem setting changes take effect without a phone
+# reboot.
+#
+# Mechanism: the QMI DMS operating mode request (offline, then reset) through the bridge. Never the
+# coredump mode and never the debugfs remoteproc crash path. The app offers it only after a modem
+# settings commit that takes effect on a modem restart. It is never automatic.
+#
+# The restart is one shot. The modem comes back online by itself, so the revert type is automatic:
+# there is no setting to undo. Risky is true, because the safe-mode watchdog of the activated
+# modem settings transactions keeps running.
+#
+# Preflight vetoes the restart while the emergency guard state is not normal and during any active
+# call. Suspension and Restore everything never start it in that state. The behaviour is
+# blocked_during.
+id: apply_now_restart
+feature_id: apply_now_restart
+requires:
+  all: [ctl.modem.restart]
+min_install_level: L1
+status: investigate
+proven_by: ctl.modem.restart
+cost:
+  text: "@string/apply_now_restart_cost"
+  impact: service_gap
+revert:
+  type: automatic
+  text: "@string/apply_now_restart_revert"
+applies: live
+risky: true
+writes_efs2: false
+levels:
+  watch: "off"
+  guard: "off"
+  lockdown: "off"

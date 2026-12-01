@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "about": "Known modem settings files for the read-only modem settings explorer. Each entry names the file path, the action that can change it (or null), the value encoding, the value that the action writes (or null) and the firmware builds where the path was seen. The explorer only reads. The carrier default comes from the operator configuration at run time, not from this file. When the modem build is not in seenInFirmware, the explorer marks the match as not checked for this build.",
+  "knobs": [
+    {
+      "path": "/nv/item_files/modem/geran/grr/fake_bs_detection_enabled",
+      "area": "geran",
+      "description": "@string/nv_knob_explorer_knob_fake_bs_detection",
+      "action": "qcom_fake_bts_barring",
+      "encoding": "u8_bool",
+      "actionValue": "01",
+      "seenInFirmware": ["CPH2649_16.0.10.501"]
+    },
+    {
+      "path": "/nv/item_files/modem/geran/grr/fake_bts_cell_barring_enabled",
+      "area": "geran",
+      "description": "@string/nv_knob_explorer_knob_fake_bts_barring",
+      "action": "qcom_fake_bts_barring",
+      "encoding": "u8_bool",
+      "actionValue": "01",
+      "seenInFirmware": ["CPH2649_16.0.10.501"]
+    },
+    {
+      "path": "/nv/item_files/modem/lte/rrc/cap/mdt_r10_feature_disable",
+      "area": "lte",
+      "description": "@string/nv_knob_explorer_knob_mdt_disable",
+      "action": "disable_mdt",
+      "encoding": "u8_bool",
+      "actionValue": "01",
+      "seenInFirmware": ["CPH2649_16.0.10.501"]
+    },
+    {
+      "path": "/nv/item_files/gps/cgps/sm/gnss_lpp_enable",
+      "area": "gnss",
+      "description": "@string/nv_knob_explorer_knob_lpp_enable",
+      "action": "lpp_gating",
+      "encoding": "u8",
+      "actionValue": "00",
+      "seenInFirmware": ["CPH2649_16.0.10.501"]
+    },
+    {
+      "path": "/nv/item_files/gps/cgps/sm/gnss_1x_up_supl_enable",
+      "area": "gnss",
+      "description": "@string/nv_knob_explorer_knob_1x_up_supl",
+      "action": "legacy_positioning_knobs",
+      "encoding": "unknown",
+      "actionValue": null,
+      "seenInFirmware": ["CPH2649_16.0.10.501"]
+    },
+    {
+      "path": "/nv/item_files/modem/geran/grr/g2l_blind_redir_control",
+      "area": "geran",
+      "description": "@string/nv_knob_explorer_knob_g2l_blind_redir",
+      "action": "redirection_hardening",
+      "encoding": "unknown",
+      "actionValue": null,
+      "seenInFirmware": ["CPH2649_16.0.10.501"]
+    },
+    {
+      "path": "/nv/item_files/modem/geran/grr/g2l_blind_redir_after_csfb_control",
+      "area": "geran",
+      "description": "@string/nv_knob_explorer_knob_g2l_blind_redir_csfb",
+      "action": "redirection_hardening",
+      "encoding": "unknown",
+      "actionValue": null,
+      "seenInFirmware": ["CPH2649_16.0.10.501"]
+    },
+    {
+      "path": "/nv/item_files/modem/geran/grr/g2l_blind_redir_after_srvcc_control",
+      "area": "geran",
+      "description": "@string/nv_knob_explorer_knob_g2l_blind_redir_srvcc",
+      "action": "redirection_hardening",
+      "encoding": "unknown",
+      "actionValue": null,
+      "seenInFirmware": ["CPH2649_16.0.10.501"]
+    },
+    {
+      "path": "/nv/item_files/modem/geran/grr/g2l_blind_redir_blacklist",
+      "area": "geran",
+      "description": "@string/nv_knob_explorer_knob_g2l_blind_redir_list",
+      "action": "redirection_hardening",
+      "encoding": "unknown",
+      "actionValue": null,
+      "seenInFirmware": ["CPH2649_16.0.10.501"]
+    },
+    {
+      "path": "/nv/item_files/modem/lte/rrc/csp/redirection_opt_params",
+      "area": "lte",
+      "description": "@string/nv_knob_explorer_knob_lte_redirection_params",
+      "action": "redirection_hardening",
+      "encoding": "unknown",
+      "actionValue": null,
+      "seenInFirmware": ["CPH2649_16.0.10.501"]
+    },
+    {
+      "path": "/nv/item_files/modem/nas/lte_redirect_opt",
+      "area": "nas",
+      "description": "@string/nv_knob_explorer_knob_nas_lte_redirect",
+      "action": "redirection_hardening",
+      "encoding": "unknown",
+      "actionValue": null,
+      "seenInFirmware": ["CPH2649_16.0.10.501"]
+    },
+    {
+      "path": "/nv/item_files/modem/nr5g/RRC/csp_resel_plmn_mismatch_bar_cell",
+      "area": "nr5g",
+      "description": "@string/nv_knob_explorer_knob_nr_plmn_mismatch_bar",
+      "action": "redirection_hardening",
+      "encoding": "unknown",
+      "actionValue": null,
+      "seenInFirmware": ["CPH2649_16.0.10.501"]
+    },
+    {
+      "path": "/nv/item_files/wcdma/rrc/rrc_cell_bar_duration_secs_nv",
+      "area": "wcdma",
+      "description": "@string/nv_knob_explorer_knob_wcdma_cell_bar_duration",
+      "action": "redirection_hardening",
+      "encoding": "unknown",
+      "actionValue": null,
+      "seenInFirmware": ["CPH2649_16.0.10.501"]
+    }
+  ]
+}

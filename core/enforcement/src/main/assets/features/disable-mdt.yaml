@@ -1,0 +1,28 @@
+id: disable_mdt
+kind: enforcement
+category: location_privacy
+title: "@string/feature_disable_mdt_title"
+summary: "@string/feature_disable_mdt_summary"
+requires:
+  all: [ctl.location.mdt, ctl.nv.write, ctl.backup.partitions]
+min_install_level: L1
+status: feasible
+per_sim: false
+cost:
+  text: "@string/disable_mdt_cost"
+  impact: none
+revert:
+  type: automatic
+  text: "@string/disable_mdt_revert"
+restart_required: true
+presets:
+  watch: "off"
+  guard: "on"
+  lockdown: "on"
+shield:
+  visible: true
+  group: modem_hardening
+  order: 140
+action_ids: [disable_mdt]
+safety_radio_write: true
+honest_limit: "@string/feature_disable_mdt_honest_limit"

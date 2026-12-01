@@ -1,0 +1,20 @@
+# Sets airplane mode to On after a likely attack. Opt-in only.
+id: radio_kill_switch
+feature_id: radio_kill_switch
+requires:
+  all: [ctl.radio.power, obs.radio.power]
+min_install_level: L1
+status: feasible
+cost:
+  text: "@string/radio_kill_switch_cost"
+  impact: service_gap
+revert:
+  type: automatic
+  text: "@string/radio_kill_switch_revert"
+applies: live
+risky: false
+writes_efs2: false
+levels:
+  watch: "off"
+  guard: "off"
+  lockdown: "auto_on_likely_attack"

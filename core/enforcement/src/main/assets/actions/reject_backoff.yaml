@@ -1,0 +1,31 @@
+# Turns on the standard T3247 back-off of the modem after a reject without integrity protection.
+#
+# Mechanism: two modem setting files, the LTE and the 5G NAS form of the reject mitigation setting
+# (three bytes: back-off on, at most 4 counts, at most 10 entries). The device profile feature map
+# names the files and the value; the allow-list makes them writable. The modem reads them at start,
+# so a change takes effect after a modem restart.
+#
+# With the back-off on, the modem does not stay locked out by a reject that has no integrity
+# protection: it starts T3247 and tries again, as the 3GPP standard says. The carrier configurations
+# of the reference firmware set the same value.
+#
+# Off at every level: the value is not yet written in a lab. The user turns it on in the shield.
+id: reject_backoff
+feature_id: reject_backoff
+requires:
+  all: [ctl.nv.write, ctl.backup.partitions]
+min_install_level: L1
+status: feasible
+cost:
+  text: "@string/reject_backoff_cost"
+  impact: none
+revert:
+  type: automatic
+  text: "@string/reject_backoff_revert"
+applies: on_modem_restart
+risky: true
+writes_efs2: true
+levels:
+  watch: "off"
+  guard: "off"
+  lockdown: "off"

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sa_n1_mode_cost">5G standalone coverage is different in each area. Battery use can change.</string>
+    <string name="sa_n1_mode_revert">Set the shield to Off to stop the 5G standalone preference. NightJar restores the previous setting and makes sure that the phone uses it.</string>
+</resources>

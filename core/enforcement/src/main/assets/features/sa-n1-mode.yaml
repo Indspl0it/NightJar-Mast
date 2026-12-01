@@ -1,0 +1,28 @@
+id: sa_n1_mode
+kind: enforcement
+category: net_type_cipher_policy
+title: "@string/feature_sa_n1_mode_title"
+summary: "@string/feature_sa_n1_mode_summary"
+requires:
+  all: [ctl.n1.mode, obs.sim.suci_profile]
+min_install_level: L1
+status: feasible
+per_sim: true
+cost:
+  text: "@string/sa_n1_mode_cost"
+  impact: coverage_loss
+revert:
+  type: automatic
+  text: "@string/sa_n1_mode_revert"
+restart_required: false
+presets:
+  watch: "off"
+  guard: on_where_available
+  lockdown: "on"
+shield:
+  visible: true
+  group: modem_hardening
+  order: 290
+action_ids: [sa_n1_mode]
+safety_radio_write: true
+honest_limit: "@string/feature_sa_n1_mode_honest_limit"

@@ -1,0 +1,33 @@
+# Modem redirection hardening knobs, so that blind redirects to weaker network types are harder.
+#
+# Mechanism: GERAN, LTE, NAS, NR and WCDMA modem settings files from the research inventory. Each
+# knob ships only after the research result states its meaning, safe value, default, when it takes
+# effect and its revert, and after the bridge allow-lists it.
+#
+# The capability catalog has no capability that the research result can set for these knobs. The
+# status is design, so the action is always unavailable. A research status here would need a
+# proven_by capability, and a capability that is not specific to these knobs would make the action
+# available too early.
+#
+# A knob can reduce which network types the phone can reach, and a redirect can be the only path
+# to service for an emergency call. So the behaviour is suspended: the plug-in restores the previous
+# values during an emergency and applies them again after the restoring state.
+id: redirection_hardening
+feature_id: redirection_hardening
+requires:
+  all: [ctl.nv.write, ctl.backup.partitions]
+min_install_level: L1
+status: design
+cost:
+  text: "@string/redirection_hardening_cost"
+  impact: service_gap
+revert:
+  type: automatic
+  text: "@string/redirection_hardening_revert"
+applies: unknown
+risky: true
+writes_efs2: true
+levels:
+  watch: "off"
+  guard: "off"
+  lockdown: "off"

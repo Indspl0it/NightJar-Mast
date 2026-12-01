@@ -1,0 +1,24 @@
+# Lists the apps that have carrier privileges. The user can disable one of them.
+#
+# The privilege check goes through the root helper and the disable through pm in the root shell,
+# so the one capability of the check covers both. ctl.package.disable belongs to the uploader
+# package list of the device profile, which this feature does not use.
+id: carrier_app_inventory
+feature_id: carrier_app_inventory
+requires:
+  all: [obs.carrier.privileges]
+min_install_level: L1
+status: feasible
+cost:
+  text: "@string/carrier_app_inventory_cost"
+  impact: feature_loss
+revert:
+  type: automatic
+  text: "@string/carrier_app_inventory_revert"
+applies: live
+risky: false
+writes_efs2: false
+levels:
+  watch: "detect"
+  guard: "detect"
+  lockdown: "detect"

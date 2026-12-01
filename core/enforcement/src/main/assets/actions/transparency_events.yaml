@@ -1,0 +1,25 @@
+# Modem transparency events: the identifier disclosure and security algorithm update indications of
+# the radio HAL, so that the detectors receive these events.
+#
+# The action only adds observation. It changes nothing in the connection, so emergency calls are not
+# affected and the action is never suspended. The capability catalog puts this control at install
+# level L1.
+id: transparency_events
+feature_id: transparency_events
+requires:
+  all: [ctl.transparency.enable]
+min_install_level: L1
+status: feasible
+cost:
+  text: "@string/transparency_events_cost"
+  impact: none
+revert:
+  type: automatic
+  text: "@string/transparency_events_revert"
+applies: live
+risky: false
+writes_efs2: false
+levels:
+  watch: on_where_available
+  guard: "on"
+  lockdown: "on"

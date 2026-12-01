@@ -1,0 +1,20 @@
+# One switch that limits precise location. It sets the member location actions and owns no target. It never sends invented coordinates.
+id: coarse_location
+feature_id: coarse_location
+requires:
+  any: [ctl.location.mdt, ctl.location.lpp, ctl.gps_conf.overlay]
+min_install_level: L1
+status: feasible
+cost:
+  text: "@string/coarse_location_cost"
+  impact: feature_loss
+revert:
+  type: automatic
+  text: "@string/coarse_location_revert"
+applies: unknown
+risky: true
+writes_efs2: true
+levels:
+  watch: "shield_off"
+  guard: "shield_off"
+  lockdown: "shield_off"

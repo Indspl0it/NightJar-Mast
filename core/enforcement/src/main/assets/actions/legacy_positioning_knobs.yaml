@@ -1,0 +1,30 @@
+# Disable legacy user plane positioning (SUPL over 1x and related GNSS knobs) outside emergencies.
+#
+# Mechanism: the LPPe configuration masks of the CGPS modem settings (control plane and user plane,
+# for each SIM). The device feature map names the files and the value: the stock mask with the bit
+# that allows LPPe outside an emergency cleared. Each knob is one allow-listed entry with a restore
+# of the previous bytes. The modem reads the masks when it starts, so the change takes effect after
+# a modem restart. The feature is in research mode only.
+#
+# During an emergency the suspension handler restores the previous values, the same as LPP gating,
+# and applies the change again after the restoring state.
+id: legacy_positioning_knobs
+feature_id: legacy_positioning_knobs
+requires:
+  all: [ctl.location.supl_legacy, ctl.nv.write, ctl.backup.partitions]
+min_install_level: L1
+status: investigate
+proven_by: ctl.location.supl_legacy
+cost:
+  text: "@string/legacy_positioning_knobs_cost"
+  impact: feature_loss
+revert:
+  type: automatic
+  text: "@string/legacy_positioning_knobs_revert"
+applies: on_modem_restart
+risky: true
+writes_efs2: true
+levels:
+  watch: "off"
+  guard: "off"
+  lockdown: "off"

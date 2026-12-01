@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Shield sheet: the cost of the eSIM confirmation. -->
+  <string name="esim_change_confirm_cost">You must confirm eSIM changes that you did not start in Settings.</string>
+  <!-- Shield sheet: how to stop the eSIM confirmation. -->
+  <string name="esim_change_confirm_revert">Tap Restore to stop the eSIM confirmation.</string>
+</resources>

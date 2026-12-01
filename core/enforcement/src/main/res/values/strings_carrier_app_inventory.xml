@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Shield sheet: the cost of disabling a carrier app. The value is the app name. -->
+  <string name="carrier_app_inventory_cost">Features of the listed carrier apps stop working.</string>
+  <!-- Shield sheet: how to enable a carrier app again. -->
+  <string name="carrier_app_inventory_revert">Tap Restore to enable the app again.</string>
+</resources>

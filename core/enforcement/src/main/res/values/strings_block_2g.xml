@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="block_2g_cost">You have no service in areas that have only 2G networks.</string>
+    <string name="block_2g_revert">Set the shield to Off to allow 2G again. NightJar restores the previous setting and makes sure that the phone uses it.</string>
+    <string name="block_2g_emergency">Emergency calls can always use 2G. Android allows 2G for emergency calls.</string>
+</resources>

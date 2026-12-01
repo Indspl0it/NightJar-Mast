@@ -1,0 +1,34 @@
+# Ignore network redirections to 2G and 3G (OEM setting).
+#
+# Mechanism: the OxygenOS modem scene that tells the modem to ignore 2G and 3G redirections. The
+# OEM drives it from its own scene events (subway, railway). The research result traced the
+# caller: the action enters the scene that the device profile names (oem.oplus.subsys_scenes)
+# through the hook in the OEM subsystem process (sendSceneMode), and reads it back with
+# getSceneMode. The OEM scene service sends its own scene state again after each radio power-on,
+# so the policy sends the scene again after each radio power-on. Without the scene methods in the
+# device profile the capability is unavailable, and so is the action.
+# Nobody has measured yet when the change takes effect, so applies is unknown.
+#
+# A redirect can be the only path to service for an emergency call. So the behaviour is suspended:
+# the plug-in restores the captured setting during an emergency and applies the change again after
+# the restoring state.
+id: ignore_legacy_redirect
+feature_id: ignore_legacy_redirect
+requires:
+  all: [oem.redirect.ignore_23g]
+min_install_level: L3
+status: investigate
+proven_by: oem.redirect.ignore_23g
+cost:
+  text: "@string/ignore_legacy_redirect_cost"
+  impact: service_gap
+revert:
+  type: automatic
+  text: "@string/ignore_legacy_redirect_revert"
+applies: unknown
+risky: true
+writes_efs2: false
+levels:
+  watch: "off"
+  guard: shield_off
+  lockdown: "on"

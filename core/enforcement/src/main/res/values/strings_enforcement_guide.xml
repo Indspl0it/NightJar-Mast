@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Partition restore guide. The guide steps are in assets/restore-guide/guide.md. Plain English (ASD-STE100). -->
+    <string name="enforcement_guide_backup_link">Make a backup</string>
+    <string name="enforcement_guide_not_valid">Not valid</string>
+
+    <string name="enforcement_guide_reason_missing">No backup exists.</string>
+    <string name="enforcement_guide_reason_build_changed">The backup is for a different modem build, for example from before a system update.</string>
+    <string name="enforcement_guide_reason_build_unknown">The modem build is not known, so NightJar cannot match a backup to it.</string>
+    <string name="enforcement_guide_reason_incomplete">The backup is not complete, not verified, or a file is missing.</string>
+    <string name="enforcement_guide_reason_no_partitions">The device profile lists no partition to back up.</string>
+    <string name="enforcement_guide_reason_unreadable">NightJar cannot read the backup state.</string>
+    <string name="enforcement_guide_reason_not_available">The backup is not available in this version of the app.</string>
+    <string name="enforcement_guide_reason_unknown">NightJar cannot find a valid backup.</string>
+</resources>

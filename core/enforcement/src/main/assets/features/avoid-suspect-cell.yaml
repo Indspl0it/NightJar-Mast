@@ -1,0 +1,29 @@
+id: avoid_suspect_cell
+kind: enforcement
+category: reactive
+title: "@string/feature_avoid_suspect_cell_title"
+summary: "@string/feature_avoid_suspect_cell_summary"
+requires:
+  all: [ctl.cell.avoid]
+  any: [ctl.band.preference, oem.ril.filter_arfcn]
+min_install_level: L1
+status: feasible
+per_sim: true
+cost:
+  text: "@string/avoid_suspect_cell_cost"
+  impact: coverage_loss
+revert:
+  type: automatic
+  text: "@string/avoid_suspect_cell_revert"
+restart_required: false
+presets:
+  watch: suggest
+  guard: "off"
+  lockdown: "off"
+shield:
+  visible: true
+  group: modem_hardening
+  order: 100
+action_ids: [avoid_suspect_cell]
+safety_radio_write: true
+honest_limit: "@string/feature_avoid_suspect_cell_honest_limit"

@@ -1,0 +1,29 @@
+# Block 2G per SIM.
+#
+# Primary mechanism: the Android "enable 2G" allowed-network-types reason. Android lets emergency
+# calls use 2G with this reason, so the primary path needs no suspension.
+# Backup mechanisms: the user-reason network type mask and the modem mode preference. These carry
+# no emergency exemption, so the plug-in suspends the block during an emergency and applies it
+# again after the restoring state.
+#
+# The descriptor states the safer of the two behaviours, suspended, because one descriptor covers
+# every mechanism. On the primary path the suspension handler has nothing to undo.
+id: block_2g
+feature_id: block_2g
+requires:
+  all: [ctl.net_type.disable_2g]
+min_install_level: L1
+status: feasible
+cost:
+  text: "@string/block_2g_cost"
+  impact: coverage_loss
+revert:
+  type: automatic
+  text: "@string/block_2g_revert"
+applies: live
+risky: true
+writes_efs2: false
+levels:
+  watch: "off"
+  guard: "on"
+  lockdown: "on"

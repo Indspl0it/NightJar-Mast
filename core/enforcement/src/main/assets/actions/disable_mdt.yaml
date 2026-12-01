@@ -1,0 +1,31 @@
+# Disable minimisation of drive test (MDT) location reports.
+#
+# Mechanism: the Qualcomm LTE RRC modem settings file that disables the MDT feature, set to 01, for
+# each SIM (the base file and its _Subscription01 copy). The device feature map names the files.
+# The modem reads the file when it starts, so the change takes effect after a modem restart. The
+# revert removes the file when it was absent before.
+#
+# The OEM modem code (OPLUS ghost NV) also writes this file and fdd_cap_r11 from its own MDT
+# setting. A change by the OEM code shows as drift because every mapped file is read back.
+#
+# Emergency calls are not affected. The emergency guard vetoes every modem settings file write
+# while its state is not normal, so the behaviour is blocked_during.
+id: disable_mdt
+feature_id: disable_mdt
+requires:
+  all: [ctl.location.mdt, ctl.nv.write, ctl.backup.partitions]
+min_install_level: L1
+status: feasible
+cost:
+  text: "@string/disable_mdt_cost"
+  impact: none
+revert:
+  type: automatic
+  text: "@string/disable_mdt_revert"
+applies: on_modem_restart
+risky: true
+writes_efs2: true
+levels:
+  watch: "off"
+  guard: "on"
+  lockdown: "on"

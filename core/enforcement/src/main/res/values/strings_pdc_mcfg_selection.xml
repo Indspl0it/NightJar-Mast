@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Shield sheet: the cost of a carrier profile change. -->
+  <string name="pdc_mcfg_selection_cost">For research only. The modem restarts and uses a different carrier profile. Some carrier features can change.</string>
+  <!-- Shield sheet: how to restore the earlier carrier profile. -->
+  <string name="pdc_mcfg_selection_revert">Tap Restore to select the earlier carrier profile again. The modem restarts.</string>
+</resources>

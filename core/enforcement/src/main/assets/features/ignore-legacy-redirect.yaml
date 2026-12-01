@@ -1,0 +1,28 @@
+id: ignore_legacy_redirect
+kind: enforcement
+category: oem_levers
+title: "@string/feature_ignore_legacy_redirect_title"
+summary: "@string/feature_ignore_legacy_redirect_summary"
+requires:
+  all: [oem.redirect.ignore_23g]
+min_install_level: L3
+status: investigate
+per_sim: false
+cost:
+  text: "@string/ignore_legacy_redirect_cost"
+  impact: service_gap
+revert:
+  type: automatic
+  text: "@string/ignore_legacy_redirect_revert"
+restart_required: false
+presets:
+  watch: "off"
+  guard: shield_off
+  lockdown: "on"
+shield:
+  visible: true
+  group: modem_hardening
+  order: 190
+action_ids: [ignore_legacy_redirect]
+safety_radio_write: true
+honest_limit: "@string/feature_ignore_legacy_redirect_honest_limit"

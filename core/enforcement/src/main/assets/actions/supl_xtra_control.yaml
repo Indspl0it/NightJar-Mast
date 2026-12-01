@@ -1,0 +1,45 @@
+# SUPL and XTRA control through the boot module overlay of the GNSS configuration files.
+#
+# Modes: mode:strip_imsi removes the SIM identity from location assistance requests that the
+# phone starts. mode:off also rejects network-initiated SUPL that is not for an emergency, sets
+# SUPL to off for other requests and controls the XTRA server. The emergency SUPL keys are never
+# changed in any mode.
+#
+# The overlay takes effect when the GNSS HAL starts, not at once. The schema has no value for that,
+# so applies is unknown. The revert removes the overlay and also takes effect at the next GNSS HAL
+# restart or reboot.
+#
+# Emergency: os_exempt. The emergency SUPL keys are never changed, so the GNSS stack answers
+# emergency location requests with or without the overlay. A revert at emergency start cannot
+# help, because it takes effect only at the next GNSS HAL restart.
+#
+# The installed action has four parts, each with its own stored value for the revert:
+# - A-GPS: the Android switch assisted_gps_enabled, with record and restore.
+# - XTRA: with the boot module, a gps.conf overlay that points the XTRA servers at the loopback
+#   address. It takes effect at the next boot.
+# - Network-initiated SUPL: the network-initiated bit of the carrier configuration value
+#   gps.gps_lock of the data SIM, through an override that is not persistent (root helper). On the
+#   reference build this is not a gps.conf key. Emergency sessions stay allowed in every value.
+# - SIM identity: the LSPosed hook in the system server answers the SET ID request of the GNSS HAL
+#   with no SET ID, outside an emergency only. On the reference build this is not a gps.conf key.
+# mode:off holds every part that the phone can do. mode:strip_imsi holds only the SIM identity part
+# and is refused without the hook. off releases every part and puts each stored value back.
+id: supl_xtra_control
+feature_id: supl_xtra_control
+requires:
+  all: [ctl.gps_conf.overlay]
+min_install_level: L2
+status: feasible
+cost:
+  text: "@string/supl_xtra_control_cost"
+  impact: feature_loss
+revert:
+  type: automatic
+  text: "@string/supl_xtra_control_revert"
+applies: unknown
+risky: false
+writes_efs2: false
+levels:
+  watch: "off"
+  guard: "mode:strip_imsi"
+  lockdown: "mode:off"

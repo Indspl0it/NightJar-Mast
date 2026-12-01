@@ -1,0 +1,20 @@
+# Cancels call forwarding that a detector found, only after the user confirms. Never automatic.
+id: forwarding_revert
+feature_id: forwarding_revert
+requires:
+  all: [ctl.ss.forwarding_set, obs.ss.forwarding_query]
+min_install_level: L1
+status: feasible
+cost:
+  text: "@string/forwarding_revert_cost"
+  impact: feature_loss
+revert:
+  type: user_confirmed
+  text: "@string/forwarding_revert_revert"
+applies: live
+risky: false
+writes_efs2: false
+levels:
+  watch: "suggest"
+  guard: "suggest"
+  lockdown: "suggest"

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apply_now_restart_cost">Both SIMs have no service for approximately 30 to 40 seconds.</string>
+    <string name="apply_now_restart_revert">The modem starts again automatically and connects to the network.</string>
+</resources>

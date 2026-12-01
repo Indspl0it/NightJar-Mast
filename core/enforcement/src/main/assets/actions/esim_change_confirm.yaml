@@ -1,0 +1,21 @@
+# Asks before an eSIM profile download, enable or switch that the user did not start in Settings.
+id: esim_change_confirm
+feature_id: esim_change_confirm
+requires:
+  all: [ctl.esim.confirm]
+min_install_level: L3
+status: investigate
+proven_by: ctl.esim.confirm
+cost:
+  text: "@string/esim_change_confirm_cost"
+  impact: none
+revert:
+  type: automatic
+  text: "@string/esim_change_confirm_revert"
+applies: live
+risky: false
+writes_efs2: false
+levels:
+  watch: "off"
+  guard: "on"
+  lockdown: "on"

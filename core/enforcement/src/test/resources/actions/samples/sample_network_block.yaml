@@ -1,0 +1,20 @@
+# Sample action descriptor for the loader tests. It is not a real action.
+id: sample_network_block
+feature_id: sample_network_block
+requires:
+  all: [ctl.net_type.disable_2g]
+min_install_level: L1
+status: proven
+cost:
+  text: "@string/sample_network_block_cost"
+  impact: coverage_loss
+revert:
+  type: automatic
+  text: "@string/sample_network_block_revert"
+applies: live
+risky: false
+writes_efs2: false
+levels:
+  watch: "off"
+  guard: "on"
+  lockdown: "on"

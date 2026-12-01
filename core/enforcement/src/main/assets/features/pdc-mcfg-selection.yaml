@@ -1,0 +1,29 @@
+id: pdc_mcfg_selection
+kind: enforcement
+category: carrier_config
+title: "@string/feature_pdc_mcfg_selection_title"
+summary: "@string/feature_pdc_mcfg_selection_summary"
+requires:
+  all: [ctl.pdc.select, ctl.modem.restart]
+min_install_level: L1
+status: investigate
+per_sim: false
+cost:
+  text: "@string/pdc_mcfg_selection_cost"
+  impact: service_gap
+revert:
+  type: modem_restart
+  text: "@string/pdc_mcfg_selection_revert"
+restart_required: true
+presets:
+  watch: "off"
+  guard: "off"
+  lockdown: "off"
+shield:
+  visible: false
+  group: common
+  order: 0
+action_ids: [pdc_mcfg_selection]
+safety_radio_write: true
+honest_limit: "@string/feature_pdc_mcfg_selection_honest_limit"
+research_only: true

@@ -1,0 +1,20 @@
+# Disables automatic bug report and modem log upload.
+id: disable_log_upload
+feature_id: disable_log_upload
+requires:
+  any: [ctl.package.disable, ctl.settings.bugreport_upload]
+min_install_level: L1
+status: feasible
+cost:
+  text: "@string/disable_log_upload_cost"
+  impact: feature_loss
+revert:
+  type: automatic
+  text: "@string/disable_log_upload_revert"
+applies: live
+risky: false
+writes_efs2: false
+levels:
+  watch: "shield_off"
+  guard: "shield_off"
+  lockdown: "shield_on"

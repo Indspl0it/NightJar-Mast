@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Shield sheet: the cost of disabling log upload. -->
+  <string name="disable_log_upload_cost">OEM feedback and automatic crash reports stop.</string>
+  <!-- Shield sheet: how to enable log upload again. -->
+  <string name="disable_log_upload_revert">Tap Restore to enable the apps again and restore the earlier settings.</string>
+</resources>

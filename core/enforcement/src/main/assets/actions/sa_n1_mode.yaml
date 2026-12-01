@@ -1,0 +1,36 @@
+# Prefer 5G standalone (N1 mode) when the SIM has a key that conceals the permanent identity.
+#
+# The plug-in reads the SIM concealment key information first, so the action needs that
+# observation too. It enables N1 mode only when the key is present. It never disables NSA or LTE
+# and removes no network type. N1 mode is a network type preference, and NightJar cannot prove
+# that the OS exempts emergency sessions from it, so the setting is reverted at emergency start
+# (suspended) and applied again after the emergency. The capability catalog puts the N1 mode
+# control at install level L1.
+#
+# Mechanism: the phone service has no N1 mode method (only the radio HAL has one). On OPLUS phones
+# the action sets the 5G mode through the OEM 5G mode service, per SIM slot. The service name, its
+# transaction codes and the enforced mode are device profile data (oem.oplus.sa_mode). The action
+# records the mode before its first change, reads the mode back after each set (a "true" answer
+# with no change is a failure) and sets the recorded mode again on revert. A modem restart puts
+# back the user mode; the reconciler then applies the mode again, at the restart pass and at one
+# more pass reapply_delay_s (profile data) later. On the reference phone the enforced mode is
+# "SA preferred", so on keeps 5G standalone preferred for a SIM that conceals its identity.
+id: sa_n1_mode
+feature_id: sa_n1_mode
+requires:
+  all: [ctl.n1.mode, obs.sim.suci_profile]
+min_install_level: L1
+status: feasible
+cost:
+  text: "@string/sa_n1_mode_cost"
+  impact: coverage_loss
+revert:
+  type: automatic
+  text: "@string/sa_n1_mode_revert"
+applies: live
+risky: true
+writes_efs2: false
+levels:
+  watch: "off"
+  guard: on_where_available
+  lockdown: "on"
