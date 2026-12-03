@@ -1,0 +1,78 @@
+{
+  "schema": "oem-lever-research/1",
+  "action": "ignore_legacy_redirect",
+  "device": {
+    "model": "CPH2649",
+    "build": "CPH2649_16.0.10.501(EX01)",
+    "android": "16",
+    "chipset": "qualcomm"
+  },
+  "question": "Which app-side component tells the modem to ignore network redirections to 2G and 3G, through which interface, and can NightJar drive it and read it back?",
+  "method": "Static analysis of the same build: decompiled oplus-subsystem-service, oplus-subsystem-service-ext, vendor-subsystem-service and subsys-litefeature-plugin, the odm and vendor HAL libraries, the VINTF manifests and the modem debug strings. Read-only live checks of the service list, VINTF, lshal and process maps. No request was sent to the modem or to any HAL.",
+  "call_trace": [
+    {
+      "step": 1,
+      "component": "com.oplus.subsys (uid 1000, /system_ext/app/SubsystemApp)",
+      "class": "com.oplus.scene.SceneService",
+      "method": "notifySceneChanged(apNotify, instanceId, scene, mode) and notifySceneToModem()",
+      "notes": "Sends only the scenes in MD_REG_SCENE_CONFIG: 101 railway, 102 subway, 108 concert, 301 live call, 306, 309 and 611. A cloud configuration can replace this set."
+    },
+    {
+      "step": 2,
+      "component": "com.oplus.subsys",
+      "class": "com.oplus.radio.QtiRadioService (made by VendorSubsystemComponentFactory) then com.oplus.radio.RadioProxy",
+      "method": "sendSceneMode(scene, mode, Message)"
+    },
+    {
+      "step": 3,
+      "component": "binder, AIDL",
+      "interface": "vendor.oplus.hardware.subsys_interface.subsys_radio.ISubsysRadio/slot1 and /slot2",
+      "method": "sendSceneMode(serial, sceneId, mode)",
+      "transaction": 259,
+      "oneway": true,
+      "notes": "The reply arrives on the ISubsysRadioResponse callback that com.oplus.subsys registers, as sendSceneModeResponse(SubsysResponseInfo)."
+    },
+    {
+      "step": 4,
+      "component": "/odm/bin/hw/subsys_daemon (one process per slot, SELinux u:r:subsystem_daemon:s0)",
+      "library": "/odm/lib64/libqti-radio-service.so",
+      "method": "VsProxy and QtiVsComponent::setSceneMode"
+    },
+    {
+      "step": 5,
+      "component": "modem",
+      "method": "QMI vendor-specific scene service, then scene_core, then the subway, railway, live and elevator handlers of radio_ignore_23g_redirection",
+      "notes": "Modem debug strings name set_config_handler(sub_id, scene_type) and policy_ignore_23g_redirection, which sets the ignore-23G-redirection and skip-23G-type configurations. This link rests on strings only."
+    }
+  ],
+  "arguments": {
+    "sceneId": "101 railway, 102 subway, 301 live call. These three reach the ignore-redirection handlers. Elevator has no app-side sender: the modem detects it.",
+    "mode": "0 exit, 1 enter, 2 near-field station enter, 3 near-field station exit"
+  },
+  "read_back": {
+    "method": "ISubsysRadio.getSceneMode(serial, int[] sceneIds)",
+    "transaction": 313,
+    "reply": "getSceneModeResponse(SubsysResponseInfo, SceneMode[] {sceneId, sceneState})",
+    "indication": "radioSceneModeInd(type, SceneMode[])",
+    "notes": "RadioProxy sends getSceneMode only to HAL version 7 or higher. The phone declares subsys_radio version 9. The call is oneway, so the reply goes to the callback of the process that registered it."
+  },
+  "drivable": {
+    "verdict": "drivable_through_hook",
+    "path": "The LSPosed hook inside com.oplus.subsys calls ISubsysRadio.sendSceneMode and getSceneMode on the proxy that the process already holds, from a by-name allow-list. A root binder call from the bridge is not usable: the reply and the scene indication go to the callback of com.oplus.subsys, and a foreign call would add a serial that the process does not know.",
+    "install_level": "L3"
+  },
+  "conflicts": [
+    "SceneService.notifySceneToModem sends its own scene state again each time the radio power becomes available (after airplane mode, a modem restart or a boot). Its own state is exit for subway and railway when no geofence matches, so it ends a scene that NightJar sent. The action must check the state with getSceneMode after each radio power change and send the scene again.",
+    "GeoSense and fence events change the subway and railway state at any time and send it to the modem."
+  ],
+  "open_questions_for_a_lab_phone": [
+    "What the ignore drops in RRC, for how long, and whether emergency redirection is exempt.",
+    "Whether the modem keeps the scene after the app process that sent it stops."
+  ],
+  "confidence": {
+    "app_to_daemon": "high",
+    "daemon_to_modem_handler": "medium_high",
+    "effect_on_redirection": "medium"
+  },
+  "verdict": "A call trace and a read-back path exist. The lever is drivable at L3 through the hook in com.oplus.subsys: sendSceneMode(sceneId, 1) to set and sendSceneMode(sceneId, 0) to clear, read back with getSceneMode. The effect on a real redirect is not confirmed on a lab phone yet, so the action stays off by default."
+}

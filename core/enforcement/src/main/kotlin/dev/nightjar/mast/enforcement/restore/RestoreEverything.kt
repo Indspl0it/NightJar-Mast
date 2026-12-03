@@ -225,6 +225,38 @@ class RestoreEverything internal constructor(
             .mapTo(LinkedHashSet()) { it.newest.featureId }
     }
 
+    /**
+     * Puts one setting back to its stock value: every open change of [featureId] by the action
+     * [actionId] on [sim] ([SimSlot.DEVICE] for a setting without a SIM), in one journalled revert
+     * with the trigger [trigger]. The policy calls it when a feature is switched off, for example
+     * when the user leaves a level that wanted it. A setting with only research writes open is left as it is.
+     *
+     * - No open change: [RevertOutcome.NotCommitted], nothing is written. NightJar changes only what
+     *   it changed itself.
+     * - The setting already holds the stock value: the records are marked reverted and nothing is
+     *   written ([RevertOutcome.AlreadyPrevious]).
+     * - While a call is active nothing is reverted ([RevertOutcome.SkippedForCall]).
+     *
+     * It takes no run lock: the setting lock of the reverter keeps it apart from a restore run, and
+     * a setting that the run put back first has no open change left. It never throws, except on a
+     * cancellation.
+     */
+    suspend fun revertSetting(featureId: String, actionId: String, sim: SimSlot, trigger: String): RevertOutcome {
+        val action = byId[actionId]?.takeIf { it.featureId == featureId }
+            ?: return RevertOutcome.Failed("no action $actionId for $featureId")
+        val chain = try {
+            JournalPages.chainOf(journal, ChainKey(featureId, actionId, sim))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log.warn("revert: the journal cannot be read.", e)
+            return RevertOutcome.Failed("the journal cannot be read")
+        } ?: return RevertOutcome.NotCommitted
+        // A setting whose open changes are all research writes has nothing for the policy to put back.
+        if (chain.records.all { it.trigger == RESEARCH_TRIGGER }) return RevertOutcome.NotCommitted
+        return reverter.revertChain(chain, action, trigger)
+    }
+
     private suspend fun restoreChain(chain: OpenChain, trigger: String = TRIGGER): List<RestoreItem> {
         val newest = chain.newest
         val action = byId[newest.actionId]?.takeIf { it.featureId == newest.featureId }

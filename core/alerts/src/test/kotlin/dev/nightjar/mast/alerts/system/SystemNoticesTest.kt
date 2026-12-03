@@ -144,8 +144,6 @@ class SystemNoticesTest {
         assertThat(notices.monitoringNotification(MonitoringWord.LIVE, LevelWord.GUARD).text()).isEqualTo("Live · Prevent")
         assertThat(notices.monitoringNotification(MonitoringWord.LIMITED, null).text()).isEqualTo("Limited")
         assertThat(notices.monitoringNotification(null, LevelWord.LOCKDOWN).text()).isEqualTo("Lockdown")
-        assertThat(notices.monitoringNotification(MonitoringWord.NOT_WATCHING, LevelWord.WATCH).text())
-            .isEqualTo("Not monitored · Detect")
         assertThat(notices.monitoringNotification(MonitoringWord.STARTING, LevelWord.GUARD).text())
             .isEqualTo("Starting · Prevent")
         assertThat(notices.monitoringNotification(null, null).text()).isEqualTo("Monitoring")
@@ -198,7 +196,7 @@ class SystemNoticesTest {
     fun theMonitoringWordsAreTheGlossaryTerms() {
         assertThat(MonitoringWord.of(MonitoringState.LIVE)).isEqualTo(MonitoringWord.LIVE)
         assertThat(MonitoringWord.of(MonitoringState.DEGRADED)).isEqualTo(MonitoringWord.LIMITED)
-        assertThat(MonitoringWord.of(MonitoringState.BLIND)).isEqualTo(MonitoringWord.NOT_WATCHING)
+        assertThat(MonitoringWord.of(MonitoringState.BLIND)).isEqualTo(MonitoringWord.LIMITED)
         assertThat(MonitoringWord.of(MonitoringState.STARTING)).isEqualTo(MonitoringWord.STARTING)
         assertThat(Level.entries.map { LevelWord.of(it).name }).isEqualTo(Level.entries.map { it.name })
     }

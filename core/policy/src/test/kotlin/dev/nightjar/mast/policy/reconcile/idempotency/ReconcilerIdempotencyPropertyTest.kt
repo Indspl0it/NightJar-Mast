@@ -62,8 +62,10 @@ class ReconcilerIdempotencyPropertyTest {
             }
             for (action in world.actions) {
                 val newSteps = action.steps().drop(stepsAfterFirst.getValue(action))
+                // Observe and plan only read. A feature that is off and reads off asks its plan whether
+                // the action still keeps state from an earlier change; nothing is applied.
                 assertWithMessage("$label, ${action.featureId}: steps of the second run")
-                    .that(newSteps.filter { it != ActionStep.OBSERVE })
+                    .that(newSteps.filter { it != ActionStep.OBSERVE && it != ActionStep.PLAN })
                     .isEmpty()
             }
             assertWithMessage("$label: runtime calls").that(world.runtime.calls).isEqualTo(callsAfterFirst)

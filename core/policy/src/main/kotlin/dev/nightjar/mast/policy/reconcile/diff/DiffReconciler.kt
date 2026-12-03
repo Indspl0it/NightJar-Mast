@@ -82,6 +82,23 @@ enum class SkipReason(val key: String) {
     ERROR("error"),
 }
 
+/**
+ * What one reconcile pass read from the journal for its SIM.
+ *
+ * @property newest the newest record of each action, by action ID.
+ * @property open the actions with an open change: a committed change that no revert closed, or a
+ *   failed change that wrote something. A switch-off reverts them.
+ * @property unsaved the actions of [open] whose oldest open change has no saved previous value:
+ *   the journal revert cannot put the stock value back for them.
+ * @property read false when the journal could not be read: then nothing is known.
+ */
+internal data class JournalView(
+    val newest: Map<String, JournalRecord>,
+    val open: Set<String>,
+    val read: Boolean,
+    val unsaved: Set<String> = emptySet(),
+)
+
 /** One change that waits for the end of a call: [featureId] on [sim]. */
 data class CallHold(val featureId: String, val sim: SimSlot)
 
@@ -232,7 +249,7 @@ class DiffReconciler @Inject constructor(
         val passStart = userChanges.beginPass()
         ledger.load()
         val desired = desiredFor(sim)
-        val committed = lastRecords(sim)
+        val journalView = journalView(sim)
         val observed = ArrayList<String>()
         val executed = LinkedHashMap<String, ExecutionResult>()
         val skipped = LinkedHashMap<String, SkipReason>()
@@ -253,11 +270,11 @@ class DiffReconciler @Inject constructor(
             observed += id
             val entry = desired[action.featureId]
             val canonical = entry?.let { encode(action, it) }
-            val record = committed[id]
+            val record = journalView.newest[id]
             if (record != null && actual.known) {
                 drift(record, target, actual, canonical, causes)?.let { drifts += it }
             }
-            val reason = decide(action, target, actual, entry, canonical, paused, causes, executed, fresh)
+            val reason = decide(action, target, actual, entry, canonical, paused, causes, journalView, executed, fresh)
             if (reason != null) skipped[id] = reason
             val result = executed[id]
             if (result is ExecutionResult.NotStarted && result.reason == CallContext.NO_CHANGE_DURING_CALL) callSkips += action.featureId
@@ -335,6 +352,7 @@ class DiffReconciler @Inject constructor(
         canonical: String?,
         paused: Boolean,
         causes: Set<TriggerCause>,
+        view: JournalView,
         executed: MutableMap<String, ExecutionResult>,
         fresh: MutableMap<String, RefusalCause>,
     ): SkipReason? {
@@ -345,6 +363,9 @@ class DiffReconciler @Inject constructor(
         }
         if (canonical == null) {
             return if (entry.value.startsWith(UNAVAILABLE_PREFIX)) SkipReason.UNAVAILABLE else SkipReason.NOT_ENCODED
+        }
+        if (entry.value == OFF_VALUE) {
+            return decideOff(action, target, actual, entry, canonical, paused, view, executed)
         }
         if (actual.known && actual.value == canonical) {
             refusals.forget(action.featureId, target.sim)
@@ -395,7 +416,7 @@ class DiffReconciler @Inject constructor(
             } else {
                 sourceTrigger(entry.source)
             }
-            if (entry.value == OFF_VALUE) executor.executeToStock(action, desired, own) else executor.execute(action, desired, own)
+            executor.execute(action, desired, own)
         } catch (e: CancellationException) {
             throw e
         } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
@@ -403,7 +424,7 @@ class DiffReconciler @Inject constructor(
             ExecutionResult.NotStarted("error")
         }
         executed[action.meta.id] = result
-        logWrite(action, target.sim, entry.value == OFF_VALUE, actual, canonical, plan?.mechanism, result)
+        logWrite(action, target.sim, false, actual, canonical, plan?.mechanism, result)
         when {
             result is ExecutionResult.Aborted -> {
                 refusals.remember(action.featureId, target.sim, canonical, result.cause, result.reason, SkipReason.REFUSED)
@@ -420,6 +441,102 @@ class DiffReconciler @Inject constructor(
             emitDrift(report, emptySet(), recurrences = 0, held = false)
         }
         return null
+    }
+
+    /**
+     * A feature that the policy wants off: NightJar puts back what it changed, and changes nothing
+     * else. A level that does not want a feature (Detect wants none) therefore reverts every change
+     * that the level before it made.
+     *
+     * - The setting has an open NightJar change in the journal: the executor reverts it through the
+     *   journal to the stock value saved before the first open change. This runs also when the
+     *   current value already looks like the off value, so the journal closes the change and no
+     *   screen lists it as applied.
+     * - The value already reads off, but the action still keeps state from its change (saved
+     *   values, a recorded mode, held settings, for example after a modem restart put the stock
+     *   value back): the action's plan asks for a change, and that change runs first, so the action
+     *   clears its state. An open chain from before is then reverted in the same pass, with the
+     *   clean-up record in it. A clean-up record alone is closed by the next pass.
+     * - An open change whose stock value was not saved cannot be reverted: while the setting does not
+     *   read off, the off value is written as a normal change, the only value NightJar can put back.
+     * - No open change and no state left: nothing is written, whatever the current value is. The
+     *   stock value of the phone is not NightJar's to change.
+     * - The journal could not be read: the open changes are not known. A setting that differs from
+     *   the off value goes to the executor, which reads the journal itself and writes nothing when
+     *   no change is open.
+     *
+     * A drift hold and a pause hold the revert like any automatic change; a change of the user ends
+     * them. A revert has no preflight: it moves the setting back to a value that it had before.
+     */
+    @Suppress("LongParameterList", "ReturnCount", "CyclomaticComplexMethod")
+    private suspend fun decideOff(
+        action: ActionPlugin,
+        target: Target,
+        actual: ActualState,
+        entry: DesiredStateEntry,
+        canonical: String,
+        paused: Boolean,
+        view: JournalView,
+        executed: MutableMap<String, ExecutionResult>,
+    ): SkipReason? {
+        val id = action.meta.id
+        val desired = DesiredState(target, canonical, entry.source)
+        val readsOff = actual.known && actual.value == canonical
+        val open = if (view.read) id in view.open else !readsOff
+        val revertible = open && !(view.read && id in view.unsaved)
+        val forwardOff = open && !revertible && !readsOff
+        val leftover = readsOff && call { action.plan(desired, actual) } is PlanOutcome.Change
+        if (!revertible && !forwardOff && !leftover) {
+            refusals.forget(action.featureId, target.sim)
+            userChanges.settle(action.featureId, target.sim)
+            return null
+        }
+        val userChange = userChanges.isUserChange(action.featureId, target.sim)
+        if (ledger.isHeld(action.featureId, target.sim)) {
+            if (!userChange) return SkipReason.DRIFT_HOLD
+            ledger.release(action.featureId, target.sim)
+        }
+        if (paused && !userChange) return SkipReason.PAUSED
+        val own = if (userChange) UserChangeLedger.USER_TRIGGER else sourceTrigger(entry.source)
+        // The forward change runs first: a leftover clean-up then joins the chain that the revert closes.
+        val forward = if (leftover || forwardOff) {
+            guarded("change") { executor.execute(action, desired, own) }.also {
+                logWrite(action, target.sim, true, actual, canonical, null, it)
+            }
+        } else {
+            null
+        }
+        val revert = if (revertible) {
+            guarded("journal revert") { executor.executeToStock(action, desired, own) }.also {
+                logWrite(action, target.sim, true, actual, canonical, JOURNAL_REVERT, it)
+            }
+        } else {
+            null
+        }
+        // A failure of either step is the result of the feature; otherwise the revert speaks for it.
+        val result = listOfNotNull(forward, revert).firstOrNull { !it.isDone() } ?: revert ?: forward ?: return null
+        executed[id] = result
+        if (result.isDone()) {
+            refusals.forget(action.featureId, target.sim)
+            userChanges.settle(action.featureId, target.sim)
+        } else if (result is ExecutionResult.Failed) {
+            val report = DriftReport(target, canonical, actual, DriftCause.APPLY_FAILED, clock.wallMs())
+            emitDrift(report, emptySet(), recurrences = 0, held = false)
+        }
+        return null
+    }
+
+    private fun ExecutionResult.isDone(): Boolean =
+        this == ExecutionResult.Committed || this == ExecutionResult.CommittedOldValueNotSaved || this == ExecutionResult.NoChange
+
+    /** Runs one executor call. An exception other than a cancellation becomes a result that did not start. */
+    private suspend fun guarded(what: String, block: suspend () -> ExecutionResult): ExecutionResult = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+        NjLog.w(TAG, "The $what failed.", e)
+        ExecutionResult.NotStarted("error")
     }
 
     /**
@@ -575,22 +692,27 @@ class DiffReconciler @Inject constructor(
     }
 
     /**
-     * The newest journal record of each action of [sim]. The journal is read page by page until
-     * every action has its record or the journal ends, so an old record is never lost behind newer
-     * records of other settings.
+     * What the journal says about the actions of [sim]: the newest record of each action, for the
+     * drift check, and the actions with an open change, for a switch-off. The journal is read page by
+     * page to its end: an old open change is never lost behind newer records of other settings.
      */
-    private suspend fun lastRecords(sim: SimSlot): Map<String, JournalRecord> {
+    private suspend fun journalView(sim: SimSlot): JournalView {
         val wanted = actions.mapTo(HashSet()) { it.meta.id }
-        val out = HashMap<String, JournalRecord>()
+        val newest = HashMap<String, JournalRecord>()
+        // The oldest open record of each action: the page order is newest first, so the last one seen.
+        val oldestOpen = HashMap<String, JournalRecord>()
         try {
             var before: TxnId? = null
             val seen = HashSet<TxnId>()
-            while (out.size < wanted.size) {
+            while (true) {
                 val page = journal.newestFirst(JOURNAL_PAGE, before)
                 val fresh = page.filter { seen.add(it.txnId) }
                 if (fresh.isEmpty()) break
                 for (record in fresh) {
-                    if (record.sim == sim && record.actionId in wanted) out.putIfAbsent(record.actionId, record)
+                    if (record.actionId !in wanted) continue
+                    if (record.sim == sim) newest.putIfAbsent(record.actionId, record)
+                    // The journal revert keys a setting without a SIM to the device lane.
+                    if (sameSim(record, sim) && isOpenChange(record)) oldestOpen[record.actionId] = record
                 }
                 if (page.size < JOURNAL_PAGE) break
                 before = page.last().txnId
@@ -599,10 +721,14 @@ class DiffReconciler @Inject constructor(
             throw e
         } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
             NjLog.w(TAG, "The journal cannot be read. Drift is not checked in this run.", e)
-            return emptyMap()
+            return JournalView(emptyMap(), emptySet(), read = false)
         }
-        return out
+        val unsaved = oldestOpen.filterValues { it.prevValue == null && !it.prevAbsent }.keys
+        return JournalView(newest, oldestOpen.keys, read = true, unsaved = unsaved)
     }
+
+    /** True when [record] belongs to [sim]. A record without a SIM belongs to the device lane. */
+    private fun sameSim(record: JournalRecord, sim: SimSlot): Boolean = (record.sim ?: SimSlot.DEVICE) == sim
 
     /**
      * True when the protection is paused. A read that fails or times out counts as paused, so
@@ -706,6 +832,26 @@ class DiffReconciler @Inject constructor(
          * the user's own toggle has the trigger `user` instead.
          */
         fun sourceTrigger(source: String): String = "source:$source"
+
+        /** The mechanism text in the log line of a switch-off: it goes through the journal revert. */
+        private const val JOURNAL_REVERT: String = "journal_revert"
+
+        /**
+         * True when [record] is an open change that a journal revert puts back: committed and not a
+         * revert itself, or a forward change that ended failed but wrote a value other than its saved
+         * previous value (the same rule as the journal revert uses). A reverted record is marked
+         * reverted, so it is never open.
+         */
+        internal fun isOpenChange(record: JournalRecord): Boolean = when {
+            record.revertOf != null -> false
+            record.state == JournalState.COMMITTED -> true
+            record.state != JournalState.FAILED -> false
+            else -> {
+                val written = record.readback
+                val previousKnown = record.prevAbsent || record.prevValue != null
+                written != null && previousKnown && (record.prevAbsent || written != record.prevValue)
+            }
+        }
 
         internal fun usable(actions: Set<ActionPlugin>): List<ActionPlugin> {
             val seen = HashSet<String>()

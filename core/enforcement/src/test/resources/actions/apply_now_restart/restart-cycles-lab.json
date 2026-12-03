@@ -1,0 +1,67 @@
+{
+  "subject": "Apply now: 20 controlled modem restarts on the lab phone",
+  "question": "Does a controlled modem restart bring the modem back cleanly, with no ramdump and no crash marker, and how long until both SIMs are in service?",
+  "device": {
+    "model": "CPH2649",
+    "build": "CPH2649_16.0.10.501(EX01)",
+    "baseband": "Q_V1_P14",
+    "kind": "lab phone, same build as the reference phone, two physical SIMs",
+    "date": "2026-11-24"
+  },
+  "method": [
+    "A root shell script on the phone, started with setsid so that it does not depend on adb",
+    "The modem instance is found by name: the remoteproc whose name ends in remoteproc-mss (remoteproc2, 4080000.remoteproc-mss)",
+    "Each cycle: wait until no call is active on any SIM, write stop, then start, to the remoteproc state file, then poll the current service state of both phones every 0.5 s (limit 120 s), then wait 30 s",
+    "logcat (main, system, radio, crash, events) and dmesg recorded on the phone during the run; DropBox read after the run"
+  ],
+  "restartPath": {
+    "used": "remoteproc stop and start through sysfs (a restart that the owner allows without the guarded writer)",
+    "notUsed": "QMI DMS set operating mode (offline, then reset). The bridge has no DMS set operating mode request, so this path was not run."
+  },
+  "runs": [
+    {
+      "name": "measured run",
+      "cycles": 20,
+      "stateAfterStop": "offline in 20 of 20",
+      "stateAfterStart": "running in 20 of 20, no second start needed",
+      "startSeconds": { "min": 10.72, "median": 10.92, "max": 11.82, "note": "from the stop write until the start write returned" },
+      "bothSimsInServiceSeconds": {
+        "min": 10.75,
+        "median": 31.0,
+        "max": 32.66,
+        "note": "from the stop write. Cycle 1 read 10.75 s, probably a service state that was not updated yet; cycles 2 to 20 read 30.3 to 32.7 s, that is about 20 s after the start write returned"
+      },
+      "endState": "running, both SIMs in service"
+    },
+    {
+      "name": "first run (service check counted history lines, so only the start times are valid)",
+      "cycles": 13,
+      "stateAfterStop": "offline in 13 of 13",
+      "stateAfterStart": "running in 13 of 13",
+      "startSeconds": { "min": 10.80, "median": 11.00, "max": 11.87 },
+      "endState": "running; the script stopped after cycle 13 when it was ended to fix the service check"
+    }
+  ],
+  "evidence": {
+    "kernel": "dmesg of the measured run: stopped remote processor 20, is now up 20, no coredump line, no remoteproc crash line",
+    "devcoredump": "no devcoredump device and no ramdump in either run",
+    "framework": "RILJ UNSOL_MODEM_RESTART once per phone per restart",
+    "dropbox": "no new entry during or after the runs (the last entry is from before the runs)",
+    "bridge": "for each restart in the log window: modem link is lost on the QRTR side, modem restart detected, modem link is back, then the log mask check (NothingToDo, 9 of 9)",
+    "app": "the reconciler ran with cause modem_restart on both SIMs and executed no action"
+  },
+  "observations": [
+    "During the restarts the bridge logs qrtr map drift warnings: named services (tftp, rmtfs, dms, uim, nas, pdc, efs) are missing on the modem node for a short time, and the bridge uses the discovered map.",
+    "At 23:09:15 the OEM process killer ended the app (am_kill: o-kill, external kill). The system started it again 1 s later. A root binder helper that was starting at the same time ended with an EPIPE write failure on its standard output (a FATAL EXCEPTION line of the uid-0 helper). No root process stayed behind. The current helper source exits quietly on EPIPE; the installed build is older.",
+    "No call was active at any cycle; no cycle waited for a call."
+  ],
+  "answer": {
+    "cleanRestart": "yes for the remoteproc path: 33 restarts, no ramdump, no crash marker, the modem always came back running",
+    "recovery": "both SIMs in service about 31 s after the stop write (about 20 s after start returned). The cost text estimate of 5 to 10 s without service is too short for this phone.",
+    "dmsPath": "not verified"
+  },
+  "notVerified": [
+    "The QMI DMS offline and reset path.",
+    "Restarts during an active call (by rule, the restart waits for the call to end)."
+  ]
+}

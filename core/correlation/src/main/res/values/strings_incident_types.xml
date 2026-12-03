@@ -11,7 +11,7 @@
 
     <string name="incident_type_asked_for_sim_id_title">Asked for your SIM ID</string>
     <string name="incident_type_asked_for_sim_id_harmless">Networks ask for it after a long time offline.</string>
-    <string name="incident_type_asked_for_sim_id_action">No action</string>
+    <string name="incident_type_asked_for_sim_id_action">None</string>
 
     <string name="incident_type_untrusted_tower_title">Untrusted cell</string>
     <string name="incident_type_untrusted_tower_harmless">New cells appear when networks expand.</string>
@@ -19,7 +19,7 @@
 
     <string name="incident_type_locked_out_title">Locked out by the network</string>
     <string name="incident_type_locked_out_harmless">A billing or SIM problem can also cause this.</string>
-    <string name="incident_type_locked_out_action">No action</string>
+    <string name="incident_type_locked_out_action">None</string>
 
     <string name="incident_type_network_asked_location_title">Network asked your location</string>
     <string name="incident_type_network_asked_location_harmless">Your carrier may locate you for emergency services.</string>
@@ -35,11 +35,11 @@
 
     <string name="incident_type_modem_crashed_title">Modem crashed</string>
     <string name="incident_type_modem_crashed_harmless">Software bugs also crash the modem.</string>
-    <string name="incident_type_modem_crashed_action">No action</string>
+    <string name="incident_type_modem_crashed_action">None</string>
 
     <string name="incident_type_service_dropped_title">Service dropped</string>
     <string name="incident_type_service_dropped_harmless">Network outages look like this.</string>
-    <string name="incident_type_service_dropped_action">No action</string>
+    <string name="incident_type_service_dropped_action">None</string>
 
     <string name="incident_type_device_integrity_title">Device integrity</string>
     <string name="incident_type_device_integrity_harmless">Updates and some apps change these settings.</string>

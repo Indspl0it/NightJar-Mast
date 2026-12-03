@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="enforcement_journal_status_open">Not finished</string>
+    <string name="enforcement_journal_status_open">Open</string>
     <string name="enforcement_journal_status_applied">Applied</string>
     <string name="enforcement_journal_status_stopped">Stopped before the change</string>
     <string name="enforcement_journal_status_failed">Failed</string>
     <string name="enforcement_journal_status_restored">Restored</string>
     <string name="enforcement_journal_readback_matches">The read-back value is correct.</string>
     <string name="enforcement_journal_readback_differs">The read-back value is not correct.</string>
-    <string name="enforcement_journal_readback_none">No read-back.</string>
+    <string name="enforcement_journal_readback_none">Read-back missing.</string>
 </resources>

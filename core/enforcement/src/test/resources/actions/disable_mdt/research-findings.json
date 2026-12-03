@@ -1,0 +1,73 @@
+{
+  "subject": "Disable MDT location reporting: live or restart, and the OPLUS MDT knob",
+  "questions": [
+    "Does mdt_r10_feature_disable take effect live or after a modem restart?",
+    "Where are the OPLUS mdt_disable and fdd_location_disable values stored?"
+  ],
+  "device": {
+    "model": "CPH2649",
+    "build": "CPH2649_16.0.10.501(EX01)",
+    "baseband": "Q_V1_P14",
+    "kind": "reference phone, used for read-only probes only"
+  },
+  "method": [
+    "EFS2 directory listing and item reads over DIAG (QRTR), read operations only, both subscriptions",
+    "Modem log string database (QDB) of the same firmware, searched for MDT and the OPLUS ghost NV source file",
+    "MCFG carrier configuration path list of the same firmware, with the number of carrier configurations that carry each item"
+  ],
+  "evidence": {
+    "efs_items_now": {
+      "/nv/item_files/modem/lte/rrc/cap/mdt_r10_feature_disable": "absent",
+      "/nv/item_files/modem/lte/rrc/cap/mdt_r10_feature_disable_Subscription01": "absent",
+      "/nv/item_files/modem/lte/rrc/cap/fdd_cap_r11": "absent",
+      "/nv/item_files/modem/lte/rrc/cap/fdd_cap_r11_Subscription01": "absent"
+    },
+    "efs_directory_now": {
+      "/nv/item_files/modem/lte/rrc/cap/": [
+        "diff_fdd_tdd_fgi_enable (1 byte)",
+        "diff_fdd_tdd_fgi_enable_Subscription01 (1 byte)"
+      ]
+    },
+    "mcfg_carrier_configs_with_item": {
+      "/nv/item_files/modem/lte/rrc/cap/mdt_r10_feature_disable": 1,
+      "/nv/item_files/modem/lte/rrc/cap/fdd_cap_r11": 1
+    },
+    "modem_log_strings": [
+      "oem_ghost_nv.c:808 oplus_nvio_write_mdt enter",
+      "oem_ghost_nv.c:813 MDT fdd_location_disable is [%x], mdt_disable is [%x]",
+      "oem_ghost_nv.c:828 oplus_nvio_write_mdt write mdt_r10_feature_disable success",
+      "oem_ghost_nv.c:851 oplus_nvio_write_mdt write fdd_cap_r11 success",
+      "oem_ghost_nv.c:1384 Unknown MCFG Item %d",
+      "lte_rrc_cap_core.c UE_CAP_CFG: mdt_disable set to %d",
+      "lte_rrc_mdt.c MDT : loggingDuration_r10 invalid: %d",
+      "lte_rrc_loc_services.c Loc_services : MIn accuracy satified for MDT rpt"
+    ],
+    "ap_side_search": "No system app or framework jar on the phone has the strings mdt_disable, fdd_location_disable, setMdt or mdt_switch. The OPLUS values are handled in the modem, not by an Android app."
+  },
+  "results": {
+    "oplus_knob": {
+      "found": true,
+      "storage": "There is no separate OPLUS EFS path to write. The OPLUS ghost NV code in the modem (oem_ghost_nv.c, function oplus_nvio_write_mdt) reads the OPLUS fields mdt_disable and fdd_location_disable and writes two Qualcomm EFS items: mdt_r10_feature_disable (from mdt_disable) and fdd_cap_r11 (from fdd_location_disable). Both are in /nv/item_files/modem/lte/rrc/cap/.",
+      "ghost_record_source": "The ghost NV record is read by oem_ghost_nv_read_v2 and is handled with the carrier configuration items (Unknown MCFG Item message). The OPLUS NV backup partitions (oplusdycnvbk, oplusstanvbk_a, oplusstanvbk_b) exist on the phone. The exact source of the record is not proven.",
+      "consequence_for_the_action": "Writing the Qualcomm items is the same end state that the OPLUS code makes. The OPLUS code can write the same items again when it runs (a carrier configuration change is the likely time). Drift detection must cover both items."
+    },
+    "applies": {
+      "value": "unknown",
+      "status": "not measured",
+      "reason": "A live or restart test needs EFS2 writes and modem restarts. The project rules allow these only on a lab phone, never on the reference daily phone. No lab phone was available.",
+      "hint": "The LTE RRC code logs 'UE_CAP_CFG: mdt_disable set to %d' when it builds the UE capability configuration. This suggests that the value is read when the capability is built (modem start or a new capability build), not for each MDT request. Treat it as needs-restart until a lab test proves live."
+    },
+    "per_subscription_items": "The modem keeps a second copy of most items with the suffix _Subscription01 for the second SIM. The action must write and restore both copies, or the item for the SIM it targets."
+  },
+  "lab_test_plan": [
+    "On a lab phone: read and back up mdt_r10_feature_disable and fdd_cap_r11 (both subscriptions).",
+    "Enable the LTE RRC F3 messages and record 'UE_CAP_CFG: mdt_disable set to' and the MDT messages.",
+    "Write 01 to mdt_r10_feature_disable. Check the F3 messages without a restart, then after a modem restart.",
+    "Unlink the item (it was absent). Read back to confirm absence."
+  ],
+  "follow_up": [
+    "Lab confirmation (after the whole spec is implemented, by owner order): write 01 on a lab phone, check the LTE RRC MDT F3 messages live and after a modem restart, then unlink and confirm absence.",
+    "Device data: the reference profile maps only the first-SIM path. Add mdt_r10_feature_disable_Subscription01 to the feature map and the allow-list so the second SIM is covered.",
+    "Drift: the OPLUS ghost NV code writes mdt_r10_feature_disable and fdd_cap_r11. Watch both items for drift."
+  ]
+}

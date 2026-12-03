@@ -116,8 +116,8 @@
     <string name="alert_gate_arrival">Arrival in a new area.</string>
     <string name="alert_gate_inflight_maritime">Aircraft or ship network.</string>
     <string name="alert_gate_home_network">SIM on its home network.</string>
-    <string name="alert_gate_not_recent_long_disconnect">No long offline period before the event.</string>
+    <string name="alert_gate_not_recent_long_disconnect">Long offline period before the event: none.</string>
     <string name="alert_gate_familiar_area">Area known from history.</string>
     <string name="alert_resolved_title">Back to normal</string>
-    <string name="alert_resolved_text">Incident ended.</string>
+    <string name="alert_resolved_text">Alert ended.</string>
 </resources>

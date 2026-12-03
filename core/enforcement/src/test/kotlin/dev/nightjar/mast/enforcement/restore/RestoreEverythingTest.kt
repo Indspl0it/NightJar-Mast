@@ -357,6 +357,62 @@ class RestoreEverythingTest {
         assertThat(restore.restoreSim(SimSlot(1), setOf("user_reason_mask"))).isEmpty()
     }
 
+    @Test
+    fun `a switch-off reverts the open change of one setting to the saved stock value`() = runTest {
+        val radio = action("block_2g", "enable_2g_reason")
+        val other = action("block_3g", "user_reason_mask")
+        commitOn(radio, sim = 1)
+        commitOn(other, sim = 1)
+
+        // Another SIM has no open change of the setting: nothing to put back there.
+        assertThat(restore(listOf(radio, other)).revertSetting("block_2g", "block_2g_action", SimSlot(0), "user"))
+            .isEqualTo(RevertOutcome.NotCommitted)
+        val outcome = restore(listOf(radio, other)).revertSetting("block_2g", "block_2g_action", SimSlot(1), "user")
+
+        assertThat(outcome).isInstanceOf(RevertOutcome.Reverted::class.java)
+        assertThat(radio.inner.device.value).isEqualTo(Values.PREV)
+        // The other setting of the SIM stays as NightJar left it, and nothing is paused.
+        assertThat(other.inner.device.value).isEqualTo(Values.NEW)
+        assertThat(pauses).isEqualTo(0)
+        val revert = rig.journal.persisted.single { it.revertOf != null }
+        assertThat(revert.trigger).isEqualTo("user")
+        assertThat(revert.state).isEqualTo(JournalState.COMMITTED)
+        assertThat(rig.journal.persisted.single { it.revertOf == null && it.featureId == "block_2g" }.state)
+            .isEqualTo(JournalState.REVERTED)
+    }
+
+    @Test
+    fun `a switch-off of a setting that NightJar never changed writes nothing`() = runTest {
+        val radio = action("block_2g", "enable_2g_reason")
+
+        val outcome = restore(listOf(radio)).revertSetting("block_2g", "block_2g_action", SimSlot(1), "user")
+
+        assertThat(outcome).isEqualTo(RevertOutcome.NotCommitted)
+        assertThat(radio.inner.reverted).isEmpty()
+        assertThat(rig.journal.persisted).isEmpty()
+    }
+
+    @Test
+    fun `a switch-off with an unreadable journal fails and writes nothing`() = runTest {
+        val broken = object : JournalStore by rig.journal {
+            override suspend fun newestFirst(limit: Int, before: TxnId?): List<JournalRecord> =
+                throw java.io.IOException("synthetic")
+        }
+        val radio = action("block_2g", "enable_2g_reason")
+        val restore = RestoreEverything(
+            journal = broken,
+            actions = setOf(radio),
+            pause = pause,
+            log = log,
+            reverter = JournalReverter(broken, rig.clock, log),
+        )
+
+        val outcome = restore.revertSetting("block_2g", "block_2g_action", SimSlot(1), "user")
+
+        assertThat(outcome).isInstanceOf(RevertOutcome.Failed::class.java)
+        assertThat(radio.inner.reverted).isEmpty()
+    }
+
     private suspend fun commitOn(action: MechanismAction, sim: Int): TxnId {
         val outcome = rig.runtime.execute(EnforcementRequest(action, action.inner.desired(Values.NEW, sim), "policy"))
         return (outcome as TransactionOutcome.Committed).txn

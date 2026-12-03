@@ -1,0 +1,55 @@
+{
+  "subject": "Require encryption: capability probe of the null cipher and integrity preference",
+  "questions": [
+    "On OxygenOS 16, does isNullCipherAndIntegrityPreferenceEnabled return a value through the root binder invoker?",
+    "Does setNullCipherAndIntegrityEnabled accept a call?"
+  ],
+  "device": {
+    "model": "CPH2649",
+    "build": "CPH2649_16.0.10.501(EX01)",
+    "baseband": "Q_V1_P14",
+    "kind": "lab phone, same build as the reference phone",
+    "date": "2026-11-24"
+  },
+  "method": [
+    "The root binder helper of the installed app in one-shot mode (app_process as root), which calls the phone service by reflection, as the app does",
+    "Get request: toggle null cipher and integrity, no slot",
+    "Set request: the same toggle with the value true (null algorithms allowed, the stock value), so a working call changes nothing",
+    "The get request again after a restart of the phone process (com.android.phone), with no call active",
+    "Radio HAL versions from the telephony debug dump; the radio log after the restart"
+  ],
+  "evidence": {
+    "get": {
+      "status": "api_throws",
+      "detail": "java.lang.UnsupportedOperationException"
+    },
+    "set_stock_value": {
+      "status": "api_throws",
+      "detail": "java.lang.UnsupportedOperationException"
+    },
+    "get_after_phone_restart": {
+      "status": "api_throws",
+      "detail": "java.lang.UnsupportedOperationException"
+    },
+    "radio_hal_versions": {
+      "network": "2.2",
+      "modem": "2.2",
+      "sim": "2.2",
+      "data": "2.2",
+      "messaging": "2.2",
+      "voice": "2.2",
+      "ims": "not present"
+    },
+    "radio_log_after_restart": "8505 lines, no null cipher and integrity request from the phone process",
+    "null_cipher_notifier": "logcat: NullCipherNotifier: Ignoring setSubscriptionMapping. Notifier is disabled."
+  },
+  "answer": {
+    "capability": "unavailable",
+    "reason": "hal_unsupported",
+    "explanation": "The network HAL version is 2.2, so the HAL version check of the phone service passes. The phone service still throws UnsupportedOperationException for the get and the set, so the phone does not mark the modem as supporting the preference. The radio log shows no null cipher request after a phone process restart. The action is unavailable on this build at L1. The same call from inside the phone process (L3 hook) meets the same support check."
+  },
+  "notVerified": [
+    "The text of the exception: the helper reports only the class name.",
+    "Whether a device configuration flag of the phone service turns the support on. No such flag was changed."
+  ]
+}

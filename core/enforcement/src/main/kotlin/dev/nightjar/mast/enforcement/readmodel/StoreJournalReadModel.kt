@@ -143,7 +143,7 @@ class StoreJournalReadModel(
         val known = read.generations
         val states = RadioGeneration.entries.associateWith { generation ->
             when {
-                known == null -> AllowState.UNKNOWN
+                known == null || generation in read.unknownGenerations -> AllowState.UNKNOWN
                 generation in known -> AllowState.ALLOWED
                 else -> AllowState.BLOCKED
             }

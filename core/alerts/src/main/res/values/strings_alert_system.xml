@@ -15,7 +15,6 @@
     <string name="system_monitoring_text">Monitoring</string>
     <string name="system_monitoring_live">Live</string>
     <string name="system_monitoring_limited">Limited</string>
-    <string name="system_monitoring_not_watching">Not monitored</string>
     <string name="system_monitoring_starting">Starting</string>
     <string name="system_level_watch">Detect</string>
     <string name="system_level_guard">Prevent</string>

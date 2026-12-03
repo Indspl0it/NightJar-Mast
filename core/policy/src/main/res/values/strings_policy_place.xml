@@ -7,5 +7,5 @@
 
     <!-- The health line of the place trigger. -->
     <string name="policy_place_health_no_location">NightJar cannot read the location. The places stay in their last state. To use places again, give NightJar the location permission at all times.</string>
-    <string name="policy_place_health_no_places">No saved place is on.</string>
+    <string name="policy_place_health_no_places">Saved places on: none.</string>
 </resources>

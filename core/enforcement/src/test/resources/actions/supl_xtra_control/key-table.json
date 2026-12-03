@@ -1,0 +1,134 @@
+{
+  "schema": "gnss-config-research/1",
+  "action": "supl_xtra_control",
+  "device": {
+    "model": "CPH2649",
+    "build": "CPH2649_16.0.10.501",
+    "android": "16",
+    "chipset": "qualcomm"
+  },
+  "question": "Which GNSS configuration files and keys control the SIM identity in SUPL, network-initiated SUPL and the XTRA server on this build, and does an emergency A-GNSS session still work with each option?",
+  "method": "Static reading of the firmware images of this build (odm, vendor and my_product partitions) and of the decompiled framework classes GnssConfiguration, GnssLocationProvider and CarrierConfigManager. No device run: testing waits until the whole app is implemented.",
+  "files": [
+    {
+      "path": "/odm/etc/gps.conf",
+      "reader": "GNSS HAL (loc_cfg)",
+      "role": "The HAL configuration in effect. The device profile marks it verified.",
+      "notes": "The same keys as /vendor/etc/gps.conf, with two LPPe technology keys added, A_GLONASS_POS_PROTOCOL_SELECT 15 and the NFW clients set to com.oplus.locationproxy."
+    },
+    {
+      "path": "/vendor/etc/gps.conf",
+      "reader": "GNSS HAL",
+      "role": "The stock Qualcomm copy. The odm copy replaces it on this build."
+    },
+    {
+      "path": "/odm/etc/izat.conf",
+      "reader": "Location daemons (loc launcher)",
+      "role": "Starts xtra-daemon (PROCESS_STATE=ENABLED), xtwifi-client and lowi-server."
+    },
+    {
+      "path": "/etc/gps_debug.conf and /vendor/etc/gps_debug.conf",
+      "reader": "Framework GnssConfiguration",
+      "role": "The only files that the framework reads. Not present in the images. The framework takes its other GNSS values from the carrier configuration keys gps.*."
+    },
+    {
+      "path": "/my_product/cust/US/vendor/etc/gps.conf",
+      "reader": "Region copy",
+      "role": "Used only on the US region build. Not in effect on this phone."
+    }
+  ],
+  "keys": [
+    {
+      "control": "SIM identity in SET-initiated SUPL",
+      "key": null,
+      "evidence": "No gps.conf or izat.conf key sets it. The HAL asks the framework for the SET ID (GnssLocationProvider.onRequestSetID). Flag bit 0 asks for the IMSI (TelephonyManager.getSubscriberId), bit 1 for the MSISDN (getLine1Number). The framework answers with setAgpsSetId(type, id). During an emergency the framework uses the active subscription of the emergency session.",
+      "finding": "A configuration overlay cannot remove the IMSI. The control point is onRequestSetID in system_server: answering type 0 with an empty ID removes the identity. During an emergency (the NI handler reports an emergency) the stock answer must stay."
+    },
+    {
+      "control": "SUPL mode (MS-based, MS-assisted)",
+      "key": "SUPL_MODE",
+      "inHalFile": "commented out",
+      "evidence": "The framework reads carrier configuration gps.supl_mode and sends it to the HAL (native_set_supl_mode) at start and on each carrier configuration change. Bit 0x1 MS-based, bit 0x2 MS-assisted; 0 turns off SUPL for non-emergency sessions.",
+      "finding": "Set through a carrier configuration override or the A-GPS switch, not through gps.conf: the framework value replaces a file value at run time."
+    },
+    {
+      "control": "SUPL server",
+      "key": "SUPL_HOST, SUPL_PORT",
+      "inHalFile": "commented out",
+      "evidence": "From carrier configuration gps.supl_host and gps.supl_port."
+    },
+    {
+      "control": "Network-initiated location (NI-SUPL) outside an emergency",
+      "key": "GPS_LOCK",
+      "inHalFile": "absent",
+      "evidence": "Carrier configuration gps.gps_lock, sent to the HAL by native_set_gps_lock only when the HAL configuration interface supports it. Bit 0x1 locks mobile-originated sessions, bit 0x2 locks network-initiated sessions; emergency sessions stay allowed. CarrierConfigManager default is 3. ENABLE_NI_SUPL_MESSAGE_INJECTION_BOOL is false by default, so the framework does not inject NI SUPL messages from SMS or WAP push.",
+      "finding": "Bit 0x2 drops non-emergency NI-SUPL. It is a carrier configuration value, not a gps.conf key, and whether this HAL accepts it is not verified."
+    },
+    {
+      "control": "XTRA server",
+      "key": "XTRA_SERVER_1..3, NTP_SERVER, izat.conf xtra-daemon PROCESS_STATE",
+      "inHalFile": "NTP_SERVER=time.xtracloud.net; no XTRA_SERVER keys (HAL defaults); xtra-daemon ENABLED",
+      "evidence": "The HAL and xtra-daemon read these at start. The framework PSDS servers (LONGTERM_PSDS_SERVER_*) are separate and come from the carrier configuration.",
+      "finding": "A boot-module overlay of izat.conf (xtra-daemon PROCESS_STATE=DISABLED) or of gps.conf (XTRA_SERVER keys) controls XTRA. It applies at the next GNSS HAL start or reboot."
+    },
+    {
+      "control": "Emergency SUPL (never changed)",
+      "key": "SUPL_ES, USE_EMERGENCY_PDN_FOR_EMERGENCY_SUPL, ES_EXTENSION_SEC, ENABLE_ACTIVE_SIM_EMERGENCY_SUPL, CP_MTLR_ES",
+      "inHalFile": "SUPL_ES and USE_EMERGENCY_PDN commented out; CP_MTLR_ES=0",
+      "evidence": "Carrier configuration gps.supl_es and gps.use_emergency_pdn_for_emergency_supl; framework default for active-SIM emergency SUPL is true."
+    }
+  ],
+  "options": [
+    {
+      "option": "strip_imsi",
+      "mechanism": "Not a configuration overlay. A system_server hook of GnssLocationProvider.onRequestSetID that answers type 0 with an empty ID outside an emergency.",
+      "emergency": "The hook keeps the stock answer while the NI handler reports an emergency, so emergency SUPL keeps its SET ID.",
+      "emergencyProof": "not_run"
+    },
+    {
+      "option": "off",
+      "mechanism": "The A-GPS switch (assisted_gps_enabled off) for the phone's own requests, the carrier configuration value gps.gps_lock with bit 0x2 for non-emergency NI-SUPL, and a boot-module overlay of izat.conf for XTRA.",
+      "emergency": "No emergency key changes. GPS_LOCK keeps emergency sessions allowed by definition.",
+      "emergencyProof": "not_run"
+    }
+  ],
+  "conflictWithDesign": "The design plans the IMSI stripping and the NI-SUPL rejection as gps.conf overlays. On this build neither is a gps.conf key: the IMSI comes from the framework SET ID answer and NI-SUPL is controlled by the carrier configuration value GPS_LOCK. Only the XTRA control fits a boot-module overlay.",
+  "notVerified": [
+    "No emergency A-GNSS session was run with any option.",
+    "Whether this HAL accepts GPS_LOCK (isConfigGpsLockSupported) was not read on the device.",
+    "Which flag bits the HAL sends in onRequestSetID on this build was not logged."
+  ],
+  "labFollowUp": "After the whole app is implemented: on the lab phone, log onRequestSetID flags during a SUPL session, apply each option, and run an emergency A-GNSS session with a lab SUPL server or the carrier test number, recording the time to fix and whether the session used SUPL.",
+  "labRun": {
+    "date": "2026-11-24",
+    "device": "Lab OnePlus 13 (CPH2649), build CPH2649_16.0.10.501(EX01), two physical SIMs. Read-only, except one restart of the phone process for another probe.",
+    "method": [
+      "Root shell reads of /odm/etc/gps.conf and /odm/etc/izat.conf",
+      "dumpsys carrier_config (both SIMs), dumpsys location, settings, logcat",
+      "The root binder helper of the installed app in one-shot mode for the GPS lock read"
+    ],
+    "halFile": {
+      "/odm/etc/gps.conf": "SUPL_VER=0x10000, LPP_PROFILE=2, LPPE_CP_TECHNOLOGY=0x1b, LPPE_UP_TECHNOLOGY=0x1b, NTP_SERVER=time.xtracloud.net, CP_MTLR_ES=0, NFW_CLIENT_* = com.oplus.locationproxy. No SUPL_HOST, SUPL_MODE, SUPL_ES, GPS_LOCK or XTRA_SERVER key is active, as the static reading found.",
+      "/odm/etc/izat.conf": "xtra-daemon ENABLED, xtwifi-client ENABLED, lowi-server ENABLED; slim_daemon, xtwifi-inet-agent, edgnss-daemon and engine-service DISABLED."
+    },
+    "carrierConfig": {
+      "note": "Each phone shows two blocks: the framework defaults and the configuration in effect. The no-SIM configuration equals the block in effect.",
+      "inEffectBothSims": "gps.gps_lock=0, gps.supl_mode=1, gps.supl_host=supl.google.com, gps.supl_port=7275, gps.supl_ver=0x20004, gps.supl_es=0, gps.use_emergency_pdn_for_emergency_supl=1, gps.lpp_profile=15, gps.nfw_proxy_apps=com.oplus.locationproxy, gps.enable_ni_supl_message_injection_bool=false",
+      "frameworkDefaults": "gps.gps_lock=3, gps.supl_es=1, gps.supl_ver=0x20000, gps.lpp_profile=2, gps.nfw_proxy_apps empty"
+    },
+    "settings": "assisted_gps_enabled=1, location_mode=3",
+    "gnss": "dumpsys location: the gps provider has capability MSB (MS-based) and no MSA. It delivered fixes to the app during the day, so non-emergency GNSS works with the stock values.",
+    "findings": [
+      "The GPS lock in effect is 0 on both SIMs: network-initiated SUPL outside an emergency is not locked. Setting bit 0x2 through a carrier configuration override is the control for the off option.",
+      "The SUPL mode in effect is 1 (MS-based only), from the carrier configuration, not from gps.conf.",
+      "gps.conf SUPL_VER (0x10000) and carrier configuration gps.supl_ver (0x20004) differ. The framework sends the carrier value at run time.",
+      "The emergency SUPL keys stay at the in-effect values: supl_es=0 and use_emergency_pdn_for_emergency_supl=1."
+    ],
+    "notRun": [
+      "Emergency A-GNSS session with any option: not run. It needs a lab SUPL server or a carrier test emergency number; NightJar places no emergency call.",
+      "The GPS lock read through the root binder helper: the installed app build answers the request as invalid (that build has no GPS lock operation). Not repeated with a newer build.",
+      "Whether the HAL accepts a GPS lock change (isConfigGpsLockSupported): no log line names it.",
+      "The flag bits of onRequestSetID: no SUPL session ran during the logcat window, so no SET ID request was logged."
+    ]
+  }
+}

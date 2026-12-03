@@ -46,8 +46,10 @@ fun interface PlanExecutor {
     suspend fun execute(action: ActionPlugin, desired: DesiredState, trigger: String): ExecutionResult
 
     /**
-     * Runs a change that puts the stock value back (a switch-off). It never waits for a call. An
-     * executor with no such rule runs it like [execute].
+     * Puts the stock value back (a switch-off): the open NightJar changes of the setting of [action]
+     * on the SIM of [desired] are reverted through the journal, to the value saved before the first
+     * of them. A setting without an open change is not written ([ExecutionResult.NoChange]). The
+     * app binds it to the journal revert; an executor with no such rule runs it like [execute].
      */
     suspend fun executeToStock(action: ActionPlugin, desired: DesiredState, trigger: String): ExecutionResult =
         execute(action, desired, trigger)

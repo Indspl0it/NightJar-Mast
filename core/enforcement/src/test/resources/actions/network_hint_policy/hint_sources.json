@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "question": "What signalling (SIB, NAS or carrier configuration) carries a network's notice that it no longer runs a network type, and can NightJar see any of it?",
+  "answer": "no_source_today",
+  "answer_detail": "No deployed signalling carries such a notice. The 3GPP Release 19 study on bidding-down attacks proposed two routes: a NAS message after security (for example Registration Accept) that lists the network types the PLMN no longer runs, for the PLMN or a list of tracking areas, and a list pre-provisioned on the SIM for the home PLMN. A final agreed protocol element was not found. The reference modem and the Android framework of the reference phone have no support for it.",
+  "proposals": [
+    {
+      "route": "nas_after_security",
+      "carrier": "NAS (Registration Accept or configuration update)",
+      "scope": "PLMN, or a list of tracking areas",
+      "status": "proposed in the study conclusion draft, final outcome not verified",
+      "references": [
+        "https://www.3gpp.org/ftp/email_discussions/SA3/SA3%23117/MiBiDa/S3-24xxaa-conclusion_MiBiDa-v7.doc",
+        "https://www.3gpp.org/ftp/email_discussions/SA3/SA3%23117/Email%20approvals/draft_S3-243557-r1_draft_TR_33701-110-rm.docx"
+      ]
+    },
+    {
+      "route": "sim_preprovisioned",
+      "carrier": "SIM file for the home PLMN",
+      "scope": "home PLMN",
+      "status": "proposed in the study conclusion draft, final outcome not verified",
+      "references": [
+        "https://www.3gpp.org/ftp/email_discussions/SA3/SA3%23117/MiBiDa/S3-24xxaa-conclusion_MiBiDa-v7.doc"
+      ]
+    },
+    {
+      "route": "system_information",
+      "carrier": "SIB",
+      "scope": "cell",
+      "status": "not proposed: a broadcast before security is what a fake cell can forge",
+      "references": [
+        "https://3gpp.org/FTP/tsg_sa/WG3_Security/TSGS3_115AdHoc-e/Inbox/Drafts/draft_S3-241513_draft_TR_33701-020-rm.docx"
+      ]
+    },
+    {
+      "route": "carrier_configuration",
+      "carrier": "Android carrier configuration",
+      "scope": "carrier",
+      "status": "no key exists in the framework of the reference phone",
+      "references": []
+    }
+  ],
+  "visibility": [
+    {
+      "tier": "T1",
+      "name": "framework, no root",
+      "visible": false,
+      "detail": "The framework has no API or carrier configuration key for it. A search of the reference phone's telephony framework code found no such element."
+    },
+    {
+      "tier": "T2",
+      "name": "root, modem logs and NAS messages",
+      "visible": false,
+      "detail": "The reference modem's log string database has no line about such a list, and its NAS decoder predates the proposal. A future modem that decodes the element would need a new modem log map entry or NAS message decoder."
+    }
+  ],
+  "follow_up": "Check the final Release 19 NAS and SIM specifications for the agreed element, and check new modem firmware log strings for it, before a decoder is written.",
+  "consequence": "The network hint policy has no hint source on any tier today. It stays idle with the reason 'no hints'. The event type for hints exists, so a future decoder can feed it without a change to the action.",
+  "test_hints": [
+    { "plmn": "001-01", "net_types": ["NET_TYPE_UMTS"], "note": "synthetic hint for tests only" },
+    { "plmn": "001-02", "net_types": ["NET_TYPE_GSM", "NET_TYPE_UMTS"], "note": "synthetic hint for tests only" }
+  ]
+}

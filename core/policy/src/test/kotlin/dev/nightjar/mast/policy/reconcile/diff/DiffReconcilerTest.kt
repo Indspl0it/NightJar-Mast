@@ -5,6 +5,9 @@ import dev.nightjar.mast.core.api.fakes.plugin.ActionFault
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.core.api.action.ActionPlugin
+import dev.nightjar.mast.core.api.action.ActualState
+import dev.nightjar.mast.core.api.action.Plan
+import dev.nightjar.mast.core.api.action.PlanOutcome
 import dev.nightjar.mast.core.api.action.DesiredState
 import dev.nightjar.mast.core.api.action.Target
 import dev.nightjar.mast.core.api.fakes.plugin.FakeActionPlugin
@@ -82,7 +85,8 @@ class DiffReconcilerTest {
         override suspend fun execute(action: ActionPlugin, desired: DesiredState, trigger: String): ExecutionResult {
             calls += action.meta.id to desired
             result?.let { return it }
-            val fake = action as FakeActionPlugin
+            (action as? LeftoverAction)?.leftover = false
+            val fake = (action as? LeftoverAction)?.inner ?: action as FakeActionPlugin
             val before = fake.valueOf(desired.target)
             val txn = TxnId(next++)
             journal.begin(
@@ -103,6 +107,27 @@ class DiffReconcilerTest {
             )
             fake.setValue(desired.target, desired.value)
             journal.transition(txn, JournalState.COMMITTED, wallMs)
+            return ExecutionResult.Committed
+        }
+
+        /** The switch-offs, by action ID and trigger. */
+        val reverts = mutableListOf<Pair<String, String>>()
+
+        /**
+         * Stands in for the journal revert: every open change of the setting goes back to the
+         * previous value of the oldest one and is marked reverted. No open change writes nothing.
+         */
+        override suspend fun executeToStock(action: ActionPlugin, desired: DesiredState, trigger: String): ExecutionResult {
+            reverts += action.meta.id to trigger
+            result?.let { return it }
+            val fake = (action as? LeftoverAction)?.inner ?: action as FakeActionPlugin
+            val open = journal.newestFirst(Int.MAX_VALUE, null).filter {
+                it.actionId == action.meta.id && it.sim == desired.target.sim &&
+                    it.state == JournalState.COMMITTED && it.revertOf == null
+            }
+            if (open.isEmpty()) return ExecutionResult.NoChange
+            open.last().prevValue?.let { fake.setValue(desired.target, it) }
+            open.forEach { journal.transition(it.txnId, JournalState.REVERTED, wallMs) }
             return ExecutionResult.Committed
         }
     }
@@ -163,6 +188,205 @@ class DiffReconcilerTest {
         FakeActionPlugin(featureId = feature, mechanism = mechanism)
 
     private val causes = setOf(TriggerCause.USER)
+
+    private suspend fun Setup.records(): List<JournalRecord> = journal.inner.newestFirst(Int.MAX_VALUE, null)
+
+    /**
+     * An action that keeps state from its change after the value went back to off (saved values or
+     * a recorded mode, as the root toggles, the N1 mode and the OEM modes do). Its plan then asks for
+     * a change to off although the value already reads off; that change clears the state.
+     */
+    private class LeftoverAction(val inner: FakeActionPlugin, var leftover: Boolean = true) : ActionPlugin by inner {
+        override suspend fun plan(desired: DesiredState, actual: ActualState): PlanOutcome {
+            if (leftover && desired.value == "00" && actual.value == desired.value) {
+                return PlanOutcome.Change(Plan(desired.target, null, true, desired.value, inner.mechanism, risky = true))
+            }
+            return inner.plan(desired, actual)
+        }
+    }
+
+    @Test
+    fun `an off value with state left in the action reaches the action's plan and clears it`() = runTest {
+        val toggle = LeftoverAction(action("volte_vowifi_kill"))
+        toggle.inner.setValue(Target("volte_vowifi_kill", sim0), "00")
+        val s = setup(emptyList()).let { base ->
+            val reconciler = DiffReconciler(
+                setOf<ActionPlugin>(toggle), base.policy, base.journal, encoder, base.runtime, base.ledger, base.health,
+                base.bus, clock, dispatcher = Dispatchers.Unconfined,
+            )
+            Setup(reconciler, base.runtime, base.journal, base.policy, base.health, base.bus, base.ledger)
+        }
+        s.want("volte_vowifi_kill", "off")
+
+        val report = s.reconciler.reconcile(sim0, causes)
+
+        assertThat(s.runtime.calls.map { it.first }).containsExactly(toggle.meta.id)
+        assertThat(toggle.leftover).isFalse()
+        assertThat(report.executed[toggle.meta.id]).isEqualTo(ExecutionResult.Committed)
+        // The next pass closes the clean-up record through the journal and writes no value.
+        s.reconciler.reconcile(sim0, causes)
+        assertThat(s.runtime.reverts.map { it.first }).containsExactly(toggle.meta.id)
+        assertThat(s.records().map { it.state }.toSet()).containsExactly(JournalState.REVERTED)
+        // Nothing is left: a third pass does nothing.
+        s.reconciler.reconcile(sim0, causes)
+        assertThat(s.runtime.calls).hasSize(1)
+        assertThat(s.runtime.reverts).hasSize(1)
+    }
+
+    @Test
+    fun `an open change with state left in the action clears the state, then reverts the chain`() = runTest {
+        val toggle = LeftoverAction(action("volte_vowifi_kill"), leftover = false)
+        toggle.inner.setValue(Target("volte_vowifi_kill", sim0), "00")
+        val s = setup(emptyList()).let { base ->
+            val reconciler = DiffReconciler(
+                setOf<ActionPlugin>(toggle), base.policy, base.journal, encoder, base.runtime, base.ledger, base.health,
+                base.bus, clock, dispatcher = Dispatchers.Unconfined,
+            )
+            Setup(reconciler, base.runtime, base.journal, base.policy, base.health, base.bus, base.ledger)
+        }
+        s.want("volte_vowifi_kill", "on")
+        s.reconciler.reconcile(sim0, causes)
+        // A modem restart put the off value back; the action still holds the values it saved.
+        toggle.inner.setValue(Target("volte_vowifi_kill", sim0), "00")
+        toggle.leftover = true
+
+        s.want("volte_vowifi_kill", "off")
+        s.reconciler.reconcile(sim0, causes)
+
+        assertThat(toggle.leftover).isFalse()
+        assertThat(s.runtime.calls.map { it.second.value }).containsExactly("01", "00").inOrder()
+        assertThat(s.runtime.reverts.map { it.first }).containsExactly(toggle.meta.id)
+        assertThat(s.records().filter { it.revertOf == null }.map { it.state }.toSet()).containsExactly(JournalState.REVERTED)
+    }
+
+    @Test
+    fun `an open change without a saved stock value is switched off with the off value`() = runTest {
+        val block = action("block_2g")
+        block.setValue(Target("block_2g", sim0), "01")
+        val s = setup(listOf(block))
+        // The change applied while the old value could not be read.
+        s.journal.inner.begin(
+            JournalRecord(
+                txnId = TxnId(500), featureId = "block_2g", actionId = block.meta.id, mechanism = block.mechanism,
+                target = "block_2g", sim = sim0, prevValue = null, newValue = "01", state = JournalState.BEGUN,
+                trigger = "user", begunMs = wallMs,
+            ),
+        )
+        s.journal.inner.transition(TxnId(500), JournalState.COMMITTED, wallMs)
+        s.want("block_2g", "off")
+
+        s.reconciler.reconcile(sim0, causes)
+
+        assertThat(s.runtime.reverts).isEmpty()
+        assertThat(s.runtime.calls.map { it.second.value }).containsExactly("00")
+        assertThat(block.valueOf(Target("block_2g", sim0)).value).isEqualTo("00")
+        // The value reads off now: the next pass writes nothing more.
+        s.reconciler.reconcile(sim0, causes)
+        assertThat(s.runtime.calls).hasSize(1)
+    }
+
+    @Test
+    fun `leaving a level reverts its change through the journal to the saved stock value`() = runTest {
+        val block = action("block_2g")
+        // The carrier's own value is not the off value of the encoding: a forward write of "off" would not restore it.
+        block.setValue(Target("block_2g", sim0), "02")
+        val s = setup(listOf(block))
+        s.want("block_2g", "on")
+        s.reconciler.reconcile(sim0, causes)
+        assertThat(block.valueOf(Target("block_2g", sim0)).value).isEqualTo("01")
+
+        // The new level wants the feature off.
+        s.want("block_2g", "off")
+        val report = s.reconciler.reconcile(sim0, causes)
+
+        assertThat(s.runtime.reverts.map { it.first }).containsExactly(block.meta.id)
+        assertThat(report.executed[block.meta.id]).isEqualTo(ExecutionResult.Committed)
+        assertThat(block.valueOf(Target("block_2g", sim0)).value).isEqualTo("02")
+        // No forward write of the off value: the only forward change is the one that turned it on, now closed.
+        assertThat(s.runtime.calls).hasSize(1)
+        assertThat(s.records().single().state).isEqualTo(JournalState.REVERTED)
+        // The next pass finds nothing open and does nothing.
+        s.reconciler.reconcile(sim0, causes)
+        assertThat(s.runtime.reverts).hasSize(1)
+    }
+
+    @Test
+    fun `an off feature that NightJar never changed is left as the phone has it`() = runTest {
+        val block = action("block_2g")
+        block.setValue(Target("block_2g", sim0), "02")
+        val s = setup(listOf(block))
+        s.want("block_2g", "off")
+
+        val report = s.reconciler.reconcile(sim0, causes)
+
+        assertThat(report.executed).isEmpty()
+        assertThat(report.skipped).isEmpty()
+        assertThat(s.runtime.reverts).isEmpty()
+        assertThat(s.runtime.calls).isEmpty()
+        assertThat(s.journal.writes).isEqualTo(0)
+        assertThat(block.valueOf(Target("block_2g", sim0)).value).isEqualTo("02")
+    }
+
+    @Test
+    fun `an open change whose setting already reads the off value is still closed in the journal`() = runTest {
+        val block = action("block_2g")
+        block.setValue(Target("block_2g", sim0), "00")
+        val s = setup(listOf(block))
+        s.want("block_2g", "on")
+        s.reconciler.reconcile(sim0, causes)
+        // Something outside NightJar (a modem restart) put the stock value back; the change is still open.
+        block.setValue(Target("block_2g", sim0), "00")
+
+        s.want("block_2g", "off")
+        s.reconciler.reconcile(sim0, causes)
+
+        assertThat(s.runtime.reverts.map { it.first }).containsExactly(block.meta.id)
+        assertThat(s.records().single().state).isEqualTo(JournalState.REVERTED)
+    }
+
+    @Test
+    fun `a pause holds an automatic revert and a change of the user ends it`() = runTest {
+        val block = action("block_2g")
+        block.setValue(Target("block_2g", sim0), "00")
+        var pausedNow = false
+        val users = UserChangeLedger()
+        val s = setup(listOf(block), paused = { pausedNow }, userChanges = users)
+        s.want("block_2g", "on")
+        s.reconciler.reconcile(sim0, causes)
+        pausedNow = true
+        s.want("block_2g", "off")
+
+        val held = s.reconciler.reconcile(sim0, causes)
+        assertThat(held.skipped[block.meta.id]).isEqualTo(SkipReason.PAUSED)
+        assertThat(s.runtime.reverts).isEmpty()
+
+        users.markSim(sim0)
+        s.reconciler.reconcile(sim0, causes)
+        assertThat(s.runtime.reverts).containsExactly(block.meta.id to UserChangeLedger.USER_TRIGGER)
+        assertThat(block.valueOf(Target("block_2g", sim0)).value).isEqualTo("00")
+    }
+
+    @Test
+    fun `the open change rule matches the journal revert`() {
+        fun record(state: JournalState, prev: String? = "00", readback: String? = null, revertOf: TxnId? = null) = JournalRecord(
+            txnId = TxnId(7), featureId = "block_2g", actionId = "a", mechanism = "setting", target = "block_2g",
+            sim = sim0, prevValue = prev, prevAbsent = false, newValue = "01", state = state, trigger = "user",
+            begunMs = 1L, readback = readback, revertOf = revertOf,
+            committedMs = if (state == JournalState.COMMITTED) 2L else null,
+            revertedMs = if (state == JournalState.REVERTED) 3L else null,
+            abortReason = if (state == JournalState.ABORTED) "refused" else null,
+        )
+        assertThat(DiffReconciler.isOpenChange(record(JournalState.COMMITTED))).isTrue()
+        assertThat(DiffReconciler.isOpenChange(record(JournalState.COMMITTED, revertOf = TxnId(3)))).isFalse()
+        assertThat(DiffReconciler.isOpenChange(record(JournalState.REVERTED))).isFalse()
+        assertThat(DiffReconciler.isOpenChange(record(JournalState.ABORTED))).isFalse()
+        assertThat(DiffReconciler.isOpenChange(record(JournalState.BEGUN))).isFalse()
+        // A failed change that wrote another value is open; one that left the previous value, or wrote nothing known, is not.
+        assertThat(DiffReconciler.isOpenChange(record(JournalState.FAILED, readback = "03"))).isTrue()
+        assertThat(DiffReconciler.isOpenChange(record(JournalState.FAILED, readback = "00"))).isFalse()
+        assertThat(DiffReconciler.isOpenChange(record(JournalState.FAILED, readback = null))).isFalse()
+        assertThat(DiffReconciler.isOpenChange(record(JournalState.FAILED, prev = null, readback = "03"))).isFalse()
+    }
 
     @Test
     fun `desired equal to actual hands over nothing and writes nothing`() = runTest {
@@ -586,15 +810,19 @@ class DiffReconcilerTest {
     fun `a switch-on and a switch-off run at once in the same pass`() = runTest {
         val block = action("block_2g")
         val towers = action("unknown_towers")
-        block.setValue(Target("block_2g", sim0), "01")
+        block.setValue(Target("block_2g", sim0), "00")
         towers.setValue(Target("unknown_towers", sim0), "00")
         val s = setup(listOf(block, towers))
+        // A switch-off reverts a NightJar change, so block 2G is turned on first.
+        s.want("block_2g", "on")
+        s.reconciler.reconcile(sim0, causes)
         s.want("block_2g", "off")
         s.want("unknown_towers", "on")
 
         val report = s.reconciler.reconcile(sim0, causes)
 
         assertThat(report.executed).containsKey(block.meta.id)
+        assertThat(s.runtime.reverts.map { it.first }).containsExactly(block.meta.id)
         assertThat(report.executed).containsKey(towers.meta.id)
         assertThat(report.skipped).isEmpty()
         assertThat(testScheduler.currentTime).isEqualTo(0L)

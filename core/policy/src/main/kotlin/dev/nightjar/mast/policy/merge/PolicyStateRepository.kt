@@ -98,15 +98,30 @@ class PolicyStateRepository(
     /**
      * Sets the protection level of [sim] and keeps its lockdown and its desired entries. The read
      * and the write run under the commit lock, so a concurrent [commitDesired] never puts the old
-     * level back. When the level changed, it publishes one desired-state-changed event.
+     * level back. When the level changed and [announce] is true, it publishes one
+     * desired-state-changed event.
+     *
+     * A caller that merges the desired state of the new level right after passes [announce] false:
+     * an event now would start a reconcile pass on the desired entries of the old level, which
+     * changes nothing and would take the user's change as done. The commit of the merged entries
+     * publishes the event instead, or the caller calls [announce] for a SIM whose entries stayed.
      */
-    suspend fun setLevel(sim: SimSlot, level: Level): CommitResult = mutex.withLock {
+    suspend fun setLevel(sim: SimSlot, level: Level, announce: Boolean = true): CommitResult = mutex.withLock {
         val before = store.get(sim)
         val state = (before ?: defaultState(sim)).copy(level = level, updatedMs = clock.wallMs())
         store.put(state)
         val changed = before == null || before.level != level
-        if (changed) bus.publish(listOf(changedEvent(state, store.desired().count { it.sim == sim })))
+        if (changed && announce) bus.publish(listOf(changedEvent(state, store.desired().count { it.sim == sim })))
         CommitResult(state, changed)
+    }
+
+    /**
+     * Publishes one desired-state-changed event for the stored state of [sim], so the reconciler
+     * runs a pass for it. For a level change whose merge left the desired entries as they were.
+     */
+    suspend fun announce(sim: SimSlot) {
+        val state = store.get(sim) ?: defaultState(sim)
+        bus.publish(listOf(changedEvent(state, store.desired().count { it.sim == sim })))
     }
 
     /**

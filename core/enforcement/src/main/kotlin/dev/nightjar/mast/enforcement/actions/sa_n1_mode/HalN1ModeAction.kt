@@ -94,7 +94,12 @@ class HalN1ModeAction(
             if (!leftover) return PlanOutcome.NoChange
         }
         val previous = actual.value ?: return PlanOutcome.Unknown
-        return PlanOutcome.Change(Plan(desired.target, previous, false, desired.value, MECHANISM, risky = true))
+        // A plan must change the value. Clearing a stored mode keeps the value (off), so that plan states
+        // no item before; its revert goes back to off, the same state.
+        val clearsLeftover = previous == desired.value
+        return PlanOutcome.Change(
+            Plan(desired.target, previous.takeUnless { clearsLeftover }, clearsLeftover, desired.value, MECHANISM, risky = true),
+        )
     }
 
     override suspend fun preflight(plan: Plan): PreflightResult {

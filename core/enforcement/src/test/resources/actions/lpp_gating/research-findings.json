@@ -1,0 +1,69 @@
+{
+  "subject": "LPP gating: live write and restore timing of gnss_lpp_enable",
+  "questions": [
+    "Does a gnss_lpp_enable write take effect without a modem restart?",
+    "How long from the restore write until an LPP-capable A-GNSS session works?"
+  ],
+  "device": {
+    "model": "CPH2649",
+    "build": "CPH2649_16.0.10.501(EX01)",
+    "baseband": "Q_V1_P14",
+    "kind": "reference phone, used for read-only probes only"
+  },
+  "method": [
+    "EFS2 item reads over DIAG (QRTR), read operations only, both subscriptions",
+    "The GNSS configuration files of the phone (/vendor/etc/gps.conf, /odm/etc/gps.conf)",
+    "Modem log string database (QDB) of the same firmware",
+    "The framework GNSS configuration code in services.jar (string search) and logcat"
+  ],
+  "evidence": {
+    "efs_items_now": {
+      "/nv/item_files/gps/cgps/sm/gnss_lpp_enable": "02",
+      "/nv/item_files/gps/cgps/sm/gnss_lpp_enable_Subscription01": "0f"
+    },
+    "mcfg_carrier_configs_with_item": {
+      "/nv/item_files/gps/cgps/sm/gnss_lpp_enable": 399
+    },
+    "bit_meanings_from_gps_conf": {
+      "0x0": "RRLP on LTE (no LPP)",
+      "0x1": "LPP user plane",
+      "0x2": "LPP control plane",
+      "0x4": "LPP user plane for NR5G",
+      "0x8": "LPP control plane for NR5G"
+    },
+    "gps_conf": {
+      "/vendor/etc/gps.conf": "LPP_PROFILE = 2, AGPS_CONFIG_INJECT = 1",
+      "/odm/etc/gps.conf": "LPP_PROFILE = 2, AGPS_CONFIG_INJECT = 1"
+    },
+    "modem_log_strings": [
+      "loc_pa.c locPa_SetLppConfig: RetVal=%d, q_QmiLppCfgMask=%d, q_PdapiLppCfgMask=%d",
+      "tm_pdapi_iface.c TM: GetParam: PDSM_PA_LPP_UP_CONFIG",
+      "tm_pdapi_iface.c TM: GetParam: PDSM_PA_LPP_CP_CONFIG",
+      "aries_gpsdiag.c Param: GPSDIAG_PA_LPP_CONFIG setparam Mask:%d diag:%d"
+    ],
+    "framework": "services.jar has LPP_PROFILE and setLppProfile. Logcat shows the framework GnssConfiguration and the vendor GnssConfigurationAidl service push configuration again at runtime (for example 14:19:34 and 14:19:35, twice in one second)."
+  },
+  "results": {
+    "current_values": "The first subscription holds 02 (LPP control plane only), which matches LPP_PROFILE = 2 in gps.conf. The second subscription holds 0f (LTE and NR5G, user and control plane), which comes from its carrier configuration.",
+    "competing_writer": "With AGPS_CONFIG_INJECT = 1 the Android location stack injects LPP_PROFILE into the modem through the GNSS HAL (setLppProfile, then the modem call locPa_SetLppConfig). The framework does this again when the GNSS configuration reloads, for example after a carrier configuration change. A direct EFS2 write of gnss_lpp_enable can be overwritten by this injection at any time.",
+    "live_path": "The modem has a runtime path for the LPP mask: the location protocol parameter set (locPa_SetLppConfig and the PDSM LPP parameters). This is the path that the HAL uses, so a change through the HAL is live by design. A raw EFS2 write is read by the GNSS engine at its start, so it is probably not live. This is not measured.",
+    "applies": {
+      "value": "restore_not_proven",
+      "status": "not measured",
+      "reason": "The 20 timed write and restore cycles and the A-GNSS session after restore need EFS2 writes on a lab phone. The project rules do not allow them on the reference daily phone. No lab phone was available. Under the shipping rule the action stays unavailable with the reason 'restore not proven fast enough'."
+    },
+    "recommendation": "Before the lab test, ask the owner to decide the mechanism: a raw EFS2 write races with the Android injection. The HAL path (IGnssConfiguration.setLppProfile, called as root) or a non-persistent carrier configuration override of the GPS LPP profile is live and is the same path that Android uses. A spec change is needed for that."
+  },
+  "lab_test_plan": [
+    "On a lab phone: back up both gnss_lpp_enable copies.",
+    "Write 00. Read back. Start an A-GNSS session and record the F3 LPP messages (live check).",
+    "Restore the prior byte and time from the restore write to the first LPP message of a new session, 20 times.",
+    "Repeat with the HAL path to compare."
+  ],
+  "follow_up": [
+    "Lab confirmation (after the whole spec is implemented, by owner order): 20 timed write and restore cycles and an A-GNSS session after restore on a lab phone.",
+    "Done: gnss_lpp_enable_Subscription01 is in the feature map and the allow-list, so the second SIM is covered.",
+    "Mechanism decision for the owner: the Android location stack injects LPP_PROFILE (AGPS_CONFIG_INJECT = 1) and can overwrite a raw write. The GNSS HAL path is live by design.",
+    "Resolved: the capability claim now checks the shipping rule. LPP gating is unavailable with the reason restore not proven until every file of the feature is marked applies live in the device profile. Open question for the owner: use the GNSS HAL route (setLppProfile) instead of the raw file."
+  ]
+}

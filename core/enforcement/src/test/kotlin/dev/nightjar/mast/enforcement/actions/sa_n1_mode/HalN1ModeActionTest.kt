@@ -1,5 +1,6 @@
 package dev.nightjar.mast.enforcement.actions.sa_n1_mode
 
+import dev.nightjar.mast.enforcement.runtime.EnforcementRuntime
 import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.core.api.action.ApplyResult
 import dev.nightjar.mast.core.api.action.DesiredState
@@ -69,6 +70,24 @@ class HalN1ModeActionTest {
         assertThat(action.revert(record(OFF, ON))).isEqualTo(RevertResult.Reverted(OFF))
         assertThat(hal.n1).isFalse()
         assertThat(memory.state?.before).isEmpty()
+    }
+
+    @Test
+    fun `off while a mode is still stored plans a clean-up that the runtime accepts and clears the memory`() = runTest {
+        action.apply(plan(OFF, ON), TxnId(1))
+        // A modem restart turned N1 off: the value reads off, but the earlier mode is still stored.
+        hal.n1 = false
+        val actual = action.observe(target)
+        assertThat(actual.value).isEqualTo(OFF)
+
+        val outcome = action.plan(DesiredState(target, OFF, "test"), actual)
+
+        val clean = (outcome as PlanOutcome.Change).plan
+        assertThat(clean.previousAbsent).isTrue()
+        assertThat(EnforcementRuntime.expectsBefore(clean, actual)).isTrue()
+        action.apply(clean, TxnId(2))
+        assertThat(memory.state?.before).isEmpty()
+        assertThat(action.plan(DesiredState(target, OFF, "test"), action.observe(target))).isEqualTo(PlanOutcome.NoChange)
     }
 
     @Test

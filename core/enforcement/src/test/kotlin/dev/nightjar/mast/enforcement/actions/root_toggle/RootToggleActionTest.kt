@@ -1,5 +1,6 @@
 package dev.nightjar.mast.enforcement.actions.root_toggle
 
+import dev.nightjar.mast.enforcement.runtime.EnforcementRuntime
 import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.core.api.action.ApplyResult
 import dev.nightjar.mast.core.api.action.DesiredState
@@ -132,6 +133,26 @@ class RootToggleActionTest {
         assertThat(off).isEqualTo(ApplyResult.Applied("00"))
         assertThat(port.values[cipher]).isTrue()
         assertThat(store.memory.entries).isEmpty()
+    }
+
+    @Test
+    fun `off while values are still held plans a clean-up that the runtime accepts and clears the memory`() = runTest {
+        port.values[cipher] = true
+        encryption.apply(planFor(encryption, "on"), TxnId(1L))
+        // Someone else put the setting back: the value reads off, but the memory still holds it.
+        port.values[cipher] = true
+        val actual = encryption.observe(target(encryption))
+        assertThat(actual.value).isEqualTo("00")
+        assertThat(store.memory.entries).isNotEmpty()
+
+        val plan = planFor(encryption, "off")
+
+        assertThat(plan.previousAbsent).isTrue()
+        assertThat(plan.previousValue).isNull()
+        assertThat(EnforcementRuntime.expectsBefore(plan, actual)).isTrue()
+        assertThat(encryption.apply(plan, TxnId(2L))).isEqualTo(ApplyResult.Applied("00"))
+        assertThat(store.memory.entries).isEmpty()
+        assertThat(port.values[cipher]).isTrue()
     }
 
     @Test
@@ -492,5 +513,117 @@ class RootToggleActionTest {
         assertThat(port.values[RootToggle.N1_MODE to 0]).isFalse()
         assertThat(n1.observe(target(n1, SimSlot(0))).value).isEqualTo("00")
         assertThat(n1.meta.requires).containsExactly(RootToggleFeatures.N1_MODE_CONTROL, RootToggleFeatures.SUCI_PROFILE)
+    }
+
+    /** A guard that logs each hold next to the phone writes, so the test sees their order. */
+    private class RecordingGuard(private val events: MutableList<String>) : SettingGuardPort {
+        val holds: MutableMap<String, Map<HeldSetting, Boolean>> = LinkedHashMap()
+
+        override suspend fun hold(owner: String, values: Map<HeldSetting, Boolean>): GuardOutcome {
+            holds[owner] = values
+            events += "hold $owner ${values.entries.joinToString { "${it.key.toggle.name}/${it.key.slot}=${it.value}" }}"
+            return GuardOutcome.HELD
+        }
+    }
+
+    /** A port that logs each write into [events]. */
+    private class LoggingPort(private val inner: FakePort, private val events: MutableList<String>) : RootTogglePort {
+        override suspend fun read(toggle: RootToggle, slot: Int?): Boolean? = inner.read(toggle, slot)
+
+        override suspend fun write(toggle: RootToggle, slot: Int?, enabled: Boolean): ToggleWrite {
+            events += "write ${toggle.name}/$slot=$enabled"
+            return inner.write(toggle, slot, enabled)
+        }
+    }
+
+    private fun guardedVolte(events: MutableList<String>, guard: RecordingGuard) = RootToggleAction(
+        featureId = RootToggleFeatures.VOLTE_VOWIFI_ID,
+        configs = RootToggleFeatures.VOLTE_VOWIFI,
+        port = LoggingPort(port, events),
+        memory = volteStore,
+        capabilities = setOf(RootToggleFeatures.IMS_VOLTE, RootToggleFeatures.IMS_VOWIFI),
+        signallingCost = true,
+        guard = guard,
+    )
+
+    @Test
+    fun `the guard holds the new values before the first write and releases them before a revert`() = runTest {
+        val events = mutableListOf<String>()
+        val guard = RecordingGuard(events)
+        val action = guardedVolte(events, guard)
+        port.values[wifi0] = true
+        port.values[volte0] = true
+
+        val plan = planFor(action, "mode:vowifi_off_volte_if_fallback")
+        events.clear()
+        assertThat(action.apply(plan, TxnId(1L))).isEqualTo(ApplyResult.Applied("02"))
+
+        assertThat(events.first()).isEqualTo("hold volte_vowifi_kill@0 IMS_WIFI_CALLING/0=false")
+        assertThat(events.indexOf("write IMS_WIFI_CALLING/0=false")).isGreaterThan(0)
+
+        events.clear()
+        assertThat(action.revert(recordOf(action, plan))).isEqualTo(RevertResult.Reverted("00"))
+
+        assertThat(events.first()).isEqualTo("hold volte_vowifi_kill@0 ")
+        assertThat(events).contains("write IMS_WIFI_CALLING/0=true")
+        assertThat(guard.holds["volte_vowifi_kill@0"]).isEmpty()
+    }
+
+    @Test
+    fun `observe puts the hold of a configuration in force back in place`() = runTest {
+        val events = mutableListOf<String>()
+        val guard = RecordingGuard(events)
+        port.values[wifi0] = true
+        port.values[volte0] = true
+        guardedVolte(events, guard).apply(planFor(guardedVolte(events, guard), "on"), TxnId(1L))
+
+        // A new action object stands for the app after a restart: its guard holds nothing yet.
+        val restarted = RecordingGuard(mutableListOf())
+        val action = guardedVolte(mutableListOf(), restarted)
+        assertThat(action.observe(target(action)).value).isEqualTo("01")
+
+        assertThat(restarted.holds["volte_vowifi_kill@0"]).containsExactly(
+            HeldSetting(RootToggle.IMS_WIFI_CALLING, 0), false,
+            HeldSetting(RootToggle.IMS_VOLTE, 0), false,
+        )
+        // A target with nothing in force holds nothing.
+        action.observe(target(action, SimSlot(1)))
+        assertThat(restarted.holds["volte_vowifi_kill@1"]).isEmpty()
+    }
+
+    @Test
+    fun `a first write that the phone refuses puts the earlier hold back`() = runTest {
+        val events = mutableListOf<String>()
+        val guard = RecordingGuard(events)
+        val action = guardedVolte(events, guard)
+        port.values[wifi0] = true
+        port.values[volte0] = true
+        port.refuse = true
+
+        val result = action.apply(planFor(action, "mode:vowifi_off_volte_if_fallback"), TxnId(1L))
+
+        assertThat(result).isInstanceOf(ApplyResult.Failed::class.java)
+        assertThat(guard.holds["volte_vowifi_kill@0"]).isEmpty()
+    }
+
+    @Test
+    fun `a guard that fails never stops the change`() = runTest {
+        val failing = object : SettingGuardPort {
+            override suspend fun hold(owner: String, values: Map<HeldSetting, Boolean>): GuardOutcome = GuardOutcome.FAILED
+        }
+        val action = RootToggleAction(
+            featureId = RootToggleFeatures.VOLTE_VOWIFI_ID,
+            configs = RootToggleFeatures.VOLTE_VOWIFI,
+            port = port,
+            memory = volteStore,
+            capabilities = setOf(RootToggleFeatures.IMS_VOLTE, RootToggleFeatures.IMS_VOWIFI),
+            signallingCost = true,
+            guard = failing,
+        )
+        port.values[wifi0] = true
+        port.values[volte0] = true
+
+        assertThat(action.apply(planFor(action, "mode:vowifi_off_volte_if_fallback"), TxnId(1L))).isEqualTo(ApplyResult.Applied("02"))
+        assertThat(port.values[wifi0]).isFalse()
     }
 }

@@ -66,7 +66,7 @@ data class RestoreGuide(val markdown: String, val backupMissing: Boolean, val un
  * Every value from the manifest is checked before it goes into the text. A partition name, file
  * name or hash that is not valid shows as [GuideTexts.notValid], so a bad manifest can never put
  * other commands or Markdown into the guide. The renderer reads no file and has no Android type,
- * so the tests can use it as it is.
+ * so the docs build and the tests can use it as it is.
  */
 object RestoreGuideTemplate {
     /** The asset path of the template. */

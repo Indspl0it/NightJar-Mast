@@ -1,0 +1,123 @@
+{
+  "subject": "Legacy positioning knobs: inventory and live semantics",
+  "questions": [
+    "Which cgps knobs control SUPL over 1x and legacy positioning on this modem?",
+    "What are their defaults?",
+    "Do they apply and restore live?"
+  ],
+  "device": {
+    "model": "CPH2649",
+    "build": "CPH2649_16.0.10.501(EX01)",
+    "baseband": "Q_V1_P14",
+    "kind": "reference phone, used for read-only probes only"
+  },
+  "method": [
+    "EFS2 directory listing of /nv/item_files/gps/cgps/ and its sub-folders and item reads over DIAG (QRTR), read operations only, both subscriptions",
+    "MCFG carrier configuration path list of the same firmware (number of carrier configurations that carry each item)",
+    "Modem log string database (QDB) and the gps.conf comments for the meanings"
+  ],
+  "knobs": [
+    {
+      "path": "/nv/item_files/gps/cgps/sm/gnss_1x_up_supl_enable",
+      "now": "absent (both subscriptions): the firmware default applies",
+      "mcfg_carrier_configs": 12,
+      "meaning": "SUPL user plane over CDMA 1x",
+      "note": "1x is CDMA. The phone telephony flags show deprecateCdma true, and the region has no CDMA network. The knob has no effect on this phone.",
+      "candidate": false
+    },
+    {
+      "path": "/nv/item_files/gps/cgps/sm/gnss_lpp_enable",
+      "now": "02 (first subscription), 0f (second subscription)",
+      "mcfg_carrier_configs": 399,
+      "meaning": "LPP mask: 0x1 LTE user plane, 0x2 LTE control plane, 0x4 NR5G user plane, 0x8 NR5G control plane",
+      "note": "Owned by the LPP gating action. The Android location stack injects it (AGPS_CONFIG_INJECT = 1).",
+      "candidate": false
+    },
+    {
+      "path": "/nv/item_files/gps/cgps/sm/gnss_lppe_cp_config",
+      "now": "17020000 (both subscriptions), that is 0x00000217",
+      "mcfg_carrier_configs": 1,
+      "meaning": "LPPe over control plane technology mask: 0x1 DBH, 0x2 WLAN AP measurements, 0x4 SRN AP measurements, 0x10 allow LPPe outside an E911 session, 0x200 is set and has no gps.conf comment",
+      "note": "gps.conf LPPE_CP_TECHNOLOGY = 0x1b. Bit 0x10 lets the network ask for LPPe data outside an emergency. Clearing 0x10 keeps LPPe for emergency sessions only.",
+      "candidate": true
+    },
+    {
+      "path": "/nv/item_files/gps/cgps/sm/gnss_lppe_up_config",
+      "now": "17020000 (both subscriptions)",
+      "mcfg_carrier_configs": 0,
+      "meaning": "LPPe over user plane technology mask, same bits as the control plane mask",
+      "note": "gps.conf LPPE_UP_TECHNOLOGY = 0x1b. The modem has a runtime path (locPa_SetLppeUpMode).",
+      "candidate": true
+    },
+    {
+      "path": "/nv/item_files/gps/cgps/sm/gnss_assisted_glo_protocol_select",
+      "now": "00000000 (both subscriptions)",
+      "mcfg_carrier_configs": 5,
+      "meaning": "A-GLONASS protocol mask: 0x1 RRC control plane, 0x2 RRLP user plane, 0x4 LPP user plane",
+      "note": "Already 0. The odm gps.conf sets A_GLONASS_POS_PROTOCOL_SELECT = 15, so the HAL can inject another value.",
+      "candidate": false
+    },
+    {
+      "path": "/nv/item_files/gps/cgps/sm/aagps_positioning_modes_supported_ext",
+      "now": "ff7f100000000000 (both subscriptions)",
+      "mcfg_carrier_configs": 1,
+      "meaning": "Supported A-GNSS positioning modes (MS-based, MS-assisted per access type). Bit meanings are not in the QDB or gps.conf.",
+      "note": "Clearing bits could stop emergency positioning. Not a candidate without the bit map.",
+      "candidate": false
+    },
+    {
+      "path": "/nv/item_files/gps/cgps/sm/gnss_lock_ctrl_for_oem",
+      "now": "7f000000 (both subscriptions)",
+      "mcfg_carrier_configs": 3,
+      "meaning": "OEM GNSS lock control (read by loc_qmi_shim and qmi_oem_process)",
+      "note": "Bit meanings are not known.",
+      "candidate": false
+    },
+    {
+      "path": "/nv/item_files/gps/cgps/sm/gnss_e911_extension_window",
+      "now": "00000000 (both subscriptions)",
+      "mcfg_carrier_configs": 0,
+      "meaning": "Time after an emergency call in which positioning stays allowed",
+      "note": "Emergency setting. Never a hardening knob.",
+      "candidate": false
+    },
+    {
+      "path": "/nv/item_files/gps/cgps/sm/gnss_sm_agps_features",
+      "now": "absent (both subscriptions)",
+      "mcfg_carrier_configs": 4,
+      "meaning": "A-GNSS feature mask",
+      "candidate": false
+    },
+    {
+      "path": "/nv/item_files/gps/cgps/sm/gnss_emergency_support_config",
+      "now": "absent (both subscriptions)",
+      "mcfg_carrier_configs": 3,
+      "meaning": "Emergency positioning support",
+      "note": "Emergency setting. Never a hardening knob.",
+      "candidate": false
+    }
+  ],
+  "other_items_present": [
+    "/nv/item_files/gps/cgps/sm/gm_optimization_bitmask = 01000000",
+    "/nv/item_files/gps/cgps/sm/gnss_config_premium_service = 01000000 (first subscription only)",
+    "/nv/item_files/gps/cgps/sm/gnss_lm_hepe_threshold_dr_fixes = a00f0000 (first subscription only)",
+    "/nv/item_files/gps/cgps/sm/gnss_sm_sha_tls_support = 01000000",
+    "/nv/item_files/gps/cgps/sm/wifi_wait_timeout_sec = 00 (first subscription only)",
+    "/nv/item_files/gps/cgps/me/: gnss_aux_config, gnss_config, gnss_me_forced_mb_engagement_config, gnss_multiband_configuration, gnss_power_optimization_control",
+    "/nv/item_files/gps/cgps/pe/: gnss_ffae_config, gnss_nv_vehicle_dr_timeout",
+    "/nv/item_files/gps/cgps/xtra/: cgps_xtra_preferred_max_valid_age, gnss_xtra3_config_info_handshake, gnss_xtra3_last_key_index"
+  ],
+  "results": {
+    "inventory": "SUPL over 1x has no effect here (no CDMA). The useful legacy knobs are the two LPPe masks: clearing bit 0x10 (and the measurement bits) stops LPPe data outside emergency sessions.",
+    "live_and_restore": {
+      "value": "not measured",
+      "reason": "Live and restore timing need EFS2 writes on a lab phone. The project rules do not allow them on the reference daily phone. No lab phone was available. Under the shipping rule no knob is proven yet, so the shield shows 'Not available on this phone'."
+    },
+    "competing_writer": "The Android location stack injects the LPPe masks from gps.conf (LPPE_CP_TECHNOLOGY, LPPE_UP_TECHNOLOGY) through the GNSS HAL. A raw EFS2 write can be overwritten when the GNSS configuration reloads.",
+    "per_subscription_items": "Each knob has a second copy with the suffix _Subscription01. The allow-list needs both paths."
+  },
+  "follow_up": [
+    "Lab confirmation (after the whole spec is implemented, by owner order): live and restore timing of the LPPe masks on a lab phone.",
+    "Device data: the reference feature map has no entry for this feature. SUPL over 1x has no effect here. If the owner wants the LPPe masks, add gnss_lppe_cp_config and gnss_lppe_up_config (both SIM copies) with bit 0x10 cleared (value 07020000) to the map and the allow-list."
+  ]
+}

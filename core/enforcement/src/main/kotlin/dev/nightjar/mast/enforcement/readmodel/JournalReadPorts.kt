@@ -82,12 +82,15 @@ fun interface JournalContextSource {
  * @property sim The SIM.
  * @property generations The radio generations that the phone allows. Null when the mask could
  *   not be read. A generation that is not in the set is blocked.
+ * @property unknownGenerations The generations whose state could not be read although the mask was
+ *   read, for example 2G when the "enable 2G" reason cannot be read. They show as unknown.
  * @property requireEncryption True when the SIM refuses an unencrypted connection.
  * @property wifiCalling The Wi-Fi calling mode of the phone.
  */
 data class SimReadback(
     val sim: SimSlot,
     val generations: Set<RadioGeneration>? = null,
+    val unknownGenerations: Set<RadioGeneration> = emptySet(),
     val requireEncryption: Boolean? = null,
     val wifiCalling: WifiCallingMode? = null,
 ) {

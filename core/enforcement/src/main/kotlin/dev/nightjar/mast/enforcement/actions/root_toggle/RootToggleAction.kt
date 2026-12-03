@@ -129,6 +129,11 @@ fun interface TwoGBlocked {
  * @param capabilities The control capabilities that the action needs, for the capability registry.
  * @param twoG Tells whether 2G is blocked on a SIM, for the voice check before VoLTE goes off. Null
  *   for an action that never turns VoLTE off.
+ * @param guard The guard of the phone process. While a configuration is in force, the action holds
+ *   its wanted values there, so the phone cannot change them back. The hold changes before each
+ *   write (and is released before a revert writes the old values back), and every observe puts it
+ *   back in place, for example after a reboot or an app restart. Null: nothing is held, and a
+ *   change by the phone shows as drift.
  */
 @Suppress("LongParameterList")
 class RootToggleAction(
@@ -139,6 +144,7 @@ class RootToggleAction(
     capabilities: Set<CapabilityId>,
     override val signallingCost: Boolean,
     private val twoG: TwoGBlocked? = null,
+    private val guard: SettingGuardPort? = null,
 ) : ActionPlugin {
     init {
         require(configs.isNotEmpty() && configs.size <= ToggleEntry.MAX_CONFIG) { "Not a valid configuration list." }
@@ -168,6 +174,7 @@ class RootToggleAction(
         val place = placeOf(target.sim) ?: return ActualState.unknown(target)
         return mutex.withLock {
             val stored = memory.load() ?: ToggleMemory()
+            hold(place, heldOf(stored.entry(place.key).config, place))
             val value = valueOf(stored.entry(place.key), place) ?: return@withLock ActualState.unknown(target)
             ActualState(target, value)
         }
@@ -184,11 +191,14 @@ class RootToggleAction(
             if (!leftover) return PlanOutcome.NoChange
         }
         val previous = actual.value ?: return PlanOutcome.Unknown
+        // A plan must change the value. Clearing held values keeps the value (off), so that plan states
+        // no item before; its revert goes back to off, the same state.
+        val clearsLeftover = previous == desired.value
         return PlanOutcome.Change(
             Plan(
                 target = desired.target,
-                previousValue = previous,
-                previousAbsent = false,
+                previousValue = if (clearsLeftover) null else previous,
+                previousAbsent = clearsLeftover,
                 newValue = desired.value,
                 mechanism = MECHANISM,
                 risky = true,
@@ -310,6 +320,19 @@ class RootToggleAction(
         return valueText(config)
     }
 
+    /** The settings that configuration [config] holds on [place] now: its wanted values. Empty for none. */
+    private fun heldOf(config: Int, place: Place): Map<HeldSetting, Boolean> {
+        if (config <= 0 || config > configs.size) return emptyMap()
+        return configs[config - 1].wantedNow().entries.associate { (toggle, value) ->
+            HeldSetting(toggle, place.slotFor(toggle)) to value
+        }
+    }
+
+    /** Sends the holds of [place] to the guard. Its result never stops a change. The caller holds [mutex]. */
+    private suspend fun hold(place: Place, values: Map<HeldSetting, Boolean>) {
+        guard?.hold(place.key, values)
+    }
+
     private sealed interface Step {
         data class Done(val readBack: String, val saved: Boolean, val oldUnknown: Boolean = false) : Step
         data class NotWritten(val detail: String) : Step
@@ -351,14 +374,18 @@ class RootToggleAction(
         val ahead = stored.with(place.key, ToggleEntry(next, entry.held + newHeld))
         // When the memory cannot be written, the change still runs and the result says so.
         memory.save(ahead)
+        // The guard holds the new values before the first write, so no outside write lands between
+        // the write and the hold. A revert releases the hold before it writes the old values back.
+        hold(place, heldOf(next, place))
 
         for ((index, write) in writes.withIndex()) {
             when (val result = port.write(write.first, place.slotFor(write.first), write.second)) {
                 ToggleWrite.Done -> Unit
                 is ToggleWrite.NotWritten ->
                     return if (index == 0) {
-                        // Nothing changed on the phone: the memory goes back. A failed write is no error.
+                        // Nothing changed on the phone: the memory and the hold go back. A failed write is no error.
                         memory.save(stored)
+                        hold(place, heldOf(entry.config, place))
                         Step.NotWritten("The phone service did not take ${write.first.name}: ${result.reason}")
                     } else {
                         Step.Uncertain("A later setting was not written: ${result.reason}")

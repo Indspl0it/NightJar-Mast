@@ -294,6 +294,25 @@ class StoreJournalReadModelTest {
     }
 
     @Test
+    fun `a generation whose state could not be read shows unknown, the others keep their state`() = runTest {
+        readback.sims = listOf(SimSlot(0))
+        readback.reads = mapOf(
+            SimSlot(0) to {
+                SimReadback(
+                    SimSlot(0),
+                    generations = RadioGenerations.allowedBy(NetworkTypeBits.ALL_KNOWN),
+                    unknownGenerations = setOf(RadioGeneration.G2),
+                )
+            },
+        )
+
+        val row = model().allowedNow().first().rows.single()
+
+        assertThat(row.stateOf(RadioGeneration.G2)).isEqualTo(AllowState.UNKNOWN)
+        assertThat(row.stateOf(RadioGeneration.G4)).isEqualTo(AllowState.ALLOWED)
+    }
+
+    @Test
     fun `a SIM that cannot be read shows unknown and the others still show`() = runTest {
         readback.sims = listOf(SimSlot(0), SimSlot(1))
         readback.reads = mapOf(

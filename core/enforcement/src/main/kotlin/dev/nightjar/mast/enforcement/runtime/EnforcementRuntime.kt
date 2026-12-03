@@ -261,7 +261,7 @@ class EnforcementRuntime internal constructor(
                 is PlanOutcome.Change -> outcome.plan
             }
         }
-        if (plan.target != target || !plan.expects(actual) || plan.newValue != desired.value) {
+        if (plan.target != target || !expectsBefore(plan, actual) || plan.newValue != desired.value) {
             return TransactionOutcome.NotStarted("The plan does not match the current and desired values.")
         }
         // Every refusal comes before the journal. A change that is refused writes nothing to the
@@ -485,7 +485,7 @@ class EnforcementRuntime internal constructor(
         // A value that cannot be read now does not stop the change: the plan holds the value read when it
         // was made, and the write carries it as the expected previous value.
         if (now == null || now.target != txn.plan.target || !now.known) return null
-        if (!txn.plan.expects(now)) {
+        if (!expectsBefore(txn.plan, now)) {
             return Refusal(RefusalCause.VALUE_MOVED, "$PREV_CHECK: the value changed before apply.")
         }
         return null
@@ -677,6 +677,20 @@ class EnforcementRuntime internal constructor(
     }
 
     companion object {
+        /**
+         * True when [actual] is the state that [plan] expects before its change. Besides
+         * [Plan.expects], it accepts a clean-up plan: an action that still keeps state from an
+         * earlier change (saved values, a recorded mode) after the setting went back to off plans a
+         * change to off with no item before ("previous absent"), so its revert goes back to off.
+         * The setting already holds that value, so it does not read as absent.
+         */
+        fun expectsBefore(plan: Plan, actual: ActualState): Boolean =
+            plan.expects(actual) ||
+                (
+                    plan.previousAbsent && actual.target == plan.target && actual.known && !actual.absent &&
+                        actual.value == plan.newValue
+                    )
+
         /** The reason key of a transaction that a crash left open. */
         const val INTERRUPTED: String = "interrupted"
 

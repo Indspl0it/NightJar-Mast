@@ -121,6 +121,10 @@ abstract class RootToggleModule {
     @BindsOptionalOf
     abstract fun hookToggles(): HookTogglePort
 
+    /** The guard of the phone process, when the app binds one. The toggle actions hold their values there. */
+    @BindsOptionalOf
+    abstract fun settingGuard(): SettingGuardPort
+
     companion object {
         /** The toggle port: the hook first, the root binder when the hook did nothing. */
         @Provides
@@ -141,6 +145,7 @@ abstract class RootToggleModule {
         fun requireEncryption(
             @ApplicationContext context: Context,
             port: RootTogglePort,
+            guard: Optional<SettingGuardPort>,
         ): ActionPlugin = RootToggleAction(
             featureId = RootToggleFeatures.REQUIRE_ENCRYPTION_ID,
             configs = RootToggleFeatures.REQUIRE_ENCRYPTION,
@@ -149,6 +154,7 @@ abstract class RootToggleModule {
             capabilities = setOf(RootToggleFeatures.CIPHER_REQUIRE),
             // The modem still allows null algorithms for emergency calls.
             signallingCost = false,
+            guard = guard.orElse(null),
         )
 
         @Provides
@@ -160,6 +166,7 @@ abstract class RootToggleModule {
             trustedWifi: Optional<TrustedWifi>,
             networkTypes: NetworkTypeController,
             enable2g: RootBinderEnable2gPort,
+            guard: Optional<SettingGuardPort>,
         ): ActionPlugin = RootToggleAction(
             featureId = RootToggleFeatures.VOLTE_VOWIFI_ID,
             // Without Wi-Fi data no network counts as known.
@@ -170,6 +177,7 @@ abstract class RootToggleModule {
             signallingCost = true,
             // VoLTE off while 2G is blocked on the SIM leaves no voice: that change is refused.
             twoG = TwoGBlocked.of(networkTypes, enable2g),
+            guard = guard.orElse(null),
         )
 
         @Provides
@@ -178,6 +186,7 @@ abstract class RootToggleModule {
         fun transparency(
             @ApplicationContext context: Context,
             port: RootTogglePort,
+            guard: Optional<SettingGuardPort>,
         ): ActionPlugin = RootToggleAction(
             featureId = RootToggleFeatures.TRANSPARENCY_ID,
             configs = RootToggleFeatures.TRANSPARENCY,
@@ -186,6 +195,7 @@ abstract class RootToggleModule {
             capabilities = setOf(RootToggleFeatures.TRANSPARENCY_ENABLE),
             // Only indications change; the connection does not.
             signallingCost = false,
+            guard = guard.orElse(null),
         )
     }
 }

@@ -378,7 +378,7 @@
   ],
   "not_verified": [
     "No network capture was made, so upload destinations and payloads are inferred from strings and not observed.",
-    "The effect of disabling each candidate on a running phone was not tested, because the survey was read-only.",
+    "The effect of disabling each candidate on a running phone was not tested, because the reference phone is a daily phone and the survey was read-only.",
     "Candidates with low confidence need a lab-device check before default use."
   ]
 }

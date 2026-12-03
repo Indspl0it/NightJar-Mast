@@ -6,7 +6,7 @@
     <string name="alert_channel_worth_name">Suspicious</string>
     <string name="alert_channel_worth_description">Silent. No pop-up.</string>
     <string name="alert_channel_normal_name">Back to normal</string>
-    <string name="alert_channel_normal_description">Replaces the alert when the incident ends.</string>
+    <string name="alert_channel_normal_description">Replaces the alert when the alert ends.</string>
     <string name="alert_channel_digest_name">Morning summary</string>
     <string name="alert_channel_digest_description">Yesterday in one notification.</string>
     <string name="alert_channel_protection_name">Protection changes</string>

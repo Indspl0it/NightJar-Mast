@@ -7,6 +7,8 @@ plugins {
     // Hilt with KSP: the alerts module provides the incident notifier and the system notices.
     alias(libs.plugins.nightjar.hilt)
     alias(libs.plugins.ksp)
+    // The record and verify tasks of screenshot tests, the same as the UI modules.
+    alias(libs.plugins.roborazzi)
 }
 
 dependencies {

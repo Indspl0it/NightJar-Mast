@@ -175,4 +175,34 @@ class PolicyStateRepositoryTest {
         assertThat(store.get(sim0)!!.updatedMs).isEqualTo(clock.wall + 5)
         assertThat(repo.desired(sim0).single().value).isEqualTo("on")
     }
+
+    @Test
+    fun aLevelWriteWithoutAnnounceStartsNoPassOnTheOldEntries() = runTest {
+        repo.commit(PolicyState(sim0, Level.GUARD, updatedMs = clock.wall), listOf(entry(sim0, "block_2g", "on")))
+        val events = bus.publishedEvents.size
+
+        val result = repo.setLevel(sim0, Level.WATCH, announce = false)
+
+        assertThat(result.changed).isTrue()
+        assertThat(store.get(sim0)!!.level).isEqualTo(Level.WATCH)
+        assertThat(bus.publishedEvents).hasSize(events)
+
+        // The merge of the new level commits its entries: that commit publishes the one event.
+        repo.commitDesired(sim0, listOf(entry(sim0, "block_2g", "off")), nowMs = clock.wall + 5)
+
+        assertThat(bus.publishedEvents).hasSize(events + 1)
+        assertThat(bus.publishedEvents.last().generic_event!!.fields["level"]).isEqualTo("watch")
+    }
+
+    @Test
+    fun announcePublishesOneEventWithTheStoredLevel() = runTest {
+        repo.commit(PolicyState(sim1, Level.WATCH, updatedMs = clock.wall), emptyList())
+        val events = bus.publishedEvents.size
+
+        repo.announce(sim1)
+
+        assertThat(bus.publishedEvents).hasSize(events + 1)
+        assertThat(bus.publishedEvents.last().sim).isEqualTo(1)
+        assertThat(bus.publishedEvents.last().generic_event!!.fields["level"]).isEqualTo("watch")
+    }
 }

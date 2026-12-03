@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "about": "Where an eSIM profile download, enable or switch can be held on OxygenOS 16, and how the initiator is known. Research record, read from the phone software of a lab OnePlus 13. No profile operation ran.",
+  "device": {
+    "model": "CPH2649",
+    "build": "CPH2649_16.0.10.501(EX01)",
+    "android": 16,
+    "euiccFeature": true,
+    "multipleEnabledProfiles": false
+  },
+  "evidence": [
+    "Decompiled com.android.internal.telephony.euicc.EuiccController and EuiccOperation from /system/framework/telephony-common.jar of the lab phone.",
+    "dumpsys econtroller: the bound eUICC service is com.google.android.euicc/com.android.euicc.service.EuiccServiceImpl.",
+    "Package queries for the eUICC intents and for the holders of android.permission.WRITE_EMBEDDED_SUBSCRIPTIONS."
+  ],
+  "packages": {
+    "lpa": "com.google.android.euicc",
+    "lpaService": "com.android.euicc.service.EuiccServiceImpl",
+    "consentDialog": "com.google.android.euicc/com.android.euicc.ui.dialog.CurrentSwitchConfirmDialogActivity",
+    "manageUiDispatcher": "com.android.phone/.euicc.EuiccUiDispatcherActivity",
+    "oemSimSettings": "com.oplus.wirelesssettings",
+    "settings": "com.android.settings",
+    "holdersOfWriteEmbeddedSubscriptions": [
+      "com.google.android.euicc",
+      "com.google.android.gms",
+      "com.google.android.apps.restore",
+      "every package with the shared uid android.uid.system, for example com.android.settings and com.oplus.wirelesssettings"
+    ]
+  },
+  "interceptionPoint": {
+    "process": "com.android.phone",
+    "class": "com.android.internal.telephony.euicc.EuiccController",
+    "classSource": "/system/framework/telephony-common.jar",
+    "reason": "Every app request and every LPA screen request enters the phone process here before it reaches the LPA service. The LPA package itself does not need a hook.",
+    "methods": [
+      {
+        "name": "downloadSubscription",
+        "parameters": ["int cardId", "DownloadableSubscription subscription", "boolean switchAfterDownload", "String callingPackage", "Bundle resolvedBundle", "PendingIntent callbackIntent"],
+        "visibility": "public binder method",
+        "callsInternalForm": true
+      },
+      {
+        "name": "downloadSubscription",
+        "parameters": ["int cardId", "int portIndex", "DownloadableSubscription subscription", "boolean switchAfterDownload", "String callingPackage", "boolean forceDeactivateSim", "Bundle resolvedBundle", "PendingIntent callbackIntent"],
+        "visibility": "package-private, internal form",
+        "reachedBy": ["the public form with forceDeactivateSim false", "EuiccOperation after the user consents in the LPA dialog, with forceDeactivateSim true"]
+      },
+      {
+        "name": "switchToSubscription",
+        "parameters": ["int cardId", "int subscriptionId", "String callingPackage", "PendingIntent callbackIntent"],
+        "visibility": "public binder method",
+        "callsInternalForm": true,
+        "oemAddition": "Calls IOplusUiccManager.notifyEsimSwitchSubscriptionStart() first."
+      },
+      {
+        "name": "switchToSubscriptionWithPort",
+        "parameters": ["int cardId", "int subscriptionId", "int portIndex", "String callingPackage", "PendingIntent callbackIntent"],
+        "visibility": "public binder method",
+        "callsInternalForm": true,
+        "oemAddition": "Calls IOplusUiccManager.notifyEsimSwitchSubscriptionStart() first."
+      },
+      {
+        "name": "switchToSubscription",
+        "parameters": ["int cardId", "int subscriptionId", "int portIndex", "boolean forceDeactivateSim", "String callingPackage", "PendingIntent callbackIntent", "boolean usePortIndex"],
+        "visibility": "package-private, internal form",
+        "reachedBy": ["both public switch methods with forceDeactivateSim false", "EuiccOperation after the user consents in the LPA dialog, with forceDeactivateSim true"]
+      }
+    ],
+    "notHooked": [
+      "downloadSubscriptionPrivileged and switchToSubscriptionPrivileged: EuiccOperation calls them directly after the user consents to a request from an app without carrier privileges, so the user already answered the system dialog."
+    ]
+  },
+  "initiatorSignals": [
+    {
+      "signal": "callingPackage argument",
+      "trust": "EuiccController checks it with AppOpsManager.checkPackage(Binder.getCallingUid(), callingPackage) before any work, so an app cannot name another app. Packages that share a uid can name each other: every android.uid.system package can name com.android.settings.",
+      "values": {
+        "com.android.settings": "Settings sent it directly (SIM switch in Settings).",
+        "com.google.android.euicc": "The LPA sent it. The OxygenOS SIM screen (com.oplus.wirelesssettings) opens the LPA screens through EuiccUiDispatcherActivity, so a user operation from the eSIM screens arrives with this package while the LPA is in front. The LPA also downloads and switches in the background.",
+        "other": "An app, GMS or the restore app. Not started in the eSIM screens."
+      }
+    },
+    {
+      "signal": "forceDeactivateSim argument of the internal forms",
+      "trust": "false on every first call. true only when EuiccOperation resumes the call after RESOLUTION_CONSENT from the LPA consent dialog.",
+      "use": "Treat true as user consent, so a resumed operation is not held a second time."
+    },
+    {
+      "signal": "resolvedBundle with android.service.euicc.extra.RESOLUTION_CONSENT",
+      "trust": "Not set on this build. The resume paths pass a null bundle, except the resolvable-errors path, which passes the resolution extras without the consent key.",
+      "use": "Do not rely on it alone."
+    },
+    {
+      "signal": "LPA process importance",
+      "trust": "Foreground importance of com.google.android.euicc tells an LPA screen from LPA background work.",
+      "use": "Needed only when callingPackage is the LPA."
+    }
+  ],
+  "hookStatus": "Both findings below are fixed in the hook: it takes only the internal switch form when it exists, and forceDeactivateSim true counts as consent.",
+  "findingsForTheHook": [
+    "The present hook takes every method named switchToSubscription or switchToSubscriptionWithPort. On this build that is the two public forms and the internal form, and each public form calls the internal form. One switch is then held twice, and an allowed switch is held again when the stock call runs. Hook only the internal form when it exists, as the hook already does for downloads.",
+    "The present hook reads consent only from the bundle. On this build consent shows as forceDeactivateSim true, so an operation that the user confirmed in the LPA dialog is held again. Add forceDeactivateSim true as consent."
+  ],
+  "notVerified": [
+    "No profile download, enable or switch ran: the lab phone has no eSIM profile and no test activation code, and the screens were not used. The call paths come from the decompiled code of this build, not from a live session.",
+    "Whether the present hook installs on this build was not read from the hook log."
+  ],
+  "labFollowUp": "After the whole app is implemented: with a test eSIM profile on a lab phone, run a download and a switch from Settings, from the LPA screens and from a test app, and check the hook outcome of each (user_started or held), including the resume after the LPA consent dialog."
+}

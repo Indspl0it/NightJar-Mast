@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Skip reasons after an incident. -->
-    <string name="policy_incident_skip_already_handled">This incident already started this protection.</string>
+    <string name="policy_incident_skip_already_handled">This alert already started this protection.</string>
     <string name="policy_incident_skip_limit">Too many protections are active. NightJar did not add this protection.</string>
 </resources>

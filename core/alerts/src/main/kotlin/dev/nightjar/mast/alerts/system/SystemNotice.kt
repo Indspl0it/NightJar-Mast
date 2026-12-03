@@ -175,17 +175,15 @@ sealed interface NoticeKey {
 enum class MonitoringWord(val text: Int) {
     LIVE(R.string.system_monitoring_live),
     LIMITED(R.string.system_monitoring_limited),
-    NOT_WATCHING(R.string.system_monitoring_not_watching),
     STARTING(R.string.system_monitoring_starting),
     ;
 
     companion object {
-        /** The glossary word of [state]: Degraded reads "Limited", Blind reads "Not monitored". */
+        /** The glossary word of [state]: Degraded and Blind read "Limited". */
         fun of(state: MonitoringState): MonitoringWord = when (state) {
             MonitoringState.STARTING -> STARTING
             MonitoringState.LIVE -> LIVE
-            MonitoringState.DEGRADED -> LIMITED
-            MonitoringState.BLIND -> NOT_WATCHING
+            MonitoringState.DEGRADED, MonitoringState.BLIND -> LIMITED
         }
     }
 }

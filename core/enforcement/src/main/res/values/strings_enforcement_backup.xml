@@ -22,7 +22,7 @@
     <string name="enforcement_backup_no_change">Modem settings stay unchanged until a backup is complete.</string>
 
     <!-- Why no valid backup exists for a modem setting change. -->
-    <string name="enforcement_backup_invalid_missing">No backup exists.</string>
+    <string name="enforcement_backup_invalid_missing">Backup missing.</string>
     <string name="enforcement_backup_invalid_build_unknown">The modem version is not known.</string>
     <string name="enforcement_backup_invalid_build_changed">The modem software changed. NightJar keeps the old backup and makes a new backup before the next change.</string>
     <string name="enforcement_backup_invalid_incomplete">The backup is not complete.</string>

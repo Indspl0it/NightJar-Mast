@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "about": "Modem settings that change how the modem recovers after an unprotected registration reject on the reference phone. Research record: modem log strings, carrier configuration blobs in the modem image, and read-only reads of a lab OnePlus 13.",
+  "device": {
+    "model": "CPH2649",
+    "build": "CPH2649_16.0.10.501(EX01)"
+  },
+  "evidence": {
+    "modemLogStrings": "The modem log string database (QShrink) of the reference firmware: format strings of mmglbl.c, mm5g_utility.c, mmutils.c, gmmutils.c, emm_utility.c, reg_nv.c and reg_mode.c.",
+    "carrierBlobs": "Carrier configuration items in the modem partition image of the reference phone. Each item is the path, then 02 00, then a 16-bit data length, then the data. The first data byte is an item attribute (07); the value follows it.",
+    "labReads": "EFS2 reads over DIAG (open read-only, read, close) on the lab phone. No write."
+  },
+  "spec": "TS 24.301 clause 5.3.7b and TS 24.501 clause 5.3.20.2: after an unprotected reject with cause 3, 6, 7, 8 and similar, the UE starts T3247 (random 30 to 60 minutes) and keeps the USIM valid until an implementation-specific counter maximum is passed. When T3247 expires the USIM is valid again.",
+  "knobs": [
+    {
+      "path": "/nv/item_files/modem/nas/dos_mitigation_feature_config",
+      "area": "gsm, umts and lte registration",
+      "layout": "3 bytes: t3247 enabled (u8, 0 or 1), max count (u8), max entries (u8)",
+      "layoutEvidence": "Log string: dos_mitigation_feature_config efs read status, t3247 enabled, max_count value, max_entries value. Range checks: Wrong value for T3247 parameter Max Count, Wrong value for T3247 parameter Max Entries. Carrier blobs hold 3 value bytes.",
+      "carrierValues": ["000000", "01040a"],
+      "labValue": "absent (modem default)",
+      "effect": "With t3247 enabled the modem follows the standard unprotected-reject handling: it keeps the USIM valid, counts rejects up to max count, adds the area to a temporary forbidden list of at most max entries, and makes the USIM valid again when T3247 expires.",
+      "standard": "Yes. It turns on the behaviour of TS 24.301 clause 5.3.7b. Only max count is implementation-specific.",
+      "safeValue": "01040a",
+      "safeValueReason": "A value that carriers ship in their configuration for this firmware. No value outside the carrier set is proposed.",
+      "verdict": "candidate"
+    },
+    {
+      "path": "/nv/item_files/modem/nas/mm5g_dos_mitigation_feature_config",
+      "area": "5g registration",
+      "layout": "3 bytes, same fields as the item above",
+      "layoutEvidence": "Log string: =MM5G= dos_mitigation_feature_config efs read status, t3247 enabled, max_count value, max_entries value.",
+      "carrierValues": ["01040a", "01050a"],
+      "labValue": "absent (modem default)",
+      "effect": "The same handling for 5G registration rejects (TS 24.501 clause 5.3.20.2).",
+      "standard": "Yes.",
+      "safeValue": "01040a",
+      "safeValueReason": "A value that carriers ship for this firmware.",
+      "verdict": "candidate"
+    },
+    {
+      "path": "/nv/item_files/modem/nas/max_validate_sim_counter",
+      "area": "registration",
+      "layout": "1 byte: the number of times the modem makes an invalid USIM valid again",
+      "layoutEvidence": "Log strings: NV reg_nv_max_validate_sim_counter_sim from EFS, Revalidate SIM allowed return value, reg_mode_validate_sim_counter, reg_nv_is_sim_invalid_recovery_enabled. A separate timer item (reg_nv_validate_sim_timer_value, in ms) sets the wait.",
+      "carrierValues": ["03", "04", "0a"],
+      "labValue": "00",
+      "effect": "A modem extension: after a reject made the USIM invalid, the modem tries registration again up to this many times instead of waiting for a power cycle.",
+      "standard": "No. It is a modem extension, not a standard timer. The standard way is the T3247 handling above.",
+      "safeValue": null,
+      "verdict": "not proposed: overlaps the T3247 handling and has no standard basis"
+    },
+    {
+      "path": "/nv/item_files/modem/nas/t3245_timer",
+      "area": "registration",
+      "layout": "4 bytes, little-endian",
+      "layoutEvidence": "Log strings: reg_nv_t3245_timer_stored_value, Started T3245 Timer=%d seconds, T3245 Timer expired. A separate test timer value (reg_nv_t3245_test_timer_value, in ms) exists.",
+      "carrierValues": ["05000000"],
+      "labValue": "00000000",
+      "effect": "T3245 (TS 24.008 clause 4.1.1.6, 12 to 24 hours) clears the forbidden lists and makes the USIM valid again when it expires.",
+      "standard": "The timer is standard. A short test value is not.",
+      "safeValue": null,
+      "verdict": "not proposed: too slow to shorten recovery, and a short test value breaks the standard range"
+    },
+    {
+      "path": "/nv/item_files/modem/nas/map_cause7_to_cause14",
+      "area": "lte registration",
+      "layout": "1 byte, 0 or 1",
+      "layoutEvidence": "Log strings: Setting NV map_cause7_to_cause14, emm_check_if_map_cause_7_to_14_allow ... emm_is_gcf_enable. The mapping is off in conformance test mode.",
+      "carrierValues": ["01"],
+      "labValue": "00",
+      "effect": "Treats reject cause 7 (EPS services not allowed) as cause 14 (EPS services not allowed in this PLMN): the PLMN is blocked for EPS, but the USIM stays valid.",
+      "standard": "No. It replaces the handling that TS 24.301 gives cause 7.",
+      "safeValue": null,
+      "verdict": "not proposed: changes the standard cause handling"
+    },
+    {
+      "path": "/nv/item_files/modem/nas/map_cause3_6_7_to_cause27",
+      "area": "5g registration",
+      "layout": "1 byte, 0 or 1",
+      "layoutEvidence": "Log string: =MM5G= efs read status, map_cause3_6_7_to_cause27.",
+      "carrierValues": ["01"],
+      "labValue": "00",
+      "effect": "Treats 5G reject causes 3, 6 and 7 as cause 27.",
+      "standard": "No.",
+      "safeValue": null,
+      "verdict": "not proposed: changes the standard cause handling"
+    },
+    {
+      "path": "/nv/item_files/modem/nas/emm_set_max_attempt_cause_111",
+      "area": "lte registration",
+      "layout": "1 byte, 0 or 1",
+      "layoutEvidence": "Log strings: EMM Set max attempt on cause 111, Not updating attempt counter - EMC SRV pending/emm_set_max_attempt_cause_111.",
+      "carrierValues": ["00"],
+      "labValue": "00",
+      "effect": "Sets the attach attempt counter to its maximum on reject cause 111 (protocol error). Not related to the unprotected rejects of a reject attack.",
+      "standard": "Partly. It changes the attempt counter rule for one cause.",
+      "safeValue": null,
+      "verdict": "not relevant"
+    }
+  ],
+  "answer": {
+    "question": "Which modem settings set the reject attempt counters or back-off timers on the reference modem, and can a safe value shorten recovery without breaking standard behaviour?",
+    "result": "Yes, one setting pair: dos_mitigation_feature_config and mm5g_dos_mitigation_feature_config. They turn on the standard T3247 handling of unprotected rejects. The USIM then stays valid, and recovery takes at most one T3247 period (30 to 60 minutes) instead of a power cycle. The proposed value 01040a is a value that carriers ship for this firmware. The other settings either change the standard cause handling or have no standard basis, so they are not proposed.",
+    "applies": "on_modem_restart",
+    "revert": "Delete the file when it was absent before, else write back the earlier bytes."
+  },
+  "notVerified": [
+    "No write ran on the lab phone. The bridge guarded writer takes writes only from the app, and the app screens were not used, so the lab write and modem-log read-back of the new value are still to do.",
+    "The default behaviour when the file is absent is not known. The modem logs the value it reads at start (dos_mitigation_feature_config efs read status ...); a capture of that line will show it.",
+    "The effect on recovery time was not measured: that needs a shielded lab reject injection."
+  ],
+  "labFollowUp": "After the whole app is implemented: on a lab phone, write 01040a to both files through the bridge guarded writer, restart the modem, check the modem log line for t3247 enabled 1, max count 4, max entries 10, then revert (delete the files). Measure recovery after a shielded unprotected reject with and without the setting."
+}
