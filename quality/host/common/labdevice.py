@@ -10,7 +10,7 @@ needs two keys:
   - the environment variable NIGHTJAR_LAB_DEVICE, set on the host (never in the repository) to
     the adb serial of the lab device (for example its "host:port" address) or its ro.serialno.
 The selected device must match that value. When the variable is unset or empty, the gate refuses.
-The gate never looks at the phone model: the same model can be a personal phone and a lab phone.
+The gate never looks at the phone model: the same model can be a daily phone and a lab phone.
 """
 
 from __future__ import annotations

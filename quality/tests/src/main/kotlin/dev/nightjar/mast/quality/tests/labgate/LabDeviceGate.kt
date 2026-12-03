@@ -5,7 +5,7 @@ package dev.nightjar.mast.quality.tests.labgate
  * both keys are present:
  * - the marker file [MARKER_PATH] on the device holds the serial number of that device
  *   (`ro.serialno`) as its only line. An operator creates it by hand on a lab device, never on
- *   a personal phone. Because the file names one device, a marker copied to another phone (or a
+ *   the daily phone. Because the file names one device, a marker copied to another phone (or a
  *   backup restored there) does not open the gate on it;
  * - the run passes the instrumentation argument [ARGUMENT_KEY] with the value `true`. Gradle
  *   passes it for `-Pnightjar.labDevice=true`.

@@ -9,11 +9,12 @@ import dev.nightjar.mast.quality.static.structure.SourceTree
 import org.junit.Test
 
 /**
- * No string resource offers jamming, IMEI spoofing or IMEI change as a capability.
+ * No string resource or public doc offers jamming, IMEI spoofing or IMEI change as a capability.
  *
  * The words may appear when NightJar detects something ("This looks like jamming") or states a
  * limit ("NightJar never changes the phone's IMEI"). A match is allowed when a negation word comes
- * before it in the same sentence. XML comments and resource names are not scanned.
+ * before it in the same sentence. Code blocks in docs, XML comments and resource names are not
+ * scanned.
  */
 class ForbiddenCapabilityWordsTest {
 
@@ -22,12 +23,21 @@ class ForbiddenCapabilityWordsTest {
     // The real tree.
 
     @Test
-    fun `no string resource offers a forbidden capability`() {
+    fun `no string resource or doc offers a forbidden capability`() {
         val scanned = ForbiddenWords.scannedPaths(tree)
-        assertWithMessage("No strings file found, so the check would pass on nothing")
-            .that(scanned.any { it.endsWith(".xml") }).isTrue()
+        assertWithMessage("No strings file or doc found, so the check would pass on nothing")
+            .that(scanned.any { it.startsWith("docs/") } && scanned.any { it.endsWith(".xml") }).isTrue()
         val findings = ForbiddenWords.findings(tree)
         assertWithMessage("Forbidden capability words:\n" + findings.joinToString("\n")).that(findings).isEmpty()
+    }
+
+    @Test
+    fun `the guardrail doc is scanned and passes`() {
+        val path = "docs/legal/guardrails.md"
+        assertThat(ForbiddenWords.scannedPaths(tree)).contains(path)
+        val text = tree.read(path)
+        assertThat(text).isNotNull()
+        assertThat(ForbiddenWords.scanDoc(path, text!!)).isEmpty()
     }
 
     // Seeded strings.
@@ -89,28 +99,52 @@ class ForbiddenCapabilityWordsTest {
         assertThat(ForbiddenWords.scanStrings(stringsPath, text)).hasSize(2)
     }
 
+    // Seeded docs.
+
     @Test
-    fun `only strings files under values folders are scanned`() {
+    fun `a doc offering a capability fails, the guardrail wording passes, code blocks are skipped`() {
+        val doc = """
+            # Tools
+
+            ## No radio transmitters, no jamming, no identity changes
+
+            - NightJar never changes the phone's IMEI. To change a device identity is illegal in many places.
+            - The research screen can jam the cell for a test.
+
+            ```
+            change_imei --spoof
+            ```
+        """.trimIndent()
+        val findings = ForbiddenWords.scanDoc("docs/research/tools.md", doc)
+        assertThat(findings.map { it.substringBefore(": ") }).containsExactly("docs/research/tools.md:6")
+    }
+
+    @Test
+    fun `only strings files under values folders and docs are scanned`() {
         val tree = MapTree(
             mapOf(
                 "core/a/src/main/res/values/strings.xml" to strings("Jam it."),
                 "core/a/src/main/res/values-hi/strings_x.xml" to strings("Jam it."),
                 "core/a/src/main/res/values/colors.xml" to strings("Jam it."),
                 "core/a/src/test/res/values/strings.xml" to strings("Jam it."),
+                "docs/x.md" to "Jam it.\n",
+                "README.md" to "Jam it.\n",
                 "notes/x.md" to "Jam it.\n",
             ),
         )
         assertThat(ForbiddenWords.scannedPaths(tree)).containsExactly(
             "core/a/src/main/res/values/strings.xml",
             "core/a/src/main/res/values-hi/strings_x.xml",
+            "docs/x.md",
         )
-        assertThat(ForbiddenWords.findings(tree)).hasSize(2)
+        assertThat(ForbiddenWords.findings(tree)).hasSize(3)
     }
 }
 
 /** The forbidden-capability rules. */
 internal object ForbiddenWords {
     private val STRINGS_FILE = Regex("""^.+/src/main/res/values[^/]*/strings[^/]*\.xml$""")
+    private val DOC_FILE = Regex("""^docs/.+\.md$""")
     private val XML_COMMENT = Regex("""<!--.*?-->""", RegexOption.DOT_MATCHES_ALL)
     // "<string-array" is not "<string": the name must end at a space or at ">".
     private val TEXT_ELEMENT = Regex("""<(string|item)(?:\s[^>]*)?>(.*?)</\1>""", RegexOption.DOT_MATCHES_ALL)
@@ -146,11 +180,11 @@ internal object ForbiddenWords {
     private val OTHER_SENSE = Regex("""\btraffic\s+jams?\b""", OPTIONS)
 
     fun scannedPaths(tree: SourceTree): List<String> =
-        tree.paths.filter { STRINGS_FILE.matches(it) }
+        tree.paths.filter { STRINGS_FILE.matches(it) || DOC_FILE.matches(it) }
 
     fun findings(tree: SourceTree): List<String> = scannedPaths(tree).flatMap { path ->
         val text = tree.read(path) ?: return@flatMap listOf("$path: cannot be read")
-        scanStrings(path, text)
+        if (path.endsWith(".xml")) scanStrings(path, text) else scanDoc(path, text)
     }
 
     /** Findings for a strings file: the text of each string and item, by line. */
@@ -161,6 +195,21 @@ internal object ForbiddenWords {
             val text = TAG.replace(element.groupValues[2], " ").replace("\\'", "'").replace("\\\"", "\"")
             scanText(text).map { "$path:$line: offers \"$it\" as a capability" }
         }.toList()
+    }
+
+    /** Findings for a Markdown doc, line by line, outside fenced code blocks. */
+    fun scanDoc(path: String, markdown: String): List<String> {
+        val out = mutableListOf<String>()
+        var inFence = false
+        markdown.lines().forEachIndexed { index, line ->
+            if (line.trimStart().startsWith("```")) {
+                inFence = !inFence
+                return@forEachIndexed
+            }
+            if (inFence) return@forEachIndexed
+            scanText(line).forEach { out += "$path:${index + 1}: offers \"$it\" as a capability" }
+        }
+        return out
     }
 
     /**

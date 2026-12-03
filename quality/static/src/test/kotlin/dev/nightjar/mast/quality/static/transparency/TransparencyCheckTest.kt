@@ -160,7 +160,7 @@ class TransparencyCheckTest {
 
     @Test
     fun `the base branch list is tried in order and an unknown branch stops the check`() {
-        assertThat(GitBase.DEFAULT_BASES).containsExactly("origin/main", "main", "dev-integration").inOrder()
+        assertThat(GitBase.DEFAULT_BASES).containsExactly("internal-main", "origin/main", "main").inOrder()
         val failure = runCatching { GitBase.open(root, mapOf(GitBase.BASE_ENV to "no-such-branch-for-test")) }
         assertThat(failure.exceptionOrNull()).isInstanceOf(IllegalStateException::class.java)
     }

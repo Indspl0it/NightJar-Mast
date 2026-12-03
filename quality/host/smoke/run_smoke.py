@@ -8,7 +8,7 @@ of the device language to the suite, runs DeviceSmokeTest through "am instrument
   out/report.txt         the same as plain text
   out/instrumentation.txt the raw instrumentation output
 
-Read-only on every device, also a personal phone. The script runs no root command: it only asks
+Read-only on every device, also the daily phone. The script runs no root command: it only asks
 "su -v" for the root provider name. The suite opens app screens and reads text. It presses no
 action and changes no setting.
 

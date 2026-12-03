@@ -14,7 +14,7 @@ The replay command comes from --replay-cmd, a device command template with the p
 
 LAB DEVICE ONLY: the run starts a root process and writes to /data/local/tmp. The script refuses
 to run without --lab-device and refuses the reference phone model unless --allow-reference-model
-is set. Never run it on a personal phone.
+is set. Never run it on the daily phone.
 
 Usage:
     python run.py --lab-device --capture CAPTURE --replay-cmd "TEMPLATE" --ring-file NAME
@@ -138,7 +138,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--out", type=Path, default=HERE / "out")
     args = parser.parse_args(argv)
     if not args.lab_device:
-        parser.error("this run starts a root process. Pass --lab-device, and never use a personal phone.")
+        parser.error("this run starts a root process. Pass --lab-device, and never use the daily phone.")
     if args.rate <= 0 or args.duration_s <= 0 or args.sample_s <= 0:
         parser.error("--rate, --duration-s and --sample-s must be more than 0")
     if args.duration_s / args.sample_s > MAX_SAMPLES:
@@ -159,7 +159,7 @@ def main(argv: list[str]) -> int:
         model = adb.shell("getprop ro.product.model", serial).strip()
         meta.update({"serial": serial, "model": model})
         if model == REFERENCE_MODEL and not args.allow_reference_model:
-            raise RunError(f"{model} is the reference model. Use a lab device.")
+            raise RunError(f"{model} is the reference daily phone model. Use a lab device.")
         adb.run(["push", str(args.capture), DEVICE_CAPTURE], serial, timeout=600)
         pid = None
         try:

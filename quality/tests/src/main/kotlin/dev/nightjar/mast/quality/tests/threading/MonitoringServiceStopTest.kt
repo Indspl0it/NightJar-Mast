@@ -24,7 +24,7 @@ import org.junit.runner.RunWith
  * sets the switch to its first value again, also after a failure. It changes no phone setting and
  * nothing in the radio.
  *
- * It is a lab-device test: it never runs on a personal phone. The lab gate skips it on any other
+ * It is a lab-device test: it never runs on the daily phone. The lab gate skips it on any other
  * device.
  */
 @LabDeviceOnly

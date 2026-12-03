@@ -34,7 +34,7 @@ class ControlSurfaceTest {
             "{\"imsi\":\"IMSI ***...0001\",\"text\":\"a\\\"b\\\\c\\nd\\u0001\",\"n\":12345678901," +
                 "\"list\":[true,null,1.5,null]}",
         )
-        assertThat(ControlJson.mask("cell 12345 id 001010000001234")).isEqualTo("cell 12345 id ***...1234")
+        assertThat(ControlJson.mask("cell 12345 id 404450000001234")).isEqualTo("cell 12345 id ***...1234")
     }
 
     @Test

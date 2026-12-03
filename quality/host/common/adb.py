@@ -8,7 +8,7 @@ Functions:
     pull()                copy a file from the device
     capture_logcat()      collect logcat output for a number of seconds
 
-Run on a lab device only for tests that change state. A personal phone takes read-only probes.
+Run on a lab device only for tests that change state. The daily phone takes read-only probes.
 """
 
 from __future__ import annotations
@@ -164,7 +164,7 @@ def capture_logcat(
 ) -> Path:
     """Collect logcat output for the given number of seconds and write it to a file.
 
-    The log buffer is cleared only when clear_first is True. Leave it False on a personal phone.
+    The log buffer is cleared only when clear_first is True. Leave it False on the daily phone.
     """
     target = Path(out_file)
     target.parent.mkdir(parents=True, exist_ok=True)

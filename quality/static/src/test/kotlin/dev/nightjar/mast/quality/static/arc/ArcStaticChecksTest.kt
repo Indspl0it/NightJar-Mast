@@ -34,6 +34,15 @@ class ArcStaticChecksTest {
     }
 
     @Test
+    fun `every screen has a screenshot test`() {
+        assertThat(ScreenshotCoverage.screens(tree)).isNotEmpty()
+        val result = ScreenshotCoverage.check(tree, KNOWN_SCREENSHOT_GAPS)
+        assertWithMessage("Screens without a screenshot test:\n" + result.findings.joinToString("\n"))
+            .that(result.findings).isEmpty()
+        assertWithMessage("Remove these entries from KNOWN_SCREENSHOT_GAPS").that(result.staleGaps).isEmpty()
+    }
+
+    @Test
     fun `every icon name in UI code is in the symbol font`() {
         val names = IconNames.fontNames(tree)
         assertThat(names).contains("shield")
@@ -201,6 +210,47 @@ class ArcStaticChecksTest {
             ),
         )
         assertThat(MutatingCallScan.findings(tree, MutatingCallScan.mutatingMethods(tree))).isEmpty()
+    }
+
+    // Seeded screenshot violations.
+
+    private val screenPath =
+        "ui/feature-settings/src/main/kotlin/dev/nightjar/mast/ui/settings/home/SettingsScreen.kt"
+    private val screenCode =
+        "@Composable\nfun SettingsScreen(vm: SettingsViewModel) {\n    SettingsContent(vm.state)\n}\n" +
+            "@Composable\nprivate fun HelperScreen() {}\n@Composable\ninternal fun SettingsContent(state: State) {}\n"
+
+    @Test
+    fun `a screen without a screenshot test fails and names the test file`() {
+        val result = ScreenshotCoverage.check(MapTree(mapOf(screenPath to screenCode)))
+        assertThat(result.findings).hasSize(1)
+        assertThat(result.findings.single().message)
+            .contains("ui/feature-settings/src/test/kotlin/<package path>/SettingsScreenshotTest.kt")
+    }
+
+    @Test
+    fun `a screenshot test of the screen or its content passes, a plain test or another module does not`() {
+        val test = "ui/feature-settings/src/test/kotlin/x/SettingsScreenshotTest.kt"
+        val byContent = "fun shot() { compose.setContent { SettingsContent(state) }; onRoot().captureRoboImage() }\n"
+        val byScreen = "fun shot() { compose.setContent { SettingsScreen(vm) }; onRoot().captureRoboImage() }\n"
+        val noCapture = "fun t() { compose.setContent { SettingsContent(state) } }\n"
+        fun gaps(testPath: String, testCode: String) =
+            ScreenshotCoverage.check(MapTree(mapOf(screenPath to screenCode, testPath to testCode))).findings
+        assertThat(gaps(test, byContent)).isEmpty()
+        assertThat(gaps(test, byScreen)).isEmpty()
+        assertThat(gaps(test, noCapture)).hasSize(1)
+        val other = "ui/feature-status/src/test/kotlin/x/SettingsScreenshotTest.kt"
+        assertThat(gaps(other, byContent)).hasSize(1)
+    }
+
+    @Test
+    fun `private screens are not screens, known gaps are skipped and stale gaps reported`() {
+        assertThat(ScreenshotCoverage.screens(MapTree(mapOf(screenPath to screenCode))).map { it.name })
+            .containsExactly("SettingsScreen")
+        val known = setOf("ui/feature-settings:SettingsScreen", "ui/feature-gone:GoneScreen")
+        val result = ScreenshotCoverage.check(MapTree(mapOf(screenPath to screenCode)), known)
+        assertThat(result.findings).isEmpty()
+        assertThat(result.staleGaps).containsExactly("ui/feature-gone:GoneScreen")
     }
 
     // Seeded recorder violations.

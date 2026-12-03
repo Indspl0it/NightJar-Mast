@@ -24,7 +24,7 @@ import org.junit.runner.RunWith
  * through their bottom bar tabs; Settings through the Health row. The tabs and the Settings row
  * need their texts from the host; a screen without its text is reported and fails the test.
  *
- * Read-only on every device, also a personal phone: it opens screens and goes back, and it never
+ * Read-only on every device, also the daily phone: it opens screens and goes back, and it never
  * presses an action. The Lockdown sheet closes with Back, never with its button.
  */
 @RunWith(AndroidJUnit4::class)

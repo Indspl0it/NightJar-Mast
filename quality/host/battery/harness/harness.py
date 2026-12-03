@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Battery harness: two 24 h runs (monitoring on, NightJar stopped) and a pass or fail report.
 
-The method follows the battery measurement check in ../method/method.py:
+The method follows the battery measurement check in ../spike/method.py:
 - The total cost is the difference of the battery level drop between the two runs.
 - The bridge share is its /proc CPU time, sampled by PID (batterystats puts it on UID 0).
 - The app share is its batterystats UID: partial wakelocks and wakeup alarms.
@@ -28,8 +28,8 @@ The "compare" command reads the two run files and writes the report with one ver
   most 1 % of one core.
 A verdict is "pass", "fail" or "not_checked" (with a reason, for example a charger was in).
 
-Lab device only: the run resets batterystats and turns the screen on and off. Never run it on a
-personal phone. Standard library only. The JSON holds numbers only: no serial, no identifier.
+Lab device only: the run resets batterystats and turns the screen on and off. Never run it on the
+daily phone. Standard library only. The JSON holds numbers only: no serial, no identifier.
 
 Usage:
     python harness.py run --mode on  [--serial S] [--duration-h 24] [--out DIR]
@@ -50,13 +50,13 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent.parent / "common"))
-sys.path.insert(0, str(HERE.parent / "method"))
+sys.path.insert(0, str(HERE.parent / "spike"))
 
 import adb  # noqa: E402  (path set above)
-import method as battery_method  # noqa: E402  (path set above)
+import method as spike  # noqa: E402  (path set above)
 
-APP_PACKAGE = battery_method.APP_PACKAGE
-BRIDGE_PROCESS = battery_method.BRIDGE_PROCESS
+APP_PACKAGE = spike.APP_PACKAGE
+BRIDGE_PROCESS = spike.BRIDGE_PROCESS
 
 PASS = "pass"
 FAIL = "fail"
@@ -250,15 +250,15 @@ class Reading:
 
 
 def read_now(serial: str, start_s: float) -> Reading:
-    level, charging = battery_method.parse_battery(adb.shell("dumpsys battery", serial, check=False, timeout=30))
+    level, charging = spike.parse_battery(adb.shell("dumpsys battery", serial, check=False, timeout=30))
     screen = parse_wakefulness(adb.shell("dumpsys power", serial, check=False, timeout=30))
     return Reading(
         at_s=time.monotonic() - start_s,
         level=level,
         charging=charging,
         screen_on=screen,
-        bridge=battery_method.proc_ticks(serial, BRIDGE_PROCESS),
-        app=battery_method.proc_ticks(serial, APP_PACKAGE),
+        bridge=spike.proc_ticks(serial, BRIDGE_PROCESS),
+        app=spike.proc_ticks(serial, APP_PACKAGE),
     )
 
 
@@ -268,8 +268,8 @@ def interval_of(before: Reading, after: Reading) -> Interval:
     return Interval(
         seconds=after.at_s - before.at_s,
         screen_off=off,
-        bridge_ticks=battery_method.ticks_delta(before.bridge, after.bridge),
-        app_ticks=battery_method.ticks_delta(before.app, after.app),
+        bridge_ticks=spike.ticks_delta(before.bridge, after.bridge),
+        app_ticks=spike.ticks_delta(before.app, after.app),
     )
 
 
@@ -289,10 +289,10 @@ def screen(serial: str, on: bool) -> None:
 
 def preflight(serial: str, mode: str) -> str | None:
     """The reason the run cannot start, or None."""
-    _, charging = battery_method.parse_battery(adb.shell("dumpsys battery", serial, check=False, timeout=30))
+    _, charging = spike.parse_battery(adb.shell("dumpsys battery", serial, check=False, timeout=30))
     if charging is not False:
         return "a charger is in, or the charging state is not known"
-    bridge = battery_method.proc_ticks(serial, BRIDGE_PROCESS)
+    bridge = spike.proc_ticks(serial, BRIDGE_PROCESS)
     if mode == "on":
         adb.shell(
             f"monkey -p {APP_PACKAGE} -c android.intent.category.LAUNCHER 1", serial, check=False, timeout=30
@@ -306,8 +306,8 @@ def preflight(serial: str, mode: str) -> str | None:
 
 def check_mode(serial: str, mode: str) -> str | None:
     """After the settle time: the reason the device is not in the mode, or None."""
-    bridge = battery_method.proc_ticks(serial, BRIDGE_PROCESS)
-    app = battery_method.proc_ticks(serial, APP_PACKAGE)
+    bridge = spike.proc_ticks(serial, BRIDGE_PROCESS)
+    app = spike.proc_ticks(serial, APP_PACKAGE)
     if mode == "on" and not bridge:
         return "monitoring is on but no bridge process runs"
     if mode == "off" and (bridge or app):
@@ -328,7 +328,7 @@ def run_once(serial: str, mode: str, duration_s: float, blocks: int, block_s: fl
         return {"status": NOT_CHECKED, "reason": reason, "conditions": conditions}
     starts = block_starts(duration_s, blocks, block_s)
     clk = int(adb.shell("getconf CLK_TCK", serial, check=False, timeout=15).strip() or "100")
-    uid = battery_method.app_uid(serial)
+    uid = spike.app_uid(serial)
     old_timeout = screen_timeout(serial)
     adb.shell("dumpsys batterystats --reset", serial, check=False, timeout=60)
     screen(serial, False)

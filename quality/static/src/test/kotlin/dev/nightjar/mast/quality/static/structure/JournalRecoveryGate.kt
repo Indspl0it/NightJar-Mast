@@ -7,7 +7,7 @@ import dev.nightjar.mast.quality.static.hardban.SourceText
  * must exist in the production code of its module and have a test class `<Class>Test` in the
  * test sources of the same module. The test file must declare that class.
  *
- * Actions are not checked one by one: there is no per-action safety check, and every
+ * Actions are not checked one by one: the owner stopped the per-action safety work, and every
  * action recovers through the journal core. [actionClasses] and [supertypeList] stay for the
  * other scans that read action classes.
  */

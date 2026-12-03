@@ -9,7 +9,7 @@ import org.junit.Assume.assumeTrue
 /**
  * The lab setup of the guarded-writer conformance tests, from instrumentation arguments.
  *
- * These tests talk to the real bridge. They run only on a lab device, never on a personal phone:
+ * These tests talk to the real bridge. They run only on a lab device, never on the daily phone:
  * - The first gate is the lab-device rule of the test class: the lab marker file on the device
  *   must name the serial number of that device, and the argument `nightjar.labDevice` must be
  *   `true`. An operator makes the marker by hand on the lab device only.

@@ -33,7 +33,7 @@ import java.security.SecureRandom
  * So even a writer that forgot the ban would refuse on the previous value and change nothing; the
  * test then fails on the status.
  *
- * Lab only: never run these tests on a personal phone. Two gates must both open:
+ * Lab only: never run these tests on the daily phone. Two gates must both open:
  * - [labGate], the outermost rule, skips every test unless the device holds the lab marker that
  *   names its own serial number and the lab flag is set. A rule wraps `@Before` and `@After`, so
  *   on any other device the test never connects to the bridge and never sends a guard message.

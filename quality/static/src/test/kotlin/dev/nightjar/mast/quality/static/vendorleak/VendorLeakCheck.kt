@@ -85,7 +85,7 @@ internal object VendorLeakCheck {
     // An identifier, or a string literal (with escapes, on one line).
     private val TOKEN = Regex(""""(?:\\.|[^"\\\n])*"|[A-Za-z_][A-Za-z0-9_]*""")
 
-    private val SKIPPED_FOLDERS = setOf("build", ".gradle", "test", "androidTest", "testFixtures")
+    private val SKIPPED_FOLDERS = setOf("build", ".gradle", "test", "androidTest", "testFixtures", "screenshotTest")
 
     /** Scans [sources] with [allowances] and returns every leak, in path and line order. */
     fun scan(sources: List<LeakSource>, allowances: List<LeakAllowance>): LeakScan {

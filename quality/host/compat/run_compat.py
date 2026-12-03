@@ -4,8 +4,8 @@ provider, install levels) and records the result in compat-report.json.
 
 LAB DEVICE ONLY. The run needs the two lab keys: the flag --lab-device and the marker file
 /data/local/tmp/nightjar-lab-device on the device with the device serial as its only line. The
-reference phone model also needs --allow-reference-model (a lab phone of the same model). A
-personal phone is never re-rooted and never runs this matrix.
+reference phone model also needs --allow-reference-model (a lab phone of the same model). The
+daily phone is never re-rooted and never runs this matrix.
 
 The run itself changes nothing on the device: it reads properties and module folders, runs the
 read-only smoke suite (quality/host/smoke/run_smoke.py), opens app screens through app links

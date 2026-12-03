@@ -43,7 +43,7 @@ internal class GitBase private constructor(private val root: File, val commit: S
         const val BASE_ENV: String = "NIGHTJAR_TRANSPARENCY_BASE"
 
         /** The branches tried in order when [BASE_ENV] is not set. */
-        val DEFAULT_BASES: List<String> = listOf("origin/main", "main", "dev-integration")
+        val DEFAULT_BASES: List<String> = listOf("internal-main", "origin/main", "main")
 
         private const val TIMEOUT_SECONDS = 60L
         private const val MAX_OUTPUT_BYTES = 8 * 1024 * 1024

@@ -18,7 +18,7 @@ Checks, each with status pass, fail or not_checked:
                       files, preferences, content providers or sockets.
 
 LAB DEVICE ONLY. The run pushes a probe, installs test APKs and, with --resign-app, removes and
-reinstalls the app (its data is lost). Never run it on a personal phone. The script refuses to run
+reinstalls the app (its data is lost). Never run it on the daily phone. The script refuses to run
 without --lab-device, and refuses the reference phone model unless --allow-reference-model is set.
 
 Usage:
@@ -407,7 +407,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--repo", type=Path, default=REPO)
     args = parser.parse_args(argv)
     if not args.lab_device:
-        parser.error("this script changes device state. Pass --lab-device, and never use a personal phone.")
+        parser.error("this script changes device state. Pass --lab-device, and never use the daily phone.")
     if args.resign_app and not args.accept_app_data_loss:
         parser.error("--resign-app removes the app and its data. Add --accept-app-data-loss.")
     if args.wait_s <= 0:
@@ -425,7 +425,7 @@ def main(argv: list[str]) -> int:
         return 2
     if model == REFERENCE_MODEL and not args.allow_reference_model:
         print(
-            f"Refused: {model} is the reference model. Use a lab device,"
+            f"Refused: {model} is the reference daily phone model. Use a lab device,"
             " or add --allow-reference-model for a lab phone of the same model.",
             file=sys.stderr,
         )

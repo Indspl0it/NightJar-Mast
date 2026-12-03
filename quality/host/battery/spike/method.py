@@ -17,7 +17,8 @@ Usage:
 Exit codes: 0 done, 2 not checked or could not run. Report: out/battery_method.json.
 The report holds numbers only: no serial, no identifier. Standard library only.
 
-METHOD DECISION (from a read-only look at the reference phone; the 24 h runs give the numbers):
+METHOD DECISION (proposed 2026-11-24 from a read-only look at the reference phone; the 24 h runs
+that confirm it with numbers are not done yet, device runs are paused):
 
   What the phone shows:
   - batterystats --checkin has per-UID rows "cpu" (user and system ms) and "pwi,uid" (mAh) for

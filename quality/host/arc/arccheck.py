@@ -108,7 +108,7 @@ def lab_gate(
     --allow-reference-model too (a lab phone of the same model). No reason prints a serial.
     """
     if not flag:
-        return "this check runs on a lab device only. Pass --lab-device. Never use a personal phone."
+        return "this check runs on a lab device only. Pass --lab-device. Never use the daily phone."
     if marker_text is None:
         return f"the marker file {LAB_MARKER_PATH} could not be checked"
     lines = [line.strip() for line in marker_text.splitlines() if line.strip()]
@@ -123,7 +123,7 @@ def lab_gate(
         return f"the marker file {LAB_MARKER_PATH} names another device"
     if model.strip() == REFERENCE_MODEL and not allow_reference_model:
         return (
-            f"{REFERENCE_MODEL} is the reference model. Use another lab device, or pass"
+            f"{REFERENCE_MODEL} is the reference daily phone model. Use another lab device, or pass"
             " --allow-reference-model for a lab phone of the same model"
         )
     return None

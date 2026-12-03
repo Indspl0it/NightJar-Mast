@@ -32,7 +32,7 @@ import org.junit.runner.RunWith
  * end when it was on at the start, also after a failure. It changes no setting and nothing in the
  * radio.
  *
- * It is a lab-device test: it never runs on a personal phone. The lab gate skips it on any other
+ * It is a lab-device test: it never runs on the daily phone. The lab gate skips it on any other
  * device.
  */
 @LabDeviceOnly

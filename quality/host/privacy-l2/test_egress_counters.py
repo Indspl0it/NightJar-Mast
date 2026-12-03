@@ -13,7 +13,7 @@ from pathlib import Path
 import egress_counters as ec
 
 UID = 10234
-HOSTS = {"tiles.openfreemap.org"}
+HOSTS = {"regions.nightjar-mast.invalid"}
 
 
 def table(rows: str, chain: str = "nj_egress") -> str:
@@ -28,7 +28,7 @@ def table(rows: str, chain: str = "nj_egress") -> str:
     )
 
 
-def allow(pkts: int, host: str = "tiles.openfreemap.org", uid: str = str(UID)) -> str:
+def allow(pkts: int, host: str = "regions.nightjar-mast.invalid", uid: str = str(UID)) -> str:
     return (f"{pkts:8d} {pkts * 100:10d} ACCEPT     tcp  --  *      *       0.0.0.0/0            "
             f"192.0.2.10           owner UID match {uid} /* nj-allow:{host} */\n")
 
@@ -52,7 +52,7 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(owner[0].index, 1)
         self.assertEqual(owner[0].target, "ACCEPT")
         self.assertEqual(owner[0].destination, "192.0.2.10")
-        self.assertEqual(owner[0].allow_host, "tiles.openfreemap.org")
+        self.assertEqual(owner[0].allow_host, "regions.nightjar-mast.invalid")
         self.assertEqual(owner[1].target, "DROP")
         self.assertIsNone(owner[1].allow_host)
 

@@ -7,7 +7,7 @@ LAB DEVICE ONLY. Every command needs two keys, as the instrumented lab-device te
   * the marker file /data/local/tmp/nightjar-lab-device on the device, with the device serial
     (ro.serialno) as its only line. An operator writes it by hand on a lab device.
 The reference phone model is refused unless --allow-reference-model is also given (a lab phone
-of the same model). Never put the marker file on a personal phone.
+of the same model). Never put the marker file on the daily phone.
 
 Commands:
   qrtr [--export records.jsonl]

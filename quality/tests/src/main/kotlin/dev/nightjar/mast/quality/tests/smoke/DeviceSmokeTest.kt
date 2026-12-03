@@ -24,7 +24,7 @@ import org.junit.runner.RunWith
  * The bridge accepts only the app as a client, so checks 3 and 4 read the app's own monitoring
  * state on the Health screen. That proves the whole path: bridge, Hello, events, app.
  *
- * Read-only on every device, also a personal phone: it opens screens and reads text. It never
+ * Read-only on every device, also the daily phone: it opens screens and reads text. It never
  * presses an action, never presses the restore button, and changes no setting. A check that
  * cannot judge reports "not judged", and the test fails: a missing answer never reads as a pass.
  *

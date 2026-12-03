@@ -108,7 +108,7 @@ class LabGateTest(unittest.TestCase):
             self.assertNotIn(SERIAL, reason)
 
     def test_the_reference_model_needs_its_own_flag(self):
-        self.assertIn("is the reference model", self.gate(model=arccheck.REFERENCE_MODEL))
+        self.assertIn("reference daily phone", self.gate(model=arccheck.REFERENCE_MODEL))
         self.assertIsNone(self.gate(model=arccheck.REFERENCE_MODEL, allow=True))
 
 

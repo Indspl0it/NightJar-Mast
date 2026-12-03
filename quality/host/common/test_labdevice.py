@@ -27,7 +27,7 @@ class GateTest(unittest.TestCase):
             self.assertIn(ld.LAB_DEVICE_ENV, decision.reason)
 
     def test_the_model_is_not_a_key(self):
-        # The gate takes no model: the same model can be a personal and a lab phone.
+        # The gate takes no model: the same model can be a daily and a lab phone.
         self.assertTrue(ld.decide_gate(True, "LAB123", "LAB123", "LAB123").run)
 
     def test_unknown_device_serials_never_open_the_gate(self):
