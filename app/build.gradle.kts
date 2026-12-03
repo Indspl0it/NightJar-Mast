@@ -29,6 +29,7 @@ abstract class BundleHelpDocs : DefaultTask() {
     abstract val pages: ConfigurableFileCollection
 
     @get:InputFile
+    @get:org.gradle.api.tasks.Optional
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val compatMatrix: RegularFileProperty
 
@@ -46,7 +47,7 @@ abstract class BundleHelpDocs : DefaultTask() {
         out.deleteRecursively()
         val help = File(out, "help")
         pages.files.sortedBy { it.name }.forEach { copy(it, File(help, "user/${it.name}")) }
-        copy(compatMatrix.get().asFile, File(help, "compat/matrix.md"))
+        compatMatrix.orNull?.asFile?.takeIf { it.isFile }?.let { copy(it, File(help, "compat/matrix.md")) }
         images.files.sortedBy { it.path }.forEach { image ->
             val relative = image.canonicalFile.relativeTo(root).invariantSeparatorsPath
             copy(image, File(help, "images/$relative"))
@@ -84,7 +85,7 @@ val helpPages = repoRootDir.dir("docs/user").asFileTree.matching { include("*.md
 val bundleHelpDocs = tasks.register<BundleHelpDocs>("bundleHelpDocs") {
     repoRoot.set(repoRootDir)
     pages.from(helpPages)
-    compatMatrix.set(repoRootDir.file("docs/compat/matrix.md"))
+    compatMatrix.set(repoRootDir.file("docs/compat/matrix.md").takeIf { it.asFile.isFile })
     images.from(providers.provider { BundleHelpDocs.linkedImages(repoRootDir.asFile, helpPages.files) })
     outputDir.set(layout.buildDirectory.dir("generated/helpAssets"))
 }
