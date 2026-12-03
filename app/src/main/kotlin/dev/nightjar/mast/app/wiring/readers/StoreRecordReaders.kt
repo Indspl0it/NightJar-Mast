@@ -2,8 +2,6 @@ package dev.nightjar.mast.app.wiring.readers
 
 import dev.nightjar.mast.app.wiring.readmodels.LiveRadioState
 import dev.nightjar.mast.app.wiring.readmodels.readsOnChange
-import kotlin.coroutines.CoroutineContext
-import kotlin.coroutines.EmptyCoroutineContext
 import dev.nightjar.mast.core.api.model.detection.Incident
 import dev.nightjar.mast.core.api.model.detection.IncidentId
 import dev.nightjar.mast.core.api.model.detection.Verdict
@@ -34,6 +32,8 @@ import kotlinx.coroutines.flow.map
 import nightjar.contract.v1.NetType
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 /** A list limit in the read range: at least 1, at most [ReadLimits.MAX_ITEMS]. */
 internal fun boundedLimit(limit: Int): Int = limit.coerceIn(1, ReadLimits.MAX_ITEMS)
@@ -47,17 +47,20 @@ class StoreIncidentReader(
     private val incidents: IncidentStore,
     private val clock: () -> Long,
     private val changes: TableChanges,
+    private val context: CoroutineContext = EmptyCoroutineContext,
 ) : IncidentReader {
     override fun incident(id: IncidentId): Flow<Incident?> =
-        changes.readsOnChange(ReadTables.INCIDENT) { incidents.get(id) }
+        changes.readsOnChange(ReadTables.INCIDENT, context = context) { incidents.get(id) }
 
-    override fun incidents(span: TimeSpan): Flow<List<Incident>> = changes.readsOnChange(ReadTables.INCIDENT) {
-        newestFirst(incidents.list(span.startMs, span.endMs, ReadLimits.MAX_ITEMS))
-    }
+    override fun incidents(span: TimeSpan): Flow<List<Incident>> =
+        changes.readsOnChange(ReadTables.INCIDENT, context = context) {
+            newestFirst(incidents.list(span.startMs, span.endMs, ReadLimits.MAX_ITEMS))
+        }
 
-    override fun recent(limit: Int): Flow<List<Incident>> = changes.readsOnChange(ReadTables.INCIDENT) {
-        newestFirst(incidents.list(0L, clock().coerceAtLeast(0L), boundedLimit(limit))).take(boundedLimit(limit))
-    }
+    override fun recent(limit: Int): Flow<List<Incident>> =
+        changes.readsOnChange(ReadTables.INCIDENT, context = context) {
+            newestFirst(incidents.list(0L, clock().coerceAtLeast(0L), boundedLimit(limit))).take(boundedLimit(limit))
+        }
 
     companion object {
         internal fun newestFirst(list: List<Incident>): List<Incident> =
@@ -146,7 +149,7 @@ class StoreWeekSummaryReader(
         val keys = LinkedHashSet<String>()
         if (toMs > fromMs) {
             for (sim in sims) {
-                val list = samples.samples(sim, fromMs, toMs).filter { it.tsMs in fromMs until toMs }.sortedBy { it.tsMs }
+                val list = samples.changeSamples(sim, fromMs, toMs).filter { it.tsMs in fromMs until toMs }.sortedBy { it.tsMs }
                 list.forEach { sample -> sample.cellKey?.let { if (keys.size < MAX_NEW_TOWER_CHECKS) keys += it } }
                 if (segments.isNotEmpty()) continue
                 // The sample before the day still holds at its start.
@@ -175,7 +178,7 @@ class StoreWeekSummaryReader(
         val time = LinkedHashMap<NetType, Long>()
         var blindMs = 0L
         val keys = LinkedHashSet<String>()
-        val weekIncidents = incidents.list(weekFromMs, weekToMs, ReadLimits.MAX_ITEMS)
+        val weekIncidents = incidents.listSummaries(weekFromMs, weekToMs, ReadLimits.MAX_ITEMS)
             .filter { it.startEpochMs in weekFromMs until maxOf(weekToMs, weekFromMs + 1) }
         for (offset in 0 until DAYS) {
             val day = weekStart.plusDays(offset.toLong())

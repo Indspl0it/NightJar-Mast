@@ -12,7 +12,11 @@ import dev.nightjar.mast.store.export.bundle.RawFileSource
 import dev.nightjar.mast.store.export.collect.ExportSelection
 import dev.nightjar.mast.store.export.redact.RedactionProfile
 import dev.nightjar.mast.ui.incident.export.ExportFormatIds
+import dev.nightjar.mast.ui.incident.export.ExportProgress
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -23,7 +27,6 @@ import java.io.OutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import dev.nightjar.mast.store.export.bundle.ExportRequest as BundleRequest
@@ -50,14 +53,17 @@ class StoreExporterTest {
         val result = exporter().export(ExportRequest(fromMs = 1_000, toMs = 2_000))
 
         assertEquals(ExportResult.Written("content://dev.nightjar.mast.exports/bundle.zip", 12, "bb", 1_234), result)
-        assertEquals(BundleRequest(ExportSelection.Range(1_000, 2_000), includeIdentifiers = false), asked.single())
+        assertEquals(BundleRequest(ExportSelection.Range(1_000, 2_000), includeIdentifiers = false), asked.single().copy(onRecords = null))
     }
 
     @Test
     fun incidentIdsGiveAnIncidentSelectionAndMaskingOffAsksForIdentifiers() = runTest {
         exporter().export(ExportRequest(fromMs = 0, toMs = 5, incidentIds = setOf(IncidentId(7), IncidentId(9)), redact = false))
 
-        assertEquals(BundleRequest(ExportSelection.Incidents(setOf(7L, 9L)), includeIdentifiers = true), asked.single())
+        assertEquals(
+            BundleRequest(ExportSelection.Incidents(setOf(7L, 9L)), includeIdentifiers = true),
+            asked.single().copy(onRecords = null),
+        )
     }
 
     @Test
@@ -102,6 +108,58 @@ class StoreExporterTest {
     }
 
     @Test
+    fun theStepsOfAFinishedBundleAreReadingThenSavingThenSaved() = runTest {
+        val steps = mutableListOf<ExportProgress?>()
+        val saved = mutableListOf<File>()
+        val exporter = StoreExporter(
+            assemble = { request -> request.onRecords?.invoke(500L); outcome },
+            locationOf = { "content://dev.nightjar.mast.exports/${it.name}" },
+            progress = { steps += it },
+            saveCopy = { saved += it; true },
+        )
+        exporter.export(ExportRequest(0, 5))
+        val expected: List<ExportProgress?> =
+            listOf(ExportProgress.Reading(0L), ExportProgress.Reading(500L), ExportProgress.Saving, ExportProgress.Saved)
+        assertEquals(expected, steps)
+        assertEquals(listOf(file), saved)
+    }
+
+    @Test
+    fun aFailedSaveKeepsTheResultAndReportsTheFailure() = runTest {
+        val steps = mutableListOf<ExportProgress?>()
+        val exporter = StoreExporter(
+            assemble = { outcome },
+            locationOf = { "content://dev.nightjar.mast.exports/${it.name}" },
+            progress = { steps += it },
+            saveCopy = { false },
+        )
+        val result = exporter.export(ExportRequest(0, 5))
+        assertTrue(result is ExportResult.Written)
+        assertEquals(ExportProgress.SaveFailed, steps.last())
+    }
+
+    @Test
+    fun aSaveThatThrowsKeepsTheResultAndReportsTheFailure() = runTest {
+        val steps = mutableListOf<ExportProgress?>()
+        val exporter = StoreExporter(
+            assemble = { outcome },
+            locationOf = { "content://dev.nightjar.mast.exports/${it.name}" },
+            progress = { steps += it },
+            saveCopy = { throw IllegalStateException("media store") },
+        )
+        assertTrue(exporter.export(ExportRequest(0, 5)) is ExportResult.Written)
+        assertEquals(ExportProgress.SaveFailed, steps.last())
+    }
+
+    @Test
+    fun anExportThatFailsEndsItsProgress() = runTest {
+        outcome = ExportOutcome.Failed(FailReason.STORAGE)
+        val steps = mutableListOf<ExportProgress?>()
+        StoreExporter(assemble = { outcome }, locationOf = { "" }, progress = { steps += it }).export(ExportRequest(0, 5))
+        assertEquals(null, steps.last())
+    }
+
+    @Test
     fun aLocationThatCannotBeMadeIsAFailure() = runTest {
         val result = exporter(locationOf = { throw IllegalArgumentException("outside the export folder") })
             .export(ExportRequest(0, 5))
@@ -109,12 +167,46 @@ class StoreExporterTest {
     }
 
     @Test
-    fun anAssemblerThatThrowsIsAFailureButCancellationPasses() = runTest {
+    fun anAssemblerThatThrowsIsAFailure() = runTest {
         val failing = StoreExporter(assemble = { throw IllegalStateException("graph") }, locationOf = { "" })
         assertEquals(ExportResult.Failed(StoreExporter.FAILED_INTERNAL), failing.export(ExportRequest(0, 5)))
+    }
 
-        val cancelled = StoreExporter(assemble = { throw CancellationException("stop") }, locationOf = { "" })
-        assertFailsWith<CancellationException> { cancelled.export(ExportRequest(0, 5)) }
+    @Test
+    fun aCancellationFromBelowWhileTheCallerRunsIsAFailure() = runTest {
+        // A store commit that ended cancelled must not end the export without an outcome.
+        val stray = StoreExporter(assemble = { throw CancellationException("commit") }, locationOf = { "" })
+        assertEquals(ExportResult.Failed(StoreExporter.FAILED_INTERNAL), stray.export(ExportRequest(0, 5)))
+    }
+
+    @Test
+    fun aCancelOfTheCallerPassesThrough() = runTest {
+        val waiting = StoreExporter(assemble = { awaitCancellation() }, locationOf = { "" })
+        var thrown: Throwable? = null
+        val job = launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                waiting.export(ExportRequest(0, 5))
+            } catch (e: CancellationException) {
+                thrown = e
+                throw e
+            }
+        }
+        job.cancel()
+        job.join()
+        assertTrue(thrown is CancellationException)
+    }
+
+    @Test
+    fun everyExportLogsOneLineWithItsOutcome() = runTest {
+        val lines = mutableListOf<String>()
+        val failing = StoreExporter(
+            assemble = { throw IllegalStateException("graph") },
+            locationOf = { "" },
+            log = { lines += it },
+        )
+        failing.export(ExportRequest(0, 5))
+        assertEquals(1, lines.size)
+        assertTrue(lines.single().contains("failed"), lines.single())
     }
 
     private data class RawAsk(val fromMs: Long, val toMs: Long, val ids: Set<Long>, val filtered: Boolean)

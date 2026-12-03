@@ -14,7 +14,7 @@ import dev.nightjar.mast.core.api.read.TowerReader
 import dev.nightjar.mast.app.wiring.recorder.StoreServingSampleWriter
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.downloader.DownloaderGraph
-import dev.nightjar.mast.downloader.tiles.provide.OfflineTileProvider
+import dev.nightjar.mast.downloader.legacy.LegacyTileBoxes
 import dev.nightjar.mast.quality.control.ControlJson
 import dev.nightjar.mast.recorder.runtime.RecorderController
 import dev.nightjar.mast.store.api.CellDao
@@ -46,7 +46,7 @@ internal interface MapDebugEntryPoint {
 
     fun towerReader(): Optional<TowerReader>
 
-    fun offlineTiles(): OfflineTileProvider
+    fun legacyBoxes(): LegacyTileBoxes
 
     fun downloadLog(): DownloadLogDao
 
@@ -76,13 +76,13 @@ internal object MapDebugRead {
     @Volatile
     private var lastRun: String = "none"
 
-    /** Starts one run of the automatic map downloads now. [read] shows its outcome as `lastRun`. */
+    /** Starts one run of the map region downloads now. [read] shows its outcome as `lastRun`. */
     fun run(context: Context): String {
         val graph = EntryPointAccessors.fromApplication(context.applicationContext, MapDebugEntryPoint::class.java)
         lastRun = "running"
         scope.launch {
             lastRun = try {
-                "outcome " + graph.downloaderGraph().autoMap.runPending().name
+                "outcome " + graph.downloaderGraph().regionMap.runPending().name
             } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
                 "error " + e.javaClass.simpleName + ": " + e.message.orEmpty().take(MAX_MESSAGE)
             }
@@ -124,7 +124,8 @@ internal object MapDebugRead {
         val towers = graph.towerDao().inBox(-90.0, -180.0, 90.0, 180.0)
         val fixes = graph.locationDao().fixes(dayAgo, nowMs)
         val latest = graph.locationDao().latestFix()
-        val boxes = graph.offlineTiles().boxes().first()
+        val boxes = graph.legacyBoxes().boxes().first()
+        val regions = graph.downloaderGraph().regionMap.rows().first()
         val requests = graph.downloadLog().observeRecent(RECENT_REQUESTS).first()
         val reader = graph.towerReader().orElse(null)
         val mapTowers = reader?.towers(TowerFilter.ALL, TimeSpan((nowMs - WEEK_MS).coerceAtLeast(0L), nowMs))?.first()
@@ -153,12 +154,15 @@ internal object MapDebugRead {
             "fixProviders" to fixes.groupingBy { it.provider }.eachCount(),
             "latestFixAgeS" to latest?.let { (nowMs - it.tsMs) / 1_000L },
             "boxes" to boxes.size,
-            "boxesComplete" to boxes.count { it.complete },
-            "boxStates" to boxes.map { "${it.state} ${it.doneTiles}/${it.totalTiles} z${it.zooms.first}-${it.zooms.last}" },
+            "boxesReadable" to boxes.count { it.readable },
+            "boxStates" to boxes.map { "z${it.minZoom}-${it.maxZoom} ${it.sizeBytes}" },
+            "regions" to regions.size,
+            "regionsComplete" to regions.count { it.state == "complete" },
+            "regionStates" to regions.map { "${it.id} ${it.build} ${it.state} ${it.doneBytes}/${it.bytes}" },
             "requests" to requests.size,
             "requestStatus" to requests.groupingBy { it.status?.toString() ?: (it.blockedReason ?: "none") }.eachCount(),
             "lastRun" to lastRun,
-            "autoMapStatus" to graph.downloaderGraph().autoMap.status.value.toString(),
+            "regionStatus" to graph.downloaderGraph().regionMap.status.value.toString(),
             "reader" to (reader != null),
             "mapTowers" to mapTowers?.size,
             "mapTowersPlaced" to mapTowers?.count { it.lat != null && it.lon != null },

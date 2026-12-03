@@ -13,7 +13,7 @@ import dev.nightjar.mast.store.api.PinRepository
 import dev.nightjar.mast.app.wiring.recorder3.EncryptedSliceFiles
 import dev.nightjar.mast.core.api.service.dispatch.IoDispatcher
 import dev.nightjar.mast.recorder.budget.RecorderStorage
-import dev.nightjar.mast.store.api.DataPackDao
+import dev.nightjar.mast.downloader.DownloaderGraph
 import dev.nightjar.mast.ui.health.vm.StorageUseSource
 import dev.nightjar.mast.ui.settings.data.HistoryStorageBreakdown
 import dev.nightjar.mast.ui.settings.data.MapRegionSource
@@ -21,6 +21,7 @@ import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import dev.nightjar.mast.ui.settings.data.HistoryStorageSize
 import dev.nightjar.mast.ui.settings.data.PinnedDataSource
+import javax.inject.Provider
 import javax.inject.Singleton
 
 /**
@@ -52,7 +53,8 @@ object SettingsDataWiringModule {
     )
 
     @Provides
-    fun mapRegionSource(dao: DataPackDao): MapRegionSource = StoreMapRegionSource(dao.observeBoxes())
+    fun mapRegionSource(graph: Provider<DownloaderGraph>): MapRegionSource =
+        StoreMapRegionSource(GraphRegionDataPort(graph))
 
     @Provides
     @Singleton

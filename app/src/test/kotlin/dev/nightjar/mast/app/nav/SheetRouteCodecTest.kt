@@ -38,7 +38,7 @@ class SheetRouteCodecTest {
     }
 
     @Test
-    fun badSavedSheetsRestoreAsNoSheet() {
+    fun badSavedRedesignSheetsRestoreAsNoSheet() {
         val bad: List<List<Any?>> = listOf(
             listOf("restore", "extra"),
             listOf("mute"),

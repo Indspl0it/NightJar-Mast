@@ -73,10 +73,10 @@ object DebugStrictMode {
         NjLog.i(TAG, ARMED)
     }
 
-    /** The system property that turns on the fatal mode. The device test sets it; everyday use keeps it off. */
+    /** The system property that turns on the fatal mode. The device test sets it; daily use keeps it off. */
     const val FATAL_PROPERTY: String = "debug.nightjar.mast.strict_fatal"
 
-    // A debug build on a personal phone must stay usable: violations are only logged unless the
+    // A debug build on a daily phone must stay usable: violations are only logged unless the
     // property is "1". Read through reflection because SystemProperties is not public API.
     private fun fatalEnabled(): Boolean = try {
         val get = Class.forName("android.os.SystemProperties").getMethod("get", String::class.java)

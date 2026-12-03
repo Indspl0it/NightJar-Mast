@@ -4,9 +4,11 @@ import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.core.api.action.DesiredState
 import dev.nightjar.mast.core.api.action.Target
 import dev.nightjar.mast.core.api.model.policy.DesiredStateEntry
+import dev.nightjar.mast.core.api.service.control.CallContext
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.dal.api.plugin.TxnId
 import dev.nightjar.mast.enforcement.actions.disable_log_upload.DisableLogUploadAction
+import dev.nightjar.mast.enforcement.restore.RevertOutcome
 import dev.nightjar.mast.enforcement.runtime.EnforcementRequest
 import dev.nightjar.mast.enforcement.runtime.TransactionOutcome
 import dev.nightjar.mast.policy.reconcile.diff.ExecutionResult
@@ -81,13 +83,39 @@ class CatalogDesiredEncoderTest {
         }
 
         val requests = mutableListOf<EnforcementRequest>()
-        val executor = RuntimePlanExecutor { request ->
-            requests += request
-            TransactionOutcome.NoChange
-        }
+        val reverts = mutableListOf<List<Any>>()
+        val executor = RuntimePlanExecutor(
+            execute = { request ->
+                requests += request
+                TransactionOutcome.NoChange
+            },
+            revert = { featureId, actionId, sim, trigger ->
+                reverts += listOf(featureId, actionId, sim, trigger)
+                RevertOutcome.Reverted(txn)
+            },
+        )
         val desired = DesiredState(Target(DisableLogUploadAction.ID, SimSlot(0)), "01", "level")
         executor.execute(logUpload, desired, "reconcile:timer")
         assertThat(requests.single()).isEqualTo(EnforcementRequest(logUpload, desired, "reconcile:timer"))
+
+        // A switch-off is a journal revert of the setting, never a forward write through the runtime.
+        val off = DesiredState(Target(logUpload.featureId, SimSlot(1)), "00", "level")
+        assertThat(executor.executeToStock(logUpload, off, "user")).isEqualTo(ExecutionResult.Committed)
+        assertThat(requests).hasSize(1)
+        assertThat(reverts.single()).containsExactly(logUpload.featureId, logUpload.meta.id, SimSlot(1), "user").inOrder()
+    }
+
+    @Test
+    fun `each journal revert outcome maps to one reconciler result`() {
+        val txn = TxnId(9L)
+        assertThat(RuntimePlanExecutor.revertResultOf(RevertOutcome.Reverted(txn))).isEqualTo(ExecutionResult.Committed)
+        assertThat(RuntimePlanExecutor.revertResultOf(RevertOutcome.Reverted(txn, journalOpen = true)))
+            .isEqualTo(ExecutionResult.Committed)
+        assertThat(RuntimePlanExecutor.revertResultOf(RevertOutcome.AlreadyPrevious)).isEqualTo(ExecutionResult.NoChange)
+        assertThat(RuntimePlanExecutor.revertResultOf(RevertOutcome.NotCommitted)).isEqualTo(ExecutionResult.NoChange)
+        assertThat(RuntimePlanExecutor.revertResultOf(RevertOutcome.SkippedForCall))
+            .isEqualTo(ExecutionResult.NotStarted(CallContext.NO_CHANGE_DURING_CALL))
+        assertThat(RuntimePlanExecutor.revertResultOf(RevertOutcome.Failed("readback"))).isEqualTo(ExecutionResult.Failed("readback"))
     }
 
     private companion object {

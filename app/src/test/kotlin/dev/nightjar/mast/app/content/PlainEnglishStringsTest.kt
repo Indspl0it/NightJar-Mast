@@ -7,8 +7,8 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Checks every English string resource against the plain-English rules in strict mode.
- * Each of these fails:
+ * Checks every English string resource against the plain-English rules in strict mode (see
+ * docs/content/voice.md). Each of these fails:
  * - a sentence over the word cap: 20 words for an instruction, 25 for a description;
  * - a semicolon;
  * - a phrasal verb from [PHRASAL_VERBS];
@@ -158,7 +158,7 @@ class PlainEnglishStringsTest {
         }
 
         /**
-         * The glossary concepts: the app term and the other names that must not be used
+         * The glossary concepts: the term in docs/l10n and the other names that must not be used
          * for it. A match inside a proper name in title case (for example the long form of an
          * identifier) does not count.
          */

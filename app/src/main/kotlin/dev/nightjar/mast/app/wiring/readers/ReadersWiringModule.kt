@@ -23,6 +23,7 @@ import dev.nightjar.mast.core.api.store.JournalStore
 import dev.nightjar.mast.core.api.store.SampleStore
 import dev.nightjar.mast.core.api.store.TowerStore
 import dev.nightjar.mast.core.api.service.dispatch.DefaultDispatcher
+import dev.nightjar.mast.store.api.LocationDao
 import dev.nightjar.mast.store.api.ModemHealthDao
 import dev.nightjar.mast.store.api.SampleDao
 import dev.nightjar.mast.store.radio.TableChanges
@@ -30,12 +31,17 @@ import java.time.ZoneId
 import javax.inject.Provider
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 
 /**
  * Binds the store-backed read models: the timeline, the week summary, the towers, the incidents and
  * the change journal. Each screen module declares its port as an optional binding, so binding it
  * here replaces the screen's "not available" state with stored data.
+ *
+ * The resume signal is a state flow, so it gives its current value to each collector at once. The
+ * readers skip that value (`drop(1)`): their first read comes from the table observer, and the
+ * current value would make every screen read twice at start.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -70,6 +76,14 @@ object ReadersWiringModule {
         cipherOf(rows.map { Triple(it.startMs, it.endMs, it.cipher) }, fromMs, toMs)
     }
 
+    /** The own position fixes in a range, for the distance check of the cell screen. */
+    internal fun phoneFixesOf(locations: Provider<LocationDao>): suspend (Long, Long) -> List<PhoneFix> =
+        { fromMs, toMs ->
+            locations.get().fixes(fromMs, toMs).map { row ->
+                PhoneFix(row.tsMs, row.lat, row.lon, row.accM, row.moving)
+            }
+        }
+
     @Provides
     @Singleton
     fun timelineReader(
@@ -92,7 +106,7 @@ object ReadersWiringModule {
         ZoneId::systemDefault,
         wallClock,
         changes,
-        resume.generation.map { },
+        resume.generation.drop(1).map { },
         blindSpansOf(health),
         dispatcher,
         cipherSpansOf(spans, sims),
@@ -118,7 +132,7 @@ object ReadersWiringModule {
         ZoneId::systemDefault,
         wallClock,
         changes,
-        resume.generation.map { },
+        resume.generation.drop(1).map { },
         blindSpansOf(health),
         dispatcher,
     )
@@ -133,6 +147,8 @@ object ReadersWiringModule {
         radio: LiveRadioState,
         changes: TableChanges,
         resume: ResumeSignal,
+        locations: Provider<LocationDao>,
+        @DefaultDispatcher dispatcher: CoroutineDispatcher,
     ): TowerReader = StoreTowerReader(
         samples,
         cells,
@@ -141,13 +157,18 @@ object ReadersWiringModule {
         radio,
         wallClock,
         changes,
-        resume.generation.map { },
+        resume.generation.drop(1).map { },
+        context = dispatcher,
+        fixes = phoneFixesOf(locations),
     )
 
     @Provides
     @Singleton
-    fun incidentReader(incidents: IncidentStore, changes: TableChanges): IncidentReader =
-        StoreIncidentReader(incidents, wallClock, changes)
+    fun incidentReader(
+        incidents: IncidentStore,
+        changes: TableChanges,
+        @DefaultDispatcher dispatcher: CoroutineDispatcher,
+    ): IncidentReader = StoreIncidentReader(incidents, wallClock, changes, dispatcher)
 
     @Provides
     @Singleton

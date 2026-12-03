@@ -49,7 +49,7 @@ class BridgeCarrierDefaultsTest {
     }
 
     private fun answer(vararg defaults: McfgDefault) = CommandOutcome.Success(
-        McfgDefaultsResult.ADAPTER.encode(McfgDefaultsResult(image_name = "Carrier_volte", defaults = defaults.toList())),
+        McfgDefaultsResult.ADAPTER.encode(McfgDefaultsResult(image_name = "Airtel_volte", defaults = defaults.toList())),
     )
 
     @Test
@@ -79,7 +79,7 @@ class BridgeCarrierDefaultsTest {
     fun theDescriptionAndTheVersionGoToTheBridgeAsOtherNames() = runTest {
         val configs = Configs(
             DeviceReadResult.Known(id),
-            DeviceReadResult.Known(listOf(ModemConfig(id, "Carrier_volte", 0x0A011A32L))),
+            DeviceReadResult.Known(listOf(ModemConfig(id, "Airtel_volte", 0x0A011A32L))),
         )
         var seen: List<ByteArray> = emptyList()
         val defaults = BridgeCarrierDefaults(
@@ -91,7 +91,7 @@ class BridgeCarrierDefaultsTest {
         defaults.defaultOf(path)
 
         assertThat(seen.map { it.toList() }).containsExactly(
-            "Carrier_volte".toByteArray().toList(),
+            "Airtel_volte".toByteArray().toList(),
             listOf<Byte>(0x32, 0x1A, 0x01, 0x0A),
         ).inOrder()
     }

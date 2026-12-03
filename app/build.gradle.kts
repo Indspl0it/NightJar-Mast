@@ -1,12 +1,93 @@
 // The NightJar Mast app shell. It wires every module together.
 
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 
 plugins {
     alias(libs.plugins.nightjar.android.application)
+    // The record and verify tasks of the shell and help screenshot tests.
+    alias(libs.plugins.roborazzi)
+}
+
+/**
+ * Copies the offline help into a generated assets folder:
+ * - docs/user/<page>.md to help/user/<page>.md (top-level Markdown files only),
+ * - docs/compat/matrix.md to help/compat/matrix.md,
+ * - each PNG, JPEG or WebP image that a user page links to help/images/<repository path>.
+ *
+ * Only these files are copied. An image link that leaves the repository, or that is not an
+ * image, is ignored. A missing image is ignored too: the viewer shows its alt text. The output
+ * depends only on the input files, so the task is reproducible.
+ */
+abstract class BundleHelpDocs : DefaultTask() {
+    @get:Internal
+    abstract val repoRoot: DirectoryProperty
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val pages: ConfigurableFileCollection
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val compatMatrix: RegularFileProperty
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val images: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun bundle() {
+        val root = repoRoot.get().asFile.canonicalFile
+        val out = outputDir.get().asFile
+        out.deleteRecursively()
+        val help = File(out, "help")
+        pages.files.sortedBy { it.name }.forEach { copy(it, File(help, "user/${it.name}")) }
+        copy(compatMatrix.get().asFile, File(help, "compat/matrix.md"))
+        images.files.sortedBy { it.path }.forEach { image ->
+            val relative = image.canonicalFile.relativeTo(root).invariantSeparatorsPath
+            copy(image, File(help, "images/$relative"))
+        }
+    }
+
+    private fun copy(from: File, to: File) {
+        to.parentFile.mkdirs()
+        Files.copy(from.toPath(), to.toPath(), StandardCopyOption.REPLACE_EXISTING)
+    }
+
+    companion object {
+        private val IMAGE_LINK = Regex("""!\[[^\]\n]*]\(([^)\s]+)\)""")
+        private val IMAGE_EXTENSIONS = setOf("png", "jpg", "jpeg", "webp")
+
+        /** The existing images inside [root] that the Markdown [pages] link to, in a stable order. */
+        fun linkedImages(root: File, pages: Collection<File>): List<File> {
+            val canonicalRoot = root.canonicalFile
+            return pages.sortedBy { it.name }.flatMap { page ->
+                IMAGE_LINK.findAll(page.readText()).mapNotNull { match ->
+                    val target = match.groupValues[1].substringBefore('#').substringBefore('?')
+                    if (target.contains(':') || target.startsWith("/") || target.contains('\\')) return@mapNotNull null
+                    val file = File(page.parentFile, target).canonicalFile
+                    val inside = file.toPath().startsWith(canonicalRoot.toPath())
+                    file.takeIf { inside && it.isFile && it.extension.lowercase() in IMAGE_EXTENSIONS }
+                }.toList()
+            }.distinct()
+        }
+    }
 }
 
 val repoRootDir: Directory = rootProject.layout.projectDirectory
+val helpPages = repoRootDir.dir("docs/user").asFileTree.matching { include("*.md") }
+
+val bundleHelpDocs = tasks.register<BundleHelpDocs>("bundleHelpDocs") {
+    repoRoot.set(repoRootDir)
+    pages.from(helpPages)
+    compatMatrix.set(repoRootDir.file("docs/compat/matrix.md"))
+    images.from(providers.provider { BundleHelpDocs.linkedImages(repoRootDir.asFile, helpPages.files) })
+    outputDir.set(layout.buildDirectory.dir("generated/helpAssets"))
+}
 
 /**
  * Puts the boot module into a generated assets folder for the one-tap installer:
@@ -65,19 +146,14 @@ val bundleBootModuleRelease = tasks.register<BundleBootModule>("bundleBootModule
 
 androidComponents {
     onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(bundleHelpDocs, BundleHelpDocs::outputDir)
         val moduleTask = if (variant.buildType == "debug") bundleBootModule else bundleBootModuleRelease
         variant.sources.assets?.addGeneratedSourceDirectory(moduleTask, BundleBootModule::outputDir)
     }
 }
 
-// The web address that the Help rows open: <base>/<page>. Blank (the default) hides every Help entry.
-val helpBaseUrl: String = providers.gradleProperty("nightjar.helpBaseUrl").orElse("").get().trim()
-
 android {
     defaultConfig {
-        buildConfigField("String", "HELP_BASE_URL", "\"" + helpBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"") + "\"")
-        // The help viewer is enabled only when the build has a help address.
-        manifestPlaceholders["helpViewerEnabled"] = helpBaseUrl.isNotEmpty()
         // Without these two the package has no version name, and the evidence export wrote
         // "unknown" as the app version.
         // One source with the boot module: nightjar.versionName and nightjar.versionCode in gradle.properties.
@@ -178,7 +254,7 @@ dependencies {
     // The developer export reads the recorder tables through the store database's open helper.
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.sqlite)
-    // The shared Compose test rule and fixtures (NjComposeRule) of the design module.
+    // The shared screenshot harness (NjScreenshotRule) of the design module.
     testImplementation(testFixtures(project(":ui:design")))
     // The store fakes (in-memory analyzer state rows) for the checkpoint store tests.
     testImplementation(testFixtures(project(":core:store")))

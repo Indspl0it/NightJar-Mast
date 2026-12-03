@@ -34,6 +34,7 @@ import dev.nightjar.mast.store.read.range.RangeSummaryQuery
 import java.time.ZoneId
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 
 /**
@@ -124,7 +125,7 @@ object MapReadersWiringModule {
     ): RangeSummaryReader = StoreRangeSummaryReader(
         query = query,
         changes = changes,
-        alsoOn = resume.generation.map { },
+        alsoOn = resume.generation.drop(1).map { },
         context = dispatcher,
     )
 

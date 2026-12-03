@@ -18,6 +18,9 @@ import dev.nightjar.mast.core.api.store.JournalStore
 import dev.nightjar.mast.dal.api.model.SimInfo
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.dal.api.provider.SimProvider
+import dev.nightjar.mast.core.api.read.RadioGeneration
+import dev.nightjar.mast.enforcement.actions.block_2g.Enable2gReasonPort
+import dev.nightjar.mast.enforcement.actions.block_2g.RootBinderEnable2gPort
 import dev.nightjar.mast.enforcement.actions.cell_avoid.CellAvoidFeatures
 import dev.nightjar.mast.enforcement.actions.root_toggle.RootTogglePort
 import dev.nightjar.mast.enforcement.mechanisms.nettype.AllowedNetworkTypesPort
@@ -190,6 +193,9 @@ internal fun <K> stampFirstSeenAtomically(
  *
  * - A generation is allowed when the mask holds one of its network types. An empty or unreadable
  *   mask gives no generations (unknown), never "all blocked".
+ * - The mask is the user mask and the "enable 2G" reason mask together ([enable2g]): block 2G writes
+ *   the reason, so the user mask alone shows 2G as allowed while the reason blocks it. A phone
+ *   without the reason uses the user mask. A reason that cannot be read shows 2G as unknown.
  * - Require encryption is the opposite of "null cipher and integrity allowed".
  * - The phone reports Wi-Fi calling as on or off. On reads as every network, off as off. The
  *   familiar-only and follow-level modes are choices of the user, not phone settings, so the
@@ -205,15 +211,33 @@ internal class PhoneRadioReadback(
     restarts: Flow<Unit>,
     simChanges: Flow<Unit>,
     resumes: Flow<Unit>,
+    private val enable2g: Enable2gReasonPort? = null,
 ) : RadioReadback {
     override val changes: Flow<Unit> = merge(restarts, simChanges, resumes)
 
     override suspend fun sims(): List<SimSlot> = slots().filter { !it.isDevice }.ifEmpty { listOf(SimSlot(0)) }
 
     override suspend fun read(sim: SimSlot): SimReadback {
-        val generations = when (val reading = masks.readUserMask(sim.index)) {
-            is MaskReading.Mask -> reading.bits.takeIf { it > 0L }?.let(RadioGenerations::allowedBy)
+        val user = when (val reading = masks.readUserMask(sim.index)) {
+            is MaskReading.Mask -> reading.bits.takeIf { it > 0L }
             is MaskReading.Unavailable -> null
+        }
+        var unknown: Set<RadioGeneration> = emptySet()
+        val generations = user?.let { userBits ->
+            // Block 2G writes the "enable 2G" reason, not the user mask: the phone allows only what both masks hold.
+            when (val reading = enable2g?.read(sim.index)) {
+                null -> RadioGenerations.allowedBy(userBits)
+                is MaskReading.Mask -> RadioGenerations.allowedBy(userBits and reading.bits)
+                is MaskReading.Unavailable -> {
+                    val allowed = RadioGenerations.allowedBy(userBits)
+                    // A phone without the reason has only the user mask. A reason that exists but cannot be
+                    // read leaves 2G unknown when the user mask allows it: the reason may block it.
+                    if (!Enable2gReasonPort.isMissing(reading) && RadioGeneration.G2 in allowed) {
+                        unknown = setOf(RadioGeneration.G2)
+                    }
+                    allowed
+                }
+            }
         }
         val nullCipherAllowed = toggles.read(RootToggle.NULL_CIPHER_AND_INTEGRITY, null)
         val wifiCalling = toggles.read(RootToggle.IMS_WIFI_CALLING, sim.index)?.let {
@@ -222,6 +246,7 @@ internal class PhoneRadioReadback(
         return SimReadback(
             sim = sim,
             generations = generations,
+            unknownGenerations = unknown,
             requireEncryption = nullCipherAllowed?.not(),
             wifiCalling = wifiCalling,
         )
@@ -252,6 +277,7 @@ object JournalReadModelWiringModule {
         calls: CallContext,
         health: HealthFeed,
         masks: AllowedNetworkTypesPort,
+        enable2g: RootBinderEnable2gPort,
         toggles: RootTogglePort,
         radio: LiveRadioState,
         sims: Provider<SimProvider>,
@@ -288,6 +314,7 @@ object JournalReadModelWiringModule {
             restarts = restartEvents,
             simChanges = simChangeEvents(flow { emitAll(sims.get().slots) }),
             resumes = resume.generation.drop(1).map { },
+            enable2g = enable2g,
         )
         return StoreJournalReadModel(
             journal = journal,

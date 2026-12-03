@@ -216,26 +216,27 @@ class BaselineProducerTest {
     }
 
     @Test
-    fun `a step with sleep, a sim change or a network change observes nothing in between`() {
+    fun `a sim change or a network change observes nothing in between`() {
         val p = producer()
-        // The awake clock runs slower than the wall clock: the phone slept in each long step.
-        p.tick(T0, 0, 0L)
-        p.tick(T0 + 10 * MINUTE, 10 * MINUTE * NS, MINUTE)
+        p.tick(T0, 0)
         hashes[0] = SIM_B
-        p.tick(T0 + 11 * MINUTE, 11 * MINUTE * NS, 2 * MINUTE)
+        p.tick(T0 + 11 * MINUTE, 11 * MINUTE * NS)
         plmns[0] = Plmn("001", "02")
-        p.tick(T0 + 12 * MINUTE, 12 * MINUTE * NS, 3 * MINUTE)
-        p.tick(T0 + 40 * MINUTE, 40 * MINUTE * NS, 4 * MINUTE)
-        assertTrue(calls.filterIsInstance<Call.Exposure>().isEmpty())
+        p.tick(T0 + 12 * MINUTE, 12 * MINUTE * NS)
+        p.tick(T0 + 40 * MINUTE, 40 * MINUTE * NS)
+        val written = calls.filterIsInstance<Call.Exposure>()
+        assertTrue(written.none { it.key == "$A/$OBSERVED" })
+        assertTrue(written.isNotEmpty())
+        assertTrue(written.all { it.fromMs >= T0 + 12 * MINUTE })
     }
 
     @Test
-    fun `a quiet awake stretch with no tick for hours still counts as observed`() {
+    fun `a quiet stretch with no tick for hours counts as observed, also while the phone sleeps`() {
         val p = producer()
-        p.tick(T0, 0, 0L)
-        // No event for three hours, and the phone stayed awake: the next tick observes all of it.
-        p.tick(T0 + 180 * MINUTE, 180 * MINUTE * NS, 180 * MINUTE)
-        p.tick(T0 + 190 * MINUTE, 190 * MINUTE * NS, 190 * MINUTE)
+        p.tick(T0, 0)
+        // No event for three hours: the next tick observes all of it. Monitoring runs on in sleep.
+        p.tick(T0 + 180 * MINUTE, 180 * MINUTE * NS)
+        p.tick(T0 + 190 * MINUTE, 190 * MINUTE * NS)
         val written = calls.filterIsInstance<Call.Exposure>().filter { it.key == "$A/$OBSERVED" }
         assertTrue(written.isNotEmpty())
         assertEquals(T0, written.first().fromMs)

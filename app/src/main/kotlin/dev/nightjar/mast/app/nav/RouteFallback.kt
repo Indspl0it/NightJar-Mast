@@ -7,7 +7,7 @@ import kotlin.reflect.KClass
 /**
  * The route that opens when a route has no destination in this build.
  *
- * Some screens are renamed or new, and a screen can be missing from a build.
+ * The redesign renamed some screens and added new ones, and the screens move over one by one.
  * While a screen is missing, its route opens the screen that shows the same thing today, so a
  * link, a notification or a button never leads nowhere:
  *

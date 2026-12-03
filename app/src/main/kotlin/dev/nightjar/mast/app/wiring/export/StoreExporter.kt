@@ -8,7 +8,10 @@ import dev.nightjar.mast.store.export.bundle.ExportOutcome
 import dev.nightjar.mast.store.export.bundle.RawFileSource
 import dev.nightjar.mast.store.export.collect.ExportSelection
 import dev.nightjar.mast.store.export.pcap.PcapGsmtapFormat
+import dev.nightjar.mast.ui.incident.export.ExportProgress
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.BufferedOutputStream
 import java.io.File
@@ -45,9 +48,12 @@ import dev.nightjar.mast.store.export.bundle.ExportRequest as BundleRequest
  *   default) they are filtered: the SIM card and SIM manager frames are removed. With masking off
  *   they go out as recorded. Without the request no raw file is added.
  *
+ * A finished file is also copied into the Documents folder ([saveCopy]). The steps of the work go to
+ * [progress]: the records read, the file made, the copy, and its end.
+ *
  * Mapping of the outcome: a ready file is written, and its location is the content URI that the
  * share sheet opens. A failed authentication is refused. Every failure is a failure with a fixed
- * text that holds no identifier or path. Only cancellation is thrown.
+ * text that holds no identifier or path. Only a cancel of the caller is thrown.
  *
  * Threads: the assembler runs on the caller's context, because the fresh authentication can show
  * a prompt; it moves its own file work to an I/O thread. The content URI and the single-file
@@ -72,9 +78,39 @@ class StoreExporter(
     private val io: CoroutineContext = EmptyCoroutineContext,
     private val wallMs: () -> Long = System::currentTimeMillis,
     private val recordFile: suspend (exportId: Long, file: File) -> Unit = { _, _ -> },
+    private val log: (String) -> Unit = {},
+    private val progress: (ExportProgress?) -> Unit = {},
+    private val saveCopy: (File) -> Boolean = { true },
 ) : Exporter {
 
+    /**
+     * Makes the file of [request] and logs one line with the format and the outcome, never an
+     * identifier or a path. A cancel of the caller ends the export and is thrown. A cancellation
+     * that comes from below while the caller still runs (for example a store commit that was
+     * cancelled) is a failed export, so the caller always gets an outcome.
+     */
     override suspend fun export(request: ExportRequest): ExportResult {
+        progress(ExportProgress.Reading(0L))
+        val result = try {
+            build(request)
+        } catch (e: CancellationException) {
+            currentCoroutineContext().ensureActive()
+            ExportResult.Failed(FAILED_INTERNAL)
+        }
+        // The save steps ended the progress of a written file. Anything else ends it here.
+        if (result !is ExportResult.Written) progress(null)
+        log("Export ${request.formatId}: ${describe(result)}")
+        return result
+    }
+
+    private fun describe(result: ExportResult): String = when (result) {
+        is ExportResult.Written -> "written, ${result.recordCount} records, ${result.bytes} bytes"
+        ExportResult.Empty -> "empty"
+        is ExportResult.Refused -> "refused, ${result.detail}"
+        is ExportResult.Failed -> "failed, ${result.error}"
+    }
+
+    private suspend fun build(request: ExportRequest): ExportResult {
         val known = request.formatId in LOCAL_FORMATS || (request.formatId == PCAP && formats[PCAP] != null)
         if (!known) return ExportResult.Refused(REFUSED_FORMAT)
         if (request.sims.isNotEmpty()) return ExportResult.Refused(REFUSED_SIMS)
@@ -101,6 +137,7 @@ class StoreExporter(
                     includeIdentifiers = !request.redact,
                     includeLocation = request.includeLocation,
                     rawFiles = raw,
+                    onRecords = { count -> progress(ExportProgress.Reading(count)) },
                 ),
             )
         } catch (e: CancellationException) {
@@ -118,11 +155,15 @@ class StoreExporter(
     /** The result of a ready bundle: the bundle itself, or the single file made from it. */
     private suspend fun ready(request: ExportRequest, outcome: ExportOutcome.Ready): ExportResult {
         if (request.formatId == BUNDLE) {
+            keep(outcome.file)
             return written(outcome.file, outcome.recordCount, outcome.chainHead, outcome.sizeBytes)
         }
+        progress(ExportProgress.Writing)
         val bundle = outcome.file
         val target = File(bundle.parentFile, bundle.name.removeSuffix(ZIP_SUFFIX) + "." + extensionOf(request.formatId))
         val part = File(target.parentFile, target.name + PART_SUFFIX)
+        // The part file is deleted on every way out except a finished rename, an Error included.
+        var renamed = false
         try {
             val made = BufferedOutputStream(FileOutputStream(part)).use { out ->
                 val wrote = when (request.formatId) {
@@ -139,18 +180,15 @@ class StoreExporter(
                 out.flush()
                 wrote
             }
-            if (!made) {
-                part.delete()
-                return ExportResult.Empty
-            }
+            if (!made) return ExportResult.Empty
             if (!part.renameTo(target)) throw IOException("The finished file cannot be renamed.")
+            renamed = true
         } catch (e: CancellationException) {
-            part.delete()
             throw e
         } catch (e: Exception) {
-            part.delete()
             return ExportResult.Failed(FAILED_FORMAT)
         } finally {
+            if (!renamed) part.delete()
             // The single file holds what the user asked for; the bundle is not shared.
             bundle.delete()
         }
@@ -161,7 +199,22 @@ class StoreExporter(
         } catch (ignored: Exception) {
             // The file is ready and still shared. Only its log entry keeps describing the bundle.
         }
+        keep(target)
         return written(target, outcome.recordCount, outcome.chainHead, target.length())
+    }
+
+    /**
+     * Copies the finished [file] into the Documents folder and reports the end. A failed copy does
+     * not fail the export: the file is ready and the user can still share it.
+     */
+    private fun keep(file: File) {
+        progress(ExportProgress.Saving)
+        val saved = try {
+            saveCopy(file)
+        } catch (e: RuntimeException) {
+            false
+        }
+        progress(if (saved) ExportProgress.Saved else ExportProgress.SaveFailed)
     }
 
     private fun written(file: File, records: Long, chainHead: String, bytes: Long): ExportResult {

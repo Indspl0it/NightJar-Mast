@@ -118,8 +118,9 @@ object HealthWiringModule {
             slots = { radio.get().read { it.slots } },
             forwarding = fold::forwarding,
             simCommands = { fromMs, toMs ->
-                incidents.get().list(fromMs, toMs, SIM_COMMAND_LIMIT)
-                    .filter { it.type == IncidentType.SIM_COMMAND }
+                // The type filter runs in the store before the limit, so an old SIM command is found
+                // among many incidents of other types, and no finding is read.
+                incidents.get().listSummariesOfType(IncidentType.SIM_COMMAND, fromMs, toMs, SIM_COMMAND_LIMIT)
                     .map { it.sims }
             },
             voicemail = { slot, nowMs -> voicemail.changed(slot, nowMs) },
@@ -129,7 +130,7 @@ object HealthWiringModule {
     /** The preferences file of the voicemail number watch. */
     const val VOICEMAIL_PREFS: String = "voicemail_watch"
 
-    /** The most incidents read for the SIM apps row. */
+    /** The most SIM command incidents read for the SIM apps row. */
     const val SIM_COMMAND_LIMIT: Int = 500
 
     /**
@@ -183,7 +184,7 @@ object HealthWiringModule {
             seenHistory = seen::spans,
             simServices = services::read,
             monitoringSinceMs = { installTimeMs(context) },
-            refreshOn = resume.generation.map { },
+            refreshOn = resume.generation.drop(1).map { },
             shareScope = scope,
             access = access.facts,
         )

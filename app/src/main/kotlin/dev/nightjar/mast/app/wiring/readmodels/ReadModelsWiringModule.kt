@@ -96,7 +96,7 @@ object ReadModelsWiringModule {
         samples = samples,
         clock = wallClock,
         changes = changes,
-        refreshOn = resume.generation.map { },
+        refreshOn = resume.generation.drop(1).map { },
     )
 
     @Provides
@@ -154,7 +154,7 @@ object ReadModelsWiringModule {
             changes = changes,
             clock = wallClock,
             // A new Keep history choice changes how far back the events reach: read again.
-            refreshOn = merge(resume.generation.map { }, rawDays.distinctUntilChanged().drop(1).map { }),
+            refreshOn = merge(resume.generation.drop(1).map { }, rawDays.distinctUntilChanged().drop(1).map { }),
             learningDays = { withContext(Dispatchers.IO) { learning } },
             retentionDays = { KeepHistoryPrefs.rawDays(rawDays.first()) },
             log = { NjLog.i(STATUS_TAG, it) },

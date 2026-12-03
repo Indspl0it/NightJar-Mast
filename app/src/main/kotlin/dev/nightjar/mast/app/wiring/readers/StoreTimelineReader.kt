@@ -100,25 +100,16 @@ internal fun cipherOf(spans: List<Triple<Long, Long?, String?>>, fromMs: Long, t
     return CipherRead(mergeSpans(off), seen)
 }
 
-/**
- * How far before a range [carriedIn] looks for the sample that holds into the range: the last hour
- * first (a signal changes within minutes, so it nearly always answers), then the last day.
- */
-private val CARRY_IN_LOOK_BACK_MS: List<Long> = listOf(60L * 60_000L, 24L * 60 * 60_000L)
+/** How far before a range [carriedIn] looks for the sample that holds into the range. */
+private const val CARRY_IN_LOOK_BACK_MS: Long = 24L * 60 * 60_000L
 
 /**
  * The newest sample of [sim] before [fromMs], within a day, or null. A sample is a step that holds
- * until the next one, so this sample is the state at the start of the range.
+ * until the next one, so this sample is the state at the start of the range. The store reads one
+ * row, not the samples of the look-back.
  */
-internal suspend fun SampleStore.carriedIn(sim: SimSlot, fromMs: Long): CellSample? {
-    if (fromMs <= 0L) return null
-    for (lookBack in CARRY_IN_LOOK_BACK_MS) {
-        val start = (fromMs - lookBack).coerceAtLeast(0L)
-        val found = samples(sim, start, fromMs - 1).filter { it.tsMs in start until fromMs }.maxByOrNull { it.tsMs }
-        if (found != null || start == 0L) return found
-    }
-    return null
-}
+internal suspend fun SampleStore.carriedIn(sim: SimSlot, fromMs: Long): CellSample? =
+    lastSampleBefore(sim, fromMs, CARRY_IN_LOOK_BACK_MS)
 
 /** The part of [span] inside `[fromMs, toMs)`, or null when nothing is left. */
 internal fun clip(span: TimeSpan, fromMs: Long, toMs: Long): TimeSpan? {
@@ -309,8 +300,17 @@ class StoreTimelineReader(
         // One cache per collector: it holds the part of the day that is settled, so a refresh reads
         // only the rows since the last one and never the whole day again.
         val cache = DayCache(day)
-        // A failed read emits nothing that round, so a failure never reads as "nothing there".
-        return changes.readsOnChange(ReadTables.TIMELINE, refreshOn, readContext) { cache.read() }
+        // A failed read emits nothing that round, so a failure never reads as "nothing there". A failed
+        // first read emits a day marked as not read, so the screen does not wait for ever on one day.
+        // A day before yesterday is settled: a sample write cannot change it, so it does not wake the
+        // read. The 7 day reads of a week then do not all read again for each sample of today.
+        val settled = day.isBefore(localDay(clock(), zone()).minusDays(1))
+        return changes.readsOnChange(
+            if (settled) ReadTables.TIMELINE_SETTLED_DAY else ReadTables.TIMELINE,
+            refreshOn,
+            readContext,
+            onFirstFailure = { TimelineDay(day = day, tracks = emptyList(), events = emptyList(), readFailed = true) },
+        ) { cache.read() }
     }
 
     override fun marks(from: LocalDate, to: LocalDate): Flow<List<DayMark>> {
@@ -374,14 +374,14 @@ class StoreTimelineReader(
                 }
                 while (state.cursor < settledMs) {
                     val windowEnd = minOf(state.cursor + CHUNK_MS, settledMs)
-                    val rows = samples.samples(sim, state.cursor, windowEnd - 1)
+                    val rows = samples.changeSamples(sim, state.cursor, windowEnd - 1)
                         .filter { it.tsMs in state.cursor until windowEnd }
                         .sortedBy { it.tsMs }
                     for (row in rows) state.builder.add(row)
                     state.cursor = windowEnd
                 }
                 val tail = if (toMs > settledMs) {
-                    samples.samples(sim, settledMs, toMs - 1).filter { it.tsMs in settledMs until toMs }.sortedBy { it.tsMs }
+                    samples.changeSamples(sim, settledMs, toMs - 1).filter { it.tsMs in settledMs until toMs }.sortedBy { it.tsMs }
                 } else {
                     emptyList()
                 }
@@ -391,7 +391,7 @@ class StoreTimelineReader(
                 events += built.events
             }
             if (tracks.isNotEmpty()) blind += mergeSpans(blindSpans(fromMs, toMs).mapNotNull { clip(it, fromMs, toMs) })
-            events += incidents.list(fromMs, toMs, MAX_EVENTS).filter { it.startEpochMs in fromMs until toMs }.map(::incidentEvent)
+            events += incidents.listSummaries(fromMs, toMs, MAX_EVENTS).filter { it.startEpochMs in fromMs until toMs }.map(::incidentEvent)
             // A failed read leaves the day without its arrivals; the rest of the day still shows.
             val arrived = try {
                 arrivals.between(fromMs, endMs)
@@ -448,7 +448,7 @@ class StoreTimelineReader(
                 settledThrough = through
             }
             val monitored = settled + scanned
-            val verdicts = incidents.list(dayStartMs(from, z), dayStartMs(last.plusDays(1), z), MAX_EVENTS)
+            val verdicts = incidents.listSummaries(dayStartMs(from, z), dayStartMs(last.plusDays(1), z), MAX_EVENTS)
                 .groupBy { localDay(it.startEpochMs, z) }
                 .mapValues { (_, list) -> list.maxByOrNull { it.verdict.code }?.verdict }
             return days.map { d ->

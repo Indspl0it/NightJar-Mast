@@ -24,7 +24,8 @@ internal data class PlacedCell(val lat: Double, val lon: Double, val uncertainty
  * 3. Else [DEFAULT_DISTANCE_M] from the first fix ([PositionSource.DEFAULT]).
  * The bearing of an estimate comes from a hash of the cell key, so the cell keeps its place from one
  * launch to the next. An estimate is never a known position: its uncertainty is the distance itself,
- * because the tower can stand anywhere on that circle.
+ * because the tower can stand anywhere on that circle. The bearing is invented, so no screen may say
+ * a direction ("east") for an estimate: only the distance is real.
  */
 internal object CellPlacement {
     const val MIN_ESTIMATE_M: Int = 300
@@ -34,9 +35,20 @@ internal object CellPlacement {
     private const val DATABASE_FALLBACK_RANGE_M: Int = 500
     private const val EARTH_RADIUS_M = 6_371_008.8
 
-    /** Metres of distance in one timing advance step, for the network types that report one. */
+    /**
+     * Metres of distance in one timing advance unit, for the network types that report one.
+     *
+     * - GSM: one step is one bit period (3.69 us) of round trip, 553.5 m.
+     * - LTE: one step is 16 Ts (0.52 us) of round trip, 78.12 m.
+     * - 5G NR: the radio reports microseconds of round trip. One us is 149.9 m (half the speed of light).
+     */
     private const val GSM_TA_STEP_M = 553.5
     private const val LTE_TA_STEP_M = 78.12
+    private const val NR_TA_MICROS_M = 149.9
+
+    /** An LTE or NR value from this number up, or a GSM value above 63, is the radio's "not reported". */
+    private const val LTE_TA_NOT_REPORTED = 1282
+    private const val GSM_TA_MAX = 63
 
     /** Path loss model: RSRP at [REFERENCE_M] and the loss exponent. */
     private const val REFERENCE_M = 100.0
@@ -78,17 +90,32 @@ internal object CellPlacement {
         return PlacedCell(outLat, outLon, uncertainty, source)
     }
 
-    /** The distance from the timing advance, clamped, or null when the radio has none or it is unusable. */
-    fun timingDistanceM(netType: NetType?, ta: Int?): Int? {
+    /** The distance from the timing advance, clamped for drawing, or null when the radio has none or it is unusable. */
+    fun timingDistanceM(netType: NetType?, ta: Int?): Int? =
+        rawTimingDistanceM(netType, ta)?.coerceIn(MIN_ESTIMATE_M, MAX_ESTIMATE_M)
+
+    /**
+     * The distance in metres from the timing advance, not clamped, or null when the radio has none or the
+     * value is unusable (negative, or the radio's "not reported"). The unit follows the network type:
+     * LTE and GSM report steps, 5G reports microseconds (see [GSM_TA_STEP_M]).
+     */
+    fun rawTimingDistanceM(netType: NetType?, ta: Int?): Int? {
         if (ta == null || ta < 0) return null
-        val step = when (netType) {
-            NetType.NET_TYPE_GSM -> GSM_TA_STEP_M
-            NetType.NET_TYPE_LTE -> LTE_TA_STEP_M
-            else -> return null
+        return when (netType) {
+            NetType.NET_TYPE_GSM -> if (ta > GSM_TA_MAX) null else (ta * GSM_TA_STEP_M).roundToInt()
+            NetType.NET_TYPE_LTE -> if (ta >= LTE_TA_NOT_REPORTED) null else (ta * LTE_TA_STEP_M).roundToInt()
+            NetType.NET_TYPE_NR_SA, NetType.NET_TYPE_NR_NSA ->
+                if (ta >= LTE_TA_NOT_REPORTED) null else (ta * NR_TA_MICROS_M).roundToInt()
+            else -> null
         }
-        // An LTE value of 1282 or a GSM value of 63 (and above) means "not reported".
-        if ((netType == NetType.NET_TYPE_LTE && ta >= 1282) || (netType == NetType.NET_TYPE_GSM && ta > 63)) return null
-        return (ta * step).roundToInt().coerceIn(MIN_ESTIMATE_M, MAX_ESTIMATE_M)
+    }
+
+    /** The metres of one timing advance unit of [netType], or null when the type reports none. */
+    fun timingStepM(netType: NetType?): Double? = when (netType) {
+        NetType.NET_TYPE_GSM -> GSM_TA_STEP_M
+        NetType.NET_TYPE_LTE -> LTE_TA_STEP_M
+        NetType.NET_TYPE_NR_SA, NetType.NET_TYPE_NR_NSA -> NR_TA_MICROS_M
+        else -> null
     }
 
     /** The distance from the signal strength by a path loss model, clamped, or null when unusable. */
@@ -121,6 +148,17 @@ internal object CellPlacement {
         return Math.toDegrees(p2).coerceIn(-90.0, 90.0) to outLon
     }
 
-    private fun valid(lat: Double, lon: Double): Boolean =
+    /** The great-circle distance between two positions in metres. */
+    fun distanceM(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        val p1 = Math.toRadians(lat1)
+        val p2 = Math.toRadians(lat2)
+        val dp = p2 - p1
+        val dl = Math.toRadians(lon2 - lon1)
+        val h = sin(dp / 2).pow(2) + cos(p1) * cos(p2) * sin(dl / 2).pow(2)
+        return 2 * EARTH_RADIUS_M * asin(kotlin.math.sqrt(h.coerceIn(0.0, 1.0)))
+    }
+
+    /** True when both numbers are a latitude and a longitude. */
+    fun valid(lat: Double, lon: Double): Boolean =
         lat.isFinite() && lon.isFinite() && lat in -90.0..90.0 && lon in -180.0..180.0
 }

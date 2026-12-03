@@ -89,14 +89,16 @@ class RadioFold {
 
     /**
      * A short text of each SIM for the log: the serving network type, the registration state, the
-     * network type of the registration and whether neighbour cells were seen. It carries no cell
-     * identity, so it changes only when a type or a state changes.
+     * network type of the registration and whether neighbour cells were seen, as neighbour events or
+     * as the neighbour count of the serving cell report. It carries no cell identity, so it changes
+     * only when a type or a state changes.
      */
     fun summary(): String = sims.entries.sortedBy { it.key }.joinToString("; ") { (slot, state) ->
         val serving = state.serving?.cell?.net_type?.name ?: "none"
+        val seen = state.neighbours.isNotEmpty() || (state.serving?.neighbour_count ?: 0) > 0
         "SIM ${slot + 1}: serving=$serving registration=${state.registration ?: "none"} " +
             "type=${state.registrationNetType?.name ?: "none"} " +
-            "neighbours=${if (state.neighbours.isEmpty()) "no" else "yes"}"
+            "neighbours=${if (seen) "yes" else "no"}"
     }
 
     /** True when the SIM has service now, false when it reported no service, null when unknown. */
@@ -147,6 +149,9 @@ class RadioFold {
         val neighbours = state.neighbours.entries
             .filter { (_, value) -> nowMs - value.second <= NEIGHBOUR_TTL_MS }
             .mapNotNull { (key, value) -> neighbourOf(key, value.first) }
+        // The serving cell carries the neighbour count of its whole cell report. A neighbour whose
+        // values do not change is reported once only, so the list alone can be shorter than the report.
+        val neighbourCount = serving?.let { maxOf(it.neighbour_count.coerceAtLeast(0), neighbours.size) }
         val carrier = serving?.operator_long?.ifBlank { null } ?: serving?.operator_short?.ifBlank { null }
         return RadioLive(
             sim = sim,
@@ -158,6 +163,7 @@ class RadioFold {
             neighbours = neighbours,
             updatedMs = state.updatedMs.coerceAtLeast(0L),
             stale = nowMs - state.updatedMs > staleAfterMs,
+            neighbourCount = neighbourCount,
         )
     }
 

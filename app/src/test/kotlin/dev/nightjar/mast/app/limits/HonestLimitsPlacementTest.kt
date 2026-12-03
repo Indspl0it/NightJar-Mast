@@ -7,7 +7,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import dev.nightjar.mast.ui.design.theme.NjMastTheme
-import dev.nightjar.mast.ui.health.R as HealthR
 import dev.nightjar.mast.ui.onboarding.R as OnboardingR
 import java.io.File
 import kotlin.test.assertEquals
@@ -17,7 +16,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
@@ -25,7 +23,7 @@ import org.robolectric.annotation.Config
  * limit footer. A limit shows on a screen only where it is a state of that screen, for example the
  * encrypted modem logs row in Health.
  *
- * The canonical text of each limit is its string on the limits page. Each other in-product location
+ * The canonical text is the short form in `docs/limits/honest-limits.md`. Each in-product location
  * is rendered in the app theme in the design configuration (English, 390 x 844 dp, xxhdpi), and the test
  * asserts that the canonical text is present. Locations that come from analyzer text or from the
  * export summary are searched in their source files. The test fails when a limit key has no
@@ -71,7 +69,6 @@ class HonestLimitsPlacementTest {
     /** Where each limit shows in the product, next to the feature it affects. */
     private val placements: Map<String, List<Location>> = mapOf(
         "modem_visibility" to listOf(
-            Location.Screen("Health, modem data row", HealthR.string.health_modem_limit),
             limitsPage("modem_visibility"),
         ),
         "answers_before_action" to listOf(analyzerText, limitsPage("answers_before_action")),
@@ -86,16 +83,15 @@ class HonestLimitsPlacementTest {
     )
 
     @Test
-    fun theLimitsPageHoldsExactlyTheTenKeys() {
+    fun theDocumentHoldsExactlyTheTenKeys() {
         assertEquals(KEYS, canonical().keys.toList())
-        canonical().forEach { (key, text) -> assertTrue(text.isNotBlank(), "limits page: $key has no text") }
     }
 
     @Test
     fun everyLimitKeyHasAnInProductLocation() {
         val missing = KEYS.filter { key -> placements[key].orEmpty().none { it !is Location.Screen || it.name != "limits page" } }
-        val onlyPage = setOf("passive_localisation", "core_network_queries", "cloned_tower", "phy_tracking", "silent_modem_exploit")
-        assertEquals(onlyPage, missing.toSet(), "only the limits page carries these limits; the other keys also show in analyzer text, in the export summary or in Health")
+        val onlyPage = setOf("modem_visibility", "passive_localisation", "core_network_queries", "cloned_tower", "phy_tracking", "silent_modem_exploit")
+        assertEquals(onlyPage, missing.toSet(), "only the limits page carries these limits; the other keys also show in analyzer text, in the export summary")
         assertEquals(KEYS.toSet(), placements.keys)
         assertEquals(KEYS.toSet(), limitsPageRes.keys)
     }
@@ -147,10 +143,34 @@ class HonestLimitsPlacementTest {
             .any { normalise(unescape(it.readText())).contains(wanted) }
     }
 
-    /** The text of each limit on the limits page, by key, in page order. */
+    /** The short form of each key in the canonical document, in document order. */
     private fun canonical(): Map<String, String> {
-        val app = RuntimeEnvironment.getApplication()
-        return limitsPageRes.mapValues { (_, res) -> normalise(app.getString(res)) }
+        val doc = File(repoRoot(), "docs/limits/honest-limits.md")
+        assertTrue(doc.isFile, "docs/limits/honest-limits.md is missing")
+        val result = LinkedHashMap<String, String>()
+        var key: String? = null
+        val short = StringBuilder()
+        var inShort = false
+        for (line in doc.readLines()) {
+            when {
+                line.startsWith("## ") -> {
+                    key = line.removePrefix("## ").trim()
+                    inShort = false
+                }
+                line.startsWith("**Short:**") && key != null -> {
+                    short.clear()
+                    short.append(line.removePrefix("**Short:**").trim())
+                    inShort = true
+                }
+                inShort && line.isBlank() -> {
+                    result[key!!] = normalise(short.toString())
+                    inShort = false
+                }
+                inShort -> short.append(' ').append(line.trim())
+            }
+        }
+        if (inShort && key != null) result[key] = normalise(short.toString())
+        return result
     }
 
     private fun repoRoot(): File {

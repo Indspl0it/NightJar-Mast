@@ -274,23 +274,22 @@ class ShellChromeTest {
         compose.onNodeWithText("Limited").assertExists()
         compose.onNodeWithText("· Some sources send no data.").assertExists()
         monitoring = MonitoringState.BLIND
-        compose.onNodeWithText("Not monitored").assertExists()
-        compose.onNodeWithText("· No source sends data.").assertExists()
+        compose.onNodeWithText("Limited").assertDoesNotExist()
         monitoring = MonitoringState.STARTING
         compose.onNodeWithText("Starting").assertExists()
-        compose.onNodeWithText("· No data yet.").assertExists()
+        compose.onNodeWithText("· Data pending.").assertExists()
     }
 
     @Test
     fun `the strip stays away on Status, when live and when the state is not known`() {
         showShell()
-        monitoring = MonitoringState.BLIND
-        compose.onNodeWithText("· No source sends data.").assertDoesNotExist()
+        monitoring = MonitoringState.DEGRADED
+        compose.onNodeWithText("· Some sources send no data.").assertDoesNotExist()
 
         compose.onNodeWithContentDescription("Map").performClick()
-        compose.onNodeWithText("· No source sends data.").assertExists()
+        compose.onNodeWithText("· Some sources send no data.").assertExists()
         monitoring = MonitoringState.LIVE
-        compose.onNodeWithText("· No source sends data.").assertDoesNotExist()
+        compose.onNodeWithText("· Some sources send no data.").assertDoesNotExist()
         compose.onNodeWithText("Live").assertDoesNotExist()
         monitoring = null
         compose.onNodeWithText("Live").assertDoesNotExist()
@@ -321,7 +320,7 @@ class ShellChromeTest {
     @Test
     fun `strip kinds follow the monitoring state and the tab`() {
         assertEquals(ShellStripKind.LIMITED, ShellStripKind.of(MonitoringState.DEGRADED, ShellTab.MAP))
-        assertEquals(ShellStripKind.NOT_WATCHING, ShellStripKind.of(MonitoringState.BLIND, ShellTab.RESEARCH))
+        assertFalse(ShellStripKind.of(MonitoringState.BLIND, ShellTab.RESEARCH) != null)
         assertEquals(ShellStripKind.STARTING, ShellStripKind.of(MonitoringState.STARTING, ShellTab.PROTECT))
         assertFalse(ShellStripKind.of(MonitoringState.DEGRADED, ShellTab.STATUS) != null)
         assertFalse(ShellStripKind.of(MonitoringState.LIVE, ShellTab.MAP) != null)

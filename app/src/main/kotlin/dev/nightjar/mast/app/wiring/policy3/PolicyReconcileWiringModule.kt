@@ -46,6 +46,7 @@ import dev.nightjar.mast.core.api.trigger.Trigger
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.dal.registry.capability.CapabilityRegistry
 import dev.nightjar.mast.enforcement.actions.disable_log_upload.DisableLogUploadAction
+import dev.nightjar.mast.enforcement.restore.RestoreEverything
 import dev.nightjar.mast.enforcement.runtime.EnforcementRuntime
 import dev.nightjar.mast.policy.merge.PolicyMergeInputsSource
 import dev.nightjar.mast.policy.merge.PresetSource
@@ -151,8 +152,12 @@ abstract class PolicyReconcileWiringModule {
         /** The runtime is looked up at the first plan, so building the reconciler never builds it. */
         @Provides
         @Singleton
-        fun planExecutor(runtime: Provider<EnforcementRuntime>): PlanExecutor =
-            RuntimePlanExecutor { request -> runtime.get().execute(request) }
+        fun planExecutor(runtime: Provider<EnforcementRuntime>, restore: Provider<RestoreEverything>): PlanExecutor =
+            RuntimePlanExecutor(
+                execute = { request -> runtime.get().execute(request) },
+                // A switch-off goes through the journal revert of the setting, as Restore everything does.
+                revert = { featureId, actionId, sim, trigger -> restore.get().revertSetting(featureId, actionId, sim, trigger) },
+            )
 
         @Provides
         @Singleton

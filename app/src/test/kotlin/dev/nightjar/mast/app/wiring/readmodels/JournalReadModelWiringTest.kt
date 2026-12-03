@@ -6,7 +6,9 @@ import dev.nightjar.mast.core.api.read.RadioGeneration
 import dev.nightjar.mast.core.api.read.WifiCallingMode
 import dev.nightjar.mast.core.api.service.control.CallActivity
 import dev.nightjar.mast.dal.api.plugin.SimSlot
+import dev.nightjar.mast.enforcement.actions.block_2g.Enable2gReasonPort
 import dev.nightjar.mast.enforcement.actions.root_toggle.RootTogglePort
+import dev.nightjar.mast.enforcement.mechanisms.rootbinder.RootBinderReasons
 import dev.nightjar.mast.enforcement.actions.root_toggle.ToggleWrite
 import dev.nightjar.mast.enforcement.mechanisms.nettype.AllowedNetworkTypesPort
 import dev.nightjar.mast.enforcement.mechanisms.nettype.MaskReading
@@ -327,5 +329,59 @@ class JournalReadModelWiringTest {
 
         assertThat(some.sims()).containsExactly(SimSlot(1))
         assertThat(none.sims()).containsExactly(SimSlot(0))
+    }
+
+    private class Reason(var reading: MaskReading) : Enable2gReasonPort {
+        override suspend fun read(slot: Int): MaskReading = reading
+        override suspend fun write(slot: Int, mask: Long): MaskWriting = MaskWriting.NotWritten("test")
+    }
+
+    private fun readbackWithReason(user: Long, reason: MaskReading) = PhoneRadioReadback(
+        Masks(MaskReading.Mask(user)), Toggles(), { listOf(SimSlot(0)) },
+        restarts = emptyFlow(), simChanges = emptyFlow(), resumes = emptyFlow(), enable2g = Reason(reason),
+    )
+
+    @Test
+    fun `2G blocked by the enable 2G reason reads as blocked although the user mask allows it`() = runTest {
+        // The lab phone after block 2G: the user mask holds every type, the reason mask has no 2G bit.
+        val read = readbackWithReason(
+            user = NetworkTypeBits.ALL_KNOWN,
+            reason = MaskReading.Mask(NetworkTypeBits.ALL_KNOWN and NetworkTypeBits.TWO_G.inv()),
+        ).read(SimSlot(0))
+
+        assertThat(read.generations).containsExactly(RadioGeneration.G5, RadioGeneration.G4, RadioGeneration.G3)
+        assertThat(read.unknownGenerations).isEmpty()
+    }
+
+    @Test
+    fun `a phone without the enable 2G reason reads the user mask alone`() = runTest {
+        val read = readbackWithReason(
+            user = NetworkTypeBits.ALL_KNOWN,
+            reason = MaskReading.Unavailable(RootBinderReasons.API_MISSING),
+        ).read(SimSlot(0))
+
+        assertThat(read.generations).contains(RadioGeneration.G2)
+        assertThat(read.unknownGenerations).isEmpty()
+    }
+
+    @Test
+    fun `an enable 2G reason that cannot be read leaves 2G unknown, never allowed`() = runTest {
+        val read = readbackWithReason(
+            user = NetworkTypeBits.ALL_KNOWN,
+            reason = MaskReading.Unavailable("binder_dead"),
+        ).read(SimSlot(0))
+
+        assertThat(read.unknownGenerations).containsExactly(RadioGeneration.G2)
+    }
+
+    @Test
+    fun `2G that the user mask blocks stays blocked when the reason cannot be read`() = runTest {
+        val read = readbackWithReason(
+            user = NetworkTypeBits.ALL_KNOWN and NetworkTypeBits.TWO_G.inv(),
+            reason = MaskReading.Unavailable("binder_dead"),
+        ).read(SimSlot(0))
+
+        assertThat(read.generations).doesNotContain(RadioGeneration.G2)
+        assertThat(read.unknownGenerations).isEmpty()
     }
 }

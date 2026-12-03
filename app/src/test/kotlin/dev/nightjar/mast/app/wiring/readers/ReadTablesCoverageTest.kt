@@ -72,7 +72,8 @@ class ReadTablesCoverageTest {
 
     @Test
     fun theRadioSampleHistoryWatchesTheSampleAndRollupTables() {
-        check("signal history", ReadTables.RADIO_SAMPLES, setOf("net_type_spans", "neighbour_reports", "sib_neighbour_lists"), "RoomSampleStore.kt", "RoomSampleDao.kt")
+        // sims is read only by the retention purge, which lists the SIMs to delete per SIM.
+        check("signal history", ReadTables.RADIO_SAMPLES, setOf("net_type_spans", "neighbour_reports", "sib_neighbour_lists", "sims"), "RoomSampleStore.kt", "RoomSampleDao.kt")
     }
 
     @Test

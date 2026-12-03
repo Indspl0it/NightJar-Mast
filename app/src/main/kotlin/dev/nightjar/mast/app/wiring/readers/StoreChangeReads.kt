@@ -48,8 +48,16 @@ internal object ReadTables {
     val SAMPLES: Set<String> = setOf("cell_samples", "cell_sample_rollups", "net_type_spans", "monitoring_gaps", "sims")
     val CELLS: Set<String> = setOf("cells", "cell_sightings")
     val TOWERS: Set<String> = setOf("towers", "tower_packs", "cells", "cell_sightings")
+    /** The map tower list: the tower and cell tables and the SIM table, not the sample tables (a sample of a listed cell changes nothing in the list). */
+    val TOWER_LIST: Set<String> = TOWERS + setOf("sims")
     val WEEK: Set<String> = SAMPLES + INCIDENT + CELLS
     val TIMELINE: Set<String> = SAMPLES + INCIDENT + setOf("arrival_entries")
+
+    /**
+     * The tables that wake the read of a day that is settled (before yesterday): the raw samples and
+     * the rollups are left out, because a settled day does not take new samples.
+     */
+    val TIMELINE_SETTLED_DAY: Set<String> = TIMELINE - setOf("cell_samples", "cell_sample_rollups")
     /** The tables that force a full re-read of the 24-hour chart. Records are added in memory. */
     val RATE_DAY: Set<String> = setOf("monitoring_gaps")
     val RADIO_SAMPLES: Set<String> = setOf("cell_samples", "cell_sample_rollups")

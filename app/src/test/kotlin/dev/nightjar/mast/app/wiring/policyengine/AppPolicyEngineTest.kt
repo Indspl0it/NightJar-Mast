@@ -56,6 +56,8 @@ class AppPolicyEngineTest {
         val overrides = mutableListOf<Triple<SimSlot, String, String?>>()
         var refreshes = 0
         var refreshFails = false
+        var refreshChanged: Set<SimSlot> = emptySet()
+        val announced = mutableListOf<SimSlot>()
         var refusal: String? = null
         var userChanges = 0
         val lockdowns = FakeLockdowns()
@@ -71,7 +73,9 @@ class AppPolicyEngineTest {
             refresh = {
                 refreshes++
                 if (refreshFails) throw IllegalStateException("merge failed")
+                refreshChanged
             },
+            announce = { announced += it },
             writeOverride = { sim, featureId, value ->
                 overrides += Triple(sim, featureId, value)
                 refusal
@@ -95,6 +99,27 @@ class AppPolicyEngineTest {
         assertThat(h.levels).containsExactly(sim0 to Level.WATCH, sim1 to Level.WATCH).inOrder()
         assertThat(h.refreshes).isEqualTo(1)
         assertThat(h.engine.level(SimSlot.DEVICE).value.level).isEqualTo(Level.WATCH)
+    }
+
+    @Test
+    fun `a level change asks for a pass only for the SIMs whose merge committed nothing`() = runTest(UnconfinedTestDispatcher()) {
+        val h = harness()
+        // The merge committed new entries for SIM 0 (its commit published the event); SIM 1 kept its entries.
+        h.refreshChanged = setOf(sim0)
+
+        h.engine.setLevel(SimSlot.DEVICE, Level.WATCH)
+
+        assertThat(h.announced).containsExactly(sim1)
+    }
+
+    @Test
+    fun `a failed merge after a level change still asks for a pass of every target SIM`() = runTest(UnconfinedTestDispatcher()) {
+        val h = harness()
+        h.refreshFails = true
+
+        h.engine.setLevel(SimSlot.DEVICE, Level.WATCH)
+
+        assertThat(h.announced).containsExactly(sim0, sim1).inOrder()
     }
 
     @Test

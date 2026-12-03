@@ -98,10 +98,9 @@ internal class StoreMapPathReader(
  * location fix or cell tables. A position is never sent anywhere: the data stays on the phone.
  *
  * Each incident gets its check family from [families], the same rule as the Status screen, so the
- * map check filter and the Status check list agree. The families come from one list read of the
- * span; an incident that the list does not hold (a list limit or a race with a new incident) is read
- * by its ID. A failed family read logs once and leaves the family null: the map then falls back to
- * the incident type and the pins still show.
+ * map check filter and the Status check list agree. The families come from one read of the pinned
+ * incidents by ID (their findings in one statement). A failed family read logs once and leaves the
+ * family null: the map then falls back to the incident type and the pins still show.
  *
  * @param store the incident store, read for the findings that decide the family.
  * @param families the check family of an incident, null for a note.
@@ -115,17 +114,19 @@ internal class StorePositionedIncidentReader(
 ) : PositionedIncidentReader {
 
     override fun incidents(span: TimeSpan): Flow<PositionedIncidents> =
-        changes.readsOnChange(MapReadTables.INCIDENTS, context = context) { withFamilies(span, query.incidents(span)) }
+        changes.readsOnChange(MapReadTables.INCIDENTS, context = context) { withFamilies(query.incidents(span)) }
 
-    private suspend fun withFamilies(span: TimeSpan, read: PositionedIncidents): PositionedIncidents {
+    private suspend fun withFamilies(read: PositionedIncidents): PositionedIncidents {
         if (read.incidents.isEmpty()) return read
         return try {
-            val listed = store
-                .list(span.startMs, span.endMs, (read.incidents.size + read.withoutPosition).coerceAtLeast(1))
+            // One read of the pinned incidents by ID (the findings of all of them in one statement),
+            // not a list of the whole span and one read more for each incident that the list missed.
+            val loaded = store
+                .getMany(read.incidents.map { IncidentId(it.incidentId) })
                 .associateBy { it.id.value }
             read.copy(
                 incidents = read.incidents.map { positioned ->
-                    val incident = listed[positioned.incidentId] ?: store.get(IncidentId(positioned.incidentId))
+                    val incident = loaded[positioned.incidentId]
                     if (incident == null) positioned else positioned.copy(family = families(incident))
                 },
             )

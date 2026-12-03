@@ -84,7 +84,7 @@ internal const val TOP_LEVEL_ROUTE_COUNT: Int = 29
 internal const val RESEARCH_ROUTE_COUNT: Int = 11
 
 /**
- * The routes that have no screen of their own yet in [fullCoverageGraphs]: cell,
+ * The routes of the redesign that have no screen of their own yet in [fullCoverageGraphs]: cell,
  * SIM, check, change log, guide, monitoring, and the restore, mute and place sheets. Each one opens
  * a fallback screen.
  */

@@ -150,6 +150,14 @@ internal fun NavController.selectTab(tab: ShellTab, current: ShellTab?, atRoot: 
             return
         }
         if (popBackStack(tab.routeClass, inclusive = false)) return
+        // The root is not on the back stack. A restore would bring the detail screen back, so open
+        // the root clean and drop the saved stack of the tab.
+        navigate(tab.root) {
+            popUpTo(graph.findStartDestination().id) { saveState = false }
+            launchSingleTop = true
+            restoreState = false
+        }
+        return
     }
     navigate(tab.root) {
         popUpTo(graph.findStartDestination().id) { saveState = true }

@@ -117,6 +117,39 @@ class RadioFoldTest {
     }
 
     @Test
+    fun theNeighbourCountComesFromTheServingReportAndTheNeighbourList() {
+        val fold = RadioFold()
+        assertThat(fold.live(sim0, 1_000L, 60_000L)).isNull()
+
+        // Only a registration: no serving cell, so no count.
+        fold.apply(
+            NormalizedEvent(
+                seq = 1L,
+                sim = 0,
+                ts_wall_ms = 1_000L,
+                registration_state = RegistrationState(state = RegistrationState.State.STATE_REGISTERED_HOME),
+            ),
+            1_000L,
+        )
+        assertThat(fold.live(sim0, 1_000L, 60_000L)!!.neighbourCount).isNull()
+
+        // A serving report that lists no neighbour: 0, a known fact.
+        fold.apply(cell(lteKey(100), serving = true), 1_000L)
+        assertThat(fold.live(sim0, 1_000L, 60_000L)!!.neighbourCount).isEqualTo(0)
+        assertThat(fold.summary()).endsWith("neighbours=no")
+
+        // The serving report counts 3 neighbours; unchanged neighbours are not sent again, so the list is empty.
+        val withCount = cell(lteKey(100), serving = true).let { it.copy(cell_observed = it.cell_observed!!.copy(neighbour_count = 3)) }
+        fold.apply(withCount, 2_000L)
+        assertThat(fold.live(sim0, 2_000L, 60_000L)!!.neighbourCount).isEqualTo(3)
+        assertThat(fold.summary()).endsWith("neighbours=yes")
+
+        // A longer neighbour list than the serving count wins.
+        repeat(5) { i -> fold.apply(cell(lteKey(300L + i, pci = 20 + i), serving = false), 2_000L) }
+        assertThat(fold.live(sim0, 2_000L, 60_000L)!!.neighbourCount).isEqualTo(5)
+    }
+
+    @Test
     fun anOldReportIsStale() {
         val fold = RadioFold()
         fold.apply(cell(lteKey(100), serving = true, atMs = 1_000L), 1_000L)

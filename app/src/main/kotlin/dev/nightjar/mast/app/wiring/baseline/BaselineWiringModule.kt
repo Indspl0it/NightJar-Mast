@@ -182,7 +182,6 @@ object BaselineWiringModule {
                     samples.tick(
                         System.currentTimeMillis(),
                         SystemClock.elapsedRealtimeNanos(),
-                        SystemClock.uptimeMillis(),
                     )
                 }
                 coroutineScope {

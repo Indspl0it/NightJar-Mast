@@ -10,9 +10,9 @@ import dev.nightjar.mast.ui.design.component.verdict.Monitoring
 import dev.nightjar.mast.ui.design.component.verdict.MonitoringStrip
 
 /**
- * Which strip shows: monitoring is starting, sees only part of the data, or sees nothing.
+ * Which strip shows: monitoring is starting or sees only part of the data.
  *
- * The strip shows on the tabs other than Status, and only when monitoring is known and not live.
+ * The strip shows on the tabs other than Status, and only when monitoring is starting or limited.
  * Live and unknown show nothing: a phone that cannot tell is never shown as faulty. The kit strip
  * draws it with the monitoring pill (the state word) and one detail line; the Monitoring screen
  * holds the detail.
@@ -23,7 +23,6 @@ import dev.nightjar.mast.ui.design.component.verdict.MonitoringStrip
 internal enum class ShellStripKind(val monitoring: Monitoring, @StringRes val line: Int) {
     STARTING(Monitoring.Starting, R.string.app_shell_strip_starting),
     LIMITED(Monitoring.Degraded, R.string.app_shell_strip_limited),
-    NOT_WATCHING(Monitoring.Blind, R.string.app_shell_strip_not_watching),
     ;
 
     companion object {
@@ -33,8 +32,7 @@ internal enum class ShellStripKind(val monitoring: Monitoring, @StringRes val li
             return when (state) {
                 MonitoringState.STARTING -> STARTING
                 MonitoringState.DEGRADED -> LIMITED
-                MonitoringState.BLIND -> NOT_WATCHING
-                MonitoringState.LIVE, null -> null
+                MonitoringState.LIVE, MonitoringState.BLIND, null -> null
             }
         }
     }

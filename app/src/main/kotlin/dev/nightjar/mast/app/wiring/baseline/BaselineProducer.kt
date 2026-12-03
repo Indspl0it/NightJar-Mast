@@ -9,6 +9,7 @@ import dev.nightjar.mast.core.api.read.IncidentChange
 import dev.nightjar.mast.core.api.read.IncidentUpdate
 import dev.nightjar.mast.dal.api.model.Plmn
 import dev.nightjar.mast.dal.api.plugin.SimSlot
+import dev.nightjar.mast.core.api.security.NjLog
 import dev.nightjar.mast.detection.analyzers.common.ModemSubsystems
 import dev.nightjar.mast.detection.analyzers.imsi_exposure_ratio.ImsiExposureRatioAnalyzer
 import nightjar.contract.v1.Confidence
@@ -56,10 +57,10 @@ interface BaselineSink {
  *
  * Observed time (count metrics): [tick] adds the time since the last tick for each present SIM. The
  * ticks come from bus events and app events, not from a timer, so a quiet hour still counts as
- * observed. A step in which the phone slept for more than [MAX_SLEEP_PER_STEP_MS] observes nothing
- * (the sleep time is the wall time minus the awake time), and a process that did not run has no
- * last tick, so a time when the app did not run is never observed. The time is kept back for [GAP_GRACE_MS] and a monitoring gap that overlaps it is
- * cut out, so an hour with no data is not learned as a quiet hour.
+ * observed. Time while the phone sleeps counts: monitoring runs on, and the modem state of the
+ * sleep is read at wake. A process that did not run has no last tick, so a time when the app did
+ * not run is never observed. The time is kept back for [GAP_GRACE_MS] and a monitoring gap that
+ * overlaps it is cut out, so an hour with no data is not learned as a quiet hour.
  *
  * Incidents: the SIMs of an open incident hold their samples; the store folds them in only when the
  * incident closes as Info. The ICCID hashes are kept from the open, so a SIM change does not move
@@ -89,8 +90,8 @@ class BaselineProducer(
 
     private class SlotState {
         var lastTick: Pair<Base, Long>? = null
-        var lastAwakeMs: Long = 0L
         var connection: Connection? = null
+        var lastBaseNote: String? = null
         val observed = ArrayDeque<Observed>()
     }
 
@@ -156,20 +157,25 @@ class BaselineProducer(
      *
      * @param nowMs the wall clock now.
      * @param nowElapsedNs the boot clock now, in nanoseconds.
-     * @param nowAwakeMs the clock that stops while the phone sleeps (`SystemClock.uptimeMillis`).
-     *   Without it the phone counts as awake for the whole step.
      */
-    fun tick(nowMs: Long, nowElapsedNs: Long, nowAwakeMs: Long = nowMs): Unit = synchronized(lock) {
+    fun tick(nowMs: Long, nowElapsedNs: Long): Unit = synchronized(lock) {
         for (slot in slots) {
             val state = states.getOrPut(slot.index) { SlotState() }
             val base = baseOf(slot, nowElapsedNs)
+            val note = when {
+                base != null -> "known"
+                hashOf(slot) == null -> "SIM unknown"
+                else -> "serving network unknown"
+            }
+            if (note != state.lastBaseNote) {
+                state.lastBaseNote = note
+                NjLog.i(TAG, "Observed time of SIM ${slot.index + 1}: $note")
+            }
             val last = state.lastTick
             if (base != null && last != null && last.first == base) {
                 val step = nowMs - last.second
-                val asleepMs = step - (nowAwakeMs - state.lastAwakeMs)
-                if (step >= 1L && asleepMs <= MAX_SLEEP_PER_STEP_MS) observe(state, base, last.second, nowMs)
+                if (step >= 1L) observe(state, base, last.second, nowMs)
             }
-            state.lastAwakeMs = nowAwakeMs
             state.lastTick = base?.let { it to nowMs }
             state.connection?.let { if (nowMs - it.atMs >= CONNECTION_MAX_MS) closeConnection(state) }
             commit(state, nowMs - GAP_GRACE_MS)
@@ -309,14 +315,13 @@ class BaselineProducer(
         StatsKey(base.hash, base.plmn, MetricId(metric, qualifier))
 
     companion object {
+        private const val TAG = "NightJarBaseline"
+
         /** The slots of a dual-SIM phone. */
         val DEFAULT_SLOTS: List<SimSlot> = listOf(SimSlot(0), SimSlot(1))
 
         /** A connection with no next setup ends after this long. */
         const val CONNECTION_MAX_MS: Long = 3_600_000L
-
-        /** A step in which the phone slept for longer than this observes nothing. */
-        const val MAX_SLEEP_PER_STEP_MS: Long = 120_000L
 
         /** Observed time waits this long for a late monitoring gap before it is written. */
         const val GAP_GRACE_MS: Long = 15 * 60_000L

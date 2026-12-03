@@ -147,9 +147,9 @@ class ReadModelLogicTest {
         suspend fun status(availability: BridgeAvailability, androidLive: Boolean) =
             RegistryHealthFeed(registryOf(availability, androidLive), { 0L }).health().first()
 
-        // Nothing runs: "Not monitored".
+        // Nothing runs: the same "Monitoring limited" banner with the restart; there is no separate not-monitored state.
         assertThat(ModemDownHealthRules.view(status(down, androidLive = false), ModemTableState.MATCHED))
-            .isEqualTo(ModemDownView.NotWatching)
+            .isEqualTo(ModemDownView.LinkStopped)
         // The bridge stopped but the Android signals run: "Monitoring limited", still with the restart.
         assertThat(ModemDownHealthRules.view(status(down, androidLive = true), ModemTableState.MATCHED))
             .isEqualTo(ModemDownView.LinkStopped)

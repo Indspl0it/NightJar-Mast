@@ -18,11 +18,13 @@ import dev.nightjar.mast.core.api.security.NjLog
 import dev.nightjar.mast.downloader.DownloaderGraph
 import dev.nightjar.mast.downloader.leak.DeviceIdentifierValues
 import dev.nightjar.mast.downloader.leak.DeviceIdentifiers
-import dev.nightjar.mast.downloader.tiles.provide.OfflineTileProvider
+import dev.nightjar.mast.downloader.legacy.LegacyTileBoxes
+import dev.nightjar.mast.downloader.regions.RegionMapController
 import dev.nightjar.mast.store.api.CellDao
 import dev.nightjar.mast.store.api.DataPackDao
 import dev.nightjar.mast.store.api.DownloadLogDao
 import dev.nightjar.mast.store.api.LocationDao
+import dev.nightjar.mast.store.api.MapRegionDao
 import javax.inject.Provider
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -30,8 +32,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 
 /**
- * Wires the downloader: the one audited HTTP client, the automatic map downloads from the fixes the
- * recorder stores, the offline tiles and the download workers.
+ * Wires the downloader: the one audited HTTP client, the map region downloads from the fixes the
+ * recorder stores, the region files and the download workers.
  *
  * The app module never sees an HTTP client: [DownloaderGraph] owns it, and every request goes
  * through the request auditor.
@@ -47,6 +49,7 @@ object DownloaderWiringModule {
         cells: CellDao,
         locations: LocationDao,
         packs: DataPackDao,
+        regions: MapRegionDao,
         logs: DownloadLogDao,
         bridge: Provider<BridgeRequests>,
     ): DownloaderGraph = DownloaderGraph(
@@ -54,6 +57,7 @@ object DownloaderWiringModule {
         cells = cells,
         locations = locations,
         packs = packs,
+        regions = regions,
         logs = logs,
         identifiers = NoPlainIdentifiers,
         // With the boot module, the egress firewall lets the app reach only granted addresses.
@@ -61,9 +65,13 @@ object DownloaderWiringModule {
         log = { NjLog.i("Downloader", it) },
     )
 
-    /** The offline map tiles, for the map screen. */
+    /** The map region downloads and region files, for the map screen and Settings. */
     @Provides
-    fun offlineTiles(graph: DownloaderGraph): OfflineTileProvider = graph.tiles
+    fun regionMap(graph: DownloaderGraph): RegionMapController = graph.regionMap
+
+    /** The boxes that earlier versions downloaded, until a complete region file covers them. */
+    @Provides
+    fun legacyBoxes(graph: DownloaderGraph): LegacyTileBoxes = graph.legacyBoxes
 
     /**
      * The download workers, for the delegating worker factory of the app. The graph is built only
@@ -92,7 +100,7 @@ object DownloaderWiringModule {
 /**
  * The app keeps no plain subscriber, device or SIM identifier: the store holds keyed hashes only, so
  * no identifier from app state can reach a request. The leak scanner still checks recent cells,
- * recent fixes and the identifier shapes, and a tile request holds only allow-listed tile numbers.
+ * recent fixes and the identifier shapes, and a region file request holds only the region and build of an active job.
  */
 internal object NoPlainIdentifiers : DeviceIdentifiers {
     override suspend fun current(): DeviceIdentifierValues = DeviceIdentifierValues.NONE

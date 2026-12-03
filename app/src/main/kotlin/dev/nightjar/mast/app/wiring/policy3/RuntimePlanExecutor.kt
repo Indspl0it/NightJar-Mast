@@ -2,6 +2,9 @@ package dev.nightjar.mast.app.wiring.policy3
 
 import dev.nightjar.mast.core.api.action.ActionPlugin
 import dev.nightjar.mast.core.api.action.DesiredState
+import dev.nightjar.mast.core.api.service.control.CallContext
+import dev.nightjar.mast.dal.api.plugin.SimSlot
+import dev.nightjar.mast.enforcement.restore.RevertOutcome
 import dev.nightjar.mast.enforcement.runtime.EnforcementRequest
 import dev.nightjar.mast.enforcement.runtime.RefusalCause as RuntimeCause
 import dev.nightjar.mast.enforcement.runtime.TransactionOutcome
@@ -18,14 +21,28 @@ import dev.nightjar.mast.policy.reconcile.diff.RefusalCause
  */
 class RuntimePlanExecutor(
     private val execute: suspend (EnforcementRequest) -> TransactionOutcome,
+    private val revert: suspend (featureId: String, actionId: String, sim: SimSlot, trigger: String) -> RevertOutcome,
 ) : PlanExecutor {
     override suspend fun execute(action: ActionPlugin, desired: DesiredState, trigger: String): ExecutionResult =
         resultOf(execute(EnforcementRequest(action, desired, trigger)))
 
+    /**
+     * A switch-off is a journal revert, never a new forward write: every open change of the setting
+     * goes back to the stock value saved before the first one, and the journal closes the changes, so
+     * no screen lists them as applied. A setting that NightJar did not change is not written.
+     */
     override suspend fun executeToStock(action: ActionPlugin, desired: DesiredState, trigger: String): ExecutionResult =
-        resultOf(execute(EnforcementRequest(action, desired, trigger, toStock = true)))
+        revertResultOf(revert(action.featureId, action.meta.id, desired.target.sim, trigger))
 
     companion object {
+        /** The reconciler result of one journal revert. */
+        fun revertResultOf(outcome: RevertOutcome): ExecutionResult = when (outcome) {
+            is RevertOutcome.Reverted -> ExecutionResult.Committed
+            RevertOutcome.AlreadyPrevious, RevertOutcome.NotCommitted -> ExecutionResult.NoChange
+            RevertOutcome.SkippedForCall -> ExecutionResult.NotStarted(CallContext.NO_CHANGE_DURING_CALL)
+            is RevertOutcome.Failed -> ExecutionResult.Failed(outcome.reason)
+        }
+
         /** The typed cause of the reconciler for the cause of the runtime. The match is by case, so a new cause breaks the build here. */
         fun causeOf(cause: RuntimeCause): RefusalCause = when (cause) {
             RuntimeCause.HOOK_NOT_LINKED -> RefusalCause.HOOK_NOT_LINKED

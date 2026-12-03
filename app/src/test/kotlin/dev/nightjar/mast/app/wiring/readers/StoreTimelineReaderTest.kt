@@ -61,7 +61,14 @@ class StoreTimelineReaderTest {
             rows += samples
         }
 
+        /** The number of next sample reads that fail. */
+        var failures = 0
+
         override suspend fun samples(sim: SimSlot, fromMs: Long, toMs: Long): List<CellSample> {
+            if (failures > 0) {
+                failures--
+                error("store closed")
+            }
             val found = rows.filter { it.sim == sim && it.tsMs in fromMs..toMs }.sortedBy { it.tsMs }
             read.addAndGet(found.size.toLong())
             return found
@@ -88,6 +95,22 @@ class StoreTimelineReaderTest {
         override suspend fun get(id: IncidentId): Incident? = null
         override fun observeOpen(): Flow<List<Incident>> = emptyFlow()
         override suspend fun list(fromMs: Long, toMs: Long, limit: Int): List<Incident> = emptyList()
+        override suspend fun markReviewed(id: IncidentId) = Unit
+        override suspend fun setUserVerdict(id: IncidentId, verdict: UserVerdict) = Unit
+    }
+
+    /** An incident store with no incident that counts the lists that the reader asks for. */
+    private class CountingIncidents : IncidentStore {
+        val lists = AtomicLong()
+
+        override suspend fun upsert(incident: Incident): IncidentId = IncidentId(1L)
+        override suspend fun addFindings(id: IncidentId, findings: List<Finding>) = Unit
+        override suspend fun get(id: IncidentId): Incident? = null
+        override fun observeOpen(): Flow<List<Incident>> = emptyFlow()
+        override suspend fun list(fromMs: Long, toMs: Long, limit: Int): List<Incident> {
+            lists.incrementAndGet()
+            return emptyList()
+        }
         override suspend fun markReviewed(id: IncidentId) = Unit
         override suspend fun setUserVerdict(id: IncidentId, verdict: UserVerdict) = Unit
     }
@@ -275,6 +298,102 @@ class StoreTimelineReaderTest {
         assertThat(blind.notEncrypted).isEmpty()
         assertThat(blind.encryptionSeen).isFalse()
         assertThat(blind.segments).isEqualTo(track.segments)
+    }
+
+    @Test
+    fun aSettledDayDoesNotReadAgainForASampleWriteButTodayDoes() = runTest {
+        val store = CountingSamples()
+        store.add(sampleAt(dayStart + HOUR_MS))
+        val incidents = CountingIncidents()
+        val clock = { dayStart + 3 * DAY_MS + 12 * HOUR_MS }
+        val changes = TestTableChanges()
+        val reader = StoreTimelineReader(
+            store, incidents, NoArrivals, LiveRadioState(IdleBus(), backgroundScope, clock), { zone }, clock,
+            changes = changes,
+            refreshOn = refresh,
+        )
+        val settledDay = day
+        val today = day.plusDays(3)
+        backgroundScope.launch { reader.day(settledDay).collect { } }
+        backgroundScope.launch { reader.day(today).collect { } }
+        runCurrent()
+        // One read for each of the two days at the start.
+        assertThat(incidents.lists.get()).isEqualTo(2L)
+
+        changes.changed("cell_samples")
+        runCurrent()
+
+        // Only today read again: the settled day does not wait on samples.
+        assertThat(incidents.lists.get()).isEqualTo(3L)
+
+        changes.changed("incidents")
+        runCurrent()
+
+        // An incident can start on any day, so both days read again.
+        assertThat(incidents.lists.get()).isEqualTo(5L)
+        assertThat(changes.requested.count { "cell_samples" !in it }).isEqualTo(1)
+    }
+
+    @Test
+    fun aFailedFirstReadGivesADayThatWasNotReadAndTheNextChangeReadsAgain() = runTest {
+        val store = CountingSamples()
+        var ts = dayStart
+        while (ts < dayStart + 2 * HOUR_MS) {
+            store.add(sampleAt(ts))
+            ts += 1_000L
+        }
+        store.failures = 1
+        // Yesterday: a day that still watches sample writes. A settled day reads again on refresh only.
+        val clock = { dayStart + DAY_MS + 2 * HOUR_MS }
+        val changes = TestTableChanges()
+        val reader = StoreTimelineReader(
+            store, NoIncidents, NoArrivals, LiveRadioState(IdleBus(), backgroundScope, clock), { zone }, clock,
+            changes = changes,
+            refreshOn = refresh,
+        )
+        val seen = ArrayList<TimelineDay>()
+        backgroundScope.launch { reader.day(day).collect { seen += it } }
+        runCurrent()
+
+        // The failure is a value, not silence: a screen that waits for every day gets its answer.
+        assertThat(seen).hasSize(1)
+        assertThat(seen.single().readFailed).isTrue()
+        assertThat(seen.single().tracks).isEmpty()
+
+        changes.changed("cell_samples")
+        runCurrent()
+
+        assertThat(seen).hasSize(2)
+        assertThat(seen.last().readFailed).isFalse()
+        assertThat(seen.last().tracks).hasSize(1)
+    }
+
+    @Test
+    fun aFailureAfterAGoodReadKeepsTheLastDay() = runTest {
+        val store = CountingSamples()
+        var ts = dayStart
+        while (ts < dayStart + 2 * HOUR_MS) {
+            store.add(sampleAt(ts))
+            ts += 1_000L
+        }
+        // Today, 3 hours in: each read asks for the open tail of the day, so a failure can hit it.
+        val clock = { dayStart + 3 * HOUR_MS }
+        val changes = TestTableChanges()
+        val reader = StoreTimelineReader(
+            store, NoIncidents, NoArrivals, LiveRadioState(IdleBus(), backgroundScope, clock), { zone }, clock,
+            changes = changes,
+            refreshOn = refresh,
+        )
+        val seen = ArrayList<TimelineDay>()
+        backgroundScope.launch { reader.day(day).collect { seen += it } }
+        runCurrent()
+        assertThat(seen).hasSize(1)
+
+        store.failures = 1
+        changes.changed("cell_samples")
+        runCurrent()
+
+        assertThat(seen.none { it.readFailed }).isTrue()
     }
 
     private val refresh = MutableSharedFlow<Unit>(extraBufferCapacity = 16)

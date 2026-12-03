@@ -86,4 +86,32 @@ class LedgerDriftHoldsTest {
 
         assertThat(reconciler.runs).isEmpty()
     }
+
+    @Test
+    fun `release of one row ends the pause of that SIM and of the whole phone only`() = runTest {
+        hold("volte_vowifi_kill", SimSlot(0))
+        hold("volte_vowifi_kill", SimSlot(1))
+        hold("volte_vowifi_kill", SimSlot.DEVICE)
+        hold("telemetry_firewall", SimSlot(0))
+
+        val released = holds.release("volte_vowifi_kill", SimSlot(0))
+
+        assertThat(released).isEqualTo(2)
+        assertThat(ledger.isHeld("volte_vowifi_kill", SimSlot(0))).isFalse()
+        assertThat(ledger.holds.value).containsExactly(
+            DriftKey("volte_vowifi_kill", SimSlot(1)),
+            DriftKey("telemetry_firewall", SimSlot(0)),
+        )
+        // The caller asks for the run: release alone starts none.
+        assertThat(reconciler.runs).isEmpty()
+    }
+
+    @Test
+    fun `release with no SIM ends every pause of the feature`() = runTest {
+        hold("volte_vowifi_kill", SimSlot(0))
+        hold("volte_vowifi_kill", SimSlot(1))
+
+        assertThat(holds.release("volte_vowifi_kill", null)).isEqualTo(2)
+        assertThat(ledger.holds.value).isEmpty()
+    }
 }

@@ -75,6 +75,7 @@ class AppPolicyEngineSavingTest {
                 refresh = {
                     mergeStarted = true
                     mergeGate.await()
+                    emptySet()
                 },
                 writeOverride = { _, _, _ -> null },
                 lockdowns = { Lockdowns(emptyList()) },
@@ -100,7 +101,7 @@ class AppPolicyEngineSavingTest {
             states = MutableStateFlow(emptyList()),
             readDesired = { emptyList() },
             writeLevel = { _, _ -> },
-            refresh = { mergeGate.await() },
+            refresh = { mergeGate.await(); emptySet() },
             writeOverride = { _, _, _ -> null },
             lockdowns = { Lockdowns(emptyList()) },
             bindingLock = { lock },
@@ -122,7 +123,7 @@ class AppPolicyEngineSavingTest {
             states = MutableStateFlow(emptyList()),
             readDesired = { emptyList() },
             writeLevel = { _, _ -> },
-            refresh = { },
+            refresh = { emptySet() },
             writeOverride = { _, _, _ -> null },
             lockdowns = { Lockdowns(emptyList()) },
             bindingLock = { Mutex() },
@@ -141,7 +142,7 @@ class AppPolicyEngineSavingTest {
             states = MutableStateFlow(emptyList()),
             readDesired = { emptyList() },
             writeLevel = { _, _ -> throw IllegalStateException("disk") },
-            refresh = { },
+            refresh = { emptySet() },
             writeOverride = { _, _, _ -> null },
             lockdowns = { Lockdowns(emptyList()) },
             bindingLock = { Mutex() },
@@ -164,7 +165,7 @@ class AppPolicyEngineSavingTest {
             states = MutableStateFlow(emptyList()),
             readDesired = { emptyList() },
             writeLevel = { _, _ -> },
-            refresh = { },
+            refresh = { emptySet() },
             writeOverride = { _, _, _ -> null },
             lockdowns = { Lockdowns(emptyList()) },
             bindingLock = { Mutex() },
@@ -190,7 +191,7 @@ class AppPolicyEngineSavingTest {
             states = MutableStateFlow(emptyList()),
             readDesired = { emptyList() },
             writeLevel = { _, _ -> },
-            refresh = { },
+            refresh = { emptySet() },
             writeOverride = { _, _, _ -> null },
             lockdowns = { Lockdowns(listOf(result)) },
             bindingLock = { Mutex() },

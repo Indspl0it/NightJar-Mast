@@ -3,70 +3,62 @@ package dev.nightjar.mast.app.help
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
-/** Page names, the base address and the address of each page. */
+/** Page names, asset paths and the mapping of the repository links in the docs. */
 class HelpPagesTest {
 
     @Test
-    fun `page names are stable and complete`() {
-        assertThat(HelpPages.ALL).containsExactly(
-            "install", "first-run", "status", "incidents", "protect", "lockdown", "safety", "export",
-            "privacy", "self-tests", "troubleshooting", "glossary", "compat-matrix",
-        ).inOrder()
-        assertThat(HelpPages.isKnown("self-tests")).isTrue()
-        assertThat(HelpPages.isKnown("compat-matrix")).isTrue()
+    fun `every page has an asset and unknown names have none`() {
+        HelpPages.USER_PAGES.forEach { assertThat(HelpPages.assetFor(it)).isEqualTo("help/user/$it.md") }
+        assertThat(HelpPages.assetFor(HelpPages.COMPAT_MATRIX)).isEqualTo("help/compat/matrix.md")
+        assertThat(HelpPages.assetFor("../../secrets")).isNull()
+        assertThat(HelpPages.assetFor("")).isNull()
         assertThat(HelpPages.isKnown(null)).isFalse()
-        assertThat(HelpPages.isKnown("../../secrets")).isFalse()
-        assertThat(HelpPages.isKnown("")).isFalse()
+        assertThat(HelpPages.isKnown("self-tests")).isTrue()
     }
 
     @Test
-    fun `every listed page has a title`() {
-        HelpPages.ALL.forEach { assertThat(pageTitle(it)).isNotNull() }
-        assertThat(pageTitle("unknown")).isNull()
+    fun `relative links resolve from docs user`() {
+        assertThat(HelpPages.repoPath("privacy.md")).isEqualTo("docs/user/privacy.md")
+        assertThat(HelpPages.repoPath("./privacy.md#app-lock")).isEqualTo("docs/user/privacy.md")
+        assertThat(HelpPages.repoPath("../compat/matrix.md?x=1")).isEqualTo("docs/compat/matrix.md")
+        assertThat(HelpPages.repoPath("../../ui/feature-status/src/test/snapshots/status/status_dark.png"))
+            .isEqualTo("ui/feature-status/src/test/snapshots/status/status_dark.png")
     }
 
     @Test
-    fun `a blank or missing base gives no address`() {
-        assertThat(HelpPages.urlFor("", "install")).isNull()
-        assertThat(HelpPages.urlFor("   ", "install")).isNull()
-        assertThat(HelpPages.urlFor(null, "install")).isNull()
-        assertThat(HelpPages.normalisedBase("")).isNull()
-    }
-
-    @Test
-    fun `a set base gives the address of each page`() {
-        HelpPages.ALL.forEach {
-            assertThat(HelpPages.urlFor("https://example.org/help", it)).isEqualTo("https://example.org/help/$it")
-        }
-    }
-
-    @Test
-    fun `the base loses blanks and trailing slashes`() {
-        assertThat(HelpPages.urlFor("  https://example.org/help//  ", "privacy"))
-            .isEqualTo("https://example.org/help/privacy")
-        assertThat(HelpPages.normalisedBase("HTTP://example.org")).isEqualTo("HTTP://example.org")
-    }
-
-    @Test
-    fun `an unusable base gives no address`() {
+    fun `links that leave the repository or name another place are refused`() {
         listOf(
-            "example.org/help",
-            "ftp://example.org",
-            "file:///sdcard",
+            "../../../etc/hosts",
+            "/data/data/x.md",
+            "https://example.com/a.png",
+            "file:///sdcard/a.png",
+            "content://x/a.png",
             "javascript:alert(1)",
-            "https://",
-            "https:///path",
-            "https://exa mple.org",
-            "https://example.org\\x",
-            "https://example.org/\u0000",
-            "https://" + "a".repeat(600),
-        ).forEach { assertThat(HelpPages.urlFor(it, "install")).isNull() }
+            "a\\b.png",
+            "a\u0000.png",
+            "#only-a-fragment",
+            "",
+            "x".repeat(600) + ".md",
+        ).forEach { assertThat(HelpPages.repoPath(it)).isNull() }
     }
 
     @Test
-    fun `an unknown page gives no address`() {
-        assertThat(HelpPages.urlFor("https://example.org", "nope")).isNull()
-        assertThat(HelpPages.urlFor("https://example.org", "../x")).isNull()
-        assertThat(HelpPages.urlFor("https://example.org", null)).isNull()
+    fun `page links open bundled pages only`() {
+        assertThat(HelpPages.pageForLink("self-tests.md")).isEqualTo("self-tests")
+        assertThat(HelpPages.pageForLink("troubleshooting.md#no-root-access")).isEqualTo("troubleshooting")
+        assertThat(HelpPages.pageForLink("../compat/matrix.md")).isEqualTo(HelpPages.COMPAT_MATRIX)
+        assertThat(HelpPages.pageForLink("../legal/guardrails.md")).isNull()
+        assertThat(HelpPages.pageForLink("unknown.md")).isNull()
+        assertThat(HelpPages.pageForLink("https://example.com/install.md")).isNull()
+    }
+
+    @Test
+    fun `image links map into the image folder, and other files do not`() {
+        assertThat(HelpPages.imageAssetFor("../../ui/design/src/test/snapshots/protect/shields_dark_font100_ltr.png"))
+            .isEqualTo("help/images/ui/design/src/test/snapshots/protect/shields_dark_font100_ltr.png")
+        assertThat(HelpPages.imageAssetFor("photo.JPG")).isEqualTo("help/images/docs/user/photo.JPG")
+        assertThat(HelpPages.imageAssetFor("install.md")).isNull()
+        assertThat(HelpPages.imageAssetFor("https://example.com/a.png")).isNull()
+        assertThat(HelpPages.imageAssetFor("../../../a.png")).isNull()
     }
 }

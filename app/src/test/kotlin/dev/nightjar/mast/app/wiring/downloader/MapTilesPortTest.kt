@@ -1,7 +1,7 @@
 package dev.nightjar.mast.app.wiring.downloader
 
 import com.google.common.truth.Truth.assertThat
-import dev.nightjar.mast.downloader.tiles.auto.work.MapPlanResult
+import dev.nightjar.mast.downloader.regions.RegionPlanResult
 import dev.nightjar.mast.ui.map.basemap.MapTilesPlan
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,21 +11,17 @@ import org.junit.Test
 
 class MapTilesPortTest {
 
-    private class FakePlanner(var answer: MapPlanResult = MapPlanResult.Queued) : MapTilePlanner {
+    private class FakePlanner(var answer: RegionPlanResult = RegionPlanResult.Queued) : MapTilePlanner {
         val running = MutableStateFlow(false)
         override val downloading: Flow<Boolean> = running
         val noSource = MutableStateFlow(false)
         override val sourceUnavailable: Flow<Boolean> = noSource
+        val failed = MutableStateFlow(false)
+        override val fileFailed: Flow<Boolean> = failed
         val fixes = mutableListOf<Triple<Double, Double, Double?>>()
-        val areas = mutableListOf<List<Number>>()
 
-        override suspend fun aroundFix(lat: Double, lon: Double, accuracyMetres: Double?): MapPlanResult {
+        override suspend fun aroundFix(lat: Double, lon: Double, accuracyMetres: Double?): RegionPlanResult {
             fixes += Triple(lat, lon, accuracyMetres)
-            return answer
-        }
-
-        override suspend fun visibleArea(south: Double, west: Double, north: Double, east: Double, zoom: Int): MapPlanResult {
-            areas += listOf(south, west, north, east, zoom)
             return answer
         }
     }
@@ -52,22 +48,24 @@ class MapTilesPortTest {
     }
 
     @Test
-    fun theAreaOnScreenReachesThePlanner() = runTest {
-        val planner = FakePlanner(MapPlanResult.Covered)
-        val port = DownloaderMapTilesPort(planner, io = kotlinx.coroutines.Dispatchers.Unconfined)
+    fun theFailedFileStateReachesTheMap() = runTest {
+        val planner = FakePlanner()
+        val port = DownloaderMapTilesPort(planner)
 
-        val result = port.planVisibleArea(1.0, 2.0, 3.0, 4.0, 12)
-
-        assertThat(result).isEqualTo(MapTilesPlan.COVERED)
-        assertThat(planner.areas.single()).containsExactly(1.0, 2.0, 3.0, 4.0, 12).inOrder()
+        assertThat(port.fileFailed.first()).isFalse()
+        planner.failed.value = true
+        assertThat(port.fileFailed.first()).isTrue()
     }
 
     @Test
     fun everyDownloaderAnswerHasAMapAnswer() {
-        assertThat(planOf(MapPlanResult.Queued)).isEqualTo(MapTilesPlan.QUEUED)
-        assertThat(planOf(MapPlanResult.Covered)).isEqualTo(MapTilesPlan.COVERED)
-        assertThat(planOf(MapPlanResult.Ignored)).isEqualTo(MapTilesPlan.IGNORED)
-        assertThat(planOf(MapPlanResult.HostNotSet)).isEqualTo(MapTilesPlan.HOST_NOT_SET)
+        assertThat(planOf(RegionPlanResult.Queued)).isEqualTo(MapTilesPlan.QUEUED)
+        assertThat(planOf(RegionPlanResult.Covered)).isEqualTo(MapTilesPlan.COVERED)
+        assertThat(planOf(RegionPlanResult.Ignored)).isEqualTo(MapTilesPlan.IGNORED)
+        assertThat(planOf(RegionPlanResult.HostNotSet)).isEqualTo(MapTilesPlan.HOST_NOT_SET)
+        assertThat(planOf(RegionPlanResult.NoRegion)).isEqualTo(MapTilesPlan.NO_REGION)
+        assertThat(planOf(RegionPlanResult.FailedCheck)).isEqualTo(MapTilesPlan.FAILED_CHECK)
+        assertThat(RegionPlanResult.entries.map(::planOf)).hasSize(RegionPlanResult.entries.size)
     }
 
     @Test
@@ -78,5 +76,14 @@ class MapTilesPortTest {
         planner.running.value = true
 
         assertThat(port.downloading.first()).isTrue()
+    }
+
+    @Test
+    fun aRegionFileGetsAStableNumberAboveEveryOldBoxNumber() {
+        val a = RegionAreaIds.of("in-karnataka")
+        assertThat(RegionAreaIds.of("in-karnataka")).isEqualTo(a)
+        assertThat(RegionAreaIds.of("in-kerala")).isNotEqualTo(a)
+        assertThat(a).isAtLeast(1L shl 40)
+        assertThat(a).isLessThan(1L shl 47)
     }
 }

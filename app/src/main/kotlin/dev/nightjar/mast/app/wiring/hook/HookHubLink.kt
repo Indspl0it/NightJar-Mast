@@ -193,6 +193,28 @@ class HookHubLink(
         }
 
     /**
+     * Changes the parameters of the hook [hookId] with [change], which gets the parameters that the
+     * push will carry (null: none) and returns the new ones (null removes them). [change] runs in
+     * the push worker on the newest parameters, so callers that each change only their own keys
+     * never undo each other. A result equal to the input sends nothing and returns
+     * [ControlResult.Done]. [change] must be fast and must not call back into the link.
+     */
+    suspend fun updateHookParams(
+        hookId: String,
+        change: (Map<String, String>?) -> Map<String, String>?,
+    ): ControlResult =
+        submit { draft ->
+            val now = draft.params[hookId]
+            val next = change(now)?.takeIf { it.isNotEmpty() }
+            if (next == now?.takeIf { it.isNotEmpty() }) {
+                null
+            } else {
+                val params = if (next == null) draft.params - hookId else draft.params + (hookId to next)
+                draft.copy(params = params, explicitVersion = null)
+            }
+        }
+
+    /**
      * The table and parameters that one push sends. [explicitVersion] is the caller's own version
      * ([pushPolicy]); null gives the next version (see [nextVersion]).
      */

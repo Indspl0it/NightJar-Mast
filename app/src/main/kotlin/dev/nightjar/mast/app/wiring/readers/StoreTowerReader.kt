@@ -8,23 +8,26 @@ import dev.nightjar.mast.core.api.model.CellKeys
 import dev.nightjar.mast.core.api.model.entity.CellSample
 import dev.nightjar.mast.core.api.model.entity.CellSighting
 import dev.nightjar.mast.core.api.model.entity.TowerRecord
-import dev.nightjar.mast.core.api.read.CheckResult
 import dev.nightjar.mast.core.api.read.MapPosition
 import dev.nightjar.mast.core.api.read.MapTower
 import dev.nightjar.mast.core.api.read.TimeSpan
 import dev.nightjar.mast.core.api.read.TowerDetail
 import dev.nightjar.mast.core.api.read.TowerFilter
 import dev.nightjar.mast.core.api.read.TowerReader
+import dev.nightjar.mast.core.api.read.TowerRef
 import dev.nightjar.mast.core.api.read.TowerTrust
 import dev.nightjar.mast.core.api.read.TowerUse
 import dev.nightjar.mast.core.api.read.TrustCheck
 import dev.nightjar.mast.core.api.read.TrustCheckKind
 import dev.nightjar.mast.core.api.read.TrustReason
+import dev.nightjar.mast.core.api.model.detection.Incident
 import dev.nightjar.mast.core.api.model.detection.IncidentType
 import dev.nightjar.mast.core.api.model.detection.Verdict
 import dev.nightjar.mast.core.api.store.CellStore
 import dev.nightjar.mast.core.api.store.IncidentStore
+import dev.nightjar.mast.core.api.store.NeighbourEvidence
 import dev.nightjar.mast.core.api.store.SampleStore
+import dev.nightjar.mast.core.api.store.TowerKey
 import dev.nightjar.mast.core.api.store.TowerStore
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.store.radio.TableChanges
@@ -32,6 +35,9 @@ import dev.nightjar.mast.ui.map.tower.TowerTrustJson
 import java.time.Instant
 import java.time.ZoneId
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.math.abs
 import kotlinx.coroutines.flow.Flow
 import nightjar.contract.v1.NetType
 
@@ -154,18 +160,41 @@ internal fun userUntrusted(trust: String?): Boolean = TowerTrustJson.userUntrust
 /** A cell is familiar at a place after this many separate days there. */
 internal const val FAMILIAR_DAYS: Int = 3
 
+/** One own position fix, as the distance check needs it. */
+internal data class PhoneFix(
+    val tsMs: Long,
+    val lat: Double,
+    val lon: Double,
+    val accuracyM: Double?,
+    val moving: Boolean,
+)
+
 /**
  * [TowerReader] on the stored serving cell samples, cell sightings, own tower rows and incidents.
  *
  * - [towers]: each serving cell of the span, with its position from the own tower row when
  *   NightJar has one (the cell position step fills it from own fixes). "New" keeps cells first
  *   seen in the span, "alerts" keeps cells linked to an incident. Each tower has its trust (see
- *   [towerTrust]), so a known tower shows as known. At most [MAX_TOWERS].
- * - [tower]: the record, the linked incidents and the uses of the last [USE_WINDOW_MS]. Only the
- *   "seen before" check runs here: it passes when NightJar saw the cell before the last day. The
- *   other checks are "not checked", never "pass". A key that is not valid gives null.
+ *   [towerTrust]), so a known tower shows as known. At most [MAX_TOWERS]. The records and the cell
+ *   data positions of the list are read in a few batches, not one by one.
+ * - [tower]: the record, the linked incidents and the uses of the last [USE_WINDOW_MS], and the
+ *   trust checks (see [CellChecks]):
+ *   - seen before: from the oldest sighting, so a cell with many sightings still finds its first one.
+ *   - distance: the distance from the timing advance of the newest stored sample of the cell that has
+ *     one, against the distance from the nearest own position fix to the cell position in the
+ *     downloaded cell data. Without a timing advance, a fix or a cell data position it is "not checked".
+ *   - neighbours: from the stored neighbour data of the serving cell.
+ *   - encryption: fails on a Suspicious or Threat incident of a connection without encryption; on 5G
+ *     it is a limit of the phone.
+ *   - band: not a check. No profile holds the bands that a carrier uses, so the check list has no band
+ *     row instead of a row that is never measured.
+ *
+ *   The channel number, physical cell identity, band and timing come from the stored samples of the
+ *   cell, never from the cell key. A key that is not valid gives null.
+ *
+ * The reads run on [context] (an injected dispatcher), never on the collector's thread.
  */
-class StoreTowerReader(
+class StoreTowerReader internal constructor(
     private val samples: SampleStore,
     private val cells: CellStore,
     private val towers: TowerStore,
@@ -175,6 +204,8 @@ class StoreTowerReader(
     private val changes: TableChanges,
     private val refreshOn: Flow<Unit>,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
+    private val context: CoroutineContext = EmptyCoroutineContext,
+    private val fixes: suspend (fromMs: Long, toMs: Long) -> List<PhoneFix> = { _, _ -> emptyList() },
 ) : TowerReader {
 
     private val familiarCache = ConcurrentHashMap<String, Pair<Long, Int>>()
@@ -184,7 +215,7 @@ class StoreTowerReader(
         // One cache per collector: the uses of the last week are read once, then only the new rows.
         val cache = UseCache(cellKey)
         // A failed read emits nothing that round, so a failure never reads as "no tower".
-        return changes.readsOnChange(ReadTables.TOWERS + ReadTables.SAMPLES + ReadTables.INCIDENT, refreshOn) {
+        return changes.readsOnChange(ReadTables.TOWERS + ReadTables.SAMPLES + ReadTables.INCIDENT, refreshOn, context) {
             readTower(cellKey) { now -> cache.uses(now) }
         }
     }
@@ -221,10 +252,14 @@ class StoreTowerReader(
         }
     }
 
+    // The list does not watch the sample tables: a new cell shows in the cell tables, and a sample of a
+    // cell that is already listed changes nothing in the list. The SIM table stays, for a new SIM row.
     override fun towers(filter: TowerFilter, span: TimeSpan): Flow<List<MapTower>> =
-        changes.readsOnChange(ReadTables.TOWERS + ReadTables.SAMPLES + ReadTables.INCIDENT, refreshOn) {
+        changes.readsOnChange(ReadTables.TOWER_LIST + ReadTables.INCIDENT, refreshOn, context) {
             readTowers(filter, span)
         }
+
+    private class Candidate(val key: String, val sample: CellSample, val ref: TowerRef)
 
     private suspend fun readTowers(filter: TowerFilter, span: TimeSpan): List<MapTower> {
         val firstSeen = LinkedHashMap<String, CellSample>()
@@ -241,27 +276,41 @@ class StoreTowerReader(
                 }
             }
         }
-        val linked = linkedTypes(span)
-        val strong = strongCells(span)
-        val out = ArrayList<MapTower>()
+        val spanIncidents = incidents.list(span.startMs, span.endMs, MAX_INCIDENTS)
+        val linked = linkedTypesOf(spanIncidents)
+        val strong = strongCellsOf(spanIncidents)
+        val kept = ArrayList<Candidate>()
         for ((key, sample) in firstSeen.entries.sortedBy { it.value.tsMs }) {
-            if (out.size >= MAX_TOWERS) break
+            if (kept.size >= MAX_TOWERS) break
             val ref = RadioFold.towerRef(key, sample.netType.takeIf { RadioFold.known(it) }) ?: continue
-            val isLinked = key in linked.keys
             when (filter) {
                 TowerFilter.ALL -> Unit
-                TowerFilter.ALERTS -> if (!isLinked) continue
-                TowerFilter.NEW -> if (seenBefore(key, span.startMs)) continue
+                TowerFilter.ALERTS -> if (key !in linked.keys) continue
+                TowerFilter.NEW -> if (firstSeenMsOf(key)?.let { it < span.startMs } == true) continue
             }
-            val record = recordOf(key)
-            val (trust, reason) = trustAndReason(key, record, key in strong, clock())
-            val placed = placementOf(key, key, sample, record, sample.netType)
+            kept += Candidate(key, sample, ref)
+        }
+        // One batch for all records and one for all cell data positions, not two reads for each tower.
+        val towerKeys = kept.mapNotNull { towerKeyOf(it.key) }.distinct()
+        val records = towers.getAll(towerKeys)
+        val databases = towers.databasePositions(towerKeys)
+        val now = clock()
+        val out = ArrayList<MapTower>(kept.size)
+        for (candidate in kept) {
+            val key = candidate.key
+            val sample = candidate.sample
+            val towerKey = towerKeyOf(key)
+            val record = towerKey?.let { records[it] }
+            val database = towerKey?.let { databases[it] }
+            val (trust, reason) = trustAndReason(key, record, key in strong, now)
+            val timingType = timingTypeOf(key, sample.netType)
+            val placed = placementOf(key, key, sample, record, timingType, database)
             out += MapTower(
-                tower = ref.copy(trust = trust),
+                tower = candidate.ref.copy(trust = trust),
                 lat = placed?.lat,
                 lon = placed?.lon,
                 rangeM = record?.rangeM?.takeIf { it >= 0 },
-                linkedToIncident = isLinked,
+                linkedToIncident = key in linked.keys,
                 positionSource = placed?.source,
                 positionUncertaintyM = placed?.uncertaintyM,
                 sim = sample.sim,
@@ -275,6 +324,43 @@ class StoreTowerReader(
         return out
     }
 
+    /** The newest stored samples of one cell in the last use, and the facts that come from them. */
+    private class CellSamples(
+        val newest: CellSample?,
+        val timing: CellSample?,
+        val arfcn: Int?,
+        val pci: Int?,
+        val band: String?,
+    )
+
+    private suspend fun cellSamplesOf(use: TowerUse?, cellKey: String, timingType: NetType?): CellSamples {
+        if (use == null) return CellSamples(null, null, null, null, null)
+        // The window ends at the end of the use. For a use that a later cell closed, that time is the
+        // first sample of the other cell, so the cell is matched by key and not by the exact time.
+        val from = maxOf(use.span.startMs, use.span.endMs - SAMPLE_LOOKBACK_MS)
+        val own = samples.samples(use.sim, from, use.span.endMs)
+            .filter { it.cellKey == cellKey }
+            .sortedBy { it.tsMs }
+        return CellSamples(
+            newest = own.lastOrNull(),
+            timing = own.lastOrNull { CellPlacement.rawTimingDistanceM(timingType, it.ta) != null },
+            arfcn = own.lastOrNull { it.arfcn != null }?.arfcn,
+            pci = own.lastOrNull { it.pci != null }?.pci,
+            band = own.lastOrNull { it.band != null }?.band,
+        )
+    }
+
+    /** The own fix nearest to [tsMs] that is near enough in time to say where the phone was, or null. */
+    private suspend fun fixNear(tsMs: Long): PhoneFix? =
+        fixes((tsMs - FIX_MAX_GAP_MS).coerceAtLeast(0L), tsMs + FIX_MAX_GAP_MS)
+            .filter { fix ->
+                val gap = abs(fix.tsMs - tsMs)
+                // A moving phone is somewhere else after a few seconds.
+                gap <= (if (fix.moving) FIX_MOVING_GAP_MS else FIX_MAX_GAP_MS) &&
+                    (fix.accuracyM == null || fix.accuracyM <= CellChecks.MAX_FIX_ACCURACY_M)
+            }
+            .minByOrNull { abs(it.tsMs - tsMs) }
+
     private suspend fun readTower(cellKey: String, usesAt: suspend (Long) -> List<TowerUse>): TowerDetail? {
         if (!CellKeys.isValid(cellKey)) return null
         val now = clock()
@@ -285,21 +371,47 @@ class StoreTowerReader(
             .filter { incident -> incident.cells.any { CellKeys.fromProto(it) == cellKey } }
         val linked = linkedIncidentList.map { it.id }.distinct()
         val strongLinked = linkedIncidentList.any { it.verdict != Verdict.INFO }
-        val seenBefore = seenBefore(cellKey, (now - DAY_MS).coerceAtLeast(0L))
-        val checks = TrustCheckKind.entries.map { kind ->
-            val result = when {
-                kind == TrustCheckKind.SEEN_BEFORE && seenBefore -> CheckResult.PASS
-                kind == TrustCheckKind.ENCRYPTION && linkedIncidentList.any { it.type == IncidentType.ENCRYPTION_OFF && it.verdict != Verdict.INFO } -> CheckResult.FAIL
-                else -> CheckResult.NOT_CHECKED
-            }
-            TrustCheck(kind, result)
-        }
         val record = recordOf(cellKey)
         val lastUse = uses.maxByOrNull { it.span.endMs }
-        val sample = lastUse?.let { use ->
-            samples.samples(use.sim, use.span.endMs, use.span.endMs).lastOrNull { it.cellKey == cellKey }
-        }
-        val placed = placementOf(cellKey, cellKey, sample, record, ref.netType)
+        // The timing unit follows the cell, not the connection: an LTE anchor cell of a 5G connection
+        // reports LTE steps.
+        val timingType = timingTypeOf(cellKey, ref.netType)
+        val found = cellSamplesOf(lastUse, cellKey, timingType)
+        val database = databaseOf(cellKey)
+        val fix = found.timing?.let { fixNear(it.tsMs) }
+        val distance = CellChecks.distance(
+            CellChecks.DistanceInput(
+                netType = timingType,
+                timingAdvance = found.timing?.ta,
+                databaseLat = database?.lat,
+                databaseLon = database?.lon,
+                databaseRangeM = database?.rangeM,
+                fixLat = fix?.lat,
+                fixLon = fix?.lon,
+                fixAccuracyM = fix?.accuracyM,
+            ),
+        )
+        val firstSeen = listOfNotNull(firstSeenMsOf(cellKey), record?.firstSeenMs, uses.minOfOrNull { it.span.startMs }).minOrNull()
+        val evidence = lastUse?.let { use ->
+            samples.neighbourEvidence(
+                use.sim,
+                cellKey,
+                maxOf(use.span.startMs, use.span.endMs - NEIGHBOUR_WINDOW_MS),
+                use.span.endMs,
+            )
+        } ?: NeighbourEvidence.UNKNOWN
+        // Every neighbour that Android or the modem logs report becomes a stored report. Stored samples
+        // of the cell with no report in the same time mean the phone saw no neighbour then.
+        val neighbourCount = CellChecks.neighbourCount(evidence, servingSampled = found.newest != null)
+        val encryptionFailed = linkedIncidentList.any { it.type == IncidentType.ENCRYPTION_OFF && it.verdict != Verdict.INFO }
+        // No band row: no profile says which bands a carrier uses, so the check would never be measured.
+        val checks = listOf(
+            TrustCheck(TrustCheckKind.SEEN_BEFORE, CellChecks.seenBefore(firstSeen, startOfDayMs(now))),
+            TrustCheck(TrustCheckKind.DISTANCE, distance.result),
+            TrustCheck(TrustCheckKind.NEIGHBOURS, CellChecks.neighbours(evidence)),
+            TrustCheck(TrustCheckKind.ENCRYPTION, CellChecks.encryption(ref.netType, encryptionFailed)),
+        )
+        val placed = placementOf(cellKey, cellKey, found.newest, record, timingType, database, found.timing)
         val (trust, reason) = trustAndReason(cellKey, record, strongLinked, now)
         return TowerDetail(
             tower = ref.copy(trust = trust),
@@ -307,19 +419,30 @@ class StoreTowerReader(
             checks = checks,
             linkedIncidents = linked,
             uses = uses.sortedBy { it.span.startMs }.takeLast(MAX_TOWERS),
+            measuredDistanceM = distance.measuredM,
+            claimedDistanceM = distance.claimedM,
             positionUncertaintyM = placed?.uncertaintyM,
             position = placed?.let { MapPosition(it.lat, it.lon) },
             positionSource = placed?.source,
             trustReason = reason,
             incidentType = linkedIncidentList.maxByOrNull { it.startEpochMs }?.type,
-            band = sample?.band,
+            band = found.band,
+            arfcn = found.arfcn,
+            pci = found.pci,
+            neighbourCount = neighbourCount,
         )
     }
 
-    /** The cells that an incident of the span names, each with the newest incident type. */
-    private suspend fun linkedTypes(span: TimeSpan): Map<String, IncidentType> {
+    /** The start of the local day of [nowMs]. Seen before passes for a cell first seen before it. */
+    private fun startOfDayMs(nowMs: Long): Long {
+        val z = zone()
+        return Instant.ofEpochMilli(nowMs).atZone(z).toLocalDate().atStartOfDay(z).toInstant().toEpochMilli()
+    }
+
+    /** The cells that an incident of the list names, each with the newest incident type. */
+    private fun linkedTypesOf(list: List<Incident>): Map<String, IncidentType> {
         val out = HashMap<String, Pair<Long, IncidentType>>()
-        for (incident in incidents.list(span.startMs, span.endMs, MAX_INCIDENTS)) {
+        for (incident in list) {
             for (key in incident.cells.mapNotNull(CellKeys::fromProto)) {
                 val prior = out[key]
                 if (prior == null || incident.startEpochMs >= prior.first) out[key] = incident.startEpochMs to incident.type
@@ -329,29 +452,29 @@ class StoreTowerReader(
     }
 
     /**
-     * The cells that a Suspicious or Threat incident of the span names. An Info incident names a cell
+     * The cells that a Suspicious or Threat incident of the list names. An Info incident names a cell
      * too, but it does not make the cell untrusted.
      */
-    private suspend fun strongCells(span: TimeSpan): Set<String> {
+    private fun strongCellsOf(list: List<Incident>): Set<String> {
         val out = HashSet<String>()
-        for (incident in incidents.list(span.startMs, span.endMs, MAX_INCIDENTS)) {
+        for (incident in list) {
             if (incident.verdict == Verdict.INFO) continue
             incident.cells.mapNotNullTo(out, CellKeys::fromProto)
         }
         return out
     }
 
-    private suspend fun seenBefore(cellKey: String, beforeMs: Long): Boolean =
-        cells.get(cellKey, SIGHTING_LIMIT).any { it.tsMs < beforeMs }
+    /**
+     * When the phone first saw the cell. It reads the oldest sighting, so a cell with more sightings
+     * than any list limit still gives its first time.
+     */
+    private suspend fun firstSeenMsOf(cellKey: String): Long? = cells.firstSighting(cellKey)?.tsMs
 
     /**
      * The trust of [cellKey] at [nowMs]. The tower record or any stored sighting shows that the
      * phone saw it. Familiarity counts the positioned sightings of the last [FAMILIAR_WINDOW_MS];
      * the result is kept for [FAMILIAR_CACHE_MS], because it changes at most once a day.
      */
-    private suspend fun trustOf(cellKey: String, record: TowerRecord?, linked: Boolean, nowMs: Long): TowerTrust =
-        trustAndReason(cellKey, record, linked, nowMs).first
-
     private suspend fun trustAndReason(
         cellKey: String,
         record: TowerRecord?,
@@ -382,6 +505,7 @@ class StoreTowerReader(
      * Where the map draws [cellKey]: the downloaded cell data when it has the tower, else an estimate
      * from the first fix of the phone with the cell (see [CellPlacement]). The own tower row is not
      * used as the position: it is the centroid of the fixes of the phone while the cell served it.
+     * [timing] is the newest sample with a usable timing advance, when there is one.
      */
     private suspend fun placementOf(
         key: String,
@@ -389,15 +513,9 @@ class StoreTowerReader(
         sample: CellSample?,
         record: TowerRecord?,
         netType: NetType?,
+        database: TowerRecord?,
+        timing: CellSample? = null,
     ): PlacedCell? {
-        val proto = CellKeys.toProto(key)
-        val mcc = proto?.mcc?.toIntOrNull()
-        val mnc = proto?.mnc?.toIntOrNull()
-        val database = if (proto != null && mcc != null && mnc != null) {
-            towers.databasePosition(proto.net_type, mcc, mnc, proto.tac_or_lac.toLong() and UINT32_MASK, proto.cell_id)
-        } else {
-            null
-        }
         val anchor = if (database?.lat != null) null else firstFix(key) ?: record?.let { r ->
             r.lat?.let { lat -> r.lon?.let { lon -> lat to lon } }
         }
@@ -410,7 +528,7 @@ class StoreTowerReader(
                 databaseRangeM = database?.rangeM,
                 anchorLat = anchor?.first,
                 anchorLon = anchor?.second,
-                timingAdvance = sample?.ta,
+                timingAdvance = (timing ?: sample)?.ta,
                 signalDbm = sample?.rsrp,
             ),
         )
@@ -428,11 +546,25 @@ class StoreTowerReader(
         return fix
     }
 
-    private suspend fun recordOf(cellKey: String): TowerRecord? {
+    private fun towerKeyOf(cellKey: String): TowerKey? {
         val proto = CellKeys.toProto(cellKey) ?: return null
         val mcc = proto.mcc.toIntOrNull() ?: return null
         val mnc = proto.mnc.toIntOrNull() ?: return null
-        return towers.get(proto.net_type, mcc, mnc, proto.tac_or_lac.toLong() and UINT32_MASK, proto.cell_id)
+        return TowerKey(proto.net_type, mcc, mnc, proto.tac_or_lac.toLong() and UINT32_MASK, proto.cell_id)
+    }
+
+    /** The unit of the timing advance of [cellKey]: the network type of the cell, else [fallback]. */
+    private fun timingTypeOf(cellKey: String, fallback: NetType?): NetType? =
+        CellKeys.toProto(cellKey)?.net_type?.takeIf { RadioFold.known(it) } ?: fallback
+
+    private suspend fun recordOf(cellKey: String): TowerRecord? {
+        val key = towerKeyOf(cellKey) ?: return null
+        return towers.get(key.radio, key.mcc, key.mnc, key.area, key.cid)
+    }
+
+    private suspend fun databaseOf(cellKey: String): TowerRecord? {
+        val key = towerKeyOf(cellKey) ?: return null
+        return towers.databasePosition(key.radio, key.mcc, key.mnc, key.area, key.cid)
     }
 
     companion object {
@@ -440,9 +572,19 @@ class StoreTowerReader(
         const val MAX_INCIDENTS: Int = 500
         const val USE_WINDOW_MS: Long = 7 * 24 * 3_600_000L
         private const val MAX_CANDIDATES: Int = 2 * MAX_TOWERS
-        private const val DAY_MS: Long = 24 * 3_600_000L
-        private const val SIGHTING_LIMIT: Int = 100
         private const val UINT32_MASK: Long = 0xFFFF_FFFFL
+
+        /** The stored samples of the cell that the screen reads: the last this long of the last use. */
+        internal const val SAMPLE_LOOKBACK_MS: Long = 10 * 60_000L
+
+        /** The stored neighbour reports that the neighbours check reads: the last this long of the last use. */
+        internal const val NEIGHBOUR_WINDOW_MS: Long = 10 * 60_000L
+
+        /** A fix further than this from the timing sample says nothing about where the phone was. */
+        internal const val FIX_MAX_GAP_MS: Long = 2 * 60_000L
+
+        /** The same, for a fix that marks the phone as moving. */
+        internal const val FIX_MOVING_GAP_MS: Long = 10_000L
 
         /** Familiarity looks this far back. */
         const val FAMILIAR_WINDOW_MS: Long = 90L * 24 * 3_600_000L

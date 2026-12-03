@@ -239,7 +239,7 @@ private fun LockRing() {
             .size(RING_OUTER)
             .drawBehind {
                 val stroke = 1.dp.toPx()
-                // Inner ring at full line colour, outer ring fainter.
+                // Inner ring at full line colour, outer ring fainter, as in the mockup.
                 drawCircle(
                     color = colors.line,
                     radius = size.minDimension / 2f - OUTER_RING_STEP.toPx(),
@@ -266,6 +266,6 @@ private val RING_INNER = 96.dp
 private val RING_OUTER = 156.dp
 private val OUTER_RING_STEP = 16.dp
 private const val OUTER_RING_ALPHA = 0.6f
-// The name sits 52 dp under the 96 dp disc: 22 dp under the outer ring.
+// The mockup puts the name 52 dp under the 96 dp disc: 22 dp under the outer ring.
 private val RING_TO_NAME_GAP = 22.dp
 private val COVER_ACTION_WIDTH = 360.dp

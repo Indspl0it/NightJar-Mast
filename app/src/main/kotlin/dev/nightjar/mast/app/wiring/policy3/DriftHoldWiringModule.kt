@@ -13,6 +13,7 @@ import dev.nightjar.mast.app.wiring.startup.AppStartTask
 import dev.nightjar.mast.core.api.security.NjLog
 import dev.nightjar.mast.core.api.service.control.ReconcileReason
 import dev.nightjar.mast.core.api.service.control.ReconcilerApi
+import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.policy.reconcile.diff.DriftLedger
 import dev.nightjar.mast.ui.protect.shield.HeldFeature
 import dev.nightjar.mast.ui.protect.shield.ShieldDriftHolds
@@ -36,6 +37,17 @@ class LedgerDriftHolds(
 
     override suspend fun resume(featureId: String) {
         if (releaseAll(ledger, setOf(featureId)) > 0) reconciler.get().requestRun(ReconcileReason.POLICY_CHANGED)
+    }
+
+    override suspend fun release(featureId: String, sim: SimSlot?): Int {
+        if (sim == null) return releaseAll(ledger, setOf(featureId))
+        ledger.load()
+        var released = 0
+        val keys = ledger.holds.value.filter { it.featureId == featureId && (it.sim == sim || it.sim == SimSlot.DEVICE) }
+        for (key in keys) {
+            if (ledger.release(key.featureId, key.sim)) released++
+        }
+        return released
     }
 
     companion object {

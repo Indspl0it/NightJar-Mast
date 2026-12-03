@@ -86,13 +86,12 @@
     </activity-alias>
 
     <!--
-        The help page list. Only this app opens it: the help link sends an explicit intent with this
-        package. It is off when the build has no help web address, so no entry point resolves it.
-        The window theme is a base only. Compose draws the content with the app theme.
+        The offline help viewer. Only this app opens it: the help link sends an explicit intent
+        with this package. The window theme is a base only. Compose draws the content with the
+        app theme. The window theme follows the day or night mode of the system.
     -->
     <activity
       android:name=".app.help.HelpActivity"
-      android:enabled="${helpViewerEnabled}"
       android:exported="false"
       android:theme="@style/Theme.NightJar">
       <intent-filter>

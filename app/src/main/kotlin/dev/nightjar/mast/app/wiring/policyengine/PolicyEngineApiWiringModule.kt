@@ -9,6 +9,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dev.nightjar.mast.app.wiring.policy.PolicySimSlots
 import dev.nightjar.mast.app.wiring.policy3.DesiredStateRefresher
+import dev.nightjar.mast.app.wiring.policy3.RefreshResult
 import dev.nightjar.mast.app.wiring.policy5.SimBindingCoordinator
 import dev.nightjar.mast.app.wiring.startup.AppStartScope
 import dev.nightjar.mast.core.api.service.control.PolicyEngineApi
@@ -57,8 +58,15 @@ object PolicyEngineApiWiringModule {
         slots = slots.sortedBy { it.index },
         states = store.observe(),
         readDesired = { store.desired() },
-        writeLevel = { sim, level -> repository.setLevel(sim, level) },
-        refresh = { refresher.get().refresh() },
+        // The merge after the level change publishes the desired-state event, not the level write.
+        writeLevel = { sim, level -> repository.setLevel(sim, level, announce = false) },
+        refresh = {
+            when (val result = refresher.get().refresh()) {
+                is RefreshResult.Done -> result.changed.toSet()
+                RefreshResult.NoPresets -> emptySet()
+            }
+        },
+        announce = { sim -> repository.announce(sim) },
         writeOverride = { sim, featureId, value -> writeOverride(shields.get(), sim, featureId, value) },
         lockdowns = { lockdowns.get() },
         bindingLock = { coordinator.get().bindingLock },

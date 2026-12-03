@@ -14,6 +14,7 @@ import dagger.multibindings.IntoSet
 import dev.nightjar.mast.app.wiring.startup.AppStartOrder
 import dev.nightjar.mast.app.wiring.startup.AppStartTask
 import dev.nightjar.mast.app.wiring.oem.MatchedDeviceProfile
+import dev.nightjar.mast.core.api.security.NjLog
 import dev.nightjar.mast.core.api.service.platform.ExportFormat
 import dev.nightjar.mast.enforcement.backup.ModemBuildSource
 import dev.nightjar.mast.core.api.service.platform.Exporter
@@ -32,6 +33,7 @@ import dev.nightjar.mast.store.export.pdf.SummaryPdfRenderer
 import dev.nightjar.mast.store.export.qmdl.QmdlFilterMode
 import dev.nightjar.mast.store.export.qmdl.QmdlSliceExporter
 import dev.nightjar.mast.store.export.redact.OwnIdentifiers
+import dev.nightjar.mast.ui.incident.export.ExportProgressSource
 import dev.nightjar.mast.ui.incident.export.ExportSizeEstimator
 import dev.nightjar.mast.ui.incident.export.RecentExports
 import kotlinx.coroutines.CancellationException
@@ -79,6 +81,7 @@ object ExportWiringModule {
         slices: Provider<QmdlSliceExporter>,
         formats: Set<@JvmSuppressWildcards ExportFormat>,
         exportLog: Provider<ExportLogDao>,
+        hub: ExportProgressHub,
     ): Exporter =
         StoreExporter(
             assemble = { request -> withContext(Dispatchers.IO) { assembler.get() }.assemble(request) },
@@ -93,7 +96,18 @@ object ExportWiringModule {
                 val sha = StoreRecentExports.sha256Hex(file) ?: throw IOException("The kept file cannot be read")
                 exportLog.get().updateExportFile(exportId, sha, file.length())
             },
+            log = { line -> NjLog.i(EXPORT_LOG_TAG, line) },
+            progress = hub::report,
+            saveCopy = DocumentsExportSaver(context.contentResolver)::save,
         )
+
+    @Provides
+    @Singleton
+    fun progressHub(): ExportProgressHub = ExportProgressHub()
+
+    @Provides
+    @Singleton
+    fun progressSource(hub: ExportProgressHub): ExportProgressSource = hub
 
     @Provides
     @Singleton
@@ -135,6 +149,9 @@ object ExportWiringModule {
         profile = { profile.get().profile?.let { it.profile to it.version.toLong() } },
     )
 }
+
+/** The logcat tag of the one line that each export writes: the format and the outcome. */
+private const val EXPORT_LOG_TAG = "NightJarExport"
 
 /** The summary PDF renderer with the same strings, colours and text direction as the bundle's summary. */
 private fun summaryPdfRenderer(context: Context): SummaryPdfRenderer {

@@ -61,8 +61,11 @@ class LockdownNotSavedException(val reasonKey: String?) : IllegalStateException(
  * @param slots The SIM slots that the policy keeps a state for, in slot order.
  * @param states The stored policy state of every SIM: the current list, then each change.
  * @param readDesired Reads the stored desired values.
- * @param writeLevel Stores the level of one SIM slot.
- * @param refresh Merges and commits the desired state of every SIM again.
+ * @param writeLevel Stores the level of one SIM slot. It publishes no desired-state event: the merge
+ *   that follows does, so no reconcile pass runs on the desired entries of the old level.
+ * @param refresh Merges and commits the desired state of every SIM again. Returns the SIMs whose
+ *   entries changed; each of those commits published a desired-state event.
+ * @param announce Publishes a desired-state event for one SIM, so the reconciler runs a pass for it.
  * @param writeOverride Stores or removes a shield override. Returns null when it is stored, or the
  *   string resource key of the reason when it is refused.
  * @param lockdowns The Lockdown controller.
@@ -79,11 +82,12 @@ class AppPolicyEngine(
     states: Flow<List<PolicyState>>,
     private val readDesired: suspend () -> List<DesiredStateEntry>,
     private val writeLevel: suspend (SimSlot, Level) -> Unit,
-    private val refresh: suspend () -> Unit,
+    private val refresh: suspend () -> Set<SimSlot>,
     private val writeOverride: suspend (SimSlot, String, String?) -> String?,
     private val lockdowns: () -> LockdownController,
     private val bindingLock: () -> Mutex,
     private val scope: CoroutineScope,
+    private val announce: suspend (SimSlot) -> Unit = {},
     private val userChanges: UserChangeLedger = UserChangeLedger(),
     private val onUserChange: suspend () -> Unit = {},
     private val outcomes: UserPassOutcomes = UserPassOutcomes(),
@@ -137,7 +141,7 @@ class AppPolicyEngine(
         targets.forEach { userChanges.markSim(it) }
         // The level is stored, so the caller is done. The merge and the pass that follows run in the
         // engine scope: they never hold the caller or the binding lock.
-        scope.launch { mergeAfterLevelChange() }
+        scope.launch { mergeAfterLevelChange(targets) }
     }
 
     private suspend fun writeLevelLogged(slot: SimSlot, level: Level) {
@@ -153,14 +157,31 @@ class AppPolicyEngine(
         }
     }
 
-    private suspend fun mergeAfterLevelChange() {
-        try {
+    /**
+     * Merges the desired state of the new level. The level write published no event, so no pass ran
+     * on the entries of the old level. The commit of each changed SIM publishes the event that starts
+     * its pass. A target SIM whose entries stayed the same, or whose merge failed, gets the event
+     * here, so the user's change still gets a pass and an outcome.
+     */
+    private suspend fun mergeAfterLevelChange(targets: List<SimSlot>) {
+        val changed = try {
             refresh()
         } catch (e: CancellationException) {
             throw e
         } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
             // The level is stored. The next merge (any layer change or the app start) uses it.
             NjLog.w(TAG, "The desired state was not merged after the level change.", e)
+            emptySet()
+        }
+        for (sim in targets) {
+            if (sim in changed) continue
+            try {
+                announce(sim)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                NjLog.w(TAG, "No pass was asked for slot ${sim.index} after the level change.", e)
+            }
         }
     }
 
