@@ -17,7 +17,7 @@
     <string name="shield_restart_failed">The modem did not restart. Nothing changed.</string>
     <string name="shield_level_default_line">Level default: %1$s.</string>
     <string name="shield_level_default_part">%1$s at %2$s</string>
-    <string name="shield_not_on_phone">Not on this phone</string>
+    <string name="shield_not_on_phone">Absent on this phone</string>
     <string name="shield_value_from_level">from level</string>
     <string name="shield_applied_and">%1$s and %2$s</string>
     <string name="shield_applied_unreadable">Applied state: not readable</string>
@@ -26,8 +26,6 @@
     <string name="shield_held_restart">needs a modem restart</string>
     <string name="shield_held_unknown">waiting</string>
     <string name="shield_close">Close</string>
-    <string name="shield_reason_default">No description.</string>
-    <string name="shield_block_2g_reason">Removes 2G from the networks a SIM may use. A fake cell uses 2G to remove encryption.</string>
     <string name="shield_done">Done</string>
     <string name="shield_not_available">This change is not available now. NightJar changed nothing.</string>
     <string name="shield_failed">NightJar could not save the change. Nothing changed.</string>
@@ -58,6 +56,6 @@
     <string name="shield_check_sim">SIM</string>
     <string name="shield_check_call_forwarding">Call forwarding</string>
     <string name="shield_check_modem">Modem</string>
-    <string name="shield_stock_not_saved">Not saved</string>
+    <string name="shield_stock_not_saved">Unsaved</string>
     <string name="shield_sim_carrier_shared">%1$s \u00b7 SIM %2$d</string>
 </resources>

@@ -2,9 +2,7 @@
 <resources>
     <string name="rules_attack_title">On attack</string>
     <string name="rules_attack_lockdown">Lock down on attack (1 hour)</string>
-    <string name="rules_attack_lockdown_sub">A Threat starts a 1-hour Lockdown on the SIMs involved. Lockdown can drop calls on networks that are not encrypted 4G or 5G.</string>
     <string name="rules_attack_airplane">Airplane mode on attack (in Lockdown)</string>
-    <string name="rules_attack_airplane_sub">In Lockdown, a Threat enables airplane mode. Calls and data stop until you disable it.</string>
     <string name="rules_attack_not_known">Value not readable. Shown as off.</string>
     <string name="rules_attack_example_title">What a Threat does</string>
     <string name="rules_attack_example_aside">Example</string>
@@ -17,8 +15,7 @@
     <string name="rules_attack_level_prevent">Prevent</string>
     <string name="rules_attack_level_lockdown">Lockdown</string>
     <string name="rules_attack_lockdown_changes">What Lockdown changes</string>
-    <string name="rules_attack_towers_note">NightJar avoids a cell only after you mark it untrusted. To mark a cell, open its Cell screen.</string>
     <string name="rules_attack_not_available">This rule is not available now. Nothing changed.</string>
     <string name="rules_attack_saved">Saved.</string>
-    <string name="rules_attack_failed">Not saved. Nothing changed.</string>
+    <string name="rules_attack_failed">Unsaved. Nothing changed.</string>
 </resources>

@@ -257,6 +257,14 @@ class ShieldSheetStateTest {
             resumed += featureId
             state.value = state.value.filterTo(HashSet()) { it.featureId != featureId }
         }
+
+        override suspend fun release(featureId: String, sim: SimSlot?): Int {
+            val before = state.value
+            state.value = before.filterTo(HashSet()) {
+                !(it.featureId == featureId && (sim == null || it.sim == sim || it.sim == SimSlot.DEVICE))
+            }
+            return before.size - state.value.size
+        }
     }
 
     @Test

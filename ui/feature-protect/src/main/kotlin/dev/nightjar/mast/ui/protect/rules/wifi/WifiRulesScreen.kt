@@ -69,7 +69,6 @@ fun WifiRulesScreen(state: WifiRulesUiState, onBack: () -> Unit, onChoice: (Stri
                 .padding(horizontal = spacing.screenSide, vertical = spacing.m),
             verticalArrangement = Arrangement.spacedBy(spacing.screenGap),
         ) {
-            Body(stringResource(R.string.rules_wifi_intro))
             val counts = state.counts
             val countRows = when {
                 counts != null -> listOf(ROW_FAMILIAR, ROW_NEW)
@@ -85,13 +84,11 @@ fun WifiRulesScreen(state: WifiRulesUiState, onBack: () -> Unit, onChoice: (Stri
                     )
                     ROW_FAMILIAR -> NjRow(
                         title = stringResource(R.string.rules_wifi_familiar_count),
-                        sub = stringResource(R.string.rules_wifi_familiar_count_sub),
                         end = counts?.familiar?.toString(),
                         lead = { NjRowLead("wifi") },
                     )
                     ROW_NEW -> NjRow(
                         title = stringResource(R.string.rules_wifi_new_count),
-                        sub = stringResource(R.string.rules_wifi_new_count_sub),
                         end = counts?.seenNew?.toString(),
                         lead = { NjRowLead("wifi_1_bar") },
                     )
@@ -106,10 +103,8 @@ fun WifiRulesScreen(state: WifiRulesUiState, onBack: () -> Unit, onChoice: (Stri
                 OverrideRuleCard(
                     row = row,
                     title = stringResource(R.string.rules_wifi_calling),
-                    sub = stringResource(R.string.rules_wifi_calling_sub),
                     saving = row.featureId in state.rules.saving,
                     choiceLabel = { value -> stringResource(choiceRes(value)) },
-                    choiceSub = { value -> choiceSubRes(value)?.let { stringResource(it) } },
                     onChoice = { value -> onChoice(row.featureId, value) },
                 )
             }
@@ -130,15 +125,6 @@ internal fun choiceRes(value: String?): Int = when (value) {
     else -> R.string.rules_wifi_choice_other
 }
 
-/** The line under a Wi-Fi calling choice. Each line says what the choice does to Wi-Fi calling. */
-internal fun choiceSubRes(value: String?): Int? = when (value) {
-    null -> R.string.rules_wifi_choice_level_sub
-    VOWIFI_FAMILIAR_ONLY -> R.string.rules_wifi_choice_familiar_sub
-    VOWIFI_ALLOWED -> R.string.rules_wifi_choice_allowed_sub
-    VOWIFI_OFF -> R.string.rules_wifi_choice_off_sub
-    else -> null
-}
-
 private fun WifiNow.textRes(): Int = when (this) {
     WifiNow.NOT_AVAILABLE -> R.string.rules_wifi_now_not_available
     WifiNow.UNKNOWN -> R.string.rules_wifi_now_unknown
@@ -152,9 +138,4 @@ private fun OverrideNotice.textRes(): Int = when (this) {
     OverrideNotice.NOT_AVAILABLE_YET -> R.string.rules_wifi_not_available
     OverrideNotice.SAVED -> R.string.rules_wifi_saved
     OverrideNotice.FAILED -> R.string.rules_wifi_failed
-}
-
-@Composable
-private fun Body(text: String) {
-    Text(text = text, style = NjMastTheme.type.body, color = NjMastTheme.colors.text2)
 }

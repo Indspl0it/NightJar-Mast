@@ -41,16 +41,6 @@ fun ShieldKey.titleRes(): Int = when (this) {
     ShieldKey.LOCK_DOWN_ON_ATTACK -> R.string.protect_shield_lockdown_on_attack
 }
 
-/** The one-line meaning of a built-in shield. */
-fun ShieldKey.lineRes(): Int = when (this) {
-    ShieldKey.BLOCK_2G -> R.string.protect_shield_block_2g_line
-    ShieldKey.REQUIRE_ENCRYPTION -> R.string.protect_shield_require_encryption_line
-    ShieldKey.HIDE_SIM_ID -> R.string.protect_shield_hide_sim_id_line
-    ShieldKey.SILENT_SMS_ALERTS -> R.string.protect_shield_silent_sms_line
-    ShieldKey.CALL_FORWARDING_WATCH -> R.string.protect_shield_call_forwarding_line
-    ShieldKey.LOCK_DOWN_ON_ATTACK -> R.string.protect_shield_lockdown_on_attack_line
-}
-
 /** The parts of the radio that a built-in shield changes. Alert-only shields change nothing. */
 fun ShieldKey.touches(): Set<RadioTouch> = when (this) {
     ShieldKey.BLOCK_2G, ShieldKey.REQUIRE_ENCRYPTION, ShieldKey.LOCK_DOWN_ON_ATTACK -> setOf(RadioTouch.NetworkType)
@@ -74,11 +64,10 @@ fun Context.resolve(ref: StringRef?): String? {
 fun shieldDescriptor(item: ShieldItem): ShieldDescriptor {
     val context = LocalContext.current
     val title = context.resolve(item.title) ?: item.key?.let { stringResource(it.titleRes()) } ?: item.featureId
-    val line = context.resolve(item.summary) ?: item.key?.let { stringResource(it.lineRes()) }.orEmpty()
     return ShieldDescriptor(
         icon = item.icon,
         title = title,
-        line = line,
+        line = "",
         touches = item.key?.touches() ?: setOf(RadioTouch.NetworkType),
     )
 }

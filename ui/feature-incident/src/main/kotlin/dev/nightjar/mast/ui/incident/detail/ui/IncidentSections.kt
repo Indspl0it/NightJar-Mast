@@ -412,14 +412,6 @@ private fun SequenceBlock(state: IncidentUiState.Ready) {
             aside = stringResource(R.string.incident_sequence_aside, sim, first, last),
         )
         MessageSequence(data, Modifier.fillMaxWidth())
-        Text(
-            listOf(
-                stringResource(R.string.incident_sequence_legend_flagged),
-                stringResource(R.string.incident_sequence_legend_types),
-            ).joinToString(" · "),
-            style = NjMastTheme.type.rowSub,
-            color = NjMastTheme.colors.text3,
-        )
     }
 }
 
@@ -454,11 +446,6 @@ private fun RawEvents(state: IncidentUiState.Ready) {
                 color = NjMastTheme.colors.text3,
             )
         }
-        Text(
-            stringResource(R.string.incident_raw_legend),
-            style = NjMastTheme.type.rowSub,
-            color = NjMastTheme.colors.text3,
-        )
     }
 }
 

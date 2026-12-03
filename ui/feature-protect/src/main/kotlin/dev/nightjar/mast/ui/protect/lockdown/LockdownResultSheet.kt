@@ -41,7 +41,7 @@ import java.time.ZoneId
 private data class IssueRow(val title: String, val status: NjRowStatus)
 
 /**
- * The result of a Lockdown that is not fully on ("Lockdown on"): when it ends and which
+ * The result of a Lockdown that is not fully on (kit mockup "Lockdown on"): when it ends and which
  * settings return, the held and failed changes, the applied changes by SIM, the voice line, "End
  * lockdown" and "Done". NightJar does not retry a failed write, and the sheet says so. The sheet stays
  * open until the user taps Done or ends the Lockdown.
@@ -60,7 +60,7 @@ fun LockdownResultSheet(
     val failedDetail = stringResource(R.string.lockdown_result_failed_detail)
     val heldDetail = stringResource(R.string.lockdown_result_held_detail)
     NjSheetScaffold(paneTitle = title, onDismiss = onClose) {
-        SheetHead(title = title, line = untilLine(context, state.until, state.fromLevel, zone))
+        SheetHead(title = title, line = untilLine(context, state.until, zone))
         NjSectionLabel(title = stringResource(R.string.lockdown_result_held_failed), aside = rows.size.toString())
         NjGroupedList(items = rows, inSheet = true) { row ->
             AppliedChangeRow(
@@ -82,7 +82,7 @@ fun LockdownResultSheet(
 }
 
 /**
- * The Lockdown that waits for a call ("Lockdown held"): NightJar changes nothing during a call,
+ * The Lockdown that waits for a call (kit mockup "Lockdown held"): NightJar changes nothing during a call,
  * so the changes wait and apply when the call ends. It lists the changes that wait and the ones already
  * on, with "Cancel lockdown" and "Done".
  */
@@ -144,7 +144,7 @@ fun LockdownCallSheet(
 }
 
 @Composable
-private fun SheetHead(title: String, line: String) {
+private fun SheetHead(title: String, line: String?) {
     val colors = NjMastTheme.colors
     val type = NjMastTheme.type
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -154,7 +154,7 @@ private fun SheetHead(title: String, line: String) {
             color = colors.text1,
             modifier = Modifier.fillMaxWidth().semantics { heading() },
         )
-        Text(text = line, style = type.sub, color = colors.text2, modifier = Modifier.fillMaxWidth())
+        line?.let { Text(text = it, style = type.sub, color = colors.text2, modifier = Modifier.fillMaxWidth()) }
     }
 }
 
@@ -230,27 +230,23 @@ private fun issueTitles(context: Context, state: LockdownUiState, ids: List<Stri
     }.distinct()
 }
 
-/** "Until 15:16. Prevent settings return after that." and the forms for a place end or a user end. */
-internal fun untilLine(context: Context, until: LockdownUntil?, from: Level?, zone: ZoneId): String {
-    val level = from?.takeIf { it != Level.LOCKDOWN }?.let { context.getString(it.lockdownLevelRes()) }
-        ?: context.getString(R.string.lockdown_result_previous)
-    return when (until) {
-        is LockdownUntil.At -> context.getString(R.string.lockdown_result_until_at, clockText(until.untilMs, zone), level)
-        LockdownUntil.LeaveArea -> context.getString(R.string.lockdown_result_until_area, level)
-        LockdownUntil.UserStops -> context.getString(R.string.lockdown_result_until_stop, level)
-        null -> context.getString(R.string.lockdown_result_no_retry)
-    }
+/** "Until 15:16" and the forms for a place end or a user end. Null when the end is not known. */
+internal fun untilLine(context: Context, until: LockdownUntil?, zone: ZoneId): String? = when (until) {
+    is LockdownUntil.At -> context.getString(R.string.lockdown_result_until_at, clockText(until.untilMs, zone))
+    LockdownUntil.LeaveArea -> context.getString(R.string.lockdown_result_until_area)
+    LockdownUntil.UserStops -> context.getString(R.string.lockdown_result_until_stop)
+    null -> null
 }
 
 /**
  * The voice line of the Lockdown sheets, or null when no voice hold source is bound.
  *
  * - A SIM where 2G stays on gets its reason, one line per SIM.
- * - Otherwise the line states what the voice guard does: 2G stays on for a SIM until VoLTE is ready.
+ * - Otherwise there is no line.
  */
 internal fun voiceLine(context: Context, state: LockdownUiState): String? {
     if (!state.voiceKnown) return null
-    if (state.voiceHolds.isEmpty()) return context.getString(R.string.lockdown_voice_ready)
+    if (state.voiceHolds.isEmpty()) return null
     return state.voiceHolds.entries
         .sortedBy { it.key }
         .joinToString("\n") { (index, hold) ->

@@ -90,7 +90,6 @@ fun RestoreEverythingSheet(
                             stringResource(R.string.restore_starting)
                         },
                     )
-                    Body(stringResource(R.string.restore_running_note))
                     NjButton(stringResource(R.string.restore_close), onClose, style = NjButtonStyle.Outlined)
                 }
                 RestoreStep.DONE -> ResultContent(state, onRestore, onClose)
@@ -128,9 +127,7 @@ private fun ReviewContent(state: RestoreUiState, onRestore: () -> Unit, onClose:
         )
         // One row for each setting, with the feature name as the title and the SIM as the sub line.
         NjGroupedList(items = state.review, inSheet = true) { item -> ReviewRow(item) }
-        Body(stringResource(R.string.restore_review_kept))
     } else {
-        Body(stringResource(R.string.restore_review_line))
         Body(stringResource(R.string.restore_review_unknown))
     }
     NjButtonRow {

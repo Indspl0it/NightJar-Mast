@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The line under the sheet title. -->
-    <string name="export_lead">The file stays on this phone until you share it.</string>
     <!-- Range control: what the file covers. -->
-    <string name="export_range_incident">This incident</string>
+    <string name="export_range_incident">This alert</string>
     <!-- The range that the screen showed when the sheet opened, for example the Timeline window. -->
     <string name="export_range_shown">Shown range</string>
     <string name="export_range_day">Day</string>
     <string name="export_range_week">7 days</string>
     <string name="export_building">Making the file…</string>
+    <string name="export_progress_reading">Reading records · %1$s</string>
+    <string name="export_progress_saving">Saving to Documents/NightJar/Mast…</string>
+    <string name="export_saved">Saved in Documents/NightJar/Mast · %1$s</string>
+    <string name="export_save_failed">Save to Documents failed</string>
     <string name="export_ready">File ready · %1$s</string>
     <string name="export_shared">Shared · %1$s</string>
     <string name="export_empty">Nothing to export in this range.</string>
@@ -23,7 +25,7 @@
     <!-- Why the PCAP choice is off: the modem log holds the radio messages encrypted. -->
     <string name="export_pcap_encrypted_logs">Messages are encrypted in this phone\'s logs</string>
     <!-- Why the PCAP choice is off: the phone gives no modem log (no root or no diagnostic port). -->
-    <string name="export_pcap_no_modem_log">No modem log on this phone</string>
+    <string name="export_pcap_no_modem_log">Modem log absent on this phone</string>
     <!-- Why the PCAP choice is off: NightJar does not know if the messages in the log are plain. -->
     <string name="export_pcap_tier_unknown">Modem log type not known</string>
     <!-- Export sheet: heading of the list of earlier exports. -->

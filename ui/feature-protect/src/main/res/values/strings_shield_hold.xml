@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="protect_hold_waiting_for_hook">Waiting for the LSPosed hook. It runs when the hook links.</string>
-    <string name="protect_hold_not_ready">Not ready yet. It runs when the phone is ready.</string>
+    <string name="protect_hold_not_ready">Pending. It runs when the phone is ready.</string>
     <string name="protect_hold_paused_by_guard">The phone keeps changing this back. NightJar stopped setting it.</string>
     <string name="protect_hold_unsupported">This phone has no path for it</string>
     <string name="rules_modem_problem_hook">Last change not applied: waiting for the LSPosed hook. It runs when the hook links</string>

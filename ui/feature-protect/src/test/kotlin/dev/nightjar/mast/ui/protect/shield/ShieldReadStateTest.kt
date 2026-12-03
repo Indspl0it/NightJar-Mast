@@ -170,10 +170,10 @@ class ShieldReadStateTest {
     @Test
     fun `a SIM row shows its carrier name and falls back to the SIM number`() {
         val rows = listOf(row(0, AppliedState.APPLIED, readback = 0L), row(1, AppliedState.APPLIED, readback = 0L))
-        val named = simStatesOf(context, rows, listOf(1, 2), mapOf(0 to "Carrier A"))
-        assertThat(named.rows.map { it.title }).containsExactly("Carrier A", "SIM 2").inOrder()
-        val same = simStatesOf(context, rows, listOf(1, 2), mapOf(0 to "Carrier A", 1 to "Carrier A"))
-        assertThat(same.rows.map { it.title }).containsExactly("Carrier A \u00b7 SIM 1", "Carrier A \u00b7 SIM 2").inOrder()
+        val named = simStatesOf(context, rows, listOf(1, 2), mapOf(0 to "Airtel"))
+        assertThat(named.rows.map { it.title }).containsExactly("Airtel", "SIM 2").inOrder()
+        val same = simStatesOf(context, rows, listOf(1, 2), mapOf(0 to "Airtel", 1 to "Airtel"))
+        assertThat(same.rows.map { it.title }).containsExactly("Airtel \u00b7 SIM 1", "Airtel \u00b7 SIM 2").inOrder()
     }
 
     private fun preview(simIndex: Int?, stock: String?, saved: Boolean = true) =

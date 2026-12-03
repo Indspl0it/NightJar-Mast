@@ -33,6 +33,10 @@ internal abstract class ProtectSourcesModule {
     @BindsOptionalOf
     abstract fun protectionStateReader(): ProtectionStateReader
 
+    /** The modem log state, for the Encryption column of the allowed grid. Without it an unread value is a dash. */
+    @BindsOptionalOf
+    abstract fun protectModemLogsSource(): ProtectModemLogsSource
+
     @BindsOptionalOf
     abstract fun featureDescriptorSource(): FeatureDescriptorSource
 

@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Top bar and states -->
-    <string name="incident_title">Incident</string>
-    <string name="incident_loading">Loading incident</string>
-    <string name="incident_unavailable">Incident: not available</string>
-    <string name="incident_unavailable_sub">This build has no incident source, or reading it failed.</string>
-    <string name="incident_not_found">Incident: not found</string>
-    <string name="incident_not_found_sub">Clearing old data can remove an incident.</string>
+    <string name="incident_title">Alert</string>
+    <string name="incident_loading">Loading alert</string>
+    <string name="incident_unavailable">Alert: not available</string>
+    <string name="incident_not_found">Alert: not found</string>
 
     <!-- Verdict words -->
     <string name="incident_verdict_bad">Threat</string>
@@ -61,16 +59,16 @@
     <string name="incident_signal_seen">Seen %1$s</string>
 
     <!-- Network chart legend -->
-    <string name="incident_legend_incident">Incident</string>
-    <string name="incident_legend_not_encrypted">Not encrypted</string>
+    <string name="incident_legend_incident">Alert</string>
+    <string name="incident_legend_not_encrypted">Unencrypted</string>
     <string name="incident_legend_change">NightJar change</string>
-    <string name="incident_legend_hatched">Not visible</string>
+    <string name="incident_legend_hatched">Unseen</string>
     <string name="incident_legend_rate_bin">Identity requests</string>
     <string name="incident_legend_rate_usual">Usual range</string>
 
     <!-- Why box -->
-    <string name="incident_why_worth_title">Not a threat</string>
-    <string name="incident_why_no_strong">No strong signal.</string>
+    <string name="incident_why_worth_title">Benign</string>
+    <string name="incident_why_no_strong">Strong signal: none.</string>
     <string name="incident_why_no_change">NightJar changed nothing.</string>
 
     <!-- Cell section -->
@@ -105,9 +103,7 @@
     <string name="incident_sequence_phone_sim">SIM %1$d</string>
     <string name="incident_sequence_phone_device">All SIMs</string>
     <string name="incident_sequence_cell">Cell</string>
-    <string name="incident_sequence_cell_unknown">Not visible</string>
-    <string name="incident_sequence_legend_flagged">Outlined and bold = flagged by NightJar</string>
-    <string name="incident_sequence_legend_types">Message types only</string>
+    <string name="incident_sequence_cell_unknown">Unseen</string>
     <string name="incident_raw_events">Raw events</string>
     <plurals name="incident_raw_rows">
         <item quantity="one">%1$d row</item>
@@ -117,9 +113,8 @@
         <item quantity="one">%1$d more row is not shown.</item>
         <item quantity="other">%1$d more rows are not shown.</item>
     </plurals>
-    <string name="incident_raw_legend">Bold rows are flagged</string>
     <string name="incident_events_unavailable">Modem events: not available on this build</string>
-    <string name="incident_events_none">Modem events: none cited by this incident</string>
+    <string name="incident_events_none">Modem events: none cited by this alert</string>
     <string name="incident_cell_at">Cell at %1$s</string>
     <string name="incident_id_plmn">PLMN</string>
     <string name="incident_id_area">Area</string>

@@ -6,7 +6,6 @@
     <string name="restore_cancel">Cancel</string>
     <string name="restore_confirm">Restore</string>
     <string name="restore_review_loading">NightJar reads the list of changed settings.</string>
-    <string name="restore_review_line">Puts back the stock value of each setting NightJar changed.</string>
     <string name="restore_review_empty">Nothing to restore</string>
     <string name="restore_review_unknown">NightJar cannot read the list of changed settings. Restore still puts back the modem settings that the bridge logged.</string>
     <plurals name="restore_review_puts_back">
@@ -19,7 +18,6 @@
     </plurals>
     <string name="restore_review_changes">Changes</string>
     <string name="restore_review_aside">Now → stock</string>
-    <string name="restore_review_kept">Places, schedule and untrusted cells are kept.</string>
     <string name="restore_review_values">%1$s → %2$s</string>
     <string name="restore_review_changed">Changed</string>
     <string name="restore_review_stock">Stock</string>
@@ -31,7 +29,6 @@
     <string name="restore_not_available">Restore is not available now. NightJar changed nothing.</string>
     <string name="restore_starting">NightJar restores the settings.</string>
     <string name="restore_running">NightJar restores the settings: %1$d of %2$d done.</string>
-    <string name="restore_running_note">You can close this sheet. The restore continues.</string>
     <string name="restore_done">NightJar restored %1$d of %2$d changes.</string>
     <plurals name="restore_done_failed">
         <item quantity="one">%d change did not go back. Open Restore everything again when the bridge is connected.</item>

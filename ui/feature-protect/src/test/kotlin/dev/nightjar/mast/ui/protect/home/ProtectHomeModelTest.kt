@@ -26,6 +26,7 @@ import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.ui.design.chart.core.ChartNetworkType
 import dev.nightjar.mast.ui.design.component.protect.RadioAllowance
 import dev.nightjar.mast.ui.protect.home.ui.allowedMatrixRows
+import dev.nightjar.mast.ui.protect.home.vm.ProtectModemLogsSource
 import dev.nightjar.mast.ui.protect.home.vm.ProtectNotice
 import dev.nightjar.mast.ui.protect.home.vm.ProtectReadPart
 import dev.nightjar.mast.ui.protect.home.vm.ProtectViewModel
@@ -136,7 +137,9 @@ class ProtectHomeModelTest {
         reconciler: ReconcilerApi? = null,
         radio: RadioLiveFeed? = null,
         snapshots: StockSnapshotFeed? = null,
+        modemLogs: ProtectModemLogsSource? = null,
     ) = ProtectViewModel(
+        modemLogs = modemLogs,
         reader = null,
         descriptorSource = null,
         clock = clock,
@@ -183,8 +186,50 @@ class ProtectHomeModelTest {
         assertThat(second.wifiCallingText).isEqualTo("Familiar")
         val first = rows[0]
         assertThat(first.allowance.values.toSet()).containsExactly(RadioAllowance.Unknown)
-        assertThat(first.locked).isFalse()
+        assertThat(first.locked).isTrue()
         assertThat(first.wifiCalling).isNull()
+    }
+
+    @Test
+    fun `encryption shows the lock when required, the optional word when allowed off, and the lock when unread`() {
+        fun row(require: Boolean?) = allowedMatrixRows(
+            AllowedNow(rows = listOf(AllowedRow(sim = SimSlot(0), generations = emptyMap(), requireEncryption = require))),
+            simLabel = { "SIM $it" },
+            familiarText = "Familiar",
+            optionalText = "Optional",
+        ).single()
+        assertThat(row(true).locked).isTrue()
+        assertThat(row(true).encryptionText).isNull()
+        assertThat(row(false).locked).isFalse()
+        assertThat(row(false).encryptionText).isEqualTo("Optional")
+        assertThat(row(null).locked).isTrue()
+        assertThat(row(null).encryptionText).isNull()
+        assertThat(row(null).modemLogsEncrypted).isFalse()
+    }
+
+    @Test
+    fun `an unread encryption value reads as locked whatever the modem logs say`() {
+        fun row(require: Boolean?) = allowedMatrixRows(
+            AllowedNow(rows = listOf(AllowedRow(sim = SimSlot(0), generations = emptyMap(), requireEncryption = require))),
+            simLabel = { "SIM $it" },
+            familiarText = "Familiar",
+            optionalText = "Optional",
+            logsEncrypted = true,
+        ).single()
+        assertThat(row(null).modemLogsEncrypted).isFalse()
+        assertThat(row(null).locked).isTrue()
+        assertThat(row(false).modemLogsEncrypted).isFalse()
+        assertThat(row(false).encryptionText).isEqualTo("Optional")
+        assertThat(row(true).modemLogsEncrypted).isFalse()
+        assertThat(row(true).locked).isTrue()
+    }
+
+    @Test
+    fun `the modem log state reaches the screen state and a failed source reads as not encrypted`() = runTest {
+        val on = model(modemLogs = ProtectModemLogsSource { flowOf(true) })
+        assertThat(on.uiState.value.modemLogsEncrypted).isTrue()
+        val failing = model(modemLogs = ProtectModemLogsSource { kotlinx.coroutines.flow.flow { throw IllegalStateException("profile") } })
+        assertThat(failing.uiState.value.modemLogsEncrypted).isFalse()
     }
 
     @Test
@@ -305,10 +350,11 @@ class ProtectHomeModelTest {
     }
 
     @Test
-    fun `resume asks the reconciler for a user run`() = runTest {
+    fun `resume with no hold source still asks the reconciler for a user run`() = runTest {
         val reconciler = StubReconciler()
         val vm = model(reconciler = reconciler)
-        vm.onResumePaused()
+        vm.onResumePaused("block_2g", SimSlot(0))
+        testScheduler.advanceUntilIdle()
         assertThat(reconciler.reasons).containsExactly(ReconcileReason.USER)
     }
 

@@ -46,6 +46,7 @@ import dev.nightjar.mast.dal.api.provider.extra.HookState
 import dev.nightjar.mast.ui.protect.rules.places.PlaceRule
 import dev.nightjar.mast.ui.protect.rules.places.PlaceRulesPort
 import dev.nightjar.mast.ui.protect.rules.schedule.ScheduleRulesPort
+import dev.nightjar.mast.ui.protect.shield.ShieldDriftHolds
 import dev.nightjar.mast.ui.protect.state.lockdown.LockdownEndStep
 import dev.nightjar.mast.ui.protect.state.lockdown.lockdownUntil
 import dev.nightjar.mast.ui.protect.state.hold.ShieldHold
@@ -92,6 +93,8 @@ class ProtectViewModel internal constructor(
     schedules: ScheduleRulesPort? = null,
     radio: RadioLiveFeed? = null,
     snapshots: StockSnapshotFeed? = null,
+    private val driftHolds: ShieldDriftHolds? = null,
+    modemLogs: ProtectModemLogsSource? = null,
 ) : ViewModel() {
 
     @Inject
@@ -109,6 +112,8 @@ class ProtectViewModel internal constructor(
         schedules: Optional<ScheduleRulesPort>,
         radio: Optional<RadioLiveFeed>,
         snapshots: Optional<StockSnapshotFeed>,
+        driftHolds: Optional<ShieldDriftHolds>,
+        modemLogs: Optional<ProtectModemLogsSource>,
     ) : this(
         reader.orElse(null),
         descriptorSource.orElse(null),
@@ -124,9 +129,21 @@ class ProtectViewModel internal constructor(
         schedules.orElse(null),
         radio.orElse(null),
         snapshots.orElse(null),
+        driftHolds.orElse(null),
+        modemLogs.orElse(null),
     )
 
     private val local = MutableStateFlow(LocalState())
+
+    /** True while the modem logs are encrypted. False until the source answers, and when it fails. */
+    private val logsEncrypted: Flow<Boolean> = (modemLogs?.encrypted() ?: flowOf(false))
+        .catch { error ->
+            if (error is CancellationException) throw error
+            NjLog.w(TAG, "modem log state not readable: ${error.javaClass.simpleName}")
+            emit(false)
+        }
+        .onStart { emit(false) }
+        .distinctUntilChanged()
 
     /** The sources that failed. A source that emits again leaves the set. */
     private val unreadable = MutableStateFlow<Set<ProtectReadPart>>(emptySet())
@@ -310,8 +327,8 @@ class ProtectViewModel internal constructor(
         descriptorFlow,
         sideFlow,
         extraFlow,
-        combine(local, unreadable) { state, parts -> state to parts },
-    ) { result, descriptors, (hook, places, held, outcome, connected), extra, (local, failedParts) ->
+        combine(local, unreadable, logsEncrypted) { state, parts, logs -> Triple(state, parts, logs) },
+    ) { result, descriptors, (hook, places, held, outcome, connected), extra, (local, failedParts, encryptedLogs) ->
         val state = (result as? StateResult.Value)?.state
         val overrides = extra.desired
             .filter { it.source == OVERRIDE_SOURCE }
@@ -338,6 +355,7 @@ class ProtectViewModel internal constructor(
             applyOutcome = if (local.wantedLevel == null) outcome else null,
             allowed = extra.allowed,
             connected = connected,
+            modemLogsEncrypted = encryptedLogs,
             applied = appliedItems(extra.applied, descriptors),
             rules = RulesSummary(
                 placesCount = places ?: state?.placesCount,
@@ -465,16 +483,38 @@ class ProtectViewModel internal constructor(
     }
 
     /**
-     * The user tapped Resume on a paused change. NightJar runs the reconciler for a user request, so
-     * the paused change applies again. Without a reconciler the screen says so and changes nothing.
+     * The user tapped Resume on the paused change of [featureId] on [sim] (null: every SIM). The
+     * reconciler skips a feature while its drift hold stays, so the tap first ends the hold through
+     * the same path as the shield sheet, then asks for one user run: the change applies at once.
+     * Without a reconciler the screen says so and changes nothing. A hold that cannot be ended says
+     * that the change failed, and no run starts, because that run would skip the feature again.
      */
-    fun onResumePaused() {
+    fun onResumePaused(featureId: String, sim: SimSlot?) {
         val engineRun = reconciler
+        val simText = sim?.let { if (it == SimSlot.DEVICE) "device" else "${it.index + 1}" } ?: "all"
         if (engineRun == null) {
+            NjLog.i(TAG, "resume tap: feature=$featureId sim=$simText result=no_reconciler")
             showNotice(ProtectNotice.ACTION_NOT_AVAILABLE_YET)
             return
         }
-        engineRun.requestRun(ReconcileReason.USER)
+        val holds = driftHolds
+        viewModelScope.launch {
+            val released = if (holds == null) {
+                null
+            } else {
+                try {
+                    holds.release(featureId, sim)
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    NjLog.w(TAG, "resume tap: feature=$featureId sim=$simText result=release_failed:${error.javaClass.simpleName}")
+                    showNotice(ProtectNotice.CHANGE_FAILED)
+                    return@launch
+                }
+            }
+            NjLog.i(TAG, "resume tap: feature=$featureId sim=$simText released=${released ?: "no_holds_source"} result=run")
+            engineRun.requestRun(ReconcileReason.USER)
+        }
     }
 
     /** The screen showed the notice. */

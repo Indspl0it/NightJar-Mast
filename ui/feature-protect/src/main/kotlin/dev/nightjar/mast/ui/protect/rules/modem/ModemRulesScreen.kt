@@ -121,7 +121,6 @@ fun ModemRulesScreen(
             verticalArrangement = Arrangement.spacedBy(spacing.screenGap),
         ) {
             ProviderSlotHost(slot = StateSlotKey.RULES_MODEM_BANNER, providers = providers)
-            Body(stringResource(R.string.rules_modem_intro))
             BackupHeader(state.backup, onOpenBackup)
             NjSection(title = stringResource(R.string.rules_modem_hardening))
             RuleList(
@@ -184,14 +183,12 @@ private fun RuleList(
         return
     }
     val context = LocalContext.current
-    val fallback = stringResource(R.string.rules_modem_reason_default)
     val restart = stringResource(R.string.rules_modem_restart)
     NjGroupedList(items = items) { item ->
         val title = context.resolve(item.title) ?: item.featureId
         val problem = item.problem?.let { stringResource(ruleProblemText(it)) }
         val line = listOfNotNull(
             problem,
-            context.resolve(item.summary) ?: fallback,
             // A row that cannot work now has no value to show, and its text must not disagree with its switch.
             stringResource(currentValueText(item.current))
                 .takeIf { problem == null && item.availability == ShieldAvailability.AVAILABLE },
@@ -221,7 +218,6 @@ fun BackupFlowSheet(state: ModemRulesUiState, onStart: () -> Unit, onCopy: () ->
             color = NjMastTheme.colors.text1,
             modifier = Modifier.semantics { heading() },
         )
-        Body(stringResource(R.string.rules_modem_flow_intro))
         Text(
             text = stringResource(R.string.rules_modem_flow_partitions),
             style = NjMastTheme.type.rowTitle,

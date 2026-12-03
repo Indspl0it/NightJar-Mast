@@ -24,6 +24,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -149,6 +151,8 @@ sealed interface ShareState {
  * @property recent the newest earlier exports with the state of their files. Empty while not known.
  * @property ranges the ranges the sheet offers, in order. Empty hides the range control.
  * @property range the range in use. It is one of [ranges] when [ranges] is not empty.
+ * @property progress the step of the file in progress, or the end of the save into Documents. Null
+ *   when the build has no progress source or no file was made yet.
  */
 data class ExportUiState(
     val scope: ExportScope,
@@ -161,6 +165,7 @@ data class ExportUiState(
     val recent: List<RecentExport> = emptyList(),
     val ranges: List<ExportRange> = emptyList(),
     val range: ExportRange = ExportRange.WEEK,
+    val progress: ExportProgress? = null,
 ) {
     /** The size of the last built file, when known. */
     val bytes: Long?
@@ -188,7 +193,9 @@ class ExportViewModel @Inject constructor(
     estimator: Optional<ExportSizeEstimator> = Optional.empty(),
     registry: Optional<CapabilityRegistry> = Optional.empty(),
     recentExports: Optional<RecentExports> = Optional.empty(),
+    progressSource: Optional<ExportProgressSource> = Optional.empty(),
 ) : ViewModel() {
+    private val progressFlow: Flow<ExportProgress?> = progressSource.orElse(null)?.progress ?: flowOf(null)
     private val exporter = exporter.orElse(null)
     private val recentSource = recentExports.orElse(null)
     private val recent = MutableStateFlow<List<RecentExport>>(emptyList())
@@ -213,6 +220,9 @@ class ExportViewModel @Inject constructor(
 
     /** The build in progress, or null. Main thread only. */
     private var build: Job? = null
+
+    /** The number of the newest build, so an older build that ends late never sets the state. Main thread only. */
+    private var buildSeq = 0L
 
     private val chosenRange = MutableStateFlow<ExportRange?>(null)
 
@@ -317,7 +327,9 @@ class ExportViewModel @Inject constructor(
     val uiState: StateFlow<ExportUiState?> =
         combine(combine(scope, choices, share, estimate, recent) { s, c, sh, e, r ->
             s?.let { ExportUiState(it, c.format, c.mask, c.location, sh, e, c.block, r) }
-        }, ranges, range) { base, offered, current -> base?.copy(ranges = offered, range = current) }
+        }, ranges, range, progressFlow) { base, offered, current, step ->
+            base?.copy(ranges = offered, range = current, progress = step)
+        }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
     /**
@@ -394,24 +406,37 @@ class ExportViewModel @Inject constructor(
         val frozenMask = current.maskIdentifiers
         val frozenLocation = current.includeLocation
         share.value = ShareState.Building
+        val seq = ++buildSeq
         build = viewModelScope.launch {
-            val outcome = try {
-                when (val result = export.export(requestOf(current.scope, frozenFormat, frozenMask, frozenLocation))) {
-                    is ExportResult.Written -> ShareState.Ready(result.location, result.bytes)
-                    ExportResult.Empty -> ShareState.Empty
-                    is ExportResult.Refused -> ShareState.Failed(result.detail)
-                    is ExportResult.Failed -> ShareState.Failed(result.error)
+            var settled = false
+            try {
+                val outcome = try {
+                    when (val result = export.export(requestOf(current.scope, frozenFormat, frozenMask, frozenLocation))) {
+                        is ExportResult.Written -> ShareState.Ready(result.location, result.bytes)
+                        ExportResult.Empty -> ShareState.Empty
+                        is ExportResult.Refused -> ShareState.Failed(result.detail)
+                        is ExportResult.Failed -> ShareState.Failed(result.error)
+                    }
+                } catch (e: CancellationException) {
+                    // Only a cancel of this build (a new choice, or the sheet closing) ends it quietly.
+                    // A cancellation thrown from below while this build still runs is a failed export.
+                    ensureActive()
+                    ShareState.Failed(e.message)
+                } catch (e: Exception) {
+                    ShareState.Failed(e.message)
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                ShareState.Failed(e.message)
+                // An exporter can finish after a cancel. A cancelled build never sets the state.
+                ensureActive()
+                val formatNow = effectiveFormat(chosenFormat.value, pcapBlock.value)
+                share.value = if (formatNow == frozenFormat && mask.value == frozenMask && location.value == frozenLocation) outcome else ShareState.Idle
+                settled = true
+                refreshRecent()
+            } finally {
+                // Every way out of the newest build leaves Building, including an Error and a cancel.
+                if (!settled && seq == buildSeq && share.value == ShareState.Building) {
+                    share.value = if (isActive) ShareState.Failed(null) else ShareState.Idle
+                }
             }
-            // An exporter can finish after a cancel. A cancelled build never sets the state.
-            ensureActive()
-            val formatNow = effectiveFormat(chosenFormat.value, pcapBlock.value)
-            share.value = if (formatNow == frozenFormat && mask.value == frozenMask && location.value == frozenLocation) outcome else ShareState.Idle
-            refreshRecent()
         }
     }
 
@@ -513,4 +538,7 @@ abstract class ExportModule {
 
     @BindsOptionalOf
     abstract fun recentExports(): RecentExports
+
+    @BindsOptionalOf
+    abstract fun progressSource(): ExportProgressSource
 }

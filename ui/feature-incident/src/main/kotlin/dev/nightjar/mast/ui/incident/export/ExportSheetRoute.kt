@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.text.format.Formatter
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +38,7 @@ import dev.nightjar.mast.ui.design.component.sheet.ExportSheet
 import dev.nightjar.mast.ui.design.theme.NjMastTheme
 import dev.nightjar.mast.ui.incident.R
 import dev.nightjar.mast.ui.incident.detail.ui.clockLabel
+import java.text.NumberFormat
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -93,7 +95,7 @@ fun ExportSheetContent(
     val context = LocalContext.current
     val resources = LocalResources.current
     ExportSheet(
-        subtitle = resources.getString(R.string.export_lead),
+        subtitle = "",
         ranges = state.ranges.map { resources.getString(it.labelRes()) },
         selectedRange = state.ranges.indexOf(state.range),
         onRangeChange = { index -> state.ranges.getOrNull(index)?.let(onRange) },
@@ -173,9 +175,14 @@ internal fun statusLine(context: Context, state: ExportUiState): String {
                 else -> context.getString(R.string.export_estimate_about, size(context, estimate.bytes))
             }
         }
-        ShareState.Building -> parts += context.getString(R.string.export_building)
-        is ShareState.Ready -> parts += context.getString(R.string.export_ready, size(context, share.bytes))
-        is ShareState.Shared -> parts += context.getString(R.string.export_shared, size(context, share.bytes))
+        ShareState.Building -> parts += when (val step = state.progress) {
+            is ExportProgress.Reading ->
+                context.getString(R.string.export_progress_reading, NumberFormat.getIntegerInstance().format(step.records))
+            ExportProgress.Saving -> context.getString(R.string.export_progress_saving)
+            else -> context.getString(R.string.export_building)
+        }
+        is ShareState.Ready -> parts += builtLine(context, state, share.bytes, R.string.export_ready)
+        is ShareState.Shared -> parts += builtLine(context, state, share.bytes, R.string.export_shared)
         ShareState.Empty -> parts += context.getString(R.string.export_empty)
         is ShareState.Failed -> parts += context.getString(R.string.export_failed)
         ShareState.Unavailable -> parts += context.getString(R.string.export_unavailable)
@@ -183,6 +190,20 @@ internal fun statusLine(context: Context, state: ExportUiState): String {
     if (!state.maskIdentifiers) parts += context.getString(R.string.export_unmasked_warning)
     // One part per line: the size line has no full stop, so a space would run both parts together.
     return parts.joinToString("\n")
+}
+
+/**
+ * The line of a built file: where it was saved, or the plain result line. A failed save adds its own
+ * line, because the file is still ready to share.
+ */
+private fun builtLine(context: Context, state: ExportUiState, bytes: Long, @StringRes plain: Int): String {
+    val shown = size(context, bytes)
+    return when (state.progress) {
+        ExportProgress.Saved -> context.getString(R.string.export_saved, shown)
+        ExportProgress.SaveFailed ->
+            context.getString(plain, shown) + "\n" + context.getString(R.string.export_save_failed)
+        else -> context.getString(plain, shown)
+    }
 }
 
 private fun size(context: Context, bytes: Long): String = Formatter.formatShortFileSize(context, bytes)

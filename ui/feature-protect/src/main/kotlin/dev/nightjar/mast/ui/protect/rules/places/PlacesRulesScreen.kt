@@ -283,14 +283,13 @@ private fun AddPlace(actions: PlacesActions) {
     Column(verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.s)) {
         NjSectionLabel(title = stringResource(R.string.rules_places_add))
         NjGroupedList(items = ADD_METHODS) { method ->
-            val (title, sub, icon, onClick) = when (method) {
-                AddMethod.CITY -> AddRow(R.string.rules_places_add_city, R.string.rules_places_add_city_sub, "search", actions.onAddCity)
-                AddMethod.HERE -> AddRow(R.string.rules_places_add_here, R.string.rules_places_add_here_sub, "my_location", actions.onAddPlace)
-                AddMethod.MAP -> AddRow(R.string.rules_places_add_map, R.string.rules_places_add_map_sub, "location_on", actions.onPickOnMap)
+            val (title, icon, onClick) = when (method) {
+                AddMethod.CITY -> AddRow(R.string.rules_places_add_city, "search", actions.onAddCity)
+                AddMethod.HERE -> AddRow(R.string.rules_places_add_here, "my_location", actions.onAddPlace)
+                AddMethod.MAP -> AddRow(R.string.rules_places_add_map, "location_on", actions.onPickOnMap)
             }
             NjRow(
                 title = stringResource(title),
-                sub = stringResource(sub),
                 lead = { NjRowLead(icon) },
                 showChevron = true,
                 onClick = onClick,
@@ -303,7 +302,7 @@ private enum class AddMethod { CITY, HERE, MAP }
 
 private val ADD_METHODS = AddMethod.entries.toList()
 
-private data class AddRow(val title: Int, val sub: Int, val icon: String, val onClick: () -> Unit)
+private data class AddRow(val title: Int, val icon: String, val onClick: () -> Unit)
 
 /**
  * The city search sheet: the search field, the results, the area, the level and the buttons. The
@@ -336,14 +335,6 @@ private fun CitySheet(picker: CityPicker, actions: PlacesActions) {
                         NjChipItem(label, selected = area == picker.area)
                     },
                     onChipClick = { index -> areas.getOrNull(index)?.let(actions.onCityArea) },
-                )
-                Text(
-                    text = when (picker.area) {
-                        CityArea.Boundary -> stringResource(R.string.rules_places_city_area_boundary_note, city.region.ifBlank { city.country })
-                        else -> stringResource(R.string.rules_places_city_area_radius_note)
-                    },
-                    style = NjMastTheme.type.sub,
-                    color = NjMastTheme.colors.text3,
                 )
             }
             Column(verticalArrangement = Arrangement.spacedBy(spacing.s)) {
@@ -434,7 +425,6 @@ private fun PlaceEditorCard(editor: PlaceEditor, saving: Boolean, actions: Place
                 ?: editor.number?.let { stringResource(R.string.rules_places_item, it) }
                 ?: stringResource(R.string.rules_places_editor_new)
             Text(text = name, style = NjMastTheme.type.cardTitle, color = NjMastTheme.colors.text1)
-            if (editor.id == null) Note(stringResource(R.string.rules_places_editor_new_note))
             FieldLabel(stringResource(R.string.rules_places_editor_level))
             NjSegmented(
                 segments = PLACE_LEVELS.map { NjSegment(stringResource(it.textRes())) },
@@ -526,14 +516,4 @@ private fun PlacesNotice.textRes(): Int = when (this) {
 @Composable
 private fun FieldLabel(text: String) {
     Text(text = text, style = NjMastTheme.type.eyebrow, color = NjMastTheme.colors.text3)
-}
-
-@Composable
-private fun Note(text: String) {
-    Text(
-        text = text,
-        style = NjMastTheme.type.sub,
-        color = NjMastTheme.colors.text3,
-        modifier = Modifier.padding(horizontal = NjMastTheme.spacing.xs),
-    )
 }

@@ -1,5 +1,7 @@
 package dev.nightjar.mast.ui.protect.rules
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.core.api.model.CellKeys
 import dev.nightjar.mast.core.api.read.MapTower
@@ -9,15 +11,17 @@ import dev.nightjar.mast.core.api.read.TowerFilter
 import dev.nightjar.mast.core.api.read.TowerReader
 import dev.nightjar.mast.core.api.read.TowerRef
 import dev.nightjar.mast.core.api.read.TowerTrust
+import dev.nightjar.mast.ui.design.test.NjScreenshotRule
 import dev.nightjar.mast.ui.protect.R
 import dev.nightjar.mast.ui.protect.rules.untrusted.CellGeneration
+import dev.nightjar.mast.ui.protect.rules.untrusted.UntrustedCellsScreen
+import dev.nightjar.mast.ui.protect.rules.untrusted.UntrustedCellsUiState
 import dev.nightjar.mast.ui.protect.rules.untrusted.UntrustedCellsViewModel
 import dev.nightjar.mast.ui.protect.rules.untrusted.untrustedCellOf
 import dev.nightjar.mast.ui.protect.rules.wifi.VOWIFI_ALLOWED
 import dev.nightjar.mast.ui.protect.rules.wifi.VOWIFI_FAMILIAR_ONLY
 import dev.nightjar.mast.ui.protect.rules.wifi.VOWIFI_OFF
 import dev.nightjar.mast.ui.protect.rules.wifi.choiceRes
-import dev.nightjar.mast.ui.protect.rules.wifi.choiceSubRes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -32,16 +36,21 @@ import kotlinx.coroutines.test.setMain
 import nightjar.contract.v1.NetType
 import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** The untrusted cells model and screen, and the wording of the Wi-Fi calling choices. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "en-rGB")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "en-rGB-w390dp-h1400dp-xxhdpi")
 class RulesNewScreensTest {
+    @get:Rule val screenshots = NjScreenshotRule()
+
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -51,6 +60,9 @@ class RulesNewScreensTest {
     fun tearDown() {
         Dispatchers.resetMain()
     }
+
+    private fun golden(name: String, content: @Composable () -> Unit) =
+        screenshots.njScreenshot(name, height = 900.dp) { content() }
 
     private fun tower(key: String, trust: TowerTrust) =
         MapTower(TowerRef(cellKey = key, netType = NetType.NET_TYPE_GSM, trust = trust))
@@ -68,7 +80,6 @@ class RulesNewScreensTest {
         assertThat(choiceRes(VOWIFI_ALLOWED)).isEqualTo(R.string.rules_wifi_choice_allowed)
         assertThat(choiceRes(VOWIFI_OFF)).isEqualTo(R.string.rules_wifi_choice_off)
         assertThat(choiceRes("unknown_value")).isEqualTo(R.string.rules_wifi_choice_other)
-        assertThat(choiceSubRes("unknown_value")).isNull()
     }
 
     @Test
@@ -111,5 +122,37 @@ class RulesNewScreensTest {
         val failing = UntrustedCellsViewModel(Towers(flow { throw IllegalStateException("read failed") }))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { failing.uiState.collect {} }
         assertThat(failing.uiState.first { !it.loading }.available).isFalse()
+    }
+
+    @Test
+    fun untrustedLoading() = golden("rules_untrusted_loading") { untrusted(UntrustedCellsUiState(loading = true)) }
+
+    @Test
+    fun untrustedNotVisible() = golden("rules_untrusted_not_visible") {
+        untrusted(UntrustedCellsUiState(loading = false, available = false))
+    }
+
+    @Test
+    fun untrustedEmpty() = golden("rules_untrusted_empty") {
+        untrusted(UntrustedCellsUiState(loading = false, available = true))
+    }
+
+    @Test
+    fun untrustedCells() = golden("rules_untrusted_cells") {
+        untrusted(
+            UntrustedCellsUiState(
+                loading = false,
+                available = true,
+                cells = listOf(
+                    untrustedCellOf(CellKeys.global("gsm", "001", "01", 4_321L, 50_117L)),
+                    untrustedCellOf(CellKeys.local("lte", 1_300, 211)),
+                ),
+            ),
+        )
+    }
+
+    @Composable
+    private fun untrusted(state: UntrustedCellsUiState) {
+        UntrustedCellsScreen(state = state, onBack = {})
     }
 }

@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="lockdown_result_title">Lockdown on</string>
-    <string name="lockdown_result_no_retry">Some changes are not applied. A failed write is not retried.</string>
-    <string name="lockdown_result_until_at">Until %1$s. %2$s settings return after that. A failed write is not retried.</string>
-    <string name="lockdown_result_until_area">Until you leave this place. %1$s settings return after that. A failed write is not retried.</string>
-    <string name="lockdown_result_until_stop">Until you end it. %1$s settings return after that. A failed write is not retried.</string>
-    <string name="lockdown_result_previous">Previous</string>
+    <string name="lockdown_result_until_at">Until %1$s</string>
+    <string name="lockdown_result_until_area">Until you leave this place</string>
+    <string name="lockdown_result_until_stop">Until you end it</string>
     <string name="lockdown_result_held_failed">Held and failed</string>
     <string name="lockdown_result_failed_detail">write failed</string>
     <string name="lockdown_result_held_detail">waiting</string>
@@ -16,10 +14,9 @@
     <string name="lockdown_result_ending">Ending lockdown</string>
     <string name="lockdown_result_end_failed">Lockdown did not end. It stays on.</string>
     <string name="lockdown_result_close">Done</string>
-    <string name="lockdown_voice_ready">2G stays on for a SIM until VoLTE is ready. Calls keep working.</string>
     <string name="lockdown_voice_sim">SIM %1$d: %2$s</string>
     <string name="lockdown_call_title">Lockdown held</string>
-    <string name="lockdown_call_line">No changes during a call. Lockdown applies when the call ends.</string>
+    <string name="lockdown_call_line">Changes wait during a call. Lockdown applies when the call ends.</string>
     <string name="lockdown_call_active">Call active</string>
     <string name="lockdown_call_emergency">Emergency call active</string>
     <string name="lockdown_call_source">Call state from Android</string>

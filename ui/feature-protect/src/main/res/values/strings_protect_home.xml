@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- The line under the level control. -->
-    <string name="protect_level_watch_line">Alerts only. NightJar changes no radio setting.</string>
-    <string name="protect_level_guard_line">Blocks 2G and refuses null encryption on every SIM. Calls and SMS stay normal.</string>
-    <string name="protect_level_lockdown_line">Encrypted 4G and 5G only. Calls can drop.</string>
-    <string name="protect_level_unknown_line">Level: not visible.</string>
 
     <!-- Allowed now. -->
     <string name="protect_allowed_title">Allowed now</string>
@@ -17,6 +13,8 @@
     <string name="protect_sim_label">SIM %1$d</string>
     <string name="protect_all_sims">All SIMs</string>
     <string name="protect_wifi_familiar">Familiar</string>
+    <!-- Encryption column of the allowed grid: the phone allows an unencrypted connection. -->
+    <string name="protect_encryption_optional">Optional</string>
 
     <!-- Applied now. -->
     <string name="protect_applied_title">Applied now</string>
@@ -24,7 +22,7 @@
         <item quantity="one">%d change</item>
         <item quantity="other">%d changes</item>
     </plurals>
-    <string name="protect_applied_empty">No change applied.</string>
+    <string name="protect_applied_empty">Applied changes: none.</string>
     <string name="protect_read_back">read back %1$s</string>
     <string name="protect_write_failed">write failed</string>
     <string name="protect_held_call">Waits for the call to end</string>
@@ -44,11 +42,11 @@
     <string name="protect_value_default">Level default</string>
     <string name="protect_value_on">On</string>
     <string name="protect_value_off">Off</string>
-    <string name="protect_value_not_visible">Not visible</string>
+    <string name="protect_value_not_visible">Unseen</string>
     <string name="protect_value_custom">Custom</string>
     <string name="protect_backup_title">Modem backup</string>
     <string name="protect_backup_last">Last backup %1$s</string>
-    <string name="protect_backup_none">No backup</string>
+    <string name="protect_backup_none">Backup: none</string>
     <string name="protect_backup_unknown">Backup: not visible</string>
     <string name="protect_backup_now">Back up now</string>
     <string name="protect_backup_copy">Copy to Downloads</string>
@@ -78,15 +76,15 @@
     <!-- Change log row. -->
     <string name="protect_change_log">Change log</string>
     <string name="protect_change_log_last">Last change %1$s</string>
-    <string name="protect_change_log_none">No change yet</string>
+    <string name="protect_change_log_none">Changes: none yet</string>
     <string name="protect_change_log_unreadable">Change log: not readable</string>
     <string name="protect_state_unreadable">Protection state: not readable</string>
     <string name="protect_allowed_unreadable">Allowed radio: not readable</string>
     <string name="protect_applied_unreadable">Applied changes: not readable</string>
     <string name="protect_shields_unreadable">Shields: not readable</string>
-    <string name="protect_not_readable">Not readable</string>
+    <string name="protect_not_readable">Unreadable</string>
     <string name="protect_snapshot_title">Stock snapshot</string>
-    <string name="protect_snapshot_none">Not saved yet (saved before the first change)</string>
+    <string name="protect_snapshot_none">Unsaved (saved before the first change)</string>
     <string name="protect_snapshot_saved">All settings saved</string>
     <plurals name="protect_snapshot_partial">
         <item quantity="one">%d setting not read (cannot restore)</item>

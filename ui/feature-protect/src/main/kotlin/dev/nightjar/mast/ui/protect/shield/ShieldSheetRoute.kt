@@ -33,7 +33,6 @@ import dev.nightjar.mast.ui.design.theme.NjMastTheme
 import dev.nightjar.mast.ui.protect.R
 import dev.nightjar.mast.ui.protect.home.ui.changeLogEntryOf
 import dev.nightjar.mast.ui.protect.home.ui.labelRes
-import dev.nightjar.mast.ui.protect.home.ui.lineRes
 import dev.nightjar.mast.ui.protect.home.ui.resolve
 import dev.nightjar.mast.ui.protect.home.ui.shieldDescriptor
 import dev.nightjar.mast.ui.protect.home.vm.ShieldItem
@@ -140,16 +139,10 @@ fun ReadyShieldSheet(
         availability = state.availability,
         blockedThisWeek = state.blockedThisWeek ?: 0,
     )
-    val reason = context.resolve(state.reason)
-        ?: when (state.key) {
-            ShieldKey.BLOCK_2G -> stringResource(R.string.shield_block_2g_reason)
-            null -> stringResource(R.string.shield_reason_default)
-            else -> stringResource(state.key.lineRes())
-        }
     val descriptor = shieldDescriptor(item)
     val extended = state.home != null || DetectorLog.of(state.featureId) != null
     if (extended) {
-        ExtendedShieldSheet(descriptor.title, reason, state, onResume, onOpenHome, hiddenHome, onClose, log)
+        ExtendedShieldSheet(descriptor.title, state, onResume, onOpenHome, hiddenHome, onClose, log)
         return
     }
     val noticeText = state.notice?.let { notice -> noticeText(notice) }
@@ -157,7 +150,6 @@ fun ReadyShieldSheet(
         simStatesOf(context, state.applied, state.simNumbers, state.carriers)
     }
     val notes = listOfNotNull(
-        context.resolve(state.cost),
         stringResource(R.string.shield_restart_required).takeIf { state.restartRequired && sims.rows.isEmpty() },
         stringResource(R.string.shield_drift_paused).takeIf { state.paused },
         stringResource(R.string.shield_state_unreadable).takeIf { state.stateUnreadable },
@@ -198,7 +190,7 @@ fun ReadyShieldSheet(
         onSettingChange = { onChoose(it.toChoice()) },
         onDone = onClose,
         onDismiss = onClose,
-        effect = reason,
+        effect = "",
         values = values,
         simStates = sims.rows,
         restartLine = sims.restartLine,
@@ -270,7 +262,6 @@ private fun CheckKind.titleRes(): Int = when (this) {
 @Composable
 private fun ExtendedShieldSheet(
     title: String,
-    reason: String,
     state: ShieldSheetUiState.Ready,
     onResume: () -> Unit,
     onOpenHome: (ShieldHome) -> Unit,
@@ -284,7 +275,6 @@ private fun ExtendedShieldSheet(
     NjSheetScaffold(paneTitle = title, onDismiss = onClose) {
         Column(verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.s)) {
             Text(text = title, style = type.topTitle, color = colors.text1)
-            Text(text = reason, style = type.sub, color = colors.text2)
             state.home?.takeIf { it != hiddenHome }?.let { home ->
                 NjButton(
                     text = stringResource(home.openLabel()),
@@ -308,7 +298,6 @@ private fun ExtendedShieldSheet(
                 Text(text = stringResource(hold.textRes()), style = type.body, color = colors.text1)
             }
             if (state.restartRequired) NjTag(text = stringResource(R.string.shield_restart_required))
-            context.resolve(state.cost)?.let { cost -> Text(text = cost, style = type.sub, color = colors.text2) }
             state.notice?.let { notice -> Text(text = noticeText(notice), style = type.body, color = colors.text1) }
             log()
             NjButton(

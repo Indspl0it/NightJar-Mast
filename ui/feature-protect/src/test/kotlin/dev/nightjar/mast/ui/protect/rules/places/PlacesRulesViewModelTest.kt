@@ -198,9 +198,9 @@ class PlacesRulesViewModelTest {
             PlaceRule("home", Level.GUARD, 500, enabled = true),
             PlaceRule("gone", Level.WATCH, 250, enabled = true),
         )
-        val reader = FakeReader(listOf(PlaceSummary("home", "Place A", 10.0, 70.0, 500, Level.GUARD)))
+        val reader = FakeReader(listOf(PlaceSummary("home", "Home", 12.5, 77.5, 500, Level.GUARD)))
         val rows = model(emptySet(), places, reader).uiState.value.places.orEmpty()
-        assertThat(rows[0]).isEqualTo(PlaceRow("home", 1, Level.GUARD, 500, true, "Place A", 10.0, 70.0))
+        assertThat(rows[0]).isEqualTo(PlaceRow("home", 1, Level.GUARD, 500, true, "Home", 12.5, 77.5))
         assertThat(rows[1]).isEqualTo(PlaceRow("gone", 2, Level.WATCH, 250, true))
     }
 
@@ -208,11 +208,11 @@ class PlacesRulesViewModelTest {
     fun `the editor shows the typed place name and never the store ID`() = runTest {
         val places = FakePlaces()
         places.list.value = listOf(PlaceRule("place-3", Level.GUARD, 500, enabled = true))
-        val reader = FakeReader(listOf(PlaceSummary("place-3", "Place B", 10.0, 70.0, 500, Level.GUARD)))
+        val reader = FakeReader(listOf(PlaceSummary("place-3", "Office", 12.5, 77.5, 500, Level.GUARD)))
         val vm = model(emptySet(), places, reader)
         vm.onEditPlace("place-3")
-        assertThat(vm.uiState.value.editor?.name).isEqualTo("Place B")
-        assertThat(vm.uiState.value.places.orEmpty().single().name).isEqualTo("Place B")
+        assertThat(vm.uiState.value.editor?.name).isEqualTo("Office")
+        assertThat(vm.uiState.value.places.orEmpty().single().name).isEqualTo("Office")
     }
 
     @Test

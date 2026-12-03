@@ -26,6 +26,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.nightjar.mast.core.api.model.policy.Level
 import dev.nightjar.mast.core.api.nav.Route
+import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.ui.design.component.kit.NjCard
 import dev.nightjar.mast.ui.design.component.kit.NjEmptyLine
 import dev.nightjar.mast.ui.design.component.kit.NjGroupedList
@@ -164,7 +165,7 @@ data class ProtectActions(
     val onOpenChangeLog: () -> Unit = {},
     val onRestoreEverything: () -> Unit = {},
     val onRestartModem: () -> Unit = {},
-    val onResume: () -> Unit = {},
+    val onResume: (featureId: String, sim: SimSlot?) -> Unit = { _, _ -> },
     val lockdown: ProtectLockdownActions = ProtectLockdownActions(),
 )
 
@@ -249,13 +250,6 @@ private fun LevelBlock(state: ProtectUiState, actions: ProtectActions) {
             level = state.level?.toDesign(),
             onSelect = { actions.onSelectLevel(it.toCore()) },
         )
-        val line = when (state.level) {
-            Level.WATCH -> R.string.protect_level_watch_line
-            Level.GUARD -> R.string.protect_level_guard_line
-            Level.LOCKDOWN -> R.string.protect_level_lockdown_line
-            null -> R.string.protect_level_unknown_line
-        }
-        Text(text = stringResource(line), style = NjMastTheme.type.sub, color = NjMastTheme.colors.text2)
         state.applyOutcome?.let { outcome ->
             Text(text = stringResource(outcome.textRes()), style = NjMastTheme.type.sub, color = NjMastTheme.colors.text2)
         }
@@ -274,14 +268,18 @@ private fun AllowedBlock(state: ProtectUiState, zone: ZoneId, onOpenUntrusted: (
             return@Column
         }
         val familiar = stringResource(R.string.protect_wifi_familiar)
+        val optional = stringResource(R.string.protect_encryption_optional)
         val resources = LocalResources.current
         val connected = state.connected
-        val rows = remember(allowed, familiar, connected) {
+        val logsEncrypted = state.modemLogsEncrypted
+        val rows = remember(allowed, familiar, optional, connected, logsEncrypted) {
             allowedMatrixRows(
                 allowed = allowed,
                 simLabel = { number -> resources.getString(R.string.protect_sim_label, number) },
                 familiarText = familiar,
                 connected = connected,
+                optionalText = optional,
+                logsEncrypted = logsEncrypted,
             )
         }
         AllowedRadioMatrix(rows = rows)
@@ -327,7 +325,7 @@ private fun AppliedBlock(state: ProtectUiState, actions: ProtectActions, zone: Z
                 actionReason = row.reason,
                 action = when (row.action) {
                     AppliedAction.RESTART -> NjRowAction(restartLabel, actions.onRestartModem, icon = "restart_alt")
-                    AppliedAction.RESUME -> NjRowAction(resumeLabel, actions.onResume, icon = "send")
+                    AppliedAction.RESUME -> NjRowAction(resumeLabel, { actions.onResume(item.featureId, item.sim) }, icon = "send")
                     AppliedAction.NONE -> null
                 },
                 onClick = { actions.onOpenShield(item.featureId) },
@@ -450,7 +448,6 @@ private fun LogBlock(state: ProtectUiState, actions: ProtectActions, zone: ZoneI
         } else {
             NjRow(
                 title = stringResource(R.string.protect_restore),
-                sub = stringResource(R.string.protect_restore_line),
                 lead = { NjRowLead("settings_backup_restore") },
                 showChevron = true,
                 onClick = actions.onRestoreEverything,

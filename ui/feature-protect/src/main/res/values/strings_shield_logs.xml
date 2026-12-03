@@ -3,7 +3,7 @@
     <string name="shield_logs_loading">Reading the log</string>
     <string name="shield_logs_not_available">This log is not available now.</string>
     <string name="shield_logs_not_known">This log is not visible now.</string>
-    <string name="shield_logs_empty">No entries in the last 30 days.</string>
+    <string name="shield_logs_empty">Entries in the last 30 days: none.</string>
     <string name="shield_logs_action_not_available">This change is not available now. NightJar changed nothing.</string>
     <string name="shield_logs_action_failed">NightJar could not make this change. Nothing changed.</string>
     <string name="shield_logs_forwarding_revert_started">NightJar removes the forwarding of all calls and keeps it off.</string>
@@ -22,8 +22,8 @@
     <string name="shield_logs_forwarding_on">On</string>
     <string name="shield_logs_forwarding_on_to">On, to %1$s</string>
     <string name="shield_logs_forwarding_off">Off</string>
-    <string name="shield_logs_forwarding_check_failed">No answer from the network</string>
-    <string name="shield_logs_forwarding_not_checked">Not checked</string>
+    <string name="shield_logs_forwarding_check_failed">Network answer: none</string>
+    <string name="shield_logs_forwarding_not_checked">Unchecked</string>
     <string name="shield_logs_forwarding_revert">Cancel forwarding</string>
 
 
@@ -41,9 +41,8 @@
     <string name="shield_logs_protocol_not_known">Method not known</string>
     <string name="shield_logs_emergency">Emergency</string>
     <string name="shield_logs_answered">Answered</string>
-    <string name="shield_logs_not_answered">Not answered</string>
+    <string name="shield_logs_not_answered">Unanswered</string>
     <string name="shield_logs_coarse_location">Send only coarse location</string>
-    <string name="shield_logs_coarse_location_sub">Emergency requests always get your exact location.</string>
     <string name="shield_logs_coarse_location_on">On</string>
     <string name="shield_logs_coarse_location_off">Off</string>
     <string name="shield_logs_coarse_location_open">Open the coarse location setting</string>

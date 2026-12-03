@@ -188,6 +188,8 @@ data class ProtectUiState(
     val applyOutcome: ApplyOutcome? = null,
     val allowed: AllowedNow? = null,
     val connected: Map<Int, RadioGeneration> = emptyMap(),
+    /** True when the modem logs of this phone are encrypted: the allowed grid marks an unread encryption state with it. */
+    val modemLogsEncrypted: Boolean = false,
     val applied: List<AppliedItem> = emptyList(),
     val rules: RulesSummary = RulesSummary(),
     val lastChangeMs: Long? = null,

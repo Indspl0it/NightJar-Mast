@@ -13,8 +13,7 @@
     <string name="lockdown_duration_hour">1 hour</string>
     <string name="lockdown_duration_here">Until I leave here</string>
     <string name="lockdown_duration_until_stop">Until I stop</string>
-    <string name="lockdown_here_not_available">No saved place. NightJar cannot end Lockdown when you leave. Choose a different time.</string>
+    <string name="lockdown_here_not_available">Saved place: none. NightJar cannot end Lockdown when you leave. Choose a different time.</string>
     <string name="lockdown_not_available">Lockdown is not available now. NightJar changed nothing.</string>
-    <string name="lockdown_here_info">Lockdown stops when you leave this place. If NightJar does not know the place, Lockdown stays on until you stop it.</string>
     <string name="lockdown_failed">NightJar could not start Lockdown. Nothing changed.</string>
 </resources>

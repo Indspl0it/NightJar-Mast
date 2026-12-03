@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="rules_modem_title">Modem hardening</string>
-    <string name="rules_modem_intro">These settings change the modem. NightJar makes a backup first. It restores the old settings when you switch a setting off or use Restore everything.</string>
     <string name="rules_modem_backup_title">Modem backup</string>
     <string name="rules_modem_backup_present">Backed up %1$s</string>
-    <string name="rules_modem_backup_none">No backup yet. NightJar makes a backup before the first modem change.</string>
+    <string name="rules_modem_backup_none">Backup: none yet</string>
     <string name="rules_modem_backup_not_available">Modem backup is not available now.</string>
     <string name="rules_modem_backup_unknown">Backup state not known</string>
     <string name="rules_modem_backup_open">Open backup</string>
@@ -18,9 +17,8 @@
     <string name="rules_modem_restart">Needs modem restart</string>
     <string name="rules_modem_more">More shields</string>
     <string name="rules_modem_more_none">This phone has no more shields.</string>
-    <string name="rules_modem_not_available_yet">Not available now</string>
-    <string name="rules_modem_not_on_phone">Not available on this phone</string>
-    <string name="rules_modem_reason_default">The device profile gives no description for this protection.</string>
+    <string name="rules_modem_not_available_yet">Unavailable now</string>
+    <string name="rules_modem_not_on_phone">Unavailable on this phone</string>
     <string name="rules_modem_change_not_available">This change is not available now. NightJar changed nothing.</string>
     <string name="rules_modem_change_not_saved">NightJar could not save this change. Nothing changed.</string>
     <string name="rules_modem_problem_changed_back">The phone keeps changing this back. NightJar stopped setting it.</string>
@@ -30,10 +28,9 @@
     <string name="rules_modem_problem_failed">Last change not applied: the change failed</string>
 
     <string name="rules_modem_flow_title">Back up the modem</string>
-    <string name="rules_modem_flow_intro">NightJar backs up the modem before the first modem change. When the backup cannot be made, NightJar says so and the change still applies.</string>
     <string name="rules_modem_flow_partitions">Partitions</string>
     <string name="rules_modem_flow_partition_line">%1$s · SHA-256 %2$s</string>
-    <string name="rules_modem_flow_no_partitions">No partition is backed up yet.</string>
+    <string name="rules_modem_flow_no_partitions">Partitions backed up: none yet.</string>
     <string name="rules_modem_flow_start">Back up now</string>
     <string name="rules_modem_flow_copy">Copy backups off this phone</string>
     <string name="rules_modem_flow_done">Done</string>

@@ -21,7 +21,7 @@ class SnapshotTextTest {
 
     @Test
     fun `each snapshot state has its line`() {
-        assertThat(snapshotLine(context, StockSnapshotView(StockSnapshotState.NONE))).isEqualTo("Not saved yet (saved before the first change)")
+        assertThat(snapshotLine(context, StockSnapshotView(StockSnapshotState.NONE))).isEqualTo("Unsaved (saved before the first change)")
         assertThat(snapshotLine(context, StockSnapshotView(StockSnapshotState.SAVED))).isEqualTo("All settings saved")
         assertThat(snapshotLine(context, StockSnapshotView(StockSnapshotState.PARTIAL, unreadCount = 1))).isEqualTo("1 setting not read (cannot restore)")
         assertThat(snapshotLine(context, StockSnapshotView(StockSnapshotState.PARTIAL, unreadCount = 3))).isEqualTo("3 settings not read (cannot restore)")

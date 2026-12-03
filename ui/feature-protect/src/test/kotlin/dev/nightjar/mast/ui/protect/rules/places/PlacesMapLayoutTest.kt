@@ -16,7 +16,7 @@ class PlacesMapLayoutTest {
 
     @Test
     fun `every circle fits inside the padded view`() {
-        val items = listOf(item(10.0700, 69.9900, 500), item(10.0800, 70.0100, 250), item(10.0600, 69.9700, 5_000))
+        val items = listOf(item(12.9700, 77.5900, 500), item(12.9800, 77.6100, 250), item(12.9600, 77.5700, 5_000))
         val layout = layoutPlaces(items, 360f, 230f, 14f, 50f, 5f)
         layout.circles.forEach { c ->
             assertThat(c.cx - c.radius).isAtLeast(14f - 0.01f)

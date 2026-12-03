@@ -3,7 +3,7 @@
     <string name="changelog_title">Change log</string>
     <string name="changelog_loading">Change log: reading</string>
     <string name="changelog_not_visible">Change log: not visible on this phone.</string>
-    <string name="changelog_empty">No change yet.</string>
+    <string name="changelog_empty">Changes: none yet.</string>
     <string name="changelog_level">Level</string>
     <string name="changelog_old_not_saved">Old value not saved</string>
     <string name="changelog_summary">%1$s · %2$d by you</string>

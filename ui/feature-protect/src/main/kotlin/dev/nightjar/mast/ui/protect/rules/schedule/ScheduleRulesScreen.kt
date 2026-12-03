@@ -127,7 +127,6 @@ fun ScheduleRulesScreen(state: ScheduleRulesUiState, onBack: () -> Unit, actions
                 WeekSection(schedules, state)
                 WindowsSection(schedules, state, actions)
                 if (state.editor == null || state.editor.id != null) AddWindow(actions.onAdd)
-                Note(stringResource(R.string.rules_schedule_note))
             }
         }
     }
@@ -443,15 +442,5 @@ private fun FieldLabel(text: String) {
         style = NjMastTheme.type.eyebrow,
         color = NjMastTheme.colors.text3,
         modifier = Modifier.padding(top = NjMastTheme.spacing.xs),
-    )
-}
-
-@Composable
-private fun Note(text: String) {
-    Text(
-        text = text,
-        style = NjMastTheme.type.sub,
-        color = NjMastTheme.colors.text3,
-        modifier = Modifier.padding(horizontal = NjMastTheme.spacing.xs),
     )
 }

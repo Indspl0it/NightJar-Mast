@@ -5,7 +5,7 @@
     <string name="rules_schedule_week_default">Default %1$s</string>
     <string name="rules_schedule_week_default_unknown">Default not visible</string>
     <string name="rules_schedule_windows_title">Windows</string>
-    <string name="rules_schedule_none">No windows</string>
+    <string name="rules_schedule_none">Windows: none</string>
     <string name="rules_schedule_add">Add window</string>
     <string name="rules_schedule_edit">Edit window</string>
     <string name="rules_schedule_item_sub">%1$s · %2$s</string>
@@ -27,7 +27,6 @@
     <string name="rules_schedule_save">Save</string>
     <string name="rules_schedule_delete">Remove</string>
     <string name="rules_schedule_cancel">Cancel</string>
-    <string name="rules_schedule_note">A missed window is skipped. A window is never applied late.</string>
     <string name="rules_schedule_not_available_line">Schedules are not available on this phone.</string>
     <string name="rules_schedule_not_available">Schedules are not available. Nothing changed.</string>
     <string name="rules_schedule_saved">Saved.</string>
@@ -35,5 +34,5 @@
     <string name="rules_schedule_no_days">Select one day or more.</string>
     <string name="rules_schedule_same_time">Start and stop must differ.</string>
     <string name="rules_schedule_full">The list of windows is full. Remove a window first.</string>
-    <string name="rules_schedule_failed">Not saved. Nothing changed.</string>
+    <string name="rules_schedule_failed">Unsaved. Nothing changed.</string>
 </resources>

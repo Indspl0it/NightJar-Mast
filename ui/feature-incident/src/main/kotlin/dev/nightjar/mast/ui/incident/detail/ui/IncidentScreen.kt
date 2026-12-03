@@ -95,19 +95,19 @@ fun IncidentScreen(
     Column(modifier.fillMaxSize().background(NjMastTheme.colors.bg)) {
         NjTopBar(title = stringResource(R.string.incident_title), onBack = actions.onBack)
         when (state) {
-            IncidentUiState.Loading -> Message(R.string.incident_loading, null)
-            IncidentUiState.Unavailable -> Message(R.string.incident_unavailable, R.string.incident_unavailable_sub)
-            IncidentUiState.NotFound -> Message(R.string.incident_not_found, R.string.incident_not_found_sub)
+            IncidentUiState.Loading -> Message(R.string.incident_loading)
+            IncidentUiState.Unavailable -> Message(R.string.incident_unavailable)
+            IncidentUiState.NotFound -> Message(R.string.incident_not_found)
             is IncidentUiState.Ready -> ReadyContent(state, actions, technicalExpanded)
         }
     }
 }
 
 @Composable
-private fun Message(title: Int, sub: Int?) {
+private fun Message(title: Int) {
     Column(Modifier.fillMaxWidth().padding(NjMastTheme.spacing.screenSide)) {
         NjCard {
-            NjRow(title = stringResource(title), sub = sub?.let { stringResource(it) }, lead = { NjRowLead("info") })
+            NjRow(title = stringResource(title), sub = null, lead = { NjRowLead("info") })
         }
     }
 }

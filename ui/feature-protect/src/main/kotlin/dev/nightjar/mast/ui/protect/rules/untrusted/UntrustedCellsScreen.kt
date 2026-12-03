@@ -56,7 +56,6 @@ fun UntrustedCellsScreen(state: UntrustedCellsUiState, onBack: () -> Unit, modif
                     NjBanner(
                         text = pluralStringResource(R.plurals.untrusted_avoided, state.cells.size, state.cells.size),
                         icon = "block",
-                        sub = stringResource(R.string.untrusted_avoided_sub),
                     )
                     NjGroupedList(items = state.cells) { cell ->
                         NjRow(
@@ -68,7 +67,6 @@ fun UntrustedCellsScreen(state: UntrustedCellsUiState, onBack: () -> Unit, modif
                     }
                 }
             }
-            NjBanner(text = stringResource(R.string.untrusted_how_to_mark), icon = "info", compact = true)
         }
     }
 }

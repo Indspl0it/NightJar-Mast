@@ -9,7 +9,7 @@ class CityIndexTest {
         "Hyderabad\t\t\tTelangana\tIndia\t17.384\t78.456\t6993262",
         "Hyderabad\t\t\tSindh\tPakistan\t25.397\t68.377\t1921275",
         "Pune\t\tPoona\tMaharashtra\tIndia\t18.520\t73.855\t3124458",
-        "Lisbon\t\tLisboa\tLisbon\tPortugal\t38.717\t-9.133\t517802",
+        "Bengaluru\t\tBangalore\tKarnataka\tIndia\t12.972\t77.594\t8495492",
         "Zürich\tZurich\t\tZurich\tSwitzerland\t47.376\t8.548\t341730",
         "New Delhi\t\t\tDelhi\tIndia\t28.601\t77.20\t249998",
         "Delhi\t\tNew Delhi\tDelhi\tIndia\t28.652\t77.231\t11034555",
@@ -36,7 +36,7 @@ class CityIndexTest {
 
     @Test
     fun searchByOtherNameAndAccents() {
-        assertThat(index.search("lisboa").map { it.name }).containsExactly("Lisbon")
+        assertThat(index.search("bangalore").map { it.name }).containsExactly("Bengaluru")
         assertThat(index.search("poona").map { it.name }).containsExactly("Pune")
         assertThat(index.search("zur").map { it.name }).containsExactly("Zürich")
         assertThat(index.search("ZÜRICH").map { it.name }).containsExactly("Zürich")

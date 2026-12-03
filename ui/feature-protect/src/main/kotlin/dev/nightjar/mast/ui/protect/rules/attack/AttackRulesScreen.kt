@@ -76,7 +76,7 @@ fun AttackRulesRoute(
 }
 
 /**
- * The stateless attack rules screen ("On attack"): the two rules as switch rows, an example strip
+ * The stateless attack rules screen (kit mockup "On attack"): the two rules as switch rows, an example strip
  * of what a Threat does with the lockdown rule, the link to what Lockdown changes, and the limit line.
  *
  * A rule whose value NightJar cannot read shows its switch off and says that the value is not known: the
@@ -107,7 +107,6 @@ fun AttackRulesScreen(
                 RuleSwitchRow(
                     row = row,
                     title = stringResource(titleRes(row.featureId)),
-                    effect = stringResource(subRes(row.featureId)),
                     saving = row.featureId in state.rules.saving,
                     onChoice = { value -> onChoice(row.featureId, value) },
                 )
@@ -121,11 +120,6 @@ fun AttackRulesScreen(
                     onClick = onOpenLockdown,
                 )
             }
-            Text(
-                text = stringResource(R.string.rules_attack_towers_note),
-                style = NjMastTheme.type.sub,
-                color = NjMastTheme.colors.text2,
-            )
         }
     }
 }
@@ -136,12 +130,11 @@ internal fun onValueOf(featureId: String): String = if (featureId == AIRPLANE_ON
 /** True when the rule is on: a known value other than off. An unknown value reads as off and never as on. */
 internal fun OverrideRuleRow.isOn(): Boolean = known && selected != null && selected != VALUE_OFF
 
-/** One rule as a switch row: title, what it does, and a switch at the end. */
+/** One rule as a switch row: title and a switch at the end. */
 @Composable
 private fun RuleSwitchRow(
     row: OverrideRuleRow,
     title: String,
-    effect: String,
     saving: Boolean,
     onChoice: (String?) -> Unit,
 ) {
@@ -161,7 +154,6 @@ private fun RuleSwitchRow(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(text = title, style = type.rowTitle, color = colors.text1)
-            Text(text = effect, style = type.rowSub, color = colors.text2)
             if (!row.known) {
                 Text(text = stringResource(R.string.rules_attack_not_known), style = type.rowSub, color = colors.text3)
             }
@@ -238,11 +230,6 @@ private const val EXAMPLE_LENGTH = 120
 private fun titleRes(featureId: String): Int = when (featureId) {
     LOCKDOWN_ON_ATTACK -> R.string.rules_attack_lockdown
     else -> R.string.rules_attack_airplane
-}
-
-private fun subRes(featureId: String): Int = when (featureId) {
-    LOCKDOWN_ON_ATTACK -> R.string.rules_attack_lockdown_sub
-    else -> R.string.rules_attack_airplane_sub
 }
 
 private fun OverrideNotice.textRes(): Int = when (this) {

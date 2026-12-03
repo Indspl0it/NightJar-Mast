@@ -166,11 +166,6 @@ private fun LocationLog(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(text = label, style = NjMastTheme.type.rowTitle, color = NjMastTheme.colors.text1)
-            Text(
-                text = stringResource(R.string.shield_logs_coarse_location_sub),
-                style = NjMastTheme.type.rowSub,
-                color = NjMastTheme.colors.text2,
-            )
         }
         Text(
             text = stringResource(

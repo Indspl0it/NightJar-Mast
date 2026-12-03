@@ -100,7 +100,7 @@ fun LockdownSheetContent(
         onLockDown = { if (!state.saving) onLockDown() },
         onCancel = onClose,
         onDismiss = onClose,
-        placeNote = state.note?.let { stringResource(it.textRes()) },
+        placeNote = state.note?.textRes()?.let { stringResource(it) },
         wholePhone = state.titleNumber == null,
         preview = preview,
         changeLabel = from?.let { stringResource(R.string.lockdown_preview_from, stringResource(it.nameRes())) },
@@ -125,9 +125,9 @@ private fun LockdownEnd.textRes(): Int = when (this) {
     LockdownEnd.UNTIL_STOPPED -> R.string.lockdown_duration_until_stop
 }
 
-private fun LockdownNote.textRes(): Int = when (this) {
+private fun LockdownNote.textRes(): Int? = when (this) {
     LockdownNote.HERE_NOT_AVAILABLE -> R.string.lockdown_here_not_available
-    LockdownNote.HERE_INFO -> R.string.lockdown_here_info
+    LockdownNote.HERE_INFO -> null
     LockdownNote.NOT_AVAILABLE_YET -> R.string.lockdown_not_available
     LockdownNote.FAILED -> R.string.lockdown_failed
     LockdownNote.END_FAILED -> R.string.lockdown_result_end_failed
