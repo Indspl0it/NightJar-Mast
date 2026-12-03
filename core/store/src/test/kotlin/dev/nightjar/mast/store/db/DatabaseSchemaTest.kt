@@ -134,7 +134,7 @@ class DatabaseSchemaTest {
     }
 
     private companion object {
-        const val EXPECTED_TABLE_COUNT = 51
+        const val EXPECTED_TABLE_COUNT = 52
         const val EXPECTED_NAMED_INDEX_COUNT = 47
     }
 }

@@ -7,10 +7,10 @@ import dev.nightjar.mast.store.api.SchemaMetaRow
 /**
  * The schema migrations of the store. Version 2 only adds. Version 3 removes the shadow-mode tables
  * and columns and the paging tables, and keeps every other row. Version 4 removes the emergency
- * column of the events and keeps every row. Version 5 only adds the analyzer history table. The
- * migrated file and a new file have the same shape (the migration test compares them with the
- * schema text: `schema-v1.sql`, then `schema-v2.sql`, `schema-v3.sql`, `schema-v4.sql` and
- * `schema-v5.sql`).
+ * column of the events and keeps every row. Version 5 only adds the analyzer history table. Version 6
+ * only adds the map region table. The migrated file and a new file have the same shape (the
+ * migration test compares them with the schema text: `schema-v1.sql`, then `schema-v2.sql`,
+ * `schema-v3.sql`, `schema-v4.sql`, `schema-v5.sql` and `schema-v6.sql`).
  */
 internal object StoreMigrations {
 
@@ -110,6 +110,42 @@ internal object StoreMigrations {
         }
     }
 
+    /**
+     * Version 6 adds the `map_regions` table: one row for each build of a downloaded map region file.
+     * It only creates the table. No row of any other table changes, no table is copied, and no data
+     * is dropped. The old `tile_boxes` rows stay: the app removes a box only when a region file
+     * covers it.
+     */
+    val MIGRATION_5_6: Migration = object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `map_regions` (" +
+                    "`id` TEXT NOT NULL, " +
+                    "`build` TEXT NOT NULL, " +
+                    "`name` TEXT NOT NULL, " +
+                    "`country` TEXT NOT NULL, " +
+                    "`west` REAL NOT NULL, " +
+                    "`south` REAL NOT NULL, " +
+                    "`east` REAL NOT NULL, " +
+                    "`north` REAL NOT NULL, " +
+                    "`bytes` INTEGER NOT NULL, " +
+                    "`done_bytes` INTEGER NOT NULL, " +
+                    "`sha256` TEXT NOT NULL, " +
+                    "`etag` TEXT, " +
+                    "`state` TEXT NOT NULL, " +
+                    "`pinned` INTEGER NOT NULL, " +
+                    "`created_ms` INTEGER NOT NULL, " +
+                    "`last_used_ms` INTEGER, " +
+                    "`file_name` TEXT NOT NULL, " +
+                    "PRIMARY KEY(`id`, `build`))",
+            )
+            db.execSQL(
+                "UPDATE schema_meta SET value = ? WHERE `key` = ?",
+                arrayOf<Any?>("6", SchemaMetaRow.KEY_SCHEMA_VERSION),
+            )
+        }
+    }
+
     private fun dropColumn(db: SupportSQLiteDatabase, table: String, column: String) {
         if (supportsDropColumn(db)) {
             db.execSQL("ALTER TABLE `$table` DROP COLUMN `$column`")
@@ -163,5 +199,5 @@ internal object StoreMigrations {
     }
 
     /** Every migration, in order. */
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
 }

@@ -367,9 +367,10 @@ class StoreMigrationTest {
         sqlite.query("SELECT COUNT(*) FROM sims").use { it.moveToFirst(); assertThat(it.getInt(0)).isEqualTo(1) }
         sqlite.query("SELECT COUNT(*) FROM pins").use { it.moveToFirst(); assertThat(it.getInt(0)).isEqualTo(1) }
         sqlite.query("SELECT start_ms FROM monitoring_gaps").use { assertThat(it.count).isEqualTo(1) }
+        // The open runs every migration up to the current version, so the version row is the current one.
         sqlite.query("SELECT value FROM schema_meta WHERE key = '${SchemaMetaRow.KEY_SCHEMA_VERSION}'").use {
             it.moveToFirst()
-            assertThat(it.getString(0)).isEqualTo("5")
+            assertThat(it.getString(0)).isEqualTo(NightJarDatabase.VERSION.toString())
         }
         sqlite.query("SELECT value FROM schema_meta WHERE key = '${SchemaMetaRow.KEY_CREATED_MS}'").use {
             it.moveToFirst()
@@ -386,6 +387,64 @@ class StoreMigrationTest {
                     "VALUES (0, 'sim_swap', 1, X'02', 6)",
             )
         }
+        assertThat(duplicate.isFailure).isTrue()
+    }
+
+    @Test
+    fun versionFiveMovesToSixWithOnlyTheMapRegionTableAndKeepsEveryRow() = runTest {
+        makeOldFile(version = 5) { old ->
+            old.execSQL(
+                "INSERT INTO analyzer_history (sim_slot, analyzer_id, codec_version, payload, updated_at_ms) " +
+                    "VALUES (0, 'sim_swap', 1, X'01', 5)",
+            )
+            old.execSQL(
+                "INSERT INTO tile_boxes (west, south, east, north, zmin, zmax, kind, city_key, tile_count, " +
+                    "done_count, bytes, state, created_ms, last_used_ms) " +
+                    "VALUES (1.0, 2.0, 3.0, 4.0, 0, 14, 'wide', NULL, 10, 10, 2048, 'complete', 7, NULL)",
+            )
+        }
+        val db = openWithForeignKeys()
+        val sqlite = db.openHelper.writableDatabase
+        assertThat(sqlite.version).isEqualTo(NightJarDatabase.VERSION)
+        val schema = SchemaInspector { sqlite.query(it) }
+        assertThat(schema.tables()).contains("map_regions")
+        assertThat(schema.primaryKey("map_regions")).containsExactly("id", "build").inOrder()
+        assertThat(schema.columnTypes("map_regions").keys).containsExactly(
+            "id", "build", "name", "country", "west", "south", "east", "north", "bytes", "done_bytes", "sha256",
+            "etag", "state", "pinned", "created_ms", "last_used_ms", "file_name",
+        )
+        sqlite.query("SELECT COUNT(*) FROM map_regions").use {
+            it.moveToFirst()
+            assertThat(it.getInt(0)).isEqualTo(0)
+        }
+        // No other row changed: the old map boxes stay until a region file covers them.
+        sqlite.query("SELECT bytes, state FROM tile_boxes").use {
+            assertThat(it.count).isEqualTo(1)
+            it.moveToFirst()
+            assertThat(it.getLong(0)).isEqualTo(2048L)
+            assertThat(it.getString(1)).isEqualTo("complete")
+        }
+        sqlite.query("SELECT COUNT(*) FROM analyzer_history").use {
+            it.moveToFirst()
+            assertThat(it.getInt(0)).isEqualTo(1)
+        }
+        sqlite.query("SELECT start_ms FROM monitoring_gaps").use { assertThat(it.count).isEqualTo(1) }
+        sqlite.query("SELECT value FROM schema_meta WHERE key = '${SchemaMetaRow.KEY_SCHEMA_VERSION}'").use {
+            it.moveToFirst()
+            assertThat(it.getString(0)).isEqualTo("6")
+        }
+        sqlite.query("SELECT value FROM schema_meta WHERE key = '${SchemaMetaRow.KEY_CREATED_MS}'").use {
+            it.moveToFirst()
+            assertThat(it.getString(0)).isEqualTo("1234")
+        }
+        // The new table works: a second build of a region is its own row, the same build is a conflict.
+        val insert = "INSERT INTO map_regions (id, build, name, country, west, south, east, north, bytes, " +
+            "done_bytes, sha256, etag, state, pinned, created_ms, last_used_ms, file_name) " +
+            "VALUES ('in-karnataka', '%s', 'Karnataka', 'IN', 74.0, 11.0, 79.0, 19.0, 100, 0, 'ab', NULL, " +
+            "'pending', 0, 1, NULL, '%s.pmtiles')"
+        sqlite.execSQL(String.format(insert, "20261201", "20261201"))
+        sqlite.execSQL(String.format(insert, "20270101", "20270101"))
+        val duplicate = runCatching { sqlite.execSQL(String.format(insert, "20261201", "20261201")) }
         assertThat(duplicate.isFailure).isTrue()
     }
 

@@ -3,7 +3,10 @@ package dev.nightjar.mast.store.radio
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.RawQuery
 import androidx.room.Upsert
+import androidx.sqlite.db.SimpleSQLiteQuery
+import androidx.sqlite.db.SupportSQLiteQuery
 import dev.nightjar.mast.store.api.CellSampleRollupRow
 import dev.nightjar.mast.store.api.CellSampleRow
 import dev.nightjar.mast.store.api.NeighbourReportRow
@@ -114,6 +117,21 @@ abstract class RoomSampleDao : SampleDao {
     override suspend fun samples(simId: Long, fromMs: Long, toMs: Long): List<CellSampleRow> =
         sampleEntities(simId, fromMs, toMs).map { it.toRow() }
 
+    /**
+     * The rows whose network type, NR state or serving cell differs from the row before them (null
+     * safe), and the first row of the range. The window runs over the index on SIM and time, and
+     * only the rows that changed come back. A raw query, so that the SQL is checked on a real
+     * database in the tests and not by the compile-time parser of window functions.
+     */
+    @RawQuery
+    abstract suspend fun changeSampleEntities(query: SupportSQLiteQuery): List<CellSampleEntity>
+
+    override suspend fun changeSamples(simId: Long, fromMs: Long, toMs: Long): List<CellSampleRow> {
+        if (toMs <= fromMs) return emptyList()
+        return changeSampleEntities(SimpleSQLiteQuery(CHANGE_SAMPLES_SQL, arrayOf<Any>(simId, fromMs, toMs)))
+            .map { it.toRow() }
+    }
+
     /** The lowest-id sample of each cell in the range: one row per cell, never the whole range. */
     @Query(
         "SELECT * FROM cell_samples WHERE id IN (" +
@@ -176,3 +194,19 @@ abstract class RoomSampleDao : SampleDao {
     fun observeSpans(simId: Long, fromMs: Long, toMs: Long): Flow<List<NetTypeSpanRow>> =
         observeSpanEntities(simId, fromMs, toMs).map { list -> list.map { it.toRow() } }.distinctUntilChanged()
 }
+
+/**
+ * The rows of one SIM and range whose network type, NR state or serving cell differs from the row
+ * before (null safe), and the first row. Bind: SIM id, from (inclusive), to (exclusive).
+ */
+private const val CHANGE_SAMPLES_SQL: String =
+    "SELECT * FROM cell_samples WHERE id IN (" +
+        "SELECT id FROM (" +
+        "SELECT id, " +
+        "ROW_NUMBER() OVER (ORDER BY ts_ms, id) AS rn, " +
+        "net_type AS cur_net, LAG(net_type) OVER (ORDER BY ts_ms, id) AS prev_net, " +
+        "nr_state AS cur_nr, LAG(nr_state) OVER (ORDER BY ts_ms, id) AS prev_nr, " +
+        "cell_key AS cur_key, LAG(cell_key) OVER (ORDER BY ts_ms, id) AS prev_key " +
+        "FROM cell_samples WHERE sim_id = ? AND ts_ms >= ? AND ts_ms < ?) " +
+        "WHERE rn = 1 OR cur_net IS NOT prev_net OR cur_nr IS NOT prev_nr OR cur_key IS NOT prev_key) " +
+        "ORDER BY ts_ms, id"

@@ -63,24 +63,54 @@ class RoomEventStore internal constructor(
         if (refused.isNotEmpty()) db.withTransaction { db.eventDao().insertEvents(refused) }
     }
 
+    // The reads below run without a transaction: in WAL mode a read sees one snapshot per
+    // statement and runs beside the writer. A transaction would hold the one write connection for
+    // the whole read, and every other read and write of the store would wait behind it.
+
     override suspend fun bySeqRange(fromSeq: Long, toSeq: Long, limit: Int): List<NormalizedEvent> {
         requireLimit(limit)
         if (fromSeq > toSeq) return emptyList()
-        return db.withTransaction { read(BY_SEQ_SQL, arrayOf(fromSeq, toSeq), limit) { true } }
+        return read(BY_SEQ_WHERE, listOf(fromSeq, toSeq), limit) { true }
     }
 
-    override suspend fun query(query: EventQuery): List<NormalizedEvent> = db.withTransaction {
-        read(QUERY_SQL, arrayOf(query.fromWallMs, query.toWallMs, query.afterSeq), query.limit) { event ->
+    override suspend fun query(query: EventQuery): List<NormalizedEvent> {
+        requireLimit(query.limit)
+        val where = StringBuilder(QUERY_WHERE)
+        val args = mutableListOf<Any>(query.fromWallMs, query.toWallMs, query.afterSeq)
+        if (query.sims.isNotEmpty()) where.append(" AND ").append(simClause(query.sims, args))
+        if (query.types.isNotEmpty()) {
+            val tags = EventTypeTags.tagsOf(query.types)
+            if (tags.isEmpty()) return emptyList()
+            where.append(" AND type IN (").append(tags.joinToString(",") { "?" }).append(')')
+            args.addAll(tags)
+        }
+        // The SQL filters use the index on SIM, type and time. The check below stays as the exact rule.
+        return read(where.toString(), args, query.limit) { event ->
             val simOk = query.sims.isEmpty() ||
                 (event.sim >= SimSlot.DEVICE.index && SimSlot(event.sim) in query.sims)
             simOk && (query.types.isEmpty() || EventType.of(event) in query.types)
         }
     }
 
-    override suspend fun maxSeq(): Long? = db.withTransaction {
+    override suspend fun maxSeq(): Long? =
         db.openHelper.writableDatabase.query(MAX_SEQ_SQL).use { cursor ->
             if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else null
         }
+
+    /**
+     * The SQL condition for the rows whose SIM holds one of [sims] now, the same rule as the slot
+     * that a read gives a row. [SimSlot.DEVICE] matches rows with no SIM and rows whose SIM holds no
+     * slot now. The values go into [args].
+     */
+    private fun simClause(sims: Set<SimSlot>, args: MutableList<Any>): String {
+        val slots = sims.filterNot { it.isDevice }.map { it.index.toLong() }
+        val parts = ArrayList<String>(2)
+        if (slots.isNotEmpty()) {
+            parts += "sim_id IN (SELECT id FROM sims WHERE slot IN (${slots.joinToString(",") { "?" }}))"
+            args.addAll(slots)
+        }
+        if (sims.any { it.isDevice }) parts += "(sim_id IS NULL OR sim_id NOT IN (SELECT id FROM sims WHERE slot >= 0))"
+        return parts.joinToString(" OR ", prefix = "(", postfix = ")")
     }
 
     override suspend fun resolveRaw(ref: RawEventRef): ByteArray? =
@@ -97,12 +127,13 @@ class RoomEventStore internal constructor(
     }
 
     /**
-     * The decoded events of [sql] with [args], in the query order, that pass [keep], at most
-     * [limit]. The cursor is read only as far as needed.
+     * The decoded events of the rows that match [where] with [args], in sequence order, that pass
+     * [keep], at most [limit]. The rows are read in pages after the last row read (keyset paging), so
+     * each page costs one index seek and the read stops when [limit] events pass.
      */
     private suspend fun read(
-        sql: String,
-        args: Array<Long>,
+        where: String,
+        args: List<Any>,
         limit: Int,
         keep: (NormalizedEvent) -> Boolean,
     ): List<NormalizedEvent> {
@@ -110,14 +141,26 @@ class RoomEventStore internal constructor(
         val result = ArrayList<NormalizedEvent>()
         val slots = HashMap<Long, Int>()
         // Read in pages, so the SIM lookups (suspending DAO calls) run outside the open cursor.
-        var offset = 0L
+        var last: EventRow? = null
         while (result.size < limit) {
             rows.clear()
-            val pageArgs = arrayOf<Any?>(*args, PAGE_ROWS, offset)
-            db.openHelper.writableDatabase.query("$sql LIMIT ? OFFSET ?", pageArgs).use { cursor ->
+            val after = last
+            val sql = if (after == null) {
+                "SELECT $COLUMNS FROM events WHERE $where ORDER BY seq, id LIMIT ?"
+            } else {
+                "SELECT $COLUMNS FROM events WHERE ($where) AND (seq > ? OR (seq = ? AND id > ?)) " +
+                    "ORDER BY seq, id LIMIT ?"
+            }
+            val pageArgs: Array<Any?> = if (after == null) {
+                arrayOf(*args.toTypedArray(), PAGE_ROWS)
+            } else {
+                arrayOf(*args.toTypedArray(), after.seq, after.seq, after.id, PAGE_ROWS)
+            }
+            db.openHelper.writableDatabase.query(sql, pageArgs).use { cursor ->
                 while (cursor.moveToNext()) rows += readRow(cursor)
             }
             if (rows.isEmpty()) break
+            last = rows.last()
             for (row in rows) {
                 val sim = row.simId?.let { id -> slots[id] ?: slotIndexOf(id).also { slots[id] = it } }
                     ?: SimSlot.DEVICE.index
@@ -127,7 +170,7 @@ class RoomEventStore internal constructor(
                     if (result.size >= limit) break
                 }
             }
-            offset += rows.size
+            if (rows.size < PAGE_ROWS) break
         }
         return result
     }
@@ -146,10 +189,9 @@ class RoomEventStore internal constructor(
         private const val COLUMNS: String = "id, boot_id, source, seq, ts_elapsed_ns, ts_ms, sim_id, confidence, " +
             "backend, type, schema_version, payload, raw_refs, qdb_ref, cell_key"
 
-        const val BY_SEQ_SQL: String = "SELECT $COLUMNS FROM events WHERE seq >= ? AND seq <= ? ORDER BY seq, id"
+        const val BY_SEQ_WHERE: String = "seq >= ? AND seq <= ?"
 
-        const val QUERY_SQL: String = "SELECT $COLUMNS FROM events " +
-            "WHERE ts_ms >= ? AND ts_ms <= ? AND seq > ? ORDER BY seq, id"
+        const val QUERY_WHERE: String = "ts_ms >= ? AND ts_ms <= ? AND seq > ?"
 
         const val MAX_SEQ_SQL: String = "SELECT MAX(seq) FROM events"
 

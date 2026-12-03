@@ -23,6 +23,7 @@ import dev.nightjar.mast.store.api.FindingDao
 import dev.nightjar.mast.store.api.IncidentDao
 import dev.nightjar.mast.store.api.JournalDao
 import dev.nightjar.mast.store.api.LocationDao
+import dev.nightjar.mast.store.api.MapRegionDao
 import dev.nightjar.mast.store.api.ModemHealthDao
 import dev.nightjar.mast.store.api.MuteDao
 import dev.nightjar.mast.store.api.NotificationLogDao
@@ -113,6 +114,7 @@ abstract class StoreDatabaseModule {
         @Provides fun towerDao(db: NightJarDatabase): TowerDao = db.towerDao()
 
         @Provides fun dataPackDao(db: NightJarDatabase): DataPackDao = db.dataPackDao()
+        @Provides fun mapRegionDao(db: NightJarDatabase): MapRegionDao = db.mapRegionDao()
 
         @Provides fun downloadLogDao(db: NightJarDatabase): DownloadLogDao = db.downloadLogDao()
 

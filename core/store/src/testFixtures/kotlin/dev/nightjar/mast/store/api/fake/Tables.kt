@@ -24,6 +24,7 @@ import dev.nightjar.mast.store.api.IncidentRow
 import dev.nightjar.mast.store.api.IncidentSimRow
 import dev.nightjar.mast.store.api.JournalRow
 import dev.nightjar.mast.store.api.LocationFixRow
+import dev.nightjar.mast.store.api.MapRegionRow
 import dev.nightjar.mast.store.api.ModemRateRollupRow
 import dev.nightjar.mast.store.api.ModemRateRow
 import dev.nightjar.mast.store.api.ModemRestartRow
@@ -106,6 +107,7 @@ internal class Tables {
     val towers = ids<TowerRow>("towers", { it.id }) { r, id -> r.copy(id = id) }
     val dataPacks = ids<DataPackRow>("data_packs", { it.id }) { r, id -> r.copy(id = id) }
     val tileBoxes = ids<TileBoxRow>("tile_boxes", { it.id }) { r, id -> r.copy(id = id) }
+    val mapRegions = keys<Pair<String, String>, MapRegionRow> { it.id to it.build }
     val downloads = ids<DownloadRow>("downloads", { it.id }) { r, id -> r.copy(id = id) }
 
     // Control state.

@@ -23,7 +23,7 @@ import java.io.IOException
  */
 internal object EventRowCodec {
     /** The body field numbers. Lower numbers are envelope fields, 100 is the raw references. */
-    private val BODY_FIELDS = 10..99
+    val BODY_FIELDS: IntRange = 10..99
 
     /** The most raw references read from one row. */
     const val MAX_RAW_REFS: Int = 1_024

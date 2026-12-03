@@ -131,7 +131,8 @@ internal object SchemaFiles {
     private const val DDL_FILE_V3 = "schema-v3.sql"
     private const val DDL_FILE_V4 = "schema-v4.sql"
     private const val DDL_FILE_V5 = "schema-v5.sql"
-    private const val JSON_FILE = "dev.nightjar.mast.store.db.NightJarDatabase/5.json"
+    private const val DDL_FILE_V6 = "schema-v6.sql"
+    private const val JSON_FILE = "dev.nightjar.mast.store.db.NightJarDatabase/6.json"
 
     val dir: File by lazy {
         val candidates = listOf(File("schemas"), File("core/store/schemas"))
@@ -146,8 +147,11 @@ internal object SchemaFiles {
     val ddlV4: String get() = ddlV1 + "\n" + File(dir, DDL_FILE_V2).readText() + "\n" +
         File(dir, DDL_FILE_V3).readText() + "\n" + File(dir, DDL_FILE_V4).readText()
 
-    /** The full schema text of the current version: version 4, then the changes of version 5. */
-    val ddl: String get() = ddlV4 + "\n" + File(dir, DDL_FILE_V5).readText()
+    /** The full schema text of version 5: version 4, then the changes of version 5. */
+    val ddlV5: String get() = ddlV4 + "\n" + File(dir, DDL_FILE_V5).readText()
+
+    /** The full schema text of the current version: version 5, then the changes of version 6. */
+    val ddl: String get() = ddlV5 + "\n" + File(dir, DDL_FILE_V6).readText()
     val exportedJson: String get() = File(dir, JSON_FILE).readText()
 
     /**

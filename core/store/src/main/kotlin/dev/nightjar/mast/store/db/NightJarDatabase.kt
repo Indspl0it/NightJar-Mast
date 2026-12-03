@@ -59,8 +59,10 @@ import dev.nightjar.mast.store.incidents.RoomFindingDao
 import dev.nightjar.mast.store.incidents.RoomIncidentDao
 import dev.nightjar.mast.store.publicdata.DataPackEntity
 import dev.nightjar.mast.store.publicdata.DownloadEntity
+import dev.nightjar.mast.store.publicdata.MapRegionEntity
 import dev.nightjar.mast.store.publicdata.RoomDataPackDao
 import dev.nightjar.mast.store.publicdata.RoomDownloadLogDao
+import dev.nightjar.mast.store.publicdata.RoomMapRegionDao
 import dev.nightjar.mast.store.publicdata.RoomTowerDao
 import dev.nightjar.mast.store.publicdata.TileBoxEntity
 import dev.nightjar.mast.store.publicdata.TowerEntity
@@ -167,6 +169,8 @@ import dev.nightjar.mast.store.travel.RoomArrivalDao
         EventEntity::class,
         // analyzer history (schema version 5)
         AnalyzerHistoryEntity::class,
+        // map region files (schema version 6)
+        MapRegionEntity::class,
     ],
     version = NightJarDatabase.VERSION,
     exportSchema = true,
@@ -195,6 +199,7 @@ abstract class NightJarDatabase : RoomDatabase() {
     // public data
     abstract fun towerDao(): RoomTowerDao
     abstract fun dataPackDao(): RoomDataPackDao
+    abstract fun mapRegionDao(): RoomMapRegionDao
     abstract fun downloadLogDao(): RoomDownloadLogDao
 
     // control state
@@ -224,9 +229,10 @@ abstract class NightJarDatabase : RoomDatabase() {
          * (`schema-v3.sql`); [StoreMigrations] moves a version 2 file to it. Version 4 removes the
          * `emergency` column of `events` (`schema-v4.sql`); [StoreMigrations] moves a version 3 file
          * to it. Version 5 adds the `analyzer_history` table (`schema-v5.sql`); [StoreMigrations]
-         * moves a version 4 file to it and changes no row.
+         * moves a version 4 file to it and changes no row. Version 6 adds the `map_regions` table
+         * (`schema-v6.sql`); [StoreMigrations] moves a version 5 file to it and changes no row.
          */
-        const val VERSION: Int = 5
+        const val VERSION: Int = 6
 
         /**
          * Builds the store database in the app database folder under [StoreKeys.DATABASE_NAME].

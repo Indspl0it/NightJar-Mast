@@ -448,12 +448,7 @@ class MapPathQuery(
         if (fixes.isEmpty()) return Chunk(emptyList(), lastFixMs)
         val perSim = simIds.map { simId ->
             val spans = samples.spans(simId, fromMs, toMs).sortedBy { it.startMs }
-            val steps = if (withCells) {
-                (listOfNotNull(samples.lastSampleBefore(simId, fromMs)) + samples.samples(simId, fromMs, toMs))
-                    .sortedBy { it.tsMs }
-            } else {
-                emptyList()
-            }
+            val steps = if (withCells) stepsFor(simId, fixes, spans) else emptyList()
             Triple(simId, spans, steps)
         }
         val out = ArrayList<JoinedFix>(fixes.size)
@@ -465,6 +460,28 @@ class MapPathQuery(
             }
         }
         return Chunk(out, lastFixMs)
+    }
+
+    /**
+     * The samples that name the serving cell for the fixes whose net type span has no cell: for each
+     * such fix the newest sample of [simId] at or before the fix time, one indexed row each, in time
+     * order. A fix inside a span that names its cell needs no sample, so a day of samples is never
+     * read to join a few hundred fixes. For each fix the newest entry at or before its time is the
+     * same sample that the whole day would give.
+     */
+    private suspend fun stepsFor(simId: Long, fixes: List<LocationFixRow>, spans: List<NetTypeSpanRow>): List<CellSampleRow> {
+        val times = fixes.asSequence()
+            .filter { fix -> spanAt(spans, fix.tsMs)?.let { it.cellKey == null } == true }
+            .map { it.tsMs }
+            .distinct()
+            .toList()
+        if (times.isEmpty()) return emptyList()
+        val found = LinkedHashMap<Pair<Long, Long>, CellSampleRow>()
+        for (tsMs in times) {
+            val row = samples.lastSampleBefore(simId, saturatingAdd(tsMs, 1L)) ?: continue
+            found[row.tsMs to row.id] = row
+        }
+        return found.values.sortedBy { it.tsMs }
     }
 
     private fun usable(fix: LocationFixRow): Boolean =

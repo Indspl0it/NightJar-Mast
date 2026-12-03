@@ -7,6 +7,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import org.robolectric.RuntimeEnvironment
 import dev.nightjar.mast.store.api.DataPackRow
 import dev.nightjar.mast.store.api.DownloadRow
+import dev.nightjar.mast.store.api.MapRegionRow
 import dev.nightjar.mast.store.api.TileBoxRow
 import dev.nightjar.mast.store.api.TowerRow
 
@@ -17,6 +18,7 @@ import dev.nightjar.mast.store.api.TowerRow
         TowerEntity::class,
         DataPackEntity::class,
         TileBoxEntity::class,
+        MapRegionEntity::class,
         DownloadEntity::class,
     ],
     version = 1,
@@ -26,6 +28,8 @@ abstract class PublicDataTestDatabase : RoomDatabase() {
     abstract fun towerDao(): RoomTowerDao
 
     abstract fun dataPackDao(): RoomDataPackDao
+
+    abstract fun mapRegionDao(): RoomMapRegionDao
 
     abstract fun downloadLogDao(): RoomDownloadLogDao
 
@@ -103,6 +107,26 @@ internal fun box(state: String = "planned", west: Double = 10.0) = TileBoxRow(
     tileCount = 100,
     state = state,
     createdMs = 7_000,
+)
+
+internal fun mapRegion(
+    id: String = "in-karnataka",
+    build: String = "20261201",
+    state: String = MapRegionRow.STATE_PENDING,
+) = MapRegionRow(
+    id = id,
+    build = build,
+    name = "Karnataka",
+    country = "IN",
+    west = 74.0,
+    south = 11.5,
+    east = 78.5,
+    north = 18.5,
+    bytes = 1_000,
+    sha256 = "ab".repeat(32),
+    state = state,
+    createdMs = 9_000,
+    fileName = "$build.pmtiles",
 )
 
 internal fun download(tsMs: Long, jobId: String = "job-1") = DownloadRow(

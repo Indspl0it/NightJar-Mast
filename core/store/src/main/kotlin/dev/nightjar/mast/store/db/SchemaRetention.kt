@@ -103,6 +103,7 @@ object SchemaRetention {
         "towers" to TableRetention.Window("last_seen_ms", LONG_DAYS, keepsIncidentLinked = true),
         "data_packs" to TableRetention.UntilUserDeletes,
         "tile_boxes" to TableRetention.UntilUserDeletes,
+        "map_regions" to TableRetention.UntilUserDeletes,
         "downloads" to long("ts_ms"),
         // control state
         "baselines" to TableRetention.Persistent,

@@ -155,6 +155,41 @@ class RoomEventStoreTest {
     }
 
     @Test
+    fun theDeviceSlotMatchesEventsWithoutASimAndSimsWithoutASlot() = runTest {
+        db.addSim(slot = 0)
+        store.appendBatch(listOf(event(1L), event(2L, sim = -1), event(3L, sim = 1)))
+        writer.flush()
+
+        // Slot 1 has no SIM row, so its event is stored without a SIM and reads as device-wide.
+        assertEquals(listOf(2L, 3L), store.query(EventQuery(0L, 10_000L, sims = setOf(SimSlot.DEVICE))).map { it.seq })
+        assertEquals(listOf(1L, 2L, 3L), store.query(EventQuery(0L, 10_000L, sims = setOf(SimSlot(0), SimSlot.DEVICE))).map { it.seq })
+    }
+
+    @Test
+    fun aRareTypeIsFoundAcrossManyPagesInSequenceOrder() = runTest {
+        db.addSim(slot = 0)
+        val rows = RoomEventStore.PAGE_ROWS.toInt() * 3
+        // Most events have no body; every 700th has one. Two sources share sequence numbers.
+        val many = (1L..rows).map { event(it, wallMs = 10L, body = it % 700L == 0L) }
+        val other = (1L..rows step 350L).map { event(it, wallMs = 10L).copy(source = Source.SOURCE_QMI) }
+        store.appendBatch(many + other)
+        writer.flush()
+
+        val found = store.query(EventQuery(0L, 1_000L, types = setOf(EventType.REGISTRATION_STATE), limit = 1_000))
+        val expected = (many.filter { it.registration_state != null } + other).map { it.seq }.sorted()
+
+        assertEquals(expected, found.map { it.seq })
+        assertEquals(rows, store.bySeqRange(1L, rows.toLong(), limit = EventQuery.MAX_LIMIT).count { it.source == Source.SOURCE_F3 })
+    }
+
+    @Test
+    fun everyEventTypeHasABodyFieldNumber() {
+        val missing = EventType.entries.filter { EventTypeTags.tagsOf(setOf(it)).isEmpty() }
+
+        assertTrue(missing.isEmpty(), "No body field number for $missing")
+    }
+
+    @Test
     fun maxSeqIsNullWhenEmpty() = runTest {
         assertNull(store.maxSeq())
         store.appendBatch(listOf(event(4L), event(9L)))

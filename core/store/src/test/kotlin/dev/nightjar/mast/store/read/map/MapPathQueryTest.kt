@@ -8,6 +8,7 @@ import dev.nightjar.mast.store.api.CellSampleRow
 import dev.nightjar.mast.store.api.LocationDao
 import dev.nightjar.mast.store.api.LocationFixRow
 import dev.nightjar.mast.store.api.NetTypeSpanRow
+import dev.nightjar.mast.store.api.SampleDao
 import dev.nightjar.mast.store.api.SimRow
 import dev.nightjar.mast.store.api.fake.FakeStore
 import kotlin.test.Test
@@ -218,6 +219,34 @@ class MapPathQueryTest {
         sample(a, 30 * MINUTE, "lte", old)
         fix(3 * HOUR)
         assertNull(query.path(TimeSpan(0, 4 * HOUR), null).points.single().cellKey)
+    }
+
+    @Test
+    fun aDayOfSamplesIsNeverReadToJoinTheFixes() = runTest {
+        val a = sim(0)
+        val named = CellKeys.global("lte", "001", "01", 7, 100)
+        val sampled = CellKeys.global("lte", "001", "01", 7, 200)
+        span(a, 0, HOUR, "lte", cellKey = named)
+        span(a, HOUR, 6 * HOUR, "lte")
+        // A day of 1 Hz samples: the join needs only the newest one before each fix.
+        for (n in 0 until 3_000) sample(a, HOUR + n * SECOND, "lte", sampled)
+        fix(30 * MINUTE)
+        fix(HOUR + 20 * MINUTE)
+        fix(HOUR + 40 * MINUTE)
+        val delegate = store.sampleDao
+        var reads = 0
+        val counting = object : SampleDao by delegate {
+            override suspend fun samples(simId: Long, fromMs: Long, toMs: Long): List<CellSampleRow> {
+                reads++
+                return delegate.samples(simId, fromMs, toMs)
+            }
+        }
+        val counted = MapPathQuery(store.locationDao, counting, directory, { now }, { location })
+
+        val cells = counted.path(TimeSpan(0, 6 * HOUR), null).points.map { it.cellKey }
+
+        assertEquals(listOf(named, sampled, sampled), cells)
+        assertEquals(0, reads)
     }
 
     @Test

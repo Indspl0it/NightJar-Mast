@@ -262,7 +262,7 @@ class SummaryPdfLayoutTest {
         val without = layout().pages(model(forced2gRecords())).first()
 
         assertEquals("CPH2649", rowValue(withModel, "Device"))
-        assertEquals("Not known", rowValue(without, "Device"))
+        assertEquals("Unknown", rowValue(without, "Device"))
     }
 
     @Test

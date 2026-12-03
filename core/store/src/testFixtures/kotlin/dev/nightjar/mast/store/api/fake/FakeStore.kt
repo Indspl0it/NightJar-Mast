@@ -24,6 +24,7 @@ class FakeStore(
     val wifiFamiliarDao = FakeWifiFamiliarDao(db)
     val towerDao = FakeTowerDao(db)
     val dataPackDao = FakeDataPackDao(db)
+    val mapRegionDao = FakeMapRegionDao(db)
     val downloadLogDao = FakeDownloadLogDao(db)
     val baselineDao = FakeBaselineDao(db)
     val analyzerStateDao = FakeAnalyzerStateDao(db)

@@ -8,6 +8,7 @@ import dev.nightjar.mast.core.api.read.PositionedIncidents
 import dev.nightjar.mast.core.api.read.ReadLimits
 import dev.nightjar.mast.core.api.read.TimeSpan
 import dev.nightjar.mast.store.api.CellDao
+import dev.nightjar.mast.store.api.CellRow
 import dev.nightjar.mast.store.api.IncidentDao
 import dev.nightjar.mast.store.api.IncidentRow
 import dev.nightjar.mast.store.api.LocationDao
@@ -35,22 +36,27 @@ class PositionedIncidentQuery(
 
     /** The incidents that started in [span], with a position. */
     suspend fun incidents(span: TimeSpan): PositionedIncidents {
-        val rows = incidents.incidentsBetween(span.startMs, span.endMs)
-            .filter { it.openedMs >= span.startMs && it.openedMs < span.endMs }
-            .sortedWith(compareByDescending<IncidentRow> { it.openedMs }.thenByDescending { it.id })
-        val kept = rows.take(ReadLimits.MAX_ITEMS)
+        // The range, the order and the limit run in SQL: a span with thousands of incidents reads
+        // only the newest ones, and a count tells how many were left out.
+        val kept = incidents.incidentsOpenedBetween(span.startMs, span.endMs, ReadLimits.MAX_ITEMS)
+        if (kept.isEmpty()) return PositionedIncidents(emptyList(), withoutPosition = 0, dropped = 0)
+        val dropped = (incidents.countOpenedBetween(span.startMs, span.endMs) - kept.size).coerceAtLeast(0)
+        val fixes = FixIndex.read(locations, kept.map { it.openedMs })
+        // The cells that an incident without a close fix falls back to, read in one batch.
+        val fallbackKeys = kept.filter { fixes.nearest(it.openedMs) == null }.mapNotNull { it.primaryCellKey }
+        val cellRows = if (fallbackKeys.isEmpty()) emptyMap() else cells.cellsByKeys(fallbackKeys)
         val out = ArrayList<PositionedIncident>(kept.size)
         var without = 0
         for (row in kept) {
-            val positioned = positionOf(row)
+            val positioned = positionOf(row, fixes.nearest(row.openedMs)) { key -> cellRows[key] }
             if (positioned == null) without++ else out += positioned
         }
-        return PositionedIncidents(out, withoutPosition = without, dropped = rows.size - kept.size)
+        return PositionedIncidents(out, withoutPosition = without, dropped = dropped)
     }
 
-    private suspend fun positionOf(row: IncidentRow): PositionedIncident? {
+    private fun positionOf(row: IncidentRow, fix: LocationFixRow?, cellOf: (String) -> CellRow?): PositionedIncident? {
         val verdict = Verdict.fromCode(row.verdict) ?: Verdict.INFO
-        nearestFix(row.openedMs)?.let { fix ->
+        if (fix != null) {
             return PositionedIncident(
                 incidentId = row.id,
                 kind = row.kind,
@@ -62,7 +68,7 @@ class PositionedIncidentQuery(
             )
         }
         val key = row.primaryCellKey ?: return null
-        val cell = cells.cell(key) ?: return null
+        val cell = cellOf(key) ?: return null
         val lat = cell.approxLat ?: return null
         val lon = cell.approxLon ?: return null
         if (!lat.isFinite() || lat !in -90.0..90.0 || !lon.isFinite() || lon !in -180.0..180.0) return null
@@ -77,15 +83,62 @@ class PositionedIncidentQuery(
         )
     }
 
-    private suspend fun nearestFix(atMs: Long): LocationFixRow? {
-        val from = (atMs - FIX_WINDOW_MS).coerceAtLeast(0L)
-        val to = if (atMs > Long.MAX_VALUE - FIX_WINDOW_MS) Long.MAX_VALUE else atMs + FIX_WINDOW_MS
-        return locations.fixes(from, to)
-            .filter {
+    /**
+     * The usable fixes around a set of incident times, read once for each group of close times and
+     * matched by binary search, instead of one read for each incident. A group is a run of incident
+     * times whose windows touch, so a read never spans a long quiet gap.
+     */
+    internal class FixIndex private constructor(private val fixes: List<LocationFixRow>) {
+
+        /**
+         * The usable fix nearest in time to [atMs] inside the window `[atMs - FIX_WINDOW_MS, atMs + FIX_WINDOW_MS)`,
+         * or null. On a tie the earlier fix wins.
+         */
+        fun nearest(atMs: Long): LocationFixRow? {
+            val from = (atMs - FIX_WINDOW_MS).coerceAtLeast(0L)
+            val to = if (atMs > Long.MAX_VALUE - FIX_WINDOW_MS) Long.MAX_VALUE else atMs + FIX_WINDOW_MS
+            // The first fix at or after the time.
+            var low = 0
+            var high = fixes.size
+            while (low < high) {
+                val mid = (low + high) ushr 1
+                if (fixes[mid].tsMs < atMs) low = mid + 1 else high = mid
+            }
+            val before = fixes.getOrNull(low - 1)?.takeIf { it.tsMs >= from && it.tsMs < to }
+            val after = fixes.getOrNull(low)?.takeIf { it.tsMs >= from && it.tsMs < to }
+            return when {
+                before == null -> after
+                after == null -> before
+                abs(after.tsMs - atMs) < abs(before.tsMs - atMs) -> after
+                else -> before
+            }
+        }
+
+        companion object {
+            suspend fun read(locations: LocationDao, times: List<Long>): FixIndex {
+                val sorted = times.sorted()
+                val windows = ArrayList<LongArray>()
+                for (at in sorted) {
+                    val from = (at - FIX_WINDOW_MS).coerceAtLeast(0L)
+                    val to = if (at > Long.MAX_VALUE - FIX_WINDOW_MS) Long.MAX_VALUE else at + FIX_WINDOW_MS
+                    val last = windows.lastOrNull()
+                    if (last != null && from <= last[1]) {
+                        if (to > last[1]) last[1] = to
+                    } else {
+                        windows += longArrayOf(from, to)
+                    }
+                }
+                val all = ArrayList<LocationFixRow>()
+                for (window in windows) {
+                    all += locations.fixes(window[0], window[1]).filter(::usable)
+                }
+                return FixIndex(all.sortedBy { it.tsMs })
+            }
+
+            private fun usable(it: LocationFixRow): Boolean =
                 it.lat.isFinite() && it.lat in -90.0..90.0 && it.lon.isFinite() && it.lon in -180.0..180.0 &&
                     (it.accM == null || it.accM <= MAX_ACCURACY_M)
-            }
-            .minByOrNull { abs(it.tsMs - atMs) }
+        }
     }
 
     private fun roundUpM(value: Double): Int? =

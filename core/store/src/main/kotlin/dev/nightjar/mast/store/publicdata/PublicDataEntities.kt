@@ -182,6 +182,57 @@ data class TileBoxEntity(
     val lastUsedMs: Long?,
 )
 
+/**
+ * One map region file (one build of one region). The key is the region id with the build, so a new
+ * build downloads next to the old one, and the old row goes only when the new file is complete.
+ */
+@Entity(tableName = "map_regions", primaryKeys = ["id", "build"])
+data class MapRegionEntity(
+    /** The region id of the manifest: lower-case letters, digits and hyphens. */
+    @ColumnInfo(name = "id")
+    val id: String,
+    /** The build of the file: digits. */
+    @ColumnInfo(name = "build")
+    val build: String,
+    @ColumnInfo(name = "name")
+    val name: String,
+    /** Two-letter country code of the manifest. */
+    @ColumnInfo(name = "country")
+    val country: String,
+    @ColumnInfo(name = "west")
+    val west: Double,
+    @ColumnInfo(name = "south")
+    val south: Double,
+    @ColumnInfo(name = "east")
+    val east: Double,
+    @ColumnInfo(name = "north")
+    val north: Double,
+    /** The size of the whole file, from the signed manifest. */
+    @ColumnInfo(name = "bytes")
+    val bytes: Long,
+    /** The bytes of the partial file that are on the phone. */
+    @ColumnInfo(name = "done_bytes")
+    val doneBytes: Long,
+    @ColumnInfo(name = "sha256")
+    val sha256: String,
+    /** The validator of the partial file for a resume, or null. */
+    @ColumnInfo(name = "etag")
+    val etag: String?,
+    /** "pending", "complete" or "corrupt". */
+    @ColumnInfo(name = "state")
+    val state: String,
+    /** True when the user chose the region: the size cap never removes it. */
+    @ColumnInfo(name = "pinned")
+    val pinned: Boolean,
+    @ColumnInfo(name = "created_ms")
+    val createdMs: Long,
+    @ColumnInfo(name = "last_used_ms")
+    val lastUsedMs: Long?,
+    /** A plain file name in the folder of the region. */
+    @ColumnInfo(name = "file_name")
+    val fileName: String,
+)
+
 /** One request in the download audit log. Never user data. */
 @Entity(
     tableName = "downloads",

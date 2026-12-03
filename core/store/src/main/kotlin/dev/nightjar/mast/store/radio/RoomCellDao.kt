@@ -25,6 +25,9 @@ abstract class RoomCellDao : CellDao {
     @Query("SELECT * FROM cells WHERE cell_key = :cellKey")
     abstract suspend fun cellEntity(cellKey: String): CellEntity?
 
+    @Query("SELECT * FROM cells WHERE cell_key IN (:cellKeys)")
+    abstract suspend fun cellEntitiesByKeys(cellKeys: List<String>): List<CellEntity>
+
     @Query("SELECT * FROM cells WHERE cell_key = :cellKey")
     abstract fun observeCellEntity(cellKey: String): Flow<CellEntity?>
 
@@ -53,6 +56,15 @@ abstract class RoomCellDao : CellDao {
 
     override suspend fun cell(cellKey: String): CellRow? = cellEntity(cellKey)?.toRow()
 
+    override suspend fun cellsByKeys(cellKeys: Collection<String>): Map<String, CellRow> {
+        val out = LinkedHashMap<String, CellRow>()
+        // SQLite limits the number of bound parameters, so many keys go in chunks.
+        for (chunk in cellKeys.distinct().chunked(MAX_KEYS_PER_STATEMENT)) {
+            for (entity in cellEntitiesByKeys(chunk)) out[entity.cellKey] = entity.toRow()
+        }
+        return out
+    }
+
     override fun observeCell(cellKey: String): Flow<CellRow?> =
         observeCellEntity(cellKey).map { it?.toRow() }.distinctUntilChanged()
 
@@ -73,4 +85,9 @@ abstract class RoomCellDao : CellDao {
 
     /** The [limit] most recently seen cells, most recent first. Used by the cell history read model. */
     suspend fun recentCells(limit: Int): List<CellRow> = recentCellEntities(limit).map { it.toRow() }
+
+    private companion object {
+        /** Below the SQLite default limit of 999 bound parameters. */
+        const val MAX_KEYS_PER_STATEMENT = 900
+    }
 }

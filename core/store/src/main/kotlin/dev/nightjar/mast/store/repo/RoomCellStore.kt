@@ -67,24 +67,28 @@ class RoomCellStore internal constructor(
 
     override suspend fun get(cellKey: String, limit: Int): List<CellSighting> {
         require(limit >= 1) { "The limit must be 1 or more: $limit" }
-        return db.withTransaction { query(LATEST_SQL, arrayOf<Any?>(cellKey, limit)) }
+        // Reads take no transaction: it would queue them behind the one write connection of the store.
+        return query(LATEST_SQL, arrayOf<Any?>(cellKey, limit))
     }
+
+    override suspend fun firstSighting(cellKey: String): CellSighting? =
+        query(FIRST_SQL, arrayOf<Any?>(cellKey)).firstOrNull()
 
     override suspend fun queryBox(box: GeoBox, limit: Int): List<CellSighting> {
         require(limit >= 1) { "The limit must be 1 or more: $limit" }
         val sql = if (box.west <= box.east) BOX_SQL else BOX_WRAPPED_SQL
         val args = arrayOf<Any?>(box.south, box.north, box.west, box.east, limit)
-        return db.withTransaction { query(sql, args) }
+        return query(sql, args)
     }
 
     override suspend fun history(cellKey: String, fromMs: Long, toMs: Long): List<CellSighting> {
         if (fromMs > toMs) return emptyList()
-        return db.withTransaction { query(HISTORY_SQL, arrayOf<Any?>(cellKey, fromMs, toMs)) }
+        return query(HISTORY_SQL, arrayOf<Any?>(cellKey, fromMs, toMs))
     }
 
     private suspend fun query(sql: String, args: Array<Any?>): List<CellSighting> {
         val rows = ArrayList<CellSightingRow>()
-        db.openHelper.writableDatabase.query(sql, args).use { cursor ->
+        db.openHelper.readableDatabase.query(sql, args).use { cursor ->
             while (cursor.moveToNext()) rows += readRow(cursor)
         }
         val slots = HashMap<Long, SimSlot?>()
@@ -104,6 +108,10 @@ class RoomCellStore internal constructor(
 
         const val LATEST_SQL: String =
             "SELECT $COLUMNS FROM cell_sightings WHERE cell_key = ? ORDER BY ts_ms DESC, id DESC LIMIT ?"
+
+        /** The oldest sighting of a cell. */
+        const val FIRST_SQL: String =
+            "SELECT $COLUMNS FROM cell_sightings WHERE cell_key = ? ORDER BY ts_ms ASC, id ASC LIMIT 1"
 
         const val HISTORY_SQL: String = "SELECT $COLUMNS FROM cell_sightings " +
             "WHERE cell_key = ? AND ts_ms >= ? AND ts_ms <= ? ORDER BY ts_ms DESC, id DESC"

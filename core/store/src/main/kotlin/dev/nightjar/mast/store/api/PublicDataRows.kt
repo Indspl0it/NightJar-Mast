@@ -92,12 +92,53 @@ data class TileBoxRow(
     val lastUsedMs: Long? = null,
 )
 
+/**
+ * One `map_regions` row: one build of one map region file.
+ *
+ * @property bytes The size of the whole file, from the signed manifest.
+ * @property doneBytes The bytes of the partial file that are on the phone.
+ * @property etag The validator of the partial file for a resume, or null.
+ * @property state [STATE_PENDING], [STATE_COMPLETE] or [STATE_CORRUPT].
+ * @property pinned True when the user chose the region, so the size cap never removes it.
+ * @property fileName A plain file name in the folder of the region.
+ */
+data class MapRegionRow(
+    val id: String,
+    val build: String,
+    val name: String,
+    val country: String,
+    val west: Double,
+    val south: Double,
+    val east: Double,
+    val north: Double,
+    val bytes: Long,
+    val doneBytes: Long = 0,
+    val sha256: String,
+    val etag: String? = null,
+    val state: String,
+    val pinned: Boolean = false,
+    val createdMs: Long,
+    val lastUsedMs: Long? = null,
+    val fileName: String,
+) {
+    companion object {
+        /** The file is wanted and not complete. A partial file may exist. */
+        const val STATE_PENDING: String = "pending"
+
+        /** The file is on the phone and its SHA-256 matched. */
+        const val STATE_COMPLETE: String = "complete"
+
+        /** The last download did not match the SHA-256. It waits for a new build of the manifest. */
+        const val STATE_CORRUPT: String = "corrupt"
+    }
+}
+
 /** One `downloads` row: one request in the download audit log. Never user data. */
 data class DownloadRow(
     val id: Long = 0,
     val tsMs: Long,
     val jobId: String,
-    /** "tiles". */
+    /** "map". */
     val purpose: String,
     val host: String,
     /** Secret query values are replaced by "•••". */
@@ -110,7 +151,7 @@ data class DownloadRow(
     /** HTTP status. Null when blocked or failed before a response. */
     val status: Int? = null,
     val durationMs: Long? = null,
-    /** "W,S,E,N" grid box. */
+    /** The region id of a region file request: a state or a country, never a place. */
     val regionBox: String? = null,
     /** Null means the request was sent. */
     val blockedReason: String? = null,

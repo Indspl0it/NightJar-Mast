@@ -1,11 +1,14 @@
 package dev.nightjar.mast.store.repo
 
 import androidx.room.withTransaction
+import androidx.sqlite.db.SimpleSQLiteQuery
 import dev.nightjar.mast.core.api.model.CellKeys
 import dev.nightjar.mast.core.api.model.entity.CellSample
+import dev.nightjar.mast.core.api.store.NeighbourEvidence
 import dev.nightjar.mast.core.api.store.SampleRollup
 import dev.nightjar.mast.core.api.store.SampleStore
 import dev.nightjar.mast.dal.api.plugin.SimSlot
+import dev.nightjar.mast.store.api.Blob
 import dev.nightjar.mast.store.api.CellSampleRow
 import dev.nightjar.mast.store.api.EventDao
 import dev.nightjar.mast.store.api.SampleDao
@@ -68,6 +71,22 @@ class RoomSampleStore internal constructor(
             .mapNotNull { it.toSample(sim) }
     }
 
+    override suspend fun changeSamples(sim: SimSlot, fromMs: Long, toMs: Long): List<CellSample> {
+        if (fromMs > toMs || sim.isDevice) return emptyList()
+        val simId = sims.simIdForSlot(sim, toMs) ?: return emptyList()
+        return samples.changeSamples(simId, fromMs, exclusiveEnd(toMs))
+            .filter { it.tsMs <= toMs }
+            .mapNotNull { it.toSample(sim) }
+    }
+
+    override suspend fun lastSampleBefore(sim: SimSlot, beforeMs: Long, lookBackMs: Long): CellSample? {
+        if (sim.isDevice || beforeMs <= 0L || lookBackMs <= 0L) return null
+        val simId = sims.simIdForSlot(sim, beforeMs - 1) ?: return null
+        val start = (beforeMs - lookBackMs).coerceAtLeast(0L)
+        // One row from the index on SIM and time, whatever the number of samples in the look-back.
+        return samples.lastSampleBefore(simId, beforeMs)?.takeIf { it.tsMs >= start }?.toSample(sim)
+    }
+
     override suspend fun rollups(sim: SimSlot, fromMs: Long, toMs: Long, bucketMs: Long): List<SampleRollup> {
         require(bucketMs > 0) { "A bucket must be longer than 0 ms: $bucketMs" }
         return rollupsOf(sim, samples(sim, fromMs, toMs), bucketMs)
@@ -88,15 +107,54 @@ class RoomSampleStore internal constructor(
         return samples.activeBuckets(simId, fromMs, toMs, bucketMs)
     }
 
+    /**
+     * Removes the samples older than [cutoffMs], one SIM at a time. The only index of the table
+     * starts with the SIM, so `ts_ms < ?` alone would scan every row of the table inside the write
+     * transaction; with the SIM in the condition each delete is a range on the index.
+     */
     override suspend fun purgeBefore(cutoffMs: Long): Int = db.withTransaction {
+        val simIds = ArrayList<Long>()
+        db.query(SimpleSQLiteQuery(SIM_IDS_SQL)).use { cursor ->
+            while (cursor.moveToNext()) simIds += cursor.getLong(0)
+        }
         var removed = 0
-        for (sql in PURGE_SQL) {
-            db.openHelper.writableDatabase.compileStatement(sql).use { statement ->
-                statement.bindLong(1, cutoffMs)
+        for (simId in simIds) {
+            db.openHelper.writableDatabase.compileStatement(PURGE_SQL).use { statement ->
+                statement.bindLong(1, simId)
+                statement.bindLong(2, cutoffMs)
                 removed += statement.executeUpdateDelete()
             }
         }
         removed
+    }
+
+    /**
+     * The advertised list comes from the newest `sib_neighbour_lists` row of the cell (any SIM: the
+     * list belongs to the cell). The reported count is the largest neighbour count of the
+     * `neighbour_reports` rows of [sim] in the range that name the cell as serving cell. A row that
+     * is not a version 1 blob counts as no data.
+     */
+    override suspend fun neighbourEvidence(
+        sim: SimSlot,
+        servingCellKey: String,
+        fromMs: Long,
+        toMs: Long,
+    ): NeighbourEvidence {
+        val advertised = samples.latestSibList(servingCellKey)?.let { advertisedCountOf(it.advertised) }
+        val reported = if (fromMs > toMs || sim.isDevice) {
+            null
+        } else {
+            val simId = sims.simIdForSlot(sim, toMs)
+            if (simId == null) {
+                null
+            } else {
+                samples.neighbourReports(simId, fromMs, toMs)
+                    .filter { it.servingCellKey == servingCellKey }
+                    .mapNotNull { reportCountOf(it.neighbours) }
+                    .maxOrNull()
+            }
+        }
+        return NeighbourEvidence(advertisedCount = advertised, reportedCount = reported)
     }
 
     @Synchronized
@@ -105,12 +163,40 @@ class RoomSampleStore internal constructor(
     }
 
     internal companion object {
-        val PURGE_SQL: List<String> = listOf(
-            "DELETE FROM cell_samples WHERE ts_ms < ?",
-        )
+        const val PURGE_SQL: String = "DELETE FROM cell_samples WHERE sim_id = ? AND ts_ms < ?"
+
+        private const val SIM_IDS_SQL: String = "SELECT id FROM sims ORDER BY id"
 
         private const val NR: String = "nr"
         private const val NR_STATE_NSA: String = "nsa"
+
+        private const val BLOB_VERSION: Int = 1
+        private const val MAX_U16: Int = 0xFFFF
+
+        /**
+         * The neighbour count of an advertised list blob: `u8 version, u8 net type, u16 count, ...`, all
+         * big-endian (the packing of the neighbour sampler). An empty blob is a list of 0 neighbours. Null
+         * when the blob is not a version 1 list.
+         */
+        fun advertisedCountOf(blob: Blob): Int? {
+            val bytes = blob.toByteArray()
+            if (bytes.isEmpty()) return 0
+            if (bytes.size < ADVERTISED_HEADER || (bytes[0].toInt() and 0xFF) != BLOB_VERSION) return null
+            return ((bytes[2].toInt() and 0xFF) shl 8) or (bytes[3].toInt() and 0xFF)
+        }
+
+        /**
+         * The neighbour count of a measurement report blob: `u8 version, u16 count, ...`, big-endian.
+         * Null when the blob is not a version 1 report.
+         */
+        fun reportCountOf(blob: Blob): Int? {
+            val bytes = blob.toByteArray()
+            if (bytes.size < REPORT_HEADER || (bytes[0].toInt() and 0xFF) != BLOB_VERSION) return null
+            return (((bytes[1].toInt() and 0xFF) shl 8) or (bytes[2].toInt() and 0xFF)).coerceAtMost(MAX_U16)
+        }
+
+        private const val ADVERTISED_HEADER: Int = 4
+        private const val REPORT_HEADER: Int = 3
 
         /** The exclusive end that covers [toMs]. A range up to the largest time ends there. */
         fun exclusiveEnd(toMs: Long): Long = if (toMs == Long.MAX_VALUE) Long.MAX_VALUE else toMs + 1

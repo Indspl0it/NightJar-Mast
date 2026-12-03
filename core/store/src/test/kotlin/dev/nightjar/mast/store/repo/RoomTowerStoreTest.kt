@@ -1,5 +1,6 @@
 package dev.nightjar.mast.store.repo
 
+import dev.nightjar.mast.core.api.store.TowerKey
 import dev.nightjar.mast.core.api.model.entity.TowerRecord
 import dev.nightjar.mast.core.api.store.GeoBox
 import dev.nightjar.mast.store.db.NightJarDatabase
@@ -103,5 +104,62 @@ class RoomTowerStoreTest {
         val box = GeoBox(west = 179.0, south = -1.0, east = -179.0, north = 1.0)
 
         assertEquals(listOf(1L, 2L), store.queryBox(box, limit = 10).map { it.cid })
+    }
+
+    private fun addPackRow(cid: Long, lat: Double?, lon: Double?, radio: String = "lte", source: String = "pack") {
+        db.openHelper.writableDatabase.execSQL(
+            "INSERT INTO towers(source, radio, mcc, mnc, area, cid, lat, lon, range_m) VALUES(?, ?, 1, 1, 7, ?, ?, ?, 700)",
+            arrayOf<Any?>(source, radio, cid, lat, lon),
+        )
+    }
+
+    @Test
+    fun getAllGivesOneRecordForEachKnownKeyAndLeavesOutTheRest() = runTest {
+        store.upsertAll(listOf(tower(1L), tower(2L), tower(5L, radio = NetType.NET_TYPE_NR_SA)))
+        val lte1 = TowerKey(NetType.NET_TYPE_LTE, 1, 1, 7L, 1L)
+        val lte2 = TowerKey(NetType.NET_TYPE_LTE, 1, 1, 7L, 2L)
+        val nrNsa = TowerKey(NetType.NET_TYPE_NR_NSA, 1, 1, 7L, 5L)
+        val unknown = TowerKey(NetType.NET_TYPE_LTE, 1, 1, 7L, 99L)
+        val unsupported = TowerKey(NetType.NET_TYPE_IWLAN, 1, 1, 7L, 1L)
+
+        val all = store.getAll(listOf(lte1, lte2, nrNsa, unknown, unsupported))
+
+        assertEquals(setOf(lte1, lte2, nrNsa), all.keys)
+        assertEquals(1L, all[lte1]?.cid)
+        assertEquals(5L, all[nrNsa]?.cid)
+        assertEquals(emptyMap(), store.getAll(emptyList()))
+    }
+
+    @Test
+    fun getAllPrefersTheOwnRowAndSplitsALongListIntoChunks() = runTest {
+        store.upsertAll(listOf(tower(1L, lat = 1.0, lon = 2.0)))
+        addPackRow(1L, 3.0, 4.0)
+        val many = (1L..250L).map { TowerKey(NetType.NET_TYPE_LTE, 1, 1, 7L, it) }
+
+        val all = store.getAll(many)
+
+        assertEquals(1.0, all[many.first()]?.lat)
+        assertEquals(1, all.size)
+    }
+
+    @Test
+    fun databasePositionsAnswerOnlyFromPackRowsWithAPosition() = runTest {
+        store.upsertAll(listOf(tower(1L, lat = 1.0, lon = 2.0), tower(2L)))
+        addPackRow(1L, 3.0, 4.0)
+        addPackRow(3L, null, null)
+        addPackRow(4L, 5.0, 6.0, radio = "nr")
+        val keys = listOf(
+            TowerKey(NetType.NET_TYPE_LTE, 1, 1, 7L, 1L),
+            TowerKey(NetType.NET_TYPE_LTE, 1, 1, 7L, 2L),
+            TowerKey(NetType.NET_TYPE_LTE, 1, 1, 7L, 3L),
+            TowerKey(NetType.NET_TYPE_NR_NSA, 1, 1, 7L, 4L),
+        )
+
+        val positions = store.databasePositions(keys)
+
+        assertEquals(3.0, positions[keys[0]]?.lat)
+        assertEquals(5.0, positions[keys[3]]?.lat)
+        assertEquals(setOf(keys[0], keys[3]), positions.keys)
+        assertEquals(3.0, store.databasePosition(NetType.NET_TYPE_LTE, 1, 1, 7L, 1L)?.lat)
     }
 }

@@ -94,8 +94,17 @@ class RoomIncidentStore @Inject constructor(
         }
     }
 
-    override suspend fun get(id: IncidentId): Incident? = db.withTransaction {
-        db.incidentDao().incident(id.value)?.let { load(it, ClockReading.of(clock)) }
+    // The reads run without a transaction: in WAL mode a read sees one snapshot per statement and runs
+    // beside the writer. A transaction would hold the one write connection for the whole read, and every
+    // other read and write of the store would wait behind it. A list costs one statement per table.
+
+    override suspend fun get(id: IncidentId): Incident? =
+        db.incidentDao().incident(id.value)?.let { loadAll(listOf(it), ClockReading.of(clock), withFindings = true).firstOrNull() }
+
+    override suspend fun getMany(ids: Collection<IncidentId>): List<Incident> {
+        if (ids.isEmpty()) return emptyList()
+        val rows = db.incidentDao().incidentsByIds(ids.map { it.value })
+        return loadAll(rows, ClockReading.of(clock), withFindings = true)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -105,27 +114,45 @@ class RoomIncidentStore @Inject constructor(
     ) { rows, _ -> rows }
         .conflate()
         .mapLatest { rows ->
-            db.withTransaction {
-                val now = ClockReading.of(clock)
-                rows.mapNotNull { row ->
-                    // Read the row again inside the transaction, so the list is one consistent state.
-                    db.incidentDao().incident(row.id)?.takeIf { it.state == IncidentState.OPEN }?.let { load(it, now) }
-                }.sortedWith(NEWEST_FIRST)
-            }
+            loadAll(rows.filter { it.state == IncidentState.OPEN }, ClockReading.of(clock), withFindings = true)
+                .sortedWith(NEWEST_FIRST)
         }
         .distinctUntilChanged()
 
-    override suspend fun list(fromMs: Long, toMs: Long, limit: Int): List<Incident> {
+    override suspend fun list(fromMs: Long, toMs: Long, limit: Int): List<Incident> =
+        listIncidents(fromMs, toMs, limit, withFindings = true)
+
+    override suspend fun listSummaries(fromMs: Long, toMs: Long, limit: Int): List<Incident> =
+        listIncidents(fromMs, toMs, limit, withFindings = false)
+
+    override suspend fun incidentsForCell(cellKey: String, limit: Int): List<Incident> {
+        require(limit >= 1) { "The limit must be 1 or more: $limit" }
+        val ids = db.incidentDao().incidentIds(SimpleSQLiteQuery(LIST_IDS_OF_CELL_SQL, arrayOf<Any>(cellKey, limit)))
+        val rows = db.incidentDao().incidentsByIds(ids)
+        return loadAll(rows, ClockReading.of(clock), withFindings = false).sortedWith(NEWEST_FIRST)
+    }
+
+    override suspend fun listSummariesOfType(type: IncidentType, fromMs: Long, toMs: Long, limit: Int): List<Incident> =
+        listIncidents(fromMs, toMs, limit, withFindings = false, kind = type.key)
+
+    private suspend fun listIncidents(
+        fromMs: Long,
+        toMs: Long,
+        limit: Int,
+        withFindings: Boolean,
+        kind: String? = null,
+    ): List<Incident> {
         require(limit >= 1) { "The limit must be 1 or more: $limit" }
         if (fromMs > toMs) return emptyList()
-        return db.withTransaction {
-            val ids = ArrayList<Long>()
-            db.query(SimpleSQLiteQuery(LIST_IDS_SQL, arrayOf<Any>(fromMs, toMs, limit))).use { cursor ->
-                while (cursor.moveToNext()) ids += cursor.getLong(0)
-            }
-            val now = ClockReading.of(clock)
-            ids.mapNotNull { id -> db.incidentDao().incident(id)?.let { load(it, now) } }.sortedWith(NEWEST_FIRST)
+        // The type filter runs before the limit, so a rare type is found among many other incidents.
+        val query = if (kind == null) {
+            SimpleSQLiteQuery(LIST_IDS_SQL, arrayOf<Any>(fromMs, toMs, limit))
+        } else {
+            SimpleSQLiteQuery(LIST_IDS_OF_KIND_SQL, arrayOf<Any>(kind, fromMs, toMs, limit))
         }
+        val ids = db.incidentDao().incidentIds(query)
+        val rows = db.incidentDao().incidentsByIds(ids)
+        return loadAll(rows, ClockReading.of(clock), withFindings).sortedWith(NEWEST_FIRST)
     }
 
     override suspend fun markReviewed(id: IncidentId) {
@@ -325,16 +352,60 @@ class RoomIncidentStore @Inject constructor(
         return ids
     }
 
-    // ----- Read path (inside a transaction) -----
+    // ----- Read path (no transaction) -----
 
-    private suspend fun load(row: IncidentRow, now: ClockReading): Incident? {
+    /** One incident with all its parts, for the write path (inside a transaction). */
+    private suspend fun load(row: IncidentRow, now: ClockReading): Incident? =
+        loadAll(listOf(row), now, withFindings = true).firstOrNull()
+
+    /**
+     * The incidents of [rows], one statement per child table for the whole list. With [withFindings]
+     * false the findings stay out of [Incident.signals] (a summary). A summary still reads the findings
+     * of an incident that has no linked SIM, because its SIM slots come from them. Rows that do not
+     * decode are left out. The order of [rows] is kept.
+     */
+    private suspend fun loadAll(rows: List<IncidentRow>, now: ClockReading, withFindings: Boolean): List<Incident> {
+        if (rows.isEmpty()) return emptyList()
+        val ids = rows.map { it.id }
+        val incidents = db.incidentDao()
+        val cells = incidents.cellsFor(ids)
+        val gates = incidents.gatesFor(ids)
+        val actions = incidents.actionsFor(ids)
+        val simIds = incidents.simIdsFor(ids)
+        val slots = SlotCache()
+        val linked = HashMap<Long, Set<SimSlot>>()
+        for (id in ids) linked[id] = simIds[id].orEmpty().mapNotNullTo(LinkedHashSet()) { slots.slotOf(it) }
+        val findingIds = if (withFindings) ids else ids.filter { linked[it].isNullOrEmpty() }
+        val storedFindings = if (findingIds.isEmpty()) emptyMap() else db.findingDao().findingsForIncidents(findingIds)
+        val decoded = decodeFindings(rows, storedFindings, now, slots)
+        return rows.mapNotNull { row ->
+            val signals = decoded[row.id].orEmpty()
+            assemble(
+                row = row,
+                now = now,
+                signals = if (withFindings) signals else emptyList(),
+                sims = simsOf(linked[row.id].orEmpty(), signals),
+                cells = cells[row.id].orEmpty(),
+                gates = gates[row.id].orEmpty(),
+                actions = actions[row.id].orEmpty(),
+            )
+        }
+    }
+
+    private fun assemble(
+        row: IncidentRow,
+        now: ClockReading,
+        signals: List<Finding>,
+        sims: Set<SimSlot>,
+        cells: List<IncidentCellRow>,
+        gates: List<IncidentGateRow>,
+        actions: List<IncidentActionRow>,
+    ): Incident? {
         val type = IncidentType.fromKey(row.kind) ?: return null
         val verdict = Verdict.fromCode(row.verdict) ?: return null
         val verdictBeforeGates = Verdict.fromCode(row.verdictPreGate) ?: return null
         if (row.openedMs < 0 || row.lastMs < 0) return null
-        val incidents = db.incidentDao()
-        val signals = db.findingDao().findingsForIncident(row.id).mapNotNull { decodeFinding(it, type, now) }
-        val cellRows = incidents.cells(row.id).map { it.cellKey }.distinct()
+        val cellRows = cells.map { it.cellKey }.distinct()
         val primary = row.primaryCellKey?.takeIf { it in cellRows }
         val orderedCells = listOfNotNull(primary) + cellRows.filter { it != primary }.sorted()
         val startNs = now.elapsedNsAt(row.openedMs)
@@ -344,7 +415,7 @@ class RoomIncidentStore @Inject constructor(
                 type = type,
                 verdict = verdict,
                 verdictBeforeGates = verdictBeforeGates,
-                sims = simsOf(row.id, signals),
+                sims = sims,
                 cells = orderedCells.mapNotNull { CellKey.toProto(it) },
                 startNs = startNs,
                 endNs = maxOf(startNs, now.elapsedNsAt(row.lastMs)),
@@ -353,8 +424,8 @@ class RoomIncidentStore @Inject constructor(
                 open = row.state == IncidentState.OPEN,
                 foldCount = maxOf(1, row.foldCount),
                 signals = signals,
-                gatesApplied = incidents.gates(row.id).mapNotNullTo(LinkedHashSet()) { GateId.fromId(it.gateId) },
-                actionsTaken = incidents.actions(row.id)
+                gatesApplied = gates.mapNotNullTo(LinkedHashSet()) { GateId.fromId(it.gateId) },
+                actionsTaken = actions
                     .mapNotNull { action -> action.journalTxn?.let { TxnId.parse(it) } }
                     .distinct(),
                 userVerdict = UserVerdict.fromKey(row.userVerdict) ?: UserVerdict.NONE,
@@ -366,21 +437,73 @@ class RoomIncidentStore @Inject constructor(
     }
 
     /** The linked SIM slots; else the SIM slots of the findings; else the device. */
-    private suspend fun simsOf(incidentId: Long, signals: List<Finding>): Set<SimSlot> {
-        val linked = db.incidentDao().simIds(incidentId)
-            .mapNotNullTo(LinkedHashSet()) { db.eventDao().slotForSimId(it) }
+    private fun simsOf(linked: Set<SimSlot>, signals: List<Finding>): Set<SimSlot> {
         if (linked.isNotEmpty()) return linked
         val fromFindings = signals.map { it.sim }.filterNotTo(LinkedHashSet()) { it.isDevice }
         return fromFindings.ifEmpty { setOf(SimSlot.DEVICE) }
     }
 
+    /**
+     * The decoded findings of each incident in [rows] that has stored findings. The evidence links of
+     * the findings that have no detail come in one statement; the SIM slots come from [slots].
+     */
+    private suspend fun decodeFindings(
+        rows: List<IncidentRow>,
+        stored: Map<Long, List<FindingRow>>,
+        now: ClockReading,
+        slots: SlotCache,
+    ): Map<Long, List<Finding>> {
+        if (stored.isEmpty()) return emptyMap()
+        val columns = HashMap<Long, DecodedFindingColumn>()
+        for (list in stored.values) for (row in list) columns[row.id] = FindingCodec.decode(row.gatesEvaluated)
+        val needEvidence = columns.filterValues { it.detail == null }.keys
+        val evidence = if (needEvidence.isEmpty()) emptyMap() else db.findingDao().evidenceForFindings(needEvidence)
+        val out = HashMap<Long, List<Finding>>()
+        for (row in rows) {
+            val type = IncidentType.fromKey(row.kind) ?: continue
+            val list = stored[row.id] ?: continue
+            out[row.id] = list.mapNotNull { finding ->
+                val column = columns.getValue(finding.id)
+                val sim = column.detail?.sim ?: finding.simId?.let { slots.slotOf(it) } ?: SimSlot.DEVICE
+                val seqs = column.detail?.evidenceSeqs
+                    ?: seqsOfEvents(evidence[finding.id].orEmpty().map { it.eventId })
+                buildFinding(finding, column, type, now, sim, seqs)
+            }
+        }
+        return out
+    }
+
+    /** The SIM slot of a SIM row, read once per load. A SIM row with no slot now has none. */
+    private inner class SlotCache {
+        private val known = HashMap<Long, SimSlot?>()
+
+        suspend fun slotOf(simId: Long): SimSlot? {
+            if (known.containsKey(simId)) return known[simId]
+            return db.eventDao().slotForSimId(simId).also { known[simId] = it }
+        }
+    }
+
+    /** One finding with its SIM and evidence read, for the write path. */
     private suspend fun decodeFinding(row: FindingRow, incidentType: IncidentType, now: ClockReading): Finding? {
         if (row.tsMs < 0) return null
         val column = FindingCodec.decode(row.gatesEvaluated)
         val detail = column.detail
-        val rawSeverity = RawSeverity.fromKey(row.severity) ?: return null
         val sim = detail?.sim ?: row.simId?.let { db.eventDao().slotForSimId(it) } ?: SimSlot.DEVICE
         val evidence = detail?.evidenceSeqs ?: seqsOfEvents(db.findingDao().evidence(row.id).map { it.eventId })
+        return buildFinding(row, column, incidentType, now, sim, evidence)
+    }
+
+    private fun buildFinding(
+        row: FindingRow,
+        column: DecodedFindingColumn,
+        incidentType: IncidentType,
+        now: ClockReading,
+        sim: SimSlot,
+        evidence: List<Long>,
+    ): Finding? {
+        if (row.tsMs < 0) return null
+        val detail = column.detail
+        val rawSeverity = RawSeverity.fromKey(row.severity) ?: return null
         return try {
             Finding(
                 analyzerId = row.analyzerId,
@@ -496,6 +619,14 @@ class RoomIncidentStore @Inject constructor(
 
         private const val LIST_IDS_SQL =
             "SELECT id FROM incidents WHERE opened_ms >= ? AND opened_ms <= ? ORDER BY opened_ms DESC, id DESC LIMIT ?"
+
+        private const val LIST_IDS_OF_KIND_SQL =
+            "SELECT id FROM incidents WHERE kind = ? AND opened_ms >= ? AND opened_ms <= ? " +
+                "ORDER BY opened_ms DESC, id DESC LIMIT ?"
+
+        private const val LIST_IDS_OF_CELL_SQL =
+            "SELECT id FROM incidents WHERE id IN (SELECT incident_id FROM incident_cells WHERE cell_key = ?) " +
+                "ORDER BY opened_ms DESC, id DESC LIMIT ?"
 
         private const val JOURNAL_HAS_SQL = "SELECT 1 FROM journal WHERE txn_id = ? LIMIT 1"
 

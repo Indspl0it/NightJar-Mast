@@ -100,4 +100,15 @@ class RoomCellStoreTest {
 
         assertEquals(listOf(null), store.get(keyA).map { it.sim })
     }
+
+    @Test
+    fun firstSightingIsTheOldestOneAndNullForAnUnknownCell() = runTest {
+        db.addSim(slot = 0)
+        listOf(30L, 10L, 20L).forEach { store.upsertSighting(sighting(it)) }
+        store.upsertSighting(sighting(5L, key = keyB))
+
+        assertEquals(10L, store.firstSighting(keyA)?.tsMs)
+        assertEquals(5L, store.firstSighting(keyB)?.tsMs)
+        assertEquals(null, store.firstSighting(CellKey.global("lte", "001", "01", 1, 999)))
+    }
 }

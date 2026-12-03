@@ -496,6 +496,7 @@ class SecureWiper(
             "desired_state",
             "data_packs",
             "tile_boxes",
+            "map_regions",
             "tower_packs",
             TOWERS,
             "wipe_log",

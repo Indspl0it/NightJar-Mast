@@ -4,7 +4,9 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.RawQuery
 import androidx.room.Update
+import androidx.sqlite.db.SupportSQLiteQuery
 import dev.nightjar.mast.store.api.IncidentActionRow
 import dev.nightjar.mast.store.api.IncidentCellRow
 import dev.nightjar.mast.store.api.IncidentDao
@@ -22,6 +24,12 @@ import kotlinx.coroutines.flow.map
  */
 @Dao
 abstract class RoomIncidentDao : IncidentDao {
+    /**
+     * The incident ids of a raw id query (one id column). A suspend raw query, so the read runs on
+     * the query executor of Room and never blocks the caller thread.
+     */
+    @RawQuery
+    abstract suspend fun incidentIds(query: SupportSQLiteQuery): List<Long>
 
     // ----- Room statements -----
 
@@ -101,6 +109,72 @@ abstract class RoomIncidentDao : IncidentDao {
     @Query("SELECT * FROM incident_actions WHERE incident_id = :incidentId ORDER BY ts_ms, id")
     abstract suspend fun actionEntities(incidentId: Long): List<IncidentActionEntity>
 
+    // Batch reads for a list of incidents: one statement per child table instead of one per incident.
+
+    @Query("SELECT * FROM incidents WHERE id IN (:ids)")
+    abstract suspend fun incidentEntitiesByIds(ids: List<Long>): List<IncidentEntity>
+
+    @Query("SELECT * FROM incident_sims WHERE incident_id IN (:ids) ORDER BY incident_id, sim_id")
+    abstract suspend fun simEntitiesFor(ids: List<Long>): List<IncidentSimEntity>
+
+    @Query("SELECT * FROM incident_cells WHERE incident_id IN (:ids) ORDER BY incident_id, cell_key, role")
+    abstract suspend fun cellEntitiesFor(ids: List<Long>): List<IncidentCellEntity>
+
+    @Query("SELECT * FROM incident_gates WHERE incident_id IN (:ids) ORDER BY incident_id, fired_ms, gate_id")
+    abstract suspend fun gateEntitiesFor(ids: List<Long>): List<IncidentGateEntity>
+
+    @Query("SELECT * FROM incident_actions WHERE incident_id IN (:ids) ORDER BY incident_id, ts_ms, id")
+    abstract suspend fun actionEntitiesFor(ids: List<Long>): List<IncidentActionEntity>
+
+    @Query(
+        """
+        SELECT * FROM incidents
+        WHERE opened_ms >= :fromMs AND opened_ms < :toMs
+        ORDER BY opened_ms DESC, id DESC
+        LIMIT :limit
+        """,
+    )
+    abstract suspend fun incidentEntitiesOpenedBetween(fromMs: Long, toMs: Long, limit: Int): List<IncidentEntity>
+
+    @Query("SELECT COUNT(*) FROM incidents WHERE opened_ms >= :fromMs AND opened_ms < :toMs")
+    abstract suspend fun countOpenedEntities(fromMs: Long, toMs: Long): Int
+
+    override suspend fun incidentsOpenedBetween(fromMs: Long, toMs: Long, limit: Int): List<IncidentRow> =
+        if (limit <= 0 || toMs <= fromMs) emptyList() else incidentEntitiesOpenedBetween(fromMs, toMs, limit).map { it.toRow() }
+
+    override suspend fun countOpenedBetween(fromMs: Long, toMs: Long): Int =
+        if (toMs <= fromMs) 0 else countOpenedEntities(fromMs, toMs)
+
+    // ----- Batch reads -----
+
+    /** The incident rows of [ids], in no set order. Ids that do not exist are left out. */
+    suspend fun incidentsByIds(ids: Collection<Long>): List<IncidentRow> =
+        ids.distinct().chunked(MAX_IDS_PER_STATEMENT).flatMap { chunk -> incidentEntitiesByIds(chunk).map { it.toRow() } }
+
+    /** The linked SIM ids of each incident in [ids], ascending. Incidents with no link are not keys. */
+    suspend fun simIdsFor(ids: Collection<Long>): Map<Long, List<Long>> =
+        ids.distinct().chunked(MAX_IDS_PER_STATEMENT)
+            .flatMap { chunk -> simEntitiesFor(chunk) }
+            .groupBy({ it.incidentId }, { it.simId })
+
+    /** The cell rows of each incident in [ids], ordered by cell key then role. */
+    suspend fun cellsFor(ids: Collection<Long>): Map<Long, List<IncidentCellRow>> =
+        ids.distinct().chunked(MAX_IDS_PER_STATEMENT)
+            .flatMap { chunk -> cellEntitiesFor(chunk) }
+            .groupBy({ it.incidentId }, { it.toRow() })
+
+    /** The gate rows of each incident in [ids], ordered by fired time. */
+    suspend fun gatesFor(ids: Collection<Long>): Map<Long, List<IncidentGateRow>> =
+        ids.distinct().chunked(MAX_IDS_PER_STATEMENT)
+            .flatMap { chunk -> gateEntitiesFor(chunk) }
+            .groupBy({ it.incidentId }, { it.toRow() })
+
+    /** The action rows of each incident in [ids], ordered by time. */
+    suspend fun actionsFor(ids: Collection<Long>): Map<Long, List<IncidentActionRow>> =
+        ids.distinct().chunked(MAX_IDS_PER_STATEMENT)
+            .flatMap { chunk -> actionEntitiesFor(chunk) }
+            .groupBy({ it.incidentId }, { it.toRow() })
+
     // ----- IncidentDao -----
 
     override suspend fun insertIncident(row: IncidentRow): Long = insertIncidentEntity(row.toEntity())
@@ -147,4 +221,9 @@ abstract class RoomIncidentDao : IncidentDao {
 
     override suspend fun actions(incidentId: Long): List<IncidentActionRow> =
         actionEntities(incidentId).map { it.toRow() }
+
+    private companion object {
+        /** Below the SQLite default limit of 999 bound parameters. */
+        const val MAX_IDS_PER_STATEMENT = 900
+    }
 }

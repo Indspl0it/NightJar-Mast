@@ -4,6 +4,8 @@ import dev.nightjar.mast.store.api.DataPackDao
 import dev.nightjar.mast.store.api.DataPackRow
 import dev.nightjar.mast.store.api.DownloadLogDao
 import dev.nightjar.mast.store.api.DownloadRow
+import dev.nightjar.mast.store.api.MapRegionDao
+import dev.nightjar.mast.store.api.MapRegionRow
 import dev.nightjar.mast.store.api.TileBoxRow
 import dev.nightjar.mast.store.api.TowerDao
 import dev.nightjar.mast.store.api.TowerRow
@@ -88,6 +90,64 @@ class FakeDataPackDao(private val db: FakeDatabase = FakeDatabase()) : DataPackD
     override suspend fun deleteBox(id: Long): Boolean = db.write { tileBoxes.delete(id) }
 
     override fun observeBoxes(): Flow<List<TileBoxRow>> = db.observe { tileBoxes.values() }
+}
+
+/** In-memory [MapRegionDao]. */
+class FakeMapRegionDao(private val db: FakeDatabase = FakeDatabase()) : MapRegionDao {
+    private val order = compareBy<MapRegionRow>({ it.id }, { it.build })
+
+    override fun observeAll(): Flow<List<MapRegionRow>> = db.observe { mapRegions.values().sortedWith(order) }
+
+    override suspend fun all(): List<MapRegionRow> = db.read { mapRegions.values().sortedWith(order) }
+
+    override suspend fun get(id: String, build: String): MapRegionRow? = db.read { mapRegions[id to build] }
+
+    override suspend fun upsert(row: MapRegionRow) = db.write { mapRegions.put(row) }
+
+    override suspend fun insertIfAbsent(row: MapRegionRow): Boolean = db.write {
+        if (mapRegions[row.id to row.build] != null) {
+            false
+        } else {
+            mapRegions.put(row)
+            true
+        }
+    }
+
+    override suspend fun updateProgress(id: String, build: String, doneBytes: Long, etag: String?): Boolean = db.write {
+        val row = mapRegions[id to build] ?: return@write false
+        mapRegions.put(row.copy(doneBytes = doneBytes, etag = etag))
+        true
+    }
+
+    override suspend fun setState(id: String, build: String, state: String): Boolean = db.write {
+        val row = mapRegions[id to build] ?: return@write false
+        mapRegions.put(row.copy(state = state))
+        true
+    }
+
+    override suspend fun markUsed(id: String, atMs: Long) = db.write {
+        mapRegions.values()
+            .filter { it.id == id && it.state == MapRegionRow.STATE_COMPLETE }
+            .forEach { mapRegions.put(it.copy(lastUsedMs = atMs)) }
+    }
+
+    override suspend fun promote(id: String, build: String, atMs: Long): List<MapRegionRow>? = db.write {
+        val row = mapRegions[id to build] ?: return@write null
+        val older = mapRegions.values().filter { it.id == id && it.build != build }
+        older.forEach { mapRegions.delete(it.id to it.build) }
+        mapRegions.put(
+            row.copy(state = MapRegionRow.STATE_COMPLETE, doneBytes = row.bytes, etag = null, lastUsedMs = atMs),
+        )
+        older
+    }
+
+    override suspend fun deleteBuild(id: String, build: String): Boolean = db.write { mapRegions.delete(id to build) }
+
+    override suspend fun delete(id: String): List<MapRegionRow> = db.write {
+        val rows = mapRegions.values().filter { it.id == id }
+        rows.forEach { mapRegions.delete(it.id to it.build) }
+        rows
+    }
 }
 
 /** In-memory [DownloadLogDao]. */

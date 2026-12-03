@@ -87,7 +87,7 @@ class SchemaRetentionTest {
     fun incidentsAndUserRecordsStayUntilTheUserDeletesThem() {
         listOf(
             "incidents", "incident_sims", "incident_cells", "incident_gates", "incident_actions", "findings",
-            "finding_evidence", "pins", "pinned_events", "data_packs", "tile_boxes", "mutes", "exports",
+            "finding_evidence", "pins", "pinned_events", "data_packs", "tile_boxes", "map_regions", "mutes", "exports",
             "corpus_traces", "corpus_results", "wipe_log",
         ).forEach { assertWithMessage(it).that(SchemaRetention.byTable[it]).isEqualTo(TableRetention.UntilUserDeletes) }
     }

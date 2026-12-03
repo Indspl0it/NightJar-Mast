@@ -2,6 +2,7 @@ package dev.nightjar.mast.store.publicdata
 
 import dev.nightjar.mast.store.api.DataPackRow
 import dev.nightjar.mast.store.api.DownloadRow
+import dev.nightjar.mast.store.api.MapRegionRow
 import dev.nightjar.mast.store.api.TileBoxRow
 import dev.nightjar.mast.store.api.TowerRow
 
@@ -37,6 +38,18 @@ internal fun TileBoxEntity.toRow() = TileBoxRow(
     id = id, west = west, south = south, east = east, north = north, zmin = zmin, zmax = zmax, kind = kind,
     cityKey = cityKey, tileCount = tileCount, doneCount = doneCount, bytes = bytes, state = state,
     createdMs = createdMs, lastUsedMs = lastUsedMs,
+)
+
+internal fun MapRegionRow.toEntity() = MapRegionEntity(
+    id = id, build = build, name = name, country = country, west = west, south = south, east = east, north = north,
+    bytes = bytes, doneBytes = doneBytes, sha256 = sha256, etag = etag, state = state, pinned = pinned,
+    createdMs = createdMs, lastUsedMs = lastUsedMs, fileName = fileName,
+)
+
+internal fun MapRegionEntity.toRow() = MapRegionRow(
+    id = id, build = build, name = name, country = country, west = west, south = south, east = east, north = north,
+    bytes = bytes, doneBytes = doneBytes, sha256 = sha256, etag = etag, state = state, pinned = pinned,
+    createdMs = createdMs, lastUsedMs = lastUsedMs, fileName = fileName,
 )
 
 internal fun DownloadRow.toEntity() = DownloadEntity(

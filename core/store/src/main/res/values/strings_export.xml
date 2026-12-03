@@ -2,21 +2,21 @@
 <!-- Text of the HTML evidence summary inside an export bundle. Plain English (ASD-STE100). -->
 <resources>
     <string name="export_summary_title">NightJar evidence summary</string>
-    <string name="export_summary_intro">This file shows what NightJar recorded on this phone. Each section is one incident. An alert is evidence, not proof.</string>
+    <string name="export_summary_intro">This file shows what NightJar recorded on this phone. Each section is one alert. An alert is evidence, not proof.</string>
     <string name="export_summary_range">Time range: %1$s to %2$s</string>
     <string name="export_summary_created">File made: %1$s</string>
     <string name="export_summary_redacted">Identifiers are hidden. NightJar replaced phone numbers, SIM numbers and device numbers with dots and kept the last 2 digits. Locations are rounded to about 1 km.</string>
     <string name="export_summary_unredacted">Identifiers are included. The person who made this file chose to show phone numbers, SIM numbers, device numbers and exact locations. Keep this file safe.</string>
-    <string name="export_summary_no_incidents">This file has no incidents. It holds only the records of the time range.</string>
-    <string name="export_summary_incident_heading">Incident %1$d</string>
+    <string name="export_summary_no_incidents">This file has no alerts. It holds only the records of the time range.</string>
+    <string name="export_summary_incident_heading">Alert %1$d</string>
 
     <string name="export_verdict_likely_attack">Threat</string>
     <string name="export_verdict_worth_a_look">Suspicious</string>
     <string name="export_verdict_info">Information</string>
-    <string name="export_verdict_unknown">Not known</string>
+    <string name="export_verdict_unknown">Unknown</string>
 
     <string name="export_what_where_when">%1$s on SIM %2$s, on %3$s, from %4$s to %5$s.</string>
-    <string name="export_what_where_when_open">%1$s on SIM %2$s, on %3$s, from %4$s. The incident is still open.</string>
+    <string name="export_what_where_when_open">%1$s on SIM %2$s, on %3$s, from %4$s. The alert is still open.</string>
     <string name="export_sim_unknown">not known</string>
     <string name="export_network_unknown">a network that is not known</string>
     <string name="export_network_on">%1$s network %2$s</string>
@@ -35,11 +35,11 @@
     <string name="export_kind_service_dropped">The phone lost mobile service</string>
     <string name="export_kind_device_integrity">A device safety check failed</string>
     <string name="export_kind_info">NightJar recorded an event</string>
-    <string name="export_kind_other">NightJar recorded an incident</string>
+    <string name="export_kind_other">NightJar recorded an alert</string>
 
     <string name="export_chart_heading">What happened</string>
     <string name="export_chart_ladder_summary">Network type over time: %1$s.</string>
-    <string name="export_chart_no_data">No chart: this incident has no network data in the file.</string>
+    <string name="export_chart_no_data">Chart omitted: this alert has no network data in the file.</string>
     <string name="export_chart_time_axis">Time (UTC)</string>
 
     <string name="export_evidence_heading">Evidence</string>
@@ -47,7 +47,7 @@
     <string name="export_evidence_medium">Medium</string>
     <string name="export_evidence_weak">Weak</string>
     <string name="export_evidence_line">%1$s: %2$d</string>
-    <string name="export_evidence_none">No findings are in this file for this incident.</string>
+    <string name="export_evidence_none">Findings in this file for this alert: none.</string>
 
     <string name="export_harmless_heading">Could it be harmless?</string>
     <string name="export_harmless_generic">A network fault or network work can cause this.</string>
@@ -64,7 +64,7 @@
     <string name="export_harmless_device_integrity">A system update or a changed setting can cause this.</string>
 
     <string name="export_actions_heading">What NightJar did</string>
-    <string name="export_actions_none">NightJar did not change a setting for this incident.</string>
+    <string name="export_actions_none">NightJar did not change a setting for this alert.</string>
     <string name="export_action_line">%1$s: %2$s, %3$s</string>
 
     <string name="export_limits_heading">What NightJar cannot see</string>
@@ -82,10 +82,10 @@
     <string name="export_pdf_key_range">Time range (UTC)</string>
     <string name="export_pdf_key_created">File made (UTC)</string>
     <string name="export_pdf_key_masking">Identifiers</string>
-    <string name="export_pdf_range_selection">Selected incidents</string>
+    <string name="export_pdf_range_selection">Selected alerts</string>
     <string name="export_pdf_masking_on">Masked. Phone, SIM and device numbers show only the last 2 digits. Locations are rounded to about 1 km.</string>
-    <string name="export_pdf_masking_off">Not masked. The file shows phone, SIM and device numbers and exact locations. Keep it safe.</string>
-    <string name="export_pdf_not_known">Not known</string>
+    <string name="export_pdf_masking_off">Unmasked. The file shows phone, SIM and device numbers and exact locations. Keep it safe.</string>
+    <string name="export_pdf_not_known">Unknown</string>
     <string name="export_pdf_none">None</string>
     <string name="export_pdf_key_time">Time (UTC)</string>
     <string name="export_pdf_time_closed">%1$s to %2$s</string>

@@ -49,6 +49,28 @@ abstract class RoomFindingDao : FindingDao {
     @Query("SELECT * FROM finding_evidence WHERE finding_id = :findingId ORDER BY seq, event_id")
     abstract suspend fun evidenceEntities(findingId: Long): List<FindingEvidenceEntity>
 
+    @Query("SELECT * FROM findings WHERE incident_id IN (:incidentIds) ORDER BY incident_id, ts_ms, id")
+    abstract suspend fun findingEntitiesForIncidents(incidentIds: List<Long>): List<FindingEntity>
+
+    @Query("SELECT * FROM finding_evidence WHERE finding_id IN (:findingIds) ORDER BY finding_id, seq, event_id")
+    abstract suspend fun evidenceEntitiesForFindings(findingIds: List<Long>): List<FindingEvidenceEntity>
+
+    // ----- Batch reads -----
+
+    /** The findings of each incident in [incidentIds], ordered by time then insertion order. */
+    suspend fun findingsForIncidents(incidentIds: Collection<Long>): Map<Long, List<FindingRow>> =
+        incidentIds.distinct().chunked(MAX_IDS_PER_STATEMENT)
+            .flatMap { chunk -> findingEntitiesForIncidents(chunk) }
+            .map { it.toRow() }
+            .groupBy { it.incidentId ?: 0L }
+
+    /** The evidence links of each finding in [findingIds], ordered by sequence. */
+    suspend fun evidenceForFindings(findingIds: Collection<Long>): Map<Long, List<FindingEvidenceRow>> =
+        findingIds.distinct().chunked(MAX_IDS_PER_STATEMENT)
+            .flatMap { chunk -> evidenceEntitiesForFindings(chunk) }
+            .map { it.toRow() }
+            .groupBy { it.findingId }
+
     // ----- FindingDao -----
 
     override suspend fun insertFinding(row: FindingRow): Long = insertFindingEntity(row.toEntity())

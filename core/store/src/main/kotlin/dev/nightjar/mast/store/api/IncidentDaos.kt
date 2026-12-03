@@ -22,6 +22,21 @@ interface IncidentDao {
     /** Incidents whose span from `openedMs` to `lastMs` overlaps the range, ordered by `openedMs`. */
     suspend fun incidentsBetween(fromMs: Long, toMs: Long): List<IncidentRow>
 
+    /**
+     * The incidents with `openedMs` in `[fromMs, toMs)`, newest opened first, then by id, at most
+     * [limit]. The default reads the overlapping incidents; a database applies the range and the limit
+     * in SQL.
+     */
+    suspend fun incidentsOpenedBetween(fromMs: Long, toMs: Long, limit: Int): List<IncidentRow> =
+        incidentsBetween(fromMs, toMs)
+            .filter { it.openedMs >= fromMs && it.openedMs < toMs }
+            .sortedWith(compareByDescending<IncidentRow> { it.openedMs }.thenByDescending { it.id })
+            .take(limit)
+
+    /** The number of incidents with `openedMs` in `[fromMs, toMs)`. */
+    suspend fun countOpenedBetween(fromMs: Long, toMs: Long): Int =
+        incidentsBetween(fromMs, toMs).count { it.openedMs >= fromMs && it.openedMs < toMs }
+
     /** Incidents linked to the cell in any role, newest opened first. */
     suspend fun incidentsForCell(cellKey: String): List<IncidentRow>
 

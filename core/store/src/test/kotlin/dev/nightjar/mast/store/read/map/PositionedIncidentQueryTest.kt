@@ -5,8 +5,10 @@ import dev.nightjar.mast.core.api.model.detection.Verdict
 import dev.nightjar.mast.core.api.read.IncidentPositionSource
 import dev.nightjar.mast.core.api.read.ReadLimits
 import dev.nightjar.mast.core.api.read.TimeSpan
+import dev.nightjar.mast.store.api.CellDao
 import dev.nightjar.mast.store.api.CellRow
 import dev.nightjar.mast.store.api.IncidentRow
+import dev.nightjar.mast.store.api.LocationDao
 import dev.nightjar.mast.store.api.LocationFixRow
 import dev.nightjar.mast.store.api.fake.FakeStore
 import kotlin.test.Test
@@ -120,6 +122,75 @@ class PositionedIncidentQueryTest {
         val result = query.incidents(span)
         assertEquals(3, result.dropped)
         assertEquals(ReadLimits.MAX_ITEMS, result.incidents.size + result.withoutPosition)
+    }
+
+    @Test
+    fun closeIncidentsShareOneFixReadAndTheFallbackCellsComeInOneBatch() = runTest {
+        val key = cell(1, 48.1, 11.5)
+        // Three incidents inside one window, and one far away with no fix.
+        incident(2 * HOUR)
+        incident(2 * HOUR + MINUTE)
+        incident(2 * HOUR + 3 * MINUTE)
+        incident(8 * HOUR, cellKey = key)
+        fix(2 * HOUR + MINUTE + 10_000L, 52.5, 13.4)
+        val locations = store.locationDao
+        val cellDao = store.cellDao
+        var fixReads = 0
+        var cellBatches = 0
+        var singleCellReads = 0
+        val countingLocations = object : LocationDao by locations {
+            override suspend fun fixes(fromMs: Long, toMs: Long): List<LocationFixRow> {
+                fixReads++
+                return locations.fixes(fromMs, toMs)
+            }
+        }
+        val countingCells = object : CellDao by cellDao {
+            override suspend fun cellsByKeys(cellKeys: Collection<String>): Map<String, CellRow> {
+                cellBatches++
+                return cellDao.cellsByKeys(cellKeys)
+            }
+
+            override suspend fun cell(cellKey: String): CellRow? {
+                singleCellReads++
+                return cellDao.cell(cellKey)
+            }
+        }
+
+        val result = PositionedIncidentQuery(store.incidentDao, countingLocations, countingCells).incidents(span)
+
+        assertEquals(listOf(8 * HOUR, 2 * HOUR + 3 * MINUTE, 2 * HOUR + MINUTE, 2 * HOUR), result.incidents.map { it.openedMs })
+        assertEquals(
+            listOf(IncidentPositionSource.CELL, IncidentPositionSource.PHONE_FIX, IncidentPositionSource.PHONE_FIX, IncidentPositionSource.PHONE_FIX),
+            result.incidents.map { it.source },
+        )
+        assertEquals(2, fixReads)
+        assertEquals(1, cellBatches)
+        assertEquals(0, singleCellReads)
+    }
+
+    @Test
+    fun theNearerFixWinsAndATieTakesTheEarlierOne() = runTest {
+        incident(5 * HOUR)
+        fix(5 * HOUR - 4 * MINUTE, 1.0, 1.0)
+        fix(5 * HOUR + 3 * MINUTE, 2.0, 2.0)
+        assertEquals(2.0, query.incidents(span).incidents.single().position.lat)
+
+        val tied = FakeStore()
+        val tiedQuery = PositionedIncidentQuery(tied.incidentDao, tied.locationDao, tied.cellDao)
+        tied.incidentDao.insertIncident(
+            IncidentRow(
+                kind = "forced_2g", verdict = 1, verdictMax = 1, verdictPreGate = 1, state = "closed",
+                signatureHash = "tie", primaryCellKey = null, openedMs = 5 * HOUR, lastMs = 5 * HOUR,
+                closedMs = 5 * HOUR, ruleVersion = "1",
+            ),
+        )
+        tied.locationDao.insertFixes(
+            listOf(
+                LocationFixRow(tsMs = 5 * HOUR - 2 * MINUTE, lat = 1.0, lon = 1.0, accM = 5.0, provider = "gps", moving = false),
+                LocationFixRow(tsMs = 5 * HOUR + 2 * MINUTE, lat = 2.0, lon = 2.0, accM = 5.0, provider = "gps", moving = false),
+            ),
+        )
+        assertEquals(1.0, tiedQuery.incidents(span).incidents.single().position.lat)
     }
 
     @Test

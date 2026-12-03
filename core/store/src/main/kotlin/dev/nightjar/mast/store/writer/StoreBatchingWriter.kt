@@ -8,6 +8,7 @@ import dev.nightjar.mast.store.api.StoreHealth
 import dev.nightjar.mast.store.crypto.StoreHealthSink
 import dev.nightjar.mast.store.crypto.isCorruption
 import dev.nightjar.mast.store.crypto.reportSafely
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -22,10 +23,22 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
 
-/** A database commit or the writer shutdown did not finish within [timeoutMs]. */
+/**
+ * A database commit or the writer shutdown did not finish within [timeoutMs]. It is an I/O failure,
+ * so a caller that maps I/O failures (for example the export) reports it as a storage failure.
+ */
 class CommitTimeoutException(val timeoutMs: Long) :
-    Exception("The database write did not finish within $timeoutMs ms")
+    IOException("The database write did not finish within $timeoutMs ms")
+
+/**
+ * A commit ended cancelled while the writer did not cancel it, for example when the database
+ * closed under it. It is an I/O failure, never a [kotlinx.coroutines.CancellationException], so a
+ * caller of [StoreBatchingWriter.flush] that is still running gets a failure, not a silent cancel.
+ */
+class CommitCancelledException(cause: Throwable) :
+    IOException("The database write ended cancelled", cause)
 
 /**
  * The cause the writer gives with its `OPEN` report after a failure: a commit worked again. It
@@ -436,9 +449,12 @@ class StoreBatchingWriter(
         return try {
             attempt.await()
             Outcome.Done
+        } catch (e: CancellationException) {
+            // The commit runs apart from its caller, so this cancel comes from the committer itself.
+            // The batch failed and its rows go back to the queue. It leaves the writer as an I/O
+            // failure: a cancellation must never reach a caller that was not cancelled.
+            Outcome.Failed(CommitCancelledException(e))
         } catch (e: Exception) {
-            // A CancellationException here comes from the committer itself. The batch is treated as
-            // failed, so its rows go back to the queue.
             Outcome.Failed(e)
         }
     }

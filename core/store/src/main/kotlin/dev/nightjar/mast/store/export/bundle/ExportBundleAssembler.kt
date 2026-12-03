@@ -12,6 +12,7 @@ import dev.nightjar.mast.store.lock.SensitiveOperation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
 import java.io.BufferedOutputStream
 import java.io.File
@@ -32,13 +33,19 @@ import java.time.ZoneId
  * @property rawFiles the raw files that the user chose. With identifiers included they all go into
  *   the bundle. The default redaction keeps only the filtered QMDL captures
  *   ([RawFileSource.identifiersRemoved]) and leaves the other raw files out.
+ * @property onRecords called with the number of records read so far, after every
+ *   [RECORD_PROGRESS_STEP] records. It runs on the export thread and must return at once.
  */
 data class ExportRequest(
     val selection: ExportSelection,
     val includeIdentifiers: Boolean = false,
     val includeLocation: Boolean = false,
     val rawFiles: List<RawFileSource> = emptyList(),
+    val onRecords: ((Long) -> Unit)? = null,
 )
+
+/** The number of records between two calls of [ExportRequest.onRecords]. */
+const val RECORD_PROGRESS_STEP: Long = 500L
 
 /** The end of one export. */
 sealed interface ExportOutcome {
@@ -134,7 +141,7 @@ class ExportBundleAssembler(
                     val result = writer.write(
                         out,
                         BundleInput(
-                            records = records(selection, requestedMs),
+                            records = counted(records(selection, requestedMs), request.onRecords),
                             engine = engine,
                             nonce = nonce,
                             createdMs = requestedMs,
@@ -192,6 +199,20 @@ class ExportBundleAssembler(
                 part?.delete()
                 ExportOutcome.Failed(FailReason.INTERNAL)
             }
+        }
+    }
+
+    /** [source] that reports its running count to [onRecords] after every [RECORD_PROGRESS_STEP] records. */
+    private fun counted(source: Flow<CollectedRecord>, onRecords: ((Long) -> Unit)?): Flow<CollectedRecord> {
+        if (onRecords == null) return source
+        return flow {
+            var count = 0L
+            source.collect { record ->
+                emit(record)
+                count++
+                if (count % RECORD_PROGRESS_STEP == 0L) onRecords(count)
+            }
+            onRecords(count)
         }
     }
 

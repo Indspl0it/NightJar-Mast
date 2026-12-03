@@ -3,11 +3,13 @@ package dev.nightjar.mast.store.repo
 import app.cash.turbine.test
 import dev.nightjar.mast.core.api.model.detection.GateId
 import dev.nightjar.mast.core.api.model.detection.IncidentId
+import dev.nightjar.mast.core.api.model.detection.IncidentType
 import dev.nightjar.mast.core.api.model.detection.UserVerdict
 import dev.nightjar.mast.core.api.model.detection.Verdict
 import dev.nightjar.mast.core.api.model.policy.JournalState
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.dal.api.plugin.TxnId
+import dev.nightjar.mast.store.api.CellKey
 import dev.nightjar.mast.store.db.NightJarDatabase
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -133,6 +135,132 @@ class RoomIncidentStoreTest {
         assertEquals(listOf(c), store.list(base, base + 10L, limit = 1).map { it.id })
         assertTrue(store.list(base + 10L, base, limit = 10).isEmpty())
         assertFailsWith<IllegalArgumentException> { store.list(base, base, limit = 0) }
+    }
+
+    @Test
+    fun aListLoadsEveryIncidentWithItsPartsLikeGet() = runTest {
+        db.addSim(slot = 0)
+        db.addJournalTxn(TxnId(5L).toText())
+        val base = FixedRepoClock.WALL_MS - 100_000L
+        val ids = (0 until 5).map { n ->
+            val at = base + n * 100L
+            store.upsert(
+                incident(
+                    startEpochMs = at,
+                    endEpochMs = at,
+                    signals = listOf(finding(signalKey = "signal_$n"), finding(signalKey = "extra_$n")),
+                ).copy(actionsTaken = if (n == 2) listOf(TxnId(5L)) else emptyList()),
+            )
+        }
+
+        val listed = store.list(base, base + 1_000L, limit = 10)
+
+        assertEquals(ids.reversed(), listed.map { it.id })
+        for (incident in listed) assertEquals(store.get(incident.id), incident)
+        assertTrue(listed.all { it.signals.size == 2 })
+        assertEquals(listOf(TxnId(5L)), listed.single { it.id == ids[2] }.actionsTaken)
+    }
+
+    @Test
+    fun summariesLeaveOutTheFindingsAndKeepEveryOtherField() = runTest {
+        db.addSim(slot = 0)
+        val base = FixedRepoClock.WALL_MS - 100_000L
+        store.upsert(incident(startEpochMs = base, endEpochMs = base))
+        // Slot 1 has no SIM row: its slot comes back from the findings, also in a summary.
+        store.upsert(
+            incident(startEpochMs = base + 10L, endEpochMs = base + 10L, sims = setOf(SimSlot(1)), signals = listOf(finding(sim = SimSlot(1)))),
+        )
+        store.upsert(
+            incident(startEpochMs = base + 20L, endEpochMs = base + 20L, sims = setOf(SimSlot.DEVICE), signals = listOf(finding(sim = SimSlot.DEVICE))),
+        )
+
+        val full = store.list(base, base + 1_000L, limit = 10)
+        val summaries = store.listSummaries(base, base + 1_000L, limit = 10)
+
+        assertEquals(3, full.size)
+        assertEquals(full.map { it.copy(signals = emptyList()) }, summaries)
+        assertEquals(setOf(SimSlot(1)), summaries.single { it.startEpochMs == base + 10L }.sims)
+        assertTrue(store.listSummaries(base + 1_000L, base, limit = 10).isEmpty())
+        assertFailsWith<IllegalArgumentException> { store.listSummaries(base, base, limit = 0) }
+    }
+
+    @Test
+    fun aTypeFilterOfSummariesRunsBeforeTheLimit() = runTest {
+        db.addSim(slot = 0)
+        val base = FixedRepoClock.WALL_MS - 100_000L
+        val rare = store.upsert(
+            incident(startEpochMs = base, endEpochMs = base, signals = emptyList()).copy(type = IncidentType.SIM_COMMAND),
+        )
+        // Newer incidents of another type fill any limit that ran first.
+        repeat(6) { n -> store.upsert(incident(startEpochMs = base + 10L + n, endEpochMs = base + 10L + n)) }
+
+        val found = store.listSummariesOfType(IncidentType.SIM_COMMAND, base, base + 1_000L, limit = 2)
+
+        assertEquals(listOf(rare), found.map { it.id })
+        assertTrue(found.single().signals.isEmpty())
+        assertEquals(setOf(SimSlot(0)), found.single().sims)
+        assertTrue(store.listSummariesOfType(IncidentType.SIM_COMMAND, base + 1L, base + 1_000L, limit = 2).isEmpty())
+        assertTrue(store.listSummariesOfType(IncidentType.SIM_COMMAND, base + 1_000L, base, limit = 2).isEmpty())
+        assertFailsWith<IllegalArgumentException> { store.listSummariesOfType(IncidentType.SIM_COMMAND, base, base, limit = 0) }
+    }
+
+    @Test
+    fun theIncidentsOfOneCellComeWithoutFindingsNewestFirstAndLimited() = runTest {
+        db.addSim(slot = 0)
+        val base = FixedRepoClock.WALL_MS - 100_000L
+        val first = store.upsert(incident(startEpochMs = base, endEpochMs = base).copy(cells = listOf(cell(100), cell(7))))
+        val second = store.upsert(incident(startEpochMs = base + 10L, endEpochMs = base + 10L).copy(cells = listOf(cell(100))))
+        store.upsert(incident(startEpochMs = base + 20L, endEpochMs = base + 20L).copy(cells = listOf(cell(9))))
+        val key = requireNotNull(CellKey.of(cell(100)))
+
+        val found = store.incidentsForCell(key, limit = 10)
+
+        assertEquals(listOf(second, first), found.map { it.id })
+        assertTrue(found.all { it.signals.isEmpty() })
+        assertEquals(listOf(second), store.incidentsForCell(key, limit = 1).map { it.id })
+        assertTrue(store.incidentsForCell(requireNotNull(CellKey.of(cell(555))), limit = 10).isEmpty())
+        assertFailsWith<IllegalArgumentException> { store.incidentsForCell(key, limit = 0) }
+    }
+
+    @Test
+    fun getManyReadsTheIncidentsWithFindingsAndSkipsMissingIds() = runTest {
+        db.addSim(slot = 0)
+        val a = store.upsert(incident(signals = listOf(finding(signalKey = "one"))))
+        val b = store.upsert(incident(startEpochMs = FixedRepoClock.WALL_MS - 50_000L, signals = listOf(finding(signalKey = "two"))))
+
+        val many = store.getMany(listOf(a, b, IncidentId(999L), a)).associateBy { it.id }
+
+        assertEquals(setOf(a, b), many.keys)
+        assertEquals(store.get(a), many[a])
+        assertEquals(listOf("two"), many.getValue(b).signals.map { it.signalKey })
+        assertTrue(store.getMany(emptyList()).isEmpty())
+    }
+
+    @Test
+    fun incidentRowsOpenedInARangeComeNewestFirstWithTheLimitAndTheCountInSql() = runTest {
+        val base = FixedRepoClock.WALL_MS - 100_000L
+        val ids = (0 until 5).map { n -> store.upsert(incident(startEpochMs = base + n * 10L, endEpochMs = base + n * 10L)) }
+
+        val rows = db.incidentDao().incidentsOpenedBetween(base + 10L, base + 40L, limit = 2)
+
+        // The range is half open: the incident that opened at base + 40 is out.
+        assertEquals(listOf(ids[3].value, ids[2].value), rows.map { it.id })
+        assertEquals(3, db.incidentDao().countOpenedBetween(base + 10L, base + 40L))
+        assertEquals(0, db.incidentDao().countOpenedBetween(base + 40L, base + 10L))
+        assertTrue(db.incidentDao().incidentsOpenedBetween(base, base + 100L, limit = 0).isEmpty())
+    }
+
+    @Test
+    fun batchReadsTakeMoreIdsThanOneStatementCanBind() = runTest {
+        val ids = (1L..2_000L).toList()
+
+        assertTrue(db.incidentDao().incidentsByIds(ids).isEmpty())
+        assertTrue(db.incidentDao().cellsFor(ids).isEmpty())
+        assertTrue(db.incidentDao().gatesFor(ids).isEmpty())
+        assertTrue(db.incidentDao().actionsFor(ids).isEmpty())
+        assertTrue(db.incidentDao().simIdsFor(ids).isEmpty())
+        assertTrue(db.findingDao().findingsForIncidents(ids).isEmpty())
+        assertTrue(db.findingDao().evidenceForFindings(ids).isEmpty())
     }
 
     @Test

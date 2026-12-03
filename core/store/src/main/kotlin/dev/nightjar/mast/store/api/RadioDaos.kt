@@ -9,6 +9,13 @@ interface CellDao {
 
     suspend fun cell(cellKey: String): CellRow?
 
+    /** The rows of [cellKeys], by cell key. A key with no row is not in the map. The default reads one by one. */
+    suspend fun cellsByKeys(cellKeys: Collection<String>): Map<String, CellRow> {
+        val out = LinkedHashMap<String, CellRow>()
+        for (key in cellKeys.distinct()) cell(key)?.let { out[key] = it }
+        return out
+    }
+
     fun observeCell(cellKey: String): Flow<CellRow?>
 
     /** Cells with `lastSeenMs >= sinceMs`, most recently seen first. */
@@ -38,6 +45,26 @@ interface SampleDao {
      */
     suspend fun lastSampleBefore(simId: Long, beforeMs: Long): CellSampleRow? =
         samples(simId, Long.MIN_VALUE, beforeMs).lastOrNull()
+
+    /**
+     * The samples of the SIM in `[fromMs, toMs)` whose network type, NR state or serving cell differs
+     * from the sample before them; the first sample of the range is always in. The default reads the
+     * rows and drops the repeats; a database drops them in SQL.
+     */
+    suspend fun changeSamples(simId: Long, fromMs: Long, toMs: Long): List<CellSampleRow> {
+        val out = ArrayList<CellSampleRow>()
+        var last: CellSampleRow? = null
+        for (row in samples(simId, fromMs, toMs)) {
+            val before = last
+            if (before == null || before.netType != row.netType || before.cellKey != row.cellKey ||
+                before.nrState != row.nrState
+            ) {
+                out += row
+            }
+            last = row
+        }
+        return out
+    }
 
     /** Inserts rollups, or replaces rows with the same (simId, minuteMs). */
     suspend fun upsertRollups(rows: List<CellSampleRollupRow>)

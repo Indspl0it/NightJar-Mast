@@ -50,7 +50,7 @@ class TextScrubberTest {
 
     @Test
     fun coordinateWithManyFractionDigitsIsRoundedBeforeTheDigitRule() {
-        assertEquals("10.05 70.03", TextScrubber.scrub("10.0512345 70.0256789"))
+        assertEquals("28.45 77.03", TextScrubber.scrub("28.4512345 77.0256789"))
     }
 
     @Test
