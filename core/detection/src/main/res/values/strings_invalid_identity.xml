@@ -8,11 +8,11 @@
   <string name="invalid_identity_innocent_1">Some phones report unknown values as zeros</string>
 
   <!-- What the user can do. -->
-  <string name="invalid_identity_todo_1">No action for this result alone</string>
+  <string name="invalid_identity_todo_1">Alone, this result needs no action</string>
 
   <!-- Why the detector cannot run. Device check shows one of these texts. -->
   <string name="invalid_identity_unavailable_permission">Needs location permission</string>
   <string name="invalid_identity_unavailable_data">Needs the country data file</string>
-  <string name="invalid_identity_unavailable_unverified">Not tested on this phone</string>
+  <string name="invalid_identity_unavailable_unverified">Untested on this phone</string>
   <string name="invalid_identity_unavailable_degraded">Partial cell data on this phone</string>
 </resources>

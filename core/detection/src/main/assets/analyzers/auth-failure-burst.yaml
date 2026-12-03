@@ -24,7 +24,7 @@
 # The sequence matcher keeps the time of the current state only, so the span from the first to
 # the third failure can be up to 20 minutes.
 #
-# EMM and 5GMM print one line for each sent failure, with no
+# Research (spike/auth_failure_burst): EMM and 5GMM print one line for each sent failure, with no
 # cause. The detector counts every sent failure and does not need the cause. A failure that the
 # phone did not send is not an event.
 # The daily-count rule of the design (more than 5 times the authentication failure baseline)

@@ -7,9 +7,10 @@
 # network offer is the evidence. The EIA0_REJECTED anomaly is the modem's own check line, not a
 # network offer, and makes no finding. During an emergency call the analyzer is quiet
 # (quiet_during_emergency_call), because the standard allows null security for emergency calls
-# only.
+# only. GEA0 (2G data) and UEA0 (3G) are null ciphering too. A 2G or 3G call without any
+# ciphering report is the unciphered call analyzer's job.
 id: null_cipher
-version: 3
+version: 4
 feature_id: null_cipher
 kind: signature
 requires:
@@ -25,7 +26,7 @@ quiet_during_emergency_call: true
 severity_out: [HIGH]
 signals:
   - { key: null_security, raw: HIGH, class: STRONG, incident_type: ENCRYPTION_OFF }
-predicate: "event.enc_alg == EEA0 || event.enc_alg == NEA0 || event.enc_alg == A5_0 || event.int_alg == EIA0 || event.int_alg == NIA0 || event.anomaly == SC_ZERO || event.anomaly == INSECURE_A5_2 || event.anomaly == NULL_INT_AND_CIPH"
+predicate: "event.enc_alg == EEA0 || event.enc_alg == NEA0 || event.enc_alg == A5_0 || event.enc_alg == GEA0 || event.enc_alg == UEA0 || event.int_alg == EIA0 || event.int_alg == NIA0 || event.anomaly == SC_ZERO || event.anomaly == INSECURE_A5_2 || event.anomaly == NULL_INT_AND_CIPH"
 emit: { reason: null_security, severity: HIGH }
 gates: [attach_window]
 strings:
@@ -45,9 +46,11 @@ sources:
   - ref: "3GPP TS 33.501, 5G security mode command and the null algorithms NEA0 and NIA0"
   - ref: "3GPP TS 44.018, GSM ciphering mode command (no ciphering) and the A5 algorithms"
   - ref: "Android IRadio securityAlgorithmsUpdated (radio HAL 3)"
+  - ref: "3GPP TS 43.020 and TS 33.102, GPRS GEA0 and UMTS UEA0 (no ciphering)"
   - ref: "Rayhunter null cipher heuristic: parse the algorithm value, never match a token in text"
   - ref: "Modem message strings of the reference phone: LTE RRC algorithm numbers and the null-security anomaly strings"
 changelog:
   - { version: 1, date: "2026-11-22", change: "First version." }
   - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
   - { version: 3, date: "2026-11-29", change: "The analyzer is quiet during an emergency call (quiet_during_emergency_call). It no longer needs the emergency context or the emergency session gate. Detection logic otherwise unchanged." }
+  - { version: 4, date: "2026-12-02", change: "GEA0 and UEA0 (2G data and 3G without ciphering) make a finding." }

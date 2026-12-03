@@ -144,7 +144,7 @@ class ImsiForcingRejectReplayTest {
 
         assertThat(descriptor.tiers).containsExactly(Tier.T1, Tier.T2, Tier.T3, Tier.T4, Tier.T5)
         assertThat(unavailableReasonKey(descriptor)).isEqualTo("imsi_forcing_reject_unavailable_cause")
-        assertThat(flags.strings["imsi_forcing_reject_unavailable_cause"]).isEqualTo("Not available on this phone")
+        assertThat(flags.strings["imsi_forcing_reject_unavailable_cause"]).isEqualTo("Unavailable on this phone")
     }
 
     private companion object {

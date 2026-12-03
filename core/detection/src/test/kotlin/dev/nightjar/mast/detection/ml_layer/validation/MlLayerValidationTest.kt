@@ -33,8 +33,8 @@ class MlLayerValidationTest {
     }
 
     @Test
-    fun `the validation record says no and names the missing data`() {
-        val text = moduleFile("src/test/resources/ml_layer/validation/layer-status.yaml").readText()
+    fun `the research record says no and names the missing data`() {
+        val text = moduleFile("src/test/resources/ml_layer/spike/findings.yaml").readText()
 
         assertThat(text).contains("answer: no")
         assertThat(text).contains("benign_data:")

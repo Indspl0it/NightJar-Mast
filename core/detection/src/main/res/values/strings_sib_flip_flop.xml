@@ -9,5 +9,5 @@
   <string name="sib_flip_flop_todo_1">Check other alerts for this cell</string>
   <!-- Why the detector cannot run. Device check shows one of these texts. -->
   <string name="sib_flip_flop_unavailable_no_modem_log">Needs modem log, not supplied by this phone</string>
-  <string name="sib_flip_flop_unavailable_unverified">Not tested on this phone</string>
+  <string name="sib_flip_flop_unavailable_unverified">Untested on this phone</string>
 </resources>

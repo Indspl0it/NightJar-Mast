@@ -17,18 +17,18 @@
   <string name="location_mismatch_innocent_moved">Carrier moved the cell</string>
   <string name="location_mismatch_innocent_indoor">Indoor or city-canyon position drift</string>
   <!-- What the user can do. -->
-  <string name="location_mismatch_todo_alone">No action for this alert alone</string>
+  <string name="location_mismatch_todo_alone">Alone, this alert needs no action</string>
   <string name="location_mismatch_todo_other_alerts">Check other alerts for this cell</string>
   <string name="location_mismatch_todo_check">Compare both positions on the map</string>
   <string name="location_mismatch_todo_deny">On repeat, enable Do not answer network location requests</string>
   <string name="location_mismatch_learn_more">The cell is compared with earlier sightings, and the positions the phone already holds are compared. No new position is requested. A fake cell can send false position data, so a large difference can mean a fake cell.</string>
   <string name="location_mismatch_fp_note">Usual causes: outdated cell record, moved cell, weak GNSS indoors or between tall buildings.</string>
   <!-- The cell card shows this text when the phone has no earlier record of the cell. -->
-  <string name="location_mismatch_no_prior">No record on this phone</string>
+  <string name="location_mismatch_no_prior">Unrecorded on this phone</string>
   <!-- Why the check cannot run on this phone. -->
   <string name="location_mismatch_unavailable_data">Location not supplied by this phone</string>
   <string name="location_mismatch_unavailable_permission">Needs location permission</string>
   <string name="location_mismatch_unavailable_needs_install">Needs root access</string>
-  <string name="location_mismatch_unavailable_unverified">Not tested on this phone. Run Device check.</string>
+  <string name="location_mismatch_unavailable_unverified">Untested on this phone. Run Device check.</string>
   <string name="location_mismatch_unavailable_degraded">Location deliveries to the network not visible. Position comparison only.</string>
 </resources>

@@ -1,8 +1,0 @@
-# Validation status of the optional pattern-model layer.
-# The layer ships disabled because the data that a separation check needs is not available.
-answer: no
-evidence:
-  benign_data:
-    status: missing
-  attack_data:
-    status: missing

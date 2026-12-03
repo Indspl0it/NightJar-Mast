@@ -1,0 +1,47 @@
+# A 2G or 3G call that ran without ciphering.
+#
+# The network starts the ciphering of a 2G or 3G call connection before the call set-up. A modem
+# that reports circuit-switched ciphering shows it for every encrypted call, also an unanswered
+# one. A circuit-switched domain without ciphering while idle is normal, so the analyzer judges
+# only a call, when it ends. A finding needs all of these:
+# - the call ran on GSM or UMTS;
+# - the source showed before on this SIM that it reports call ciphering for that radio;
+# - the call counts as connected: an incoming call that reached the active state, or an outgoing
+#   call of 10 s or more (gap between two event times, never a timer);
+# - no call ciphering fact during the call or in the 15 s before its first event;
+# - the call is neither an emergency call nor an IMS call.
+# Unknown context never gives a finding.
+id: unciphered_call
+version: 1
+feature_id: null_cipher
+kind: signature
+implementation: kotlin:dev.nightjar.mast.detection.analyzers.unciphered_call.UncipheredCallAnalyzer
+requires:
+  all: [obs.gsm.cipher_state]
+min_install_level: L1
+tiers: [T1, T2, T3]
+consumes: [CallStateChanged, SecurityModeObserved, NetTypeChanged]
+min_confidence: MEDIUM
+default_enabled: true
+quiet_during_emergency_call: true
+severity_out: [HIGH]
+signals:
+  - { key: unencrypted_call, raw: HIGH, class: STRONG, incident_type: ENCRYPTION_OFF }
+gates: []
+strings:
+  title: "@string/unciphered_call_title"
+  summary: "@string/unciphered_call_summary"
+  innocentCauses:
+    - "@string/unciphered_call_innocent_1"
+  whatToDo:
+    - "@string/unciphered_call_todo_1"
+    - "@string/unciphered_call_todo_2"
+unavailable:
+  - { state: unavailable, reason: "@string/unciphered_call_unavailable_source" }
+  - { state: unverified, reason: "@string/unciphered_call_unavailable_unverified" }
+sources:
+  - ref: "3GPP TS 24.008 and TS 44.018, the ciphering mode procedure comes before the call set-up"
+  - ref: "QMI NAS system information, GSM and WCDMA cipher domain (public NAS definition in libqmi)"
+  - ref: "Lab run on the reference phone, 2026-12-02: the cipher domain shows the circuit-switched domain only during a location update or a call"
+changelog:
+  - { version: 1, date: "2026-12-02", change: "First version." }

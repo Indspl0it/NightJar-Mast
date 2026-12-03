@@ -462,8 +462,10 @@ class SimPipeline(
     }
 
     // Compares the CPU of this batch with the budget of each inline analyzer, then starts a new batch.
-    // An analyzer that moves to the throttled lane makes one health event, so Health shows it from
-    // the first throttle, not only when its throttled queue overflows later.
+    // An analyzer that moves to the throttled lane makes one live health event with the throttle
+    // detail code, so the log names it. A throttled analyzer still sees every event in order, so the
+    // move is not a fault: a cold start after an install overruns the budget for a few batches. Only
+    // a full throttled queue (events dropped) or repeated step failures mark the analyzer degraded.
     private fun settleBudgets(out: Out) {
         val now = clock.elapsedNanos()
         for (slot in slots.values) {
@@ -479,7 +481,7 @@ class SimPipeline(
                 slot.mode = AnalyzerMode.THROTTLED
                 slot.overrunTimes.clear()
                 val id = slot.runner.descriptor.id
-                out.health += healthEvent(id, PipelineHealth.State.STATE_DEGRADED, DETAIL_THROTTLED)
+                out.health += healthEvent(id, PipelineHealth.State.STATE_OK, DETAIL_THROTTLED)
             }
         }
     }

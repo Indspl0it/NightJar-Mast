@@ -9,5 +9,5 @@
     <string name="location_measurement_request_fp_note">Mostly real networks collecting coverage data. Only a request before security mode is a strong sign.</string>
     <string name="location_measurement_request_unavailable_unsupported">Radio requests not exposed on this phone</string>
     <string name="location_measurement_request_unavailable_needs_install">Needs root access</string>
-    <string name="location_measurement_request_unavailable_unverified">Not tested on this phone. Run Device check.</string>
+    <string name="location_measurement_request_unavailable_unverified">Untested on this phone. Run Device check.</string>
 </resources>

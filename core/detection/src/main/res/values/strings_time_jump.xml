@@ -6,7 +6,7 @@
   <!-- Harmless causes of a finding. -->
   <string name="time_jump_innocent_operator">Carrier sends a wrong time zone after maintenance</string>
   <!-- What the user can do. -->
-  <string name="time_jump_todo_none">No action for this alert alone</string>
+  <string name="time_jump_todo_none">Alone, this alert needs no action</string>
   <!-- Why the detector cannot run, or runs only in part. Device check shows one of these texts. -->
   <string name="time_jump_unavailable_data">Network time not supplied by this phone</string>
   <string name="time_jump_unavailable_degraded">Partial network time data. Some checks off.</string>

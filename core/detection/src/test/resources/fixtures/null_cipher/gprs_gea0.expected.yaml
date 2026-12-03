@@ -1,0 +1,7 @@
+# A radio HAL report of a 2G data connection with GEA0 (no ciphering).
+findings:
+  - analyzer: null_cipher
+    version: 4
+    reason: null_security
+    severity: HIGH
+    evidence_seqs: [1]

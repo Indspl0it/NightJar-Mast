@@ -1,7 +1,7 @@
 # A null-specific line, "RRC SEC: NULL ciphering algorithm!". The map records EEA0.
 findings:
   - analyzer: null_cipher
-    version: 3
+    version: 4
     reason: null_security
     severity: HIGH
     evidence_seqs: [1]

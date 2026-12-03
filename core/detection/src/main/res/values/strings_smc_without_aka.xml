@@ -13,5 +13,5 @@
   <string name="smc_without_aka_fp_note">A restarted phone can refuse old keys once. One result alone is not an attack.</string>
   <!-- Why the detector cannot run. Device check shows one of these texts. -->
   <string name="smc_without_aka_unavailable_data">Needs modem data for auth and cipher start. Not supplied by this phone.</string>
-  <string name="smc_without_aka_unavailable_unverified">Not tested for this modem. Check off.</string>
+  <string name="smc_without_aka_unavailable_unverified">Untested for this modem. Check off.</string>
 </resources>

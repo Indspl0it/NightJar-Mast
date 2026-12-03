@@ -29,7 +29,7 @@
   <!-- Timeline info row: the restart came with an update. -->
   <string name="crash_correlator_reason_update">Restart after system or modem update</string>
   <!-- Detail note when this phone gives no modem log data. -->
-  <string name="crash_correlator_na_tier">No modem log data. Restart seen, last modem events not.</string>
+  <string name="crash_correlator_na_tier">Modem log data absent. Restart seen. Last modem events unseen.</string>
   <!-- Why the check cannot run: the phone does not report modem restarts. -->
   <string name="crash_correlator_unavailable_unsupported">Modem restarts not reported on this phone</string>
   <!-- Why the check cannot run: root access is not installed. -->

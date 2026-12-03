@@ -55,7 +55,7 @@
   <string name="finding_reason_limited_service">Limited service: after IMSI request</string>
 
   <!-- Service loss. -->
-  <string name="finding_reason_no_service_good_signal">No service: signal strong</string>
+  <string name="finding_reason_no_service_good_signal">Service absent: signal strong</string>
   <string name="finding_reason_rlf_burst">Radio link failures: burst</string>
   <string name="finding_reason_sinr_collapse_high_rsrp_plain">SINR collapse: RSRP strong</string>
 
@@ -69,7 +69,7 @@
   <string name="finding_reason_rrlp_request_after_cipher">RRLP position request: after cipher (2G)</string>
 
   <!-- Cell setup. -->
-  <string name="finding_reason_no_neighbours">No neighbour list in SIB</string>
+  <string name="finding_reason_no_neighbours">Neighbour list absent in SIB</string>
   <string name="finding_reason_area_code_differs">TAC/LAC: differs from neighbour cells</string>
   <string name="finding_reason_sib_no_neighbours">SIB neighbour list: empty</string>
   <string name="finding_reason_sib_flip_flop">SIB: changed repeatedly</string>
@@ -105,6 +105,7 @@
 
   <!-- Encryption. -->
   <string name="finding_reason_null_security">Cipher: off</string>
+  <string name="finding_reason_unencrypted_call">2G/3G call: cipher off</string>
   <string name="finding_reason_session_logged_plain">Security mode: started</string>
   <string name="finding_reason_smc_without_aka">Security mode: before authentication</string>
   <!-- The first value is the algorithm before. The second value is the algorithm now. Both are tokens. -->

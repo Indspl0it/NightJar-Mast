@@ -8,7 +8,7 @@
   <!-- What the user can do. -->
   <string name="weaker_2g_cipher_todo_1">Enable Block 2G</string>
   <!-- Why the detector cannot run, or runs only in part. Device check shows one of these texts. -->
-  <string name="weaker_2g_cipher_unavailable_logs">Not available on this phone</string>
-  <string name="weaker_2g_cipher_unavailable_unverified">Not tested on this phone</string>
+  <string name="weaker_2g_cipher_unavailable_logs">Unavailable on this phone</string>
+  <string name="weaker_2g_cipher_unavailable_unverified">Untested on this phone</string>
   <string name="weaker_2g_cipher_unavailable_protected">Block 2G is on. 2G check not needed.</string>
 </resources>

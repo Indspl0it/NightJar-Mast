@@ -2,7 +2,7 @@
 # Ciphering = 0". The radio layer cipher is EEA0. No emergency session.
 findings:
   - analyzer: null_cipher
-    version: 3
+    version: 4
     reason: null_security
     severity: HIGH
     evidence_seqs: [1]

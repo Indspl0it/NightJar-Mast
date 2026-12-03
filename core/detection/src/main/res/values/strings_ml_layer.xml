@@ -4,5 +4,5 @@
     <string name="ml_layer_summary">Pattern model flagged this sequence (hint only)</string>
     <string name="ml_layer_innocent_model">About 3 in 100 model results are false positives</string>
     <string name="ml_layer_todo_review">Review the surrounding events in Timeline</string>
-    <string name="ml_layer_na_unverified">No tested pattern model. Check off on this phone.</string>
+    <string name="ml_layer_na_unverified">Pattern model untested. Check off on this phone.</string>
 </resources>

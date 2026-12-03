@@ -1,0 +1,4 @@
+{"context":{"attach_window":false}}
+{"seq":"1","tsElapsedNs":"1000000000000","sim":0,"source":"SOURCE_QMI","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1700001000000","schemaMinor":1,"securityModeObserved":{"layer":"LAYER_GPRS_LLC","netType":"NET_TYPE_GSM","cipheringOn":true,"accepted":true}}
+{"seq":"2","tsElapsedNs":"1000200000000","sim":0,"source":"SOURCE_QMI","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1700001000200","schemaMinor":1,"securityModeObserved":{"layer":"LAYER_GSM_RR","netType":"NET_TYPE_GSM","cipheringOn":true,"csDomain":true,"accepted":true}}
+{"seq":"3","tsElapsedNs":"1000400000000","sim":0,"source":"SOURCE_QMI","confidence":"CONFIDENCE_MEDIUM","backend":"qualcomm","tsWallMs":"1700001000400","schemaMinor":1,"securityModeObserved":{"layer":"LAYER_AS","netType":"NET_TYPE_UMTS","cipheringOn":true,"accepted":true}}

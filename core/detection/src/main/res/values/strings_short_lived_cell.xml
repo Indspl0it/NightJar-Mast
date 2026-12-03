@@ -7,7 +7,7 @@
   <string name="short_lived_cell_innocent_1">Temporary cell for an event or road works</string>
   <string name="short_lived_cell_innocent_2">Network upgrade</string>
   <!-- What the user can do. -->
-  <string name="short_lived_cell_todo_1">No action for this alert alone</string>
+  <string name="short_lived_cell_todo_1">Alone, this alert needs no action</string>
   <!-- Why the check cannot run on this phone. -->
   <string name="short_lived_cell_unavailable_data">Needs cell data, location and cell history. Not supplied by this phone.</string>
   <string name="short_lived_cell_unavailable_permission">Needs location permission</string>

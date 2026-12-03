@@ -9,6 +9,6 @@
   <string name="imsi_forcing_reject_todo_1">Toggle airplane mode</string>
   <string name="imsi_forcing_reject_todo_2">If it persists, contact the carrier</string>
   <!-- Why the check cannot run, or runs with less data, on this phone. -->
-  <string name="imsi_forcing_reject_unavailable_cause">Not available on this phone</string>
+  <string name="imsi_forcing_reject_unavailable_cause">Unavailable on this phone</string>
   <string name="imsi_forcing_reject_unavailable_reduced">Partial reject data on this phone. Some rejects can be missed.</string>
 </resources>

@@ -155,7 +155,7 @@ class ImeiBeforeSecurityReplayTest {
 
         assertThat(descriptor.tiers).containsExactly(Tier.T1, Tier.T2, Tier.T3, Tier.T4)
         assertThat(unavailableReasonKey(descriptor)).isEqualTo("imei_before_security_unavailable_logs")
-        assertThat(Replay.strings["imei_before_security_unavailable_logs"]).isEqualTo("Not available on this phone")
+        assertThat(Replay.strings["imei_before_security_unavailable_logs"]).isEqualTo("Unavailable on this phone")
         for (reason in descriptor.unavailable) {
             assertThat(reason.resourceName).startsWith("imei_before_security_unavailable_")
             assertWithMessage(reason.resourceName).that(Replay.stringNames).contains(reason.resourceName)

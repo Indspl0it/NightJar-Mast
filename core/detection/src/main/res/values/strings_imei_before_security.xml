@@ -9,6 +9,6 @@
   <string name="imei_before_security_todo_1">On repeat, move to another area</string>
   <string name="imei_before_security_todo_2">Enable Block 2G</string>
   <!-- Why the check cannot run on this phone. -->
-  <string name="imei_before_security_unavailable_logs">Not available on this phone</string>
-  <string name="imei_before_security_unavailable_unverified">Not tested on this phone</string>
+  <string name="imei_before_security_unavailable_logs">Unavailable on this phone</string>
+  <string name="imei_before_security_unavailable_unverified">Untested on this phone</string>
 </resources>

@@ -7,5 +7,5 @@
     <string name="egress_observation_learn_more">System components contact OEM and carrier servers. NightJar logs the servers and the data volume. It sends nothing to them.</string>
     <string name="egress_observation_fp_note">Mostly normal system traffic. Informational only.</string>
     <string name="egress_observation_unavailable_l2">Needs boot module</string>
-    <string name="egress_observation_unavailable_unverified">Not tested on this phone. Run Device check.</string>
+    <string name="egress_observation_unavailable_unverified">Untested on this phone. Run Device check.</string>
 </resources>

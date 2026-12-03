@@ -6,7 +6,7 @@
   <!-- Usual harmless causes. -->
   <string name="nitz_jump_innocent_1">Carrier sends a wrong time after maintenance</string>
   <!-- What the user can do. -->
-  <string name="nitz_jump_todo_1">No action for this alert alone</string>
+  <string name="nitz_jump_todo_1">Alone, this alert needs no action</string>
   <!-- Why the check cannot run on this phone. -->
   <string name="nitz_jump_unavailable_data">Network time not supplied by this phone</string>
 </resources>

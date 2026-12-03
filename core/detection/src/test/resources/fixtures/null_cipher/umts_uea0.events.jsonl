@@ -1,0 +1,2 @@
+{"context":{"attach_window":false}}
+{"seq":"1","tsElapsedNs":"1000000000000","sim":0,"source":"SOURCE_HAL3","confidence":"CONFIDENCE_MEDIUM","backend":"aosp","tsWallMs":"1700001000000","schemaMinor":1,"securityModeObserved":{"layer":"LAYER_AS","netType":"NET_TYPE_UMTS","encAlg":"CIPHER_ALG_UEA0","cipheringOn":false,"accepted":true}}

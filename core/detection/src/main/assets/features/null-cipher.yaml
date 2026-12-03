@@ -24,6 +24,6 @@ shield:
   visible: false
   group: common
   order: 31
-analyzer_ids: [null_cipher]
+analyzer_ids: [null_cipher, unciphered_call]
 safety_radio_write: false
 honest_limit: "@string/feature_null_cipher_honest_limit"

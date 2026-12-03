@@ -25,7 +25,8 @@ class SimPipelineThrottleHealthTest {
         assertThat(health.sim).isEqualTo(0)
         assertThat(health.pipeline_health?.component).isEqualTo(PipelineHealth.Component.COMPONENT_ANALYZER)
         assertThat(health.pipeline_health?.component_id).isEqualTo("null_cipher")
-        assertThat(health.pipeline_health?.state).isEqualTo(PipelineHealth.State.STATE_DEGRADED)
+        // A throttled analyzer still sees every event, so the note is live, never degraded.
+        assertThat(health.pipeline_health?.state).isEqualTo(PipelineHealth.State.STATE_OK)
         assertThat(health.pipeline_health?.detail_code).isEqualTo(SimPipeline.DETAIL_THROTTLED)
     }
 

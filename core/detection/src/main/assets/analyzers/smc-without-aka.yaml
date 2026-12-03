@@ -7,6 +7,7 @@
 # How the decision is made:
 # - The modem looks up its own stored security contexts for the key set ID (KSI) of each NAS
 #   security mode command, and logs the result on the next debug line for the same SIM slot.
+#   The research evidence for this is in the test resources folder spike/smc_without_aka.
 # - The F3 map turns the failure results into a SecurityModeObserved event at the NAS layer with
 #   aka_completed set to false: "Sending security mode reject - SMC received without AKA" (5G),
 #   "No Partial/Full context exists for this KSI, send SMC Reject, need AKA" and "Partial Context
@@ -57,6 +58,7 @@ sources:
   - ref: "3GPP TS 33.501, security mode command procedure and native security contexts (5G)"
   - ref: "3GPP TS 24.301 and TS 33.401, NAS security mode control and key set identifier (LTE)"
   - ref: "CVE-2023-43551, security mode command accepted without authentication"
+  - ref: "NightJar research on F3 context lookup lines, test resources spike/smc_without_aka"
 changelog:
   - { version: 1, date: "2026-11-22", change: "First version." }
   - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }

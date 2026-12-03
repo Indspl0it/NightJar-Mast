@@ -1,0 +1,7 @@
+# A connected 2G call with no ciphering report, on a radio that showed call ciphering before.
+findings:
+  - analyzer: unciphered_call
+    version: 1
+    reason: unencrypted_call
+    severity: HIGH
+    evidence_seqs: [2, 4]

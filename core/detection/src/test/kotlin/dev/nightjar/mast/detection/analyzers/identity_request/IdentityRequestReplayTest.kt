@@ -160,7 +160,7 @@ class IdentityRequestReplayTest {
 
         assertThat(descriptor.tiers).containsExactly(Tier.T1, Tier.T2, Tier.T3, Tier.T4)
         assertThat(unavailableReasonKey(descriptor)).isEqualTo("identity_request_unavailable_logs")
-        assertThat(Replay.strings["identity_request_unavailable_logs"]).isEqualTo("Not available on this phone")
+        assertThat(Replay.strings["identity_request_unavailable_logs"]).isEqualTo("Unavailable on this phone")
     }
 
     @Test

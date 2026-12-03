@@ -6,6 +6,6 @@
     <string name="pipeline_health_todo_1">Open Monitoring and fix the source</string>
     <string name="pipeline_health_learn_more">Data comes from modem logs, Android and optional modules. When one stops, that part of the radio is not visible. Each gap is logged so blind time is known.</string>
     <string name="pipeline_health_fp_note">Gaps at boot or in airplane mode are normal. A gap alone is not an attack sign.</string>
-    <string name="pipeline_health_unavailable_degraded">No modem access on this phone. Android-visible data only.</string>
-    <string name="pipeline_health_unavailable_unverified">Not tested on this phone. Run Device check.</string>
+    <string name="pipeline_health_unavailable_degraded">Modem access absent on this phone. Android-visible data only.</string>
+    <string name="pipeline_health_unavailable_unverified">Untested on this phone. Run Device check.</string>
 </resources>

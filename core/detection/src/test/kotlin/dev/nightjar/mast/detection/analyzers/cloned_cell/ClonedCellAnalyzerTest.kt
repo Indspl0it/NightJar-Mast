@@ -69,8 +69,8 @@ class ClonedCellAnalyzerTest {
     @Test
     fun `one NCI on a second physical cell ID within the window is a strong finding`() {
         val lane = Lane(analyzer)
-        val first = record(BASE_NS, pci = 321, arfcn = 521_000)
-        val second = record(BASE_NS + 180 * SECOND_NS, pci = 401, arfcn = 521_000)
+        val first = record(BASE_NS, pci = 618, arfcn = 627_360)
+        val second = record(BASE_NS + 180 * SECOND_NS, pci = 401, arfcn = 627_360)
         assertThat(lane.feed(first)).isEmpty()
         val finding = lane.feed(second).single()
         assertThat(finding.reason).isEqualTo(ClonedCellAnalyzer.REASON)
@@ -92,23 +92,23 @@ class ClonedCellAnalyzerTest {
     @Test
     fun `the same NCI with the same physical cell ID and channel gives nothing`() {
         val lane = Lane(analyzer)
-        repeat(20) { lane.feed(record(BASE_NS + it * 60 * SECOND_NS, pci = 321, arfcn = 521_000)) }
+        repeat(20) { lane.feed(record(BASE_NS + it * 60 * SECOND_NS, pci = 618, arfcn = 627_360)) }
         assertThat(lane.findings).isEmpty()
     }
 
     @Test
     fun `sentinel, missing and out-of-range values are ignored`() {
         val lane = Lane(analyzer)
-        lane.feed(record(BASE_NS, pci = 321, arfcn = 521_000))
+        lane.feed(record(BASE_NS, pci = 618, arfcn = 627_360))
         val at = BASE_NS + 60 * SECOND_NS
-        assertThat(lane.feed(record(at, pci = 401, arfcn = 521_000, cellId = Long.MAX_VALUE))).isEmpty()
-        assertThat(lane.feed(record(at, pci = Int.MAX_VALUE, arfcn = 521_000))).isEmpty()
+        assertThat(lane.feed(record(at, pci = 401, arfcn = 627_360, cellId = Long.MAX_VALUE))).isEmpty()
+        assertThat(lane.feed(record(at, pci = Int.MAX_VALUE, arfcn = 627_360))).isEmpty()
         assertThat(lane.feed(record(at, pci = 401, arfcn = Int.MAX_VALUE))).isEmpty()
-        assertThat(lane.feed(record(at, pci = null, arfcn = 521_000))).isEmpty()
+        assertThat(lane.feed(record(at, pci = null, arfcn = 627_360))).isEmpty()
         assertThat(lane.feed(record(at, pci = 401, arfcn = null))).isEmpty()
         // A 5G non-standalone record without an NCI.
-        assertThat(lane.feed(record(at, pci = 401, arfcn = 521_000, cellId = 0L, netType = NetType.NET_TYPE_NR_NSA))).isEmpty()
-        assertThat(lane.feed(record(at, pci = 401, arfcn = 521_000, cellId = -1L))).isEmpty()
+        assertThat(lane.feed(record(at, pci = 401, arfcn = 627_360, cellId = 0L, netType = NetType.NET_TYPE_NR_NSA))).isEmpty()
+        assertThat(lane.feed(record(at, pci = 401, arfcn = 627_360, cellId = -1L))).isEmpty()
         assertThat(ClonedCellAnalyzer.sightingOf(CellKey(net_type = NetType.NET_TYPE_GSM, mcc = "001", mnc = "01", cell_id = 5L, pci = 1, arfcn = 1), 0L, 1L))
             .isNull()
     }
@@ -117,9 +117,9 @@ class ClonedCellAnalyzerTest {
     fun `unknown input never gives the finding`() {
         // Below medium confidence.
         val low = Lane(analyzer)
-        low.feed(record(BASE_NS, pci = 321, arfcn = 521_000))
+        low.feed(record(BASE_NS, pci = 618, arfcn = 627_360))
         val step = analyzer.onEvent(
-            record(BASE_NS + SECOND_NS, pci = 401, arfcn = 521_000, confidence = Confidence.CONFIDENCE_LOW),
+            record(BASE_NS + SECOND_NS, pci = 401, arfcn = 627_360, confidence = Confidence.CONFIDENCE_LOW),
             simContext(),
             low.stateBytes(),
             BASE_NS + SECOND_NS,
@@ -128,23 +128,23 @@ class ClonedCellAnalyzerTest {
 
         // A device-wide record does not say which SIM saw it.
         val device = Lane(analyzer)
-        device.feed(record(BASE_NS, pci = 321, arfcn = 521_000))
-        assertThat(device.feed(record(BASE_NS + SECOND_NS, pci = 401, arfcn = 521_000, sim = -1))).isEmpty()
+        device.feed(record(BASE_NS, pci = 618, arfcn = 627_360))
+        assertThat(device.feed(record(BASE_NS + SECOND_NS, pci = 401, arfcn = 627_360, sim = -1))).isEmpty()
     }
 
     @Test
     fun `another network code or another ID space is another tower`() {
         val lane = Lane(analyzer)
-        lane.feed(record(BASE_NS, pci = 321, arfcn = 521_000))
-        assertThat(lane.feed(record(BASE_NS + SECOND_NS, pci = 401, arfcn = 521_000, mnc = "02"))).isEmpty()
+        lane.feed(record(BASE_NS, pci = 618, arfcn = 627_360))
+        assertThat(lane.feed(record(BASE_NS + SECOND_NS, pci = 401, arfcn = 627_360, mnc = "02"))).isEmpty()
         assertThat(lane.feed(record(BASE_NS + 2 * SECOND_NS, pci = 401, arfcn = 1300, netType = NetType.NET_TYPE_LTE))).isEmpty()
     }
 
     @Test
     fun `sightings older than the window are forgotten`() {
         val lane = Lane(analyzer)
-        lane.feed(record(BASE_NS, pci = 321, arfcn = 521_000))
-        assertThat(lane.feed(record(BASE_NS + ClonedCellAnalyzer.CLONE_WINDOW_NS + SECOND_NS, pci = 401, arfcn = 521_000))).isEmpty()
+        lane.feed(record(BASE_NS, pci = 618, arfcn = 627_360))
+        assertThat(lane.feed(record(BASE_NS + ClonedCellAnalyzer.CLONE_WINDOW_NS + SECOND_NS, pci = 401, arfcn = 627_360))).isEmpty()
         lane.tick(BASE_NS + 3 * ClonedCellAnalyzer.CLONE_WINDOW_NS)
         assertThat(ClonedCellState.decode(lane.stateBytes()).sightings).isEmpty()
     }
@@ -153,20 +153,20 @@ class ClonedCellAnalyzerTest {
     fun `a tower that flips between two physical cell IDs gives one finding per window`() {
         val lane = Lane(analyzer)
         for (i in 0 until 10) {
-            lane.feed(record(BASE_NS + i * 60 * SECOND_NS, pci = if (i % 2 == 0) 321 else 401, arfcn = 521_000))
+            lane.feed(record(BASE_NS + i * 60 * SECOND_NS, pci = if (i % 2 == 0) 618 else 401, arfcn = 627_360))
         }
         assertThat(lane.findings).hasSize(1)
         // Past the window from the first finding, a new mismatch reports again.
         val later = BASE_NS + 60 * SECOND_NS + ClonedCellAnalyzer.CLONE_WINDOW_NS + SECOND_NS
-        lane.feed(record(later - 30 * SECOND_NS, pci = 321, arfcn = 521_000))
-        assertThat(lane.feed(record(later, pci = 401, arfcn = 521_000))).hasSize(1)
+        lane.feed(record(later - 30 * SECOND_NS, pci = 618, arfcn = 627_360))
+        assertThat(lane.feed(record(later, pci = 401, arfcn = 627_360))).hasSize(1)
     }
 
     @Test
     fun `the map is bounded and the state survives a checkpoint`() {
         val lane = Lane(analyzer)
         for (i in 1..(ClonedCellState.MAX_TOWERS + 50)) {
-            lane.feed(record(BASE_NS + i * SECOND_NS, pci = 1, arfcn = 521_000, cellId = i.toLong()))
+            lane.feed(record(BASE_NS + i * SECOND_NS, pci = 1, arfcn = 627_360, cellId = i.toLong()))
         }
         val state = ClonedCellState.decode(lane.stateBytes())
         assertThat(state.sightings).hasSize(ClonedCellState.MAX_TOWERS)
@@ -187,8 +187,8 @@ class ClonedCellAnalyzerTest {
         assertThat(analyzer.nextDeadlineNs(analyzer.initialState(), BASE_NS)).isNull()
         assertThat(analyzer.nextDeadlineNs(byteArrayOf(1, 2, 3), BASE_NS)).isNull()
         val lane = Lane(analyzer)
-        lane.feed(record(BASE_NS, pci = 1, arfcn = 521_000, cellId = 5L))
-        lane.feed(record(BASE_NS + SECOND_NS, pci = 1, arfcn = 521_000, cellId = 6L))
+        lane.feed(record(BASE_NS, pci = 1, arfcn = 627_360, cellId = 5L))
+        lane.feed(record(BASE_NS + SECOND_NS, pci = 1, arfcn = 627_360, cellId = 6L))
         assertThat(analyzer.nextDeadlineNs(lane.stateBytes(), BASE_NS)).isNull()
     }
 

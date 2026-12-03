@@ -17,7 +17,7 @@
 # Quiet during an emergency call: the record, because null security is allowed during an
 # emergency call. The record has no gates.
 #
-# T1 and T3 read the 4G AS algorithm
+# Research (spike/session_cipher_log and spike/null_cipher): T1 and T3 read the 4G AS algorithm
 # numbers of lte_rrc_sec.c and the NAS cipher codes of mutils_security.c. 5G SA RRC prints no
 # algorithm number (session_cipher_log_na_5g_alg). 2G prints ciphering on or off only. T2 reads the
 # security mode commands from the plaintext messages. T4 reads the radio HAL 3 security algorithm

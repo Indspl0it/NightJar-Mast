@@ -102,7 +102,7 @@ class FindingReasonResolverTest {
     fun `a reason with an optional argument gives both lines`() {
         assertThat(resolver.resolve("dereg_good_radio", listOf(FindingFormatArg.Count(11))).text)
             .isEqualTo("Cause code 11")
-        assertThat(resolver.resolve("dereg_good_radio").text).isEqualTo("No cause sent")
+        assertThat(resolver.resolve("dereg_good_radio").text).isEqualTo("Cause omitted")
     }
 
     @Test

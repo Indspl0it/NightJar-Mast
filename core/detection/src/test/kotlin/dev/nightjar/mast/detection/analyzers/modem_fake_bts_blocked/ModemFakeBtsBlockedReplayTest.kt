@@ -90,7 +90,7 @@ class ModemFakeBtsBlockedReplayTest {
         val descriptor = replay.descriptor
         val other = unavailableReason(descriptor, AvailabilityStatus.UNAVAILABLE)?.resourceName
         assertThat(other).isEqualTo("modem_fake_bts_blocked_unavailable_oem")
-        assertThat(replay.strings[checkNotNull(other)]).isEqualTo("Not available on this phone")
+        assertThat(replay.strings[checkNotNull(other)]).isEqualTo("Unavailable on this phone")
 
         val inputs = activationInputs(descriptor, mapOf(KEY_LOG to AvailabilityStatus.UNAVAILABLE))
         assertThat(ActivationPlanner.evaluate(listOf(replay.compiled), inputs).activeIds).isEmpty()

@@ -14,5 +14,5 @@
     <string name="jamming_unavailable_unsupported">Service state and signal strength not exposed on this phone</string>
     <string name="jamming_unavailable_needs_install">Needs root access</string>
     <string name="jamming_unavailable_needs_permission">Needs phone state permission</string>
-    <string name="jamming_unavailable_unverified">Not tested on this phone. Run Device check.</string>
+    <string name="jamming_unavailable_unverified">Untested on this phone. Run Device check.</string>
 </resources>

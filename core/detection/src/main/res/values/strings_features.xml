@@ -2,9 +2,9 @@
 <resources>
     <!-- Feature catalogue: titles, summaries and honest limits of the detector and platform features. -->
     <string name="feature_detector_cost">None. Read-only detector.</string>
-    <string name="feature_detector_revert">No settings changed.</string>
+    <string name="feature_detector_revert">Settings unchanged.</string>
     <string name="feature_platform_no_cost">None.</string>
-    <string name="feature_platform_no_revert">No radio settings changed.</string>
+    <string name="feature_platform_no_revert">Radio settings unchanged.</string>
     <string name="feature_call_forwarding_watchdog_title">Call forwarding monitor</string>
     <string name="feature_call_forwarding_watchdog_summary">Periodic forwarding state query, reports outside changes</string>
     <string name="feature_call_forwarding_watchdog_honest_limit">Network-reported state only. Unreported forwarding not visible.</string>
@@ -55,7 +55,7 @@
     <string name="feature_nitz_jump_honest_limit">Some real cells send wrong time. Needs network time on device. GNSS time comparison needs a recent fix.</string>
     <string name="feature_null_cipher_title">Null cipher</string>
     <string name="feature_null_cipher_summary">Connection made without encryption</string>
-    <string name="feature_null_cipher_honest_limit">Needs modem logs or radio interface cipher report. Emergency calls ignored.</string>
+    <string name="feature_null_cipher_honest_limit">Needs modem logs, radio interface cipher report or modem 2G/3G cipher state. 4G/5G cipher visible only through modem logs or radio interface report. Emergency calls ignored.</string>
     <string name="feature_pipeline_health_title">Monitoring gaps</string>
     <string name="feature_pipeline_health_summary">Periods with part of the radio not visible</string>
     <string name="feature_pipeline_health_honest_limit">A gap is blind time, not an attack.</string>
@@ -132,11 +132,11 @@
     <string name="feature_status_tile_summary">Protection state in quick settings</string>
     <string name="feature_status_tile_honest_limit">Shows NightJar state, not network safety.</string>
     <string name="feature_local_history_title">Local history</string>
-    <string name="feature_local_history_summary">Radio events, incidents, cell history and changes in an encrypted on-device store</string>
+    <string name="feature_local_history_summary">Radio events, alerts, cell history and changes in an encrypted on-device store</string>
     <string name="feature_local_history_honest_limit">On device only. Not recoverable after a wipe.</string>
     <string name="feature_local_history_cost">Uses storage.</string>
     <string name="feature_evidence_export_title">Evidence export</string>
-    <string name="feature_evidence_export_summary">Signed export of incidents, events, analyzer versions (identifiers redacted by default)</string>
+    <string name="feature_evidence_export_summary">Signed export of alerts, events, analyzer versions (identifiers redacted by default)</string>
     <string name="feature_evidence_export_honest_limit">Shows what NightJar saw. Does not attribute a fake cell.</string>
     <string name="feature_radio_recorder_title">Radio recorder</string>
     <string name="feature_radio_recorder_summary">Continuous radio event recording for later re-analysis</string>

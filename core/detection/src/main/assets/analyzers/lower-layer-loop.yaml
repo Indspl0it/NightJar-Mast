@@ -15,8 +15,9 @@
 # - ta_jump_no_motion: the timing advance of the same serving cell changes by at least 10 steps
 #   within 5 s while the phone is stationary. WEAK: alone it stays Info.
 #
-# System information re-acquisition is visible on the reference phone with the extended radio
-# mask. The Release 18 cell switch reason (LTM) is not watched: no such event is logged.
+# Research result (test resources, lower_layer_loop/spike): system information re-acquisition is
+# visible on the reference phone with the extended radio mask. The Release 18 cell switch reason
+# (LTM) was removed: the research found no such event to watch.
 #
 # Timing advance part: LTE and GSM only. NR does not report a timing advance (absent, or the
 # maximum value), so on NR the part is not measured. It is never counted as passed.

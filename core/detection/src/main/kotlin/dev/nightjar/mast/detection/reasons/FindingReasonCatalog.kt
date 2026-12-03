@@ -143,6 +143,7 @@ public object FindingReasonCatalog {
 
         // Encryption.
         "null_security" to own("null_security"),
+        "unencrypted_call" to own("unencrypted_call"),
         "session_logged" to args("session_cipher_log_session_summary", "finding_reason_session_logged_plain"),
         "smc_without_aka" to own("smc_without_aka"),
         "weaker_2g_cipher" to args("finding_reason_weaker_cipher", "finding_reason_weaker_cipher_plain"),

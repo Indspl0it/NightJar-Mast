@@ -12,7 +12,7 @@
     <string name="identity_request_fp_note">Usual cause: first connection after a long offline period or abroad.</string>
     <string name="identity_request_learn_more">Each connection is tracked. An IMSI request at connection start is normal. Alert when it comes with no attach request, after security is active, or just before the cell drops the phone. NightJar can detect and react to this, not refuse it.</string>
     <!-- Reasons why the check cannot run, or runs with less data. -->
-    <string name="identity_request_unavailable_logs">Not available on this phone</string>
+    <string name="identity_request_unavailable_logs">Unavailable on this phone</string>
     <string name="identity_request_unavailable_install">Needs root access to modem logs</string>
     <string name="identity_request_unavailable_unverified">Modem logs not tested on this phone. Results can be less accurate.</string>
     <string name="identity_request_unavailable_reduced">IMSI requests visible, surrounding steps not. Results can be less accurate.</string>

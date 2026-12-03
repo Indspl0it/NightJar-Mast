@@ -12,7 +12,7 @@
   <!-- Why the check cannot run, or runs with less coverage, on this phone. -->
   <string name="presecurity_redirect_unavailable_no_modem_logs">Modem logs not supplied by this phone</string>
   <string name="presecurity_redirect_unavailable_unverified">Required modem log lines not confirmed on this phone. Check excluded from the verdict.</string>
-  <string name="presecurity_redirect_unavailable_degraded">No plain radio messages on this phone. Modem log lines only. Some cases can be missed.</string>
+  <string name="presecurity_redirect_unavailable_degraded">Plain radio messages absent on this phone. Modem log lines only. Some cases can be missed.</string>
   <!-- Note about usual harmless causes, shown with a finding. -->
   <string name="presecurity_redirect_fp_note">A move to 2G during a call is often normal at weak 4G or 5G signal. Reported only when it came before security mode.</string>
 </resources>

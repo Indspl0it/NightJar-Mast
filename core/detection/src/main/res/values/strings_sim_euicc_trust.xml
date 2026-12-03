@@ -27,7 +27,7 @@
   <!-- Why the check cannot run: the phone does not report carrier privileges. -->
   <string name="sim_euicc_trust_unavailable_unsupported">Carrier privilege grants not reported on this phone</string>
   <!-- Why the check cannot run: the source is not examined on this phone yet. -->
-  <string name="sim_euicc_trust_unavailable_unverified">Not tested on this phone. Run Device check.</string>
+  <string name="sim_euicc_trust_unavailable_unverified">Untested on this phone. Run Device check.</string>
   <!-- Feature title. -->
   <string name="feature_sim_euicc_trust_title">SIM and eSIM trust</string>
   <!-- Feature summary. -->

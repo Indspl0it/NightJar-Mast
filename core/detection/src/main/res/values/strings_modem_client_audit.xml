@@ -21,11 +21,11 @@
   <!-- Detail note: without LSPosed, NightJar cannot see radio commands that apps send through the phone service. -->
   <string name="modem_client_audit_na_lsposed">RIL commands from apps need the LSPosed module. Modem connection scan runs.</string>
   <!-- Why the check cannot run: the phone has no Qualcomm modem channels to scan. -->
-  <string name="modem_client_audit_na_tier">No scannable modem channels on this phone</string>
+  <string name="modem_client_audit_na_tier">Modem channels unscannable on this phone</string>
   <!-- Why the check cannot run: root access is not installed. -->
   <string name="modem_client_audit_unavailable_needs_install">Needs root access</string>
   <!-- Why the check cannot run: the scan is not examined on this phone yet. -->
-  <string name="modem_client_audit_unavailable_unverified">Not tested on this phone. Run Device check.</string>
+  <string name="modem_client_audit_unavailable_unverified">Untested on this phone. Run Device check.</string>
   <!-- Feature title. -->
   <string name="feature_modem_client_audit_title">Modem clients</string>
   <!-- Feature summary. -->

@@ -30,6 +30,7 @@ object CheckFamilies {
     private val ANALYZERS_OF: Map<CheckKind, List<String>> = mapOf(
         CheckKind.ENCRYPTION to listOf(
             "null_cipher",
+            "unciphered_call",
             "smc_without_aka",
             "weaker_2g_cipher",
             "session_cipher_log",

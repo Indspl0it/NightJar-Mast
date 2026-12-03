@@ -9,7 +9,7 @@
 # Model check: the layer loads a model file only when its SHA-256 equals model.sha256. With no
 # hash, or a hash that does not match, the layer stays inactive and shows the unverified reason.
 #
-# The validation result of this layer is "no": the repository has no 7 days of
+# The research result (the spike findings of this layer) is "no": the repository has no 7 days of
 # recorder data and no public attack corpus, so the separation and the Info rate cannot be
 # measured. So no model ships, model.file and model.sha256 are empty, and the layer is unverified
 # on every tier. A later version adds the model and its hash only after the measurement.

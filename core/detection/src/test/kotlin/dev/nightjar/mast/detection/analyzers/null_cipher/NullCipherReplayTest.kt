@@ -38,6 +38,9 @@ class NullCipherReplayTest {
             "nr_security_mode_without_algorithm",
             "null_ciphering_in_attach_window",
             "low_confidence_null_ciphering",
+            "gprs_gea0",
+            "umts_uea0",
+            "qmi_cipher_state_on",
         )
         for (name in names) {
             val fixture = Replay.fixture(name)
@@ -110,6 +113,26 @@ class NullCipherReplayTest {
     }
 
     @Test
+    fun `GEA0 and UEA0 are null ciphering and strong`() {
+        for ((name, alg) in listOf(
+            "gprs_gea0" to CipherAlg.CIPHER_ALG_GEA0,
+            "umts_uea0" to CipherAlg.CIPHER_ALG_UEA0,
+        )) {
+            val fixture = Replay.fixture(name)
+            assertWithMessage(name).that(fixture.events.events.single().source.name).isEqualTo("SOURCE_HAL3")
+            assertWithMessage(name).that(fixture.events.events.single().security_mode_observed?.enc_alg).isEqualTo(alg)
+            val finding = Replay.run(fixture).single()
+            assertWithMessage(name).that(finding.signalClass).isEqualTo(SignalClass.STRONG)
+            assertWithMessage(name).that(finding.incidentType).isEqualTo(IncidentType.ENCRYPTION_OFF)
+        }
+    }
+
+    @Test
+    fun `the modem cipher state with ciphering on gives nothing`() {
+        assertThat(Replay.run("qmi_cipher_state_on")).isEmpty()
+    }
+
+    @Test
     fun `inside the attach window the finding carries the fired attach gate`() {
         assertThat(Replay.run("null_ciphering_in_attach_window").single().gateResult(GateId.ATTACH_WINDOW)?.fired)
             .isTrue()
@@ -139,7 +162,7 @@ class NullCipherReplayTest {
 
         assertThat(descriptor.tiers).containsExactly(Tier.T1, Tier.T2, Tier.T3, Tier.T4)
         assertThat(unavailableReasonKey(descriptor)).isEqualTo("null_cipher_unavailable_logs")
-        assertThat(Replay.strings["null_cipher_unavailable_logs"]).isEqualTo("Not available on this phone")
+        assertThat(Replay.strings["null_cipher_unavailable_logs"]).isEqualTo("Unavailable on this phone")
     }
 
     private companion object {

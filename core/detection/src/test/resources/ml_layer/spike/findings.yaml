@@ -1,0 +1,46 @@
+# Research result of the optional pattern-model layer.
+# Method: desk research on the repository and the workspace data. No device run and no model
+# training: the data that the question needs is not available.
+question: >
+  Does an n-gram or HMM model over normalized event types (no network, smaller than 2 MB, less
+  than 5 ms per event batch) separate the Rayhunter and SnoopSnitch attack sequences from 7 days
+  of recorder data with no attack, with at most 3 Info rows per day per SIM?
+answer: no
+answer_meaning: >
+  Not shown. The separation cannot be measured with the data in the repository, so the layer
+  ships only as a disabled descriptor that is unverified on every tier. No model file and no model
+  hash ship.
+evidence:
+  benign_data:
+    status: missing
+    finding: >
+      The repository has no 7 days of recorder data. The only reference data from the phone is the
+      five short feasibility captures (replay/src/test/resources/corpus/feas): about 1350 events in
+      all, from one phone, on two days. That is far too little to learn the normal event sequences
+      or to count Info rows per day.
+  attack_data:
+    status: missing
+    finding: >
+      No Rayhunter or SnoopSnitch corpus is in the repository (no corpus folder other than feas).
+      Without attack sequences there is no positive class, so no ROC curve can be drawn.
+  roc:
+    status: not_measured
+    true_positive_rate: null
+    false_positive_rate: null
+  info_rows_per_day_per_sim:
+    status: not_measured
+    value: null
+  base_rate:
+    finding: >
+      The published sequence detector that the product research names (FBSDetector) has a false
+      positive rate of about 3 percent. With thousands of event batches per day on each SIM, a rate
+      of that order gives far more than 3 Info rows per day. A smaller rate must be shown on real
+      data before the layer can ship enabled.
+decision:
+  descriptor: disabled by default, signal class WEAK, Info only, no model hash
+  state: unverified on every tier, with the reason string ml_layer_na_unverified
+  analyzer: none ships, because no model passed this research
+  next_step: >
+    Collect 7 days of recorder data on both SIMs and add the public attack corpora to the replay
+    corpus. Then train the model, measure the separation and the Info rate, and add the model
+    file and its SHA-256 to the descriptor only when the Info rate is at most 3 per day per SIM.
