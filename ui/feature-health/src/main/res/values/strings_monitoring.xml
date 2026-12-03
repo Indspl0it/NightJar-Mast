@@ -4,10 +4,9 @@
     <string name="monitoring_title">Monitoring</string>
     <string name="monitoring_word_live">Live</string>
     <string name="monitoring_word_limited">Limited</string>
-    <string name="monitoring_word_not_watching">Not monitored</string>
     <string name="monitoring_word_starting">Starting</string>
-    <string name="monitoring_word_not_known">Not visible</string>
-    <string name="monitoring_word_not_available">Not available</string>
+    <string name="monitoring_word_not_known">Unseen</string>
+    <string name="monitoring_word_not_available">Unavailable</string>
     <string name="monitoring_sub_since">Since %1$s</string>
     <string name="monitoring_sub_problem">%1$s · %2$s</string>
     <plurals name="monitoring_sub_more_problems">
@@ -15,10 +14,9 @@
         <item quantity="other">%d more problems</item>
     </plurals>
     <string name="monitoring_sub_bridge_off">Root bridge off</string>
-    <string name="monitoring_sub_no_source_live">No data source live</string>
     <string name="monitoring_sub_starting">Waiting for data sources</string>
     <string name="monitoring_sub_waiting">Waiting for the health source</string>
-    <string name="monitoring_sub_no_source">No health source in this build</string>
+    <string name="monitoring_sub_no_source">Health source in this build: none</string>
     <string name="monitoring_action_start">Start</string>
 
     <!-- Section labels -->
@@ -26,9 +24,6 @@
     <string name="monitoring_access">Access</string>
     <string name="monitoring_access_aside">%1$d of 3</string>
     <string name="monitoring_sources">Sources</string>
-    <string name="monitoring_coverage">Coverage</string>
-    <string name="monitoring_coverage_aside">7 days · %1$s monitored</string>
-    <string name="monitoring_coverage_aside_unknown">7 days · not visible</string>
     <string name="monitoring_modem">Modem</string>
     <string name="monitoring_cost">Cost</string>
 
@@ -46,33 +41,22 @@
     <string name="part_service">Monitoring service</string>
 
     <!-- What each part does, in its source row -->
-    <string name="part_sub_bridge">Root process</string>
-    <string name="part_sub_modem_link">Requests to the modem</string>
-    <string name="part_sub_modem_logs">Events and message types</string>
     <string name="part_sub_modem_logs_encrypted">Encrypted · message types only</string>
-    <string name="part_sub_correlator">Joins events into incidents</string>
-    <string name="part_sub_store">Events and incidents</string>
-    <string name="part_sub_checks">Detectors and analyzers</string>
-    <string name="part_sub_protection">Places and rules</string>
-    <string name="part_sub_service">Foreground service</string>
     <string name="source_android_radio">Android radio</string>
-    <string name="source_android_radio_sub">Cells, signal, registration, SIM</string>
     <string name="source_security_events">Radio security notices</string>
-    <string name="source_security_events_sub">Encryption and identity reports</string>
-    <string name="part_sub_not_available">Not available on this phone</string>
 
     <!-- The state word at the end of a source row -->
     <string name="source_state_live">Live</string>
     <string name="source_state_partly">Partly</string>
     <string name="source_state_off">Off</string>
-    <string name="source_state_not_known">Not visible</string>
+    <string name="source_state_not_known">Unseen</string>
 
     <!-- A problem: the cause, then what it means for NightJar, then the action -->
-    <string name="problem_cause_not_granted">Not granted since %1$s</string>
+    <string name="problem_cause_not_granted">Ungranted since %1$s</string>
     <string name="problem_cause_stopped">Stopped at %1$s</string>
     <string name="problem_cause_failed_to_start">Did not start at %1$s</string>
     <string name="problem_cause_link_down">Down since %1$s</string>
-    <string name="problem_cause_no_data">No data since %1$s</string>
+    <string name="problem_cause_no_data">Data absent since %1$s</string>
     <string name="problem_cause_partly_failing">Partly failing since %1$s</string>
     <string name="problem_effect_root">NightJar cannot read the modem or apply changes.</string>
     <string name="problem_effect_bridge">NightJar cannot read the modem or apply changes.</string>
@@ -92,21 +76,18 @@
     <string name="problem_action_install_guide">Install guide</string>
     <string name="restart_outcome_done">Modem restarted.</string>
     <string name="restart_outcome_already_running">Another restart runs. Nothing changed.</string>
-    <string name="restart_outcome_no_root">Not restarted. Root is not granted.</string>
-    <string name="restart_outcome_not_found">Not restarted. This phone has no modem entry to restart.</string>
+    <string name="restart_outcome_no_root">Restart skipped. Root is not granted.</string>
+    <string name="restart_outcome_not_found">Restart skipped. This phone has no modem entry to restart.</string>
     <string name="restart_outcome_failed">The modem did not report back in time.</string>
-    <string name="restart_outcome_call_active">Not restarted. A call is active.</string>
+    <string name="restart_outcome_call_active">Restart skipped. A call is active.</string>
 
     <!-- Access stepper -->
     <string name="access_root_granted">Granted</string>
-    <string name="access_root_not_granted">Not granted</string>
-    <string name="access_not_known">Not visible</string>
-    <string name="access_root_detail">Reads the modem and applies changes.</string>
+    <string name="access_root_not_granted">Ungranted</string>
+    <string name="access_not_known">Unseen</string>
     <string name="access_root_action">Grant root</string>
     <string name="access_boot_installed">Installed</string>
-    <string name="access_boot_not_installed">Not installed</string>
-    <string name="access_boot_detail">Monitors from power-on.</string>
-    <string name="access_boot_gap">Last power-on gap: %1$s</string>
+    <string name="access_boot_not_installed">Missing</string>
     <string name="access_boot_install_missing">The installer is missing from this app.</string>
     <string name="access_boot_installed_now">The installer added the module.</string>
     <string name="access_boot_installed_restart">The installer added the module. Restart the phone to start it.</string>
@@ -119,50 +100,31 @@
     <string name="access_lsposed_active">Active</string>
     <string name="access_lsposed_starting">Starting</string>
     <string name="access_lsposed_partly">Partly active</string>
-    <string name="access_lsposed_not_active">Not active</string>
-    <string name="access_lsposed_detail">Adds features that need a hook in the phone process.</string>
+    <string name="access_lsposed_not_active">Inactive</string>
     <plurals name="access_lsposed_adds">
         <item quantity="one">Adds %d feature.</item>
         <item quantity="other">Adds %d features.</item>
     </plurals>
     <string name="access_lsposed_guide">Install guide</string>
 
-    <!-- Coverage -->
-    <string name="coverage_none">No coverage record</string>
-    <string name="coverage_day_none">–</string>
-
     <!-- Modem and cost rows -->
     <string name="modem_restarts">Modem restarts</string>
     <string name="modem_restarts_latest">Latest %1$s</string>
-    <string name="modem_restarts_none">No restarts</string>
-    <string name="modem_restarts_not_known">Not visible</string>
+    <string name="modem_restarts_none">0 restarts</string>
+    <string name="modem_restarts_not_known">Unseen</string>
     <plurals name="modem_restarts_count">
         <item quantity="one">%d this week</item>
         <item quantity="other">%d this week</item>
     </plurals>
     <string name="fake_base_stations">Fake cells</string>
-    <string name="fake_base_stations_sub">OEM modem reports</string>
-    <string name="fake_base_stations_sub_latest">OEM modem reports · latest %1$s</string>
     <string name="cost_battery">Battery</string>
-    <string name="cost_battery_sub">Since the last full charge</string>
     <string name="cost_battery_value">%1$s / day</string>
     <string name="cost_storage">Storage</string>
-    <string name="cost_storage_sub">Cells and incidents</string>
-    <string name="cost_not_known">Not visible</string>
+    <string name="cost_not_known">Unseen</string>
 
     <!-- Not on this phone -->
-    <string name="not_here_summary">Not on this phone · %1$d</string>
+    <string name="not_here_summary">Absent on this phone · %1$d</string>
     <string name="monitoring_oem_features">OEM features</string>
     <string name="oem_state_active">Active</string>
     <string name="oem_state_off">Off</string>
-    <string name="coverage_summary_none">No gaps in 7 days.</string>
-    <plurals name="coverage_summary_gaps">
-        <item quantity="one">%1$d gap</item>
-        <item quantity="other">%1$d gaps</item>
-    </plurals>
-    <string name="coverage_summary_rest">, %1$s in total. Longest: %2$s on %3$s, %4$s.</string>
-    <string name="coverage_why_correlator">verdicts paused</string>
-    <string name="coverage_why_boot_gap">phone restart</string>
-    <string name="coverage_why_modem_restart">modem restart</string>
-    <string name="coverage_why_unknown">no data</string>
 </resources>

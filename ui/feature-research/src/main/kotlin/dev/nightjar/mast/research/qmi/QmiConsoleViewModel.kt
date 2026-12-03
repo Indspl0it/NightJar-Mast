@@ -76,7 +76,6 @@ data class QmiConsoleUiState(
     val service: QmiService? get() = services.firstOrNull { it.id == serviceId }
     val message: QmiMessage? get() = service?.messages?.firstOrNull { it.id == messageId }
 
-    /** True when the selected message needs Research mode and it is off. */
     /** The TLVs the selected message needs, each with its draft, or null for a draft that is not set. */
     val mandatoryDrafts: List<Pair<MandatoryTlv, Int?>>
         get() = message?.mandatory.orEmpty().map { need ->
@@ -282,7 +281,6 @@ class QmiConsoleViewModel @Inject constructor(
     }
 
     internal companion object {
-        /** The first message of [service]: a read message when there is one, else the first. */
         /** One empty draft for each TLV that [message] needs. The value stays empty until the user sets it. */
         fun prefill(message: QmiMessage?): List<TlvDraft> =
             message?.mandatory.orEmpty().map { TlvDraft(type = "0x%02X".format(Locale.ROOT, it.type)) }

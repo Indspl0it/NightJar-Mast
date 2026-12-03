@@ -6,8 +6,8 @@
     <string name="research_unlock_check_research">Research mode</string>
 
     <string name="research_unlock_status_met">Done</string>
-    <string name="research_unlock_status_not_met">Not done</string>
-    <string name="research_unlock_status_unknown">Not known</string>
+    <string name="research_unlock_status_not_met">Pending</string>
+    <string name="research_unlock_status_unknown">Unknown</string>
 
     <string name="research_unlock_reason_research_on">On</string>
     <string name="research_unlock_reason_research_off">Off. Turn it on in Research.</string>

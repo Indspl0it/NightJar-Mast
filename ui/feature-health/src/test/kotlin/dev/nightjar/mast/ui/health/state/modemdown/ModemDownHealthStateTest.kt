@@ -44,16 +44,16 @@ class ModemDownHealthStateTest {
 
     @Test
     fun aBridgeThatIsStillConnectingShowsNoBanner() {
-        // A connecting bridge (off) reads as starting: no "Not monitored" flash.
+        // A connecting bridge (off) reads as starting: no banner flash.
         val connecting = health(MonitoringState.STARTING, SourceState.OFF, SourceState.OFF)
         assertThat(ModemDownHealthRules.view(connecting, ModemTableState.MATCHED)).isNull()
     }
 
     @Test
-    fun aDownBridgeOrModemSourceWithNothingElseLiveReadsNotWatching() {
-        assertThat(ModemDownHealthRules.view(stopped, ModemTableState.MATCHED)).isEqualTo(ModemDownView.NotWatching)
+    fun aDownBridgeOrModemSourceWithNothingElseLiveReadsLimited() {
+        assertThat(ModemDownHealthRules.view(stopped, ModemTableState.MATCHED)).isEqualTo(ModemDownView.LinkStopped)
         val modemOff = health(MonitoringState.BLIND, SourceState.LIVE, SourceState.OFF)
-        assertThat(ModemDownHealthRules.view(modemOff, ModemTableState.UNKNOWN)).isEqualTo(ModemDownView.NotWatching)
+        assertThat(ModemDownHealthRules.view(modemOff, ModemTableState.UNKNOWN)).isEqualTo(ModemDownView.LinkStopped)
     }
 
     @Test
@@ -63,7 +63,7 @@ class ModemDownHealthStateTest {
     }
 
     @Test
-    fun aPartThatThisPhoneDoesNotHaveIsALimitNotNotWatching() {
+    fun aPartThatThisPhoneDoesNotHaveIsALimitNotAFault() {
         // No DIAG on this phone: the modem data row says "not available"; no banner.
         val noDiag = health(MonitoringState.LIVE, SourceState.LIVE, SourceState.NOT_AVAILABLE)
         assertThat(ModemDownHealthRules.view(noDiag, ModemTableState.UNKNOWN)).isNull()

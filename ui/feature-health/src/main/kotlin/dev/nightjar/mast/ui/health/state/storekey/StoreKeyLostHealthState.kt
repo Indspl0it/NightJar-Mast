@@ -170,8 +170,8 @@ class StoreKeyLostHealthBannerProvider(
 @Composable
 fun StoreKeyLostHealthCard(step: StartFreshStep, onStartFresh: (() -> Unit)?, modifier: Modifier = Modifier) {
     val spacing = NjMastTheme.spacing
-    val sub = when (step) {
-        StartFreshStep.READY -> R.string.state_storekey_health_sub
+    val sub: Int? = when (step) {
+        StartFreshStep.READY -> null
         StartFreshStep.RUNNING -> R.string.state_storekey_running
         StartFreshStep.NOT_AUTHORIZED -> R.string.state_storekey_not_authorized
         StartFreshStep.FAILED -> R.string.state_storekey_failed
@@ -180,12 +180,8 @@ fun StoreKeyLostHealthCard(step: StartFreshStep, onStartFresh: (() -> Unit)?, mo
         Column(verticalArrangement = Arrangement.spacedBy(spacing.s)) {
             NjRow(
                 title = stringResource(R.string.state_storekey_health_title),
-                sub = stringResource(sub),
+                sub = sub?.let { stringResource(it) },
                 lead = { NjSymbol(name = "history", contentDescription = null, color = NjMastTheme.colors.text2) },
-            )
-            NjRow(
-                title = stringResource(R.string.state_storekey_limit_title),
-                sub = stringResource(R.string.state_storekey_limit),
             )
             if (onStartFresh != null) {
                 NjButton(

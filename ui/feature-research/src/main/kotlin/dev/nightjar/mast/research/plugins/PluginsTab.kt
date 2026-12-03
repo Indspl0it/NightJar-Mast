@@ -82,7 +82,6 @@ internal fun PluginsTab(
     Column(verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.s)) {
         ImportResult(state.import, onDismiss)
         state.notice?.let { Message(stringResource(noticeRes(it)), onDismiss) }
-        NjEmptyLine(stringResource(R.string.plugins_help))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.s),
             verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.s),

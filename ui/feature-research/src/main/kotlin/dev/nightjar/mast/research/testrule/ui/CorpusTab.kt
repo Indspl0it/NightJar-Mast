@@ -97,7 +97,6 @@ internal fun CorpusTab(
     RunResult(state.run, onDismiss)
     if (shareFailed) ResultCard(stringResource(R.string.testrule_corpus_share_failed)) { shareFailed = false }
 
-    Notice(stringResource(R.string.testrule_corpus_import_help))
     NjButton(
         text = stringResource(R.string.testrule_corpus_import),
         onClick = { runCatching { picker.launch(ZIP_TYPES) } },

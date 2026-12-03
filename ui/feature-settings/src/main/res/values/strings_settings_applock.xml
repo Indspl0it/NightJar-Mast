@@ -5,18 +5,13 @@
     <string name="settings_app_lock_on_at_once">On · relock at once</string>
     <string name="settings_app_lock_on_one_minute">On · relock after 1 min</string>
     <string name="settings_app_lock_on_five_minutes">On · relock after 5 min</string>
-    <string name="settings_app_lock_body">NightJar asks for your fingerprint or screen lock when it opens.</string>
     <string name="settings_app_lock_switch">App lock</string>
-    <string name="settings_app_lock_switch_sub">Uses the Android screen lock</string>
     <string name="settings_app_lock_off_refused">The lock stays on. To turn it off, confirm with your fingerprint or screen lock.</string>
     <string name="settings_app_lock_delay_title">Lock again after</string>
     <string name="settings_app_lock_delay_at_once">At once</string>
     <string name="settings_app_lock_delay_one_minute">1 min</string>
     <string name="settings_app_lock_delay_five_minutes">5 min</string>
-    <string name="settings_app_lock_fact_recents">Recents and screenshots show no NightJar content while the lock is on.</string>
     <string name="settings_app_lock_cover_title">Lock screen</string>
-    <string name="settings_app_lock_cover_sub">See what opens first</string>
     <string name="settings_app_lock_cover_name">NightJar</string>
     <string name="settings_app_lock_cover_state">Locked</string>
-    <string name="settings_app_lock_cover_close">Tap to close the preview</string>
 </resources>

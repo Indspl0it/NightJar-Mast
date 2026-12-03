@@ -51,7 +51,7 @@ sealed interface FileState {
 /**
  * The state of the NV explorer.
  *
- * @property writesLocked Kept for the fixed states of the UI tests. The write part of an open file has its
+ * @property writesLocked Kept for the screenshot states. The write part of an open file has its
  *   own conditions ([dev.nightjar.mast.research.unlock.WriteReadinessViewModel]).
  */
 data class NvExplorerUiState(

@@ -2,7 +2,6 @@
 <resources>
     <string name="research_nv_title">NV explorer</string>
     <string name="research_nv_summary">Read and write modem files</string>
-    <string name="research_nv_subtitle">Read and write modem files</string>
     <string name="research_nv_file">File</string>
     <string name="research_nv_file_size">%1$s · %2$s</string>
     <plurals name="research_nv_items">

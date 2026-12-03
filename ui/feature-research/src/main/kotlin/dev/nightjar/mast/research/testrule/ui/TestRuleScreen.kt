@@ -46,7 +46,6 @@ fun TestRuleRoute(
     var tab by rememberSaveable { mutableIntStateOf((requested ?: initialTab).ordinal) }
     ResearchScaffold(
         title = stringResource(R.string.testrule_title),
-        subtitle = stringResource(R.string.testrule_subtitle),
         onBack = navigator::back,
     ) {
         NjSegmented(

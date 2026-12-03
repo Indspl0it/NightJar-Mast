@@ -142,4 +142,94 @@ class DataSheetsTest {
             assertThat(state.lastState).isEqualTo(DownloadState.NONE)
         }
     }
+
+    private class Regions : MapRegionSource {
+        val present = MutableStateFlow(listOf(MapRegion("Eastmoor", 10L, id = "eastmoor"), MapRegion("Alder", 5L, id = "alder")))
+        val more = MutableStateFlow(listOf(AvailableRegion("zed", "Zed", 3L), AvailableRegion("bay", "Bay", 4L)))
+        val added = mutableListOf<String>()
+        val removed = mutableListOf<String>()
+        val again = mutableListOf<String>()
+        var failWith: Exception? = null
+        override val regions: Flow<List<MapRegion>> = present
+        override val available: Flow<List<AvailableRegion>> = more
+        override suspend fun add(id: String) {
+            failWith?.let { throw it }
+            added += id
+        }
+        override suspend fun downloadAgain(id: String) {
+            failWith?.let { throw it }
+            again += id
+        }
+        override suspend fun remove(id: String) {
+            failWith?.let { throw it }
+            removed += id
+        }
+    }
+
+    @Test
+    fun regionsAndTheRegionsToAddAreSortedByNameAndTheAddListOpensAndClosesOnTheToggle() = runTest {
+        val source = Regions()
+        val vm = MapDataViewModel(Optional.empty(), Optional.of(source))
+        vm.uiState.test {
+            val first = expectMostRecentItem()
+            assertThat(first.regions.map { it.name }).containsExactly("Alder", "Eastmoor").inOrder()
+            assertThat(first.available.map { it.name }).containsExactly("Bay", "Zed").inOrder()
+            assertThat(first.addOpen).isFalse()
+            vm.onToggleAdd()
+            assertThat(expectMostRecentItem().addOpen).isTrue()
+            vm.onToggleAdd()
+            assertThat(expectMostRecentItem().addOpen).isFalse()
+        }
+    }
+
+    @Test
+    fun pickingARegionAddsItAndClosesTheListAndRemovingGoesAtOnce() = runTest {
+        val source = Regions()
+        val vm = MapDataViewModel(Optional.empty(), Optional.of(source))
+        vm.uiState.test {
+            expectMostRecentItem()
+            vm.onToggleAdd()
+            vm.onAdd("zed")
+            vm.onRemove("alder")
+            assertThat(expectMostRecentItem().addOpen).isFalse()
+        }
+        assertThat(source.added).containsExactly("zed")
+        assertThat(source.removed).containsExactly("alder")
+    }
+
+    @Test
+    fun downloadAgainGoesToTheSourceAtOnceAndAFailureNeverCrashes() = runTest {
+        val source = Regions()
+        val vm = MapDataViewModel(Optional.empty(), Optional.of(source))
+        vm.uiState.test {
+            expectMostRecentItem()
+            vm.onDownloadAgain("alder")
+        }
+        assertThat(source.again).containsExactly("alder")
+
+        source.failWith = IllegalStateException("closed")
+        vm.onDownloadAgain("eastmoor")
+        MapDataViewModel(Optional.empty()).onDownloadAgain("alder")
+        assertThat(source.again).containsExactly("alder")
+    }
+
+    @Test
+    fun aFailedAddOrRemoveNeverCrashesAndTheRowsStay() = runTest {
+        val source = Regions().apply { failWith = IllegalStateException("closed") }
+        val vm = MapDataViewModel(Optional.empty(), Optional.of(source))
+        vm.uiState.test {
+            expectMostRecentItem()
+            vm.onAdd("zed")
+            vm.onRemove("alder")
+            assertThat(vm.uiState.value.regions).hasSize(2)
+        }
+    }
+
+    @Test
+    fun withoutARegionSourceTheActionsDoNothing() = runTest {
+        val vm = MapDataViewModel(Optional.empty())
+        vm.onAdd("zed")
+        vm.onRemove("alder")
+        vm.uiState.test { assertThat(expectMostRecentItem().regions).isEmpty() }
+    }
 }

@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="plugins_tab">Plug-ins</string>
-    <string name="plugins_help">A plug-in is an analyzer file that you write. NightJar checks it when you import it. It runs when it is on.</string>
     <string name="plugins_import">Import YAML</string>
     <string name="plugins_template">New from template</string>
     <string name="plugins_no_runtime">The plug-in runtime is not connected. NightJar checks and stores plug-ins, but they do not run. Restart NightJar.</string>
     <string name="plugins_loading">Loading the plug-ins.</string>
-    <string name="plugins_empty">No plug-ins</string>
+    <string name="plugins_empty">Plug-ins: none</string>
     <string name="plugins_list">Local plug-ins</string>
     <string name="plugins_row_sub">Version %1$d · On</string>
     <string name="plugins_row_sub_off">Version %1$d · Off</string>
@@ -14,7 +13,7 @@
     <string name="plugins_needs">Needs: %1$s</string>
     <string name="plugins_needs_none">Needs no capabilities</string>
     <string name="plugins_available">Available on this phone</string>
-    <string name="plugins_not_available">Not available on this phone. Missing: %1$s</string>
+    <string name="plugins_not_available">Unavailable on this phone. Missing: %1$s</string>
     <string name="plugins_availability_unknown">Availability on this phone is not known</string>
     <string name="plugins_on">Plug-in on</string>
     <string name="plugins_export">Export</string>

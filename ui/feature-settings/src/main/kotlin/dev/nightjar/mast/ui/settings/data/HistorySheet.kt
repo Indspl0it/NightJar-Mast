@@ -202,7 +202,7 @@ internal class HistorySheetContribution @Inject constructor(
     }
 }
 
-/** The history sheet without a view model, for tests. [zone] formats the date of the oldest item. */
+/** The history sheet without a view model, for screenshot tests. [zone] formats the date of the oldest item. */
 @Composable
 fun HistorySheet(
     state: HistorySheetUiState,
@@ -218,7 +218,6 @@ fun HistorySheet(
         Column(verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.m)) {
             NjSheetTitle(
                 title = stringResource(R.string.settings_data_history_title),
-                effect = stringResource(R.string.settings_data_history_body),
             )
             NjSectionLabel(title = stringResource(R.string.settings_data_history_keep))
             NjSegmented(
@@ -355,7 +354,7 @@ private fun WipeControls(
         WipeStep.Idle -> NjCard(flush = true, raised = true) {
             NjRow(
                 title = stringResource(R.string.settings_data_wipe_title),
-                sub = stringResource(R.string.settings_data_wipe_body),
+                sub = null,
                 actions = listOf(
                     NjRowAction(
                         label = stringResource(R.string.settings_data_wipe_button),

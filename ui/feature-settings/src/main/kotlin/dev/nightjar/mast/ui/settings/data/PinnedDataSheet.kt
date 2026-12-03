@@ -178,7 +178,7 @@ internal class PinnedDataSheetContribution @Inject constructor() : SettingsSheet
     }
 }
 
-/** The pinned data sheet without a view model, for tests. */
+/** The pinned data sheet without a view model, for screenshot tests. */
 @Composable
 fun PinnedDataSheet(
     state: PinnedDataUiState,
@@ -194,7 +194,6 @@ fun PinnedDataSheet(
         Column(verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.m)) {
             NjSheetTitle(
                 title = stringResource(R.string.settings_data_pinned_title),
-                effect = stringResource(R.string.settings_data_pinned_body),
             )
             val data = state.data
             when {

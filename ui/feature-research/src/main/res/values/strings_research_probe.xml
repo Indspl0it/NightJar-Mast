@@ -9,7 +9,6 @@
     <string name="research_probe_page_draft">Draft</string>
     <string name="research_probe_page_save">Save</string>
     <string name="research_probe_intro_title">Probes read only</string>
-    <string name="research_probe_intro_local">The result stays on this phone. NightJar does not upload it.</string>
     <string name="research_probe_not_available">Needs the root bridge. Start it in Monitoring.</string>
     <string name="research_probe_start">Start the probe</string>
     <string name="research_probe_next">Next</string>
@@ -23,8 +22,8 @@
     <string name="research_probe_status_waiting">Waiting</string>
     <string name="research_probe_status_running">Checking…</string>
     <string name="research_probe_status_found">Found</string>
-    <string name="research_probe_status_not_found">Not found</string>
-    <string name="research_probe_status_failed">No answer</string>
+    <string name="research_probe_status_not_found">Missing</string>
+    <string name="research_probe_status_failed">Unanswered</string>
     <string name="research_probe_cancel">Stop the probe</string>
     <string name="research_probe_rerun">Probe again</string>
     <string name="research_probe_caps_title">Capabilities</string>
@@ -53,7 +52,7 @@
     <string name="research_probe_cap_no">No</string>
     <string name="research_probe_draft_title">Draft profile</string>
     <string name="research_probe_lint_title">Checks</string>
-    <string name="research_probe_lint_ok">No problems found</string>
+    <string name="research_probe_lint_ok">Problems found: none</string>
     <string name="research_probe_lint_nv">The draft has NV write rules. Remove them.</string>
     <string name="research_probe_lint_model">The phone model is missing</string>
     <string name="research_probe_lint_caps">The draft has no capability</string>

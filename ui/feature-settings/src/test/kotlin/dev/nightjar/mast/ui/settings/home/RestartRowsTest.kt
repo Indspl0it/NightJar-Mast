@@ -100,7 +100,7 @@ class RestartRowsTest {
         val done = RestartRowState(last = RestartOutcome.NOT_FOUND)
         assertThat(restartSubOf(RestartAction.PHONE_SERVICE, done)).isEqualTo(R.string.settings_restart_phone_not_found)
 
-        assertThat(restartSubOf(RestartAction.MODEM, RestartRowState())).isEqualTo(R.string.settings_restart_modem_sub)
+        assertThat(restartSubOf(RestartAction.MODEM, RestartRowState())).isNull()
         assertThat(restartSubOf(RestartAction.MODEM, RestartRowState(running = true)))
             .isEqualTo(R.string.settings_restart_running)
     }

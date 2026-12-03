@@ -42,7 +42,7 @@ import dev.nightjar.mast.ui.onboarding.check.model.RowState
 internal fun AccessRow(
     icon: String,
     title: String,
-    line: String,
+    line: String?,
     modifier: Modifier = Modifier,
     tag: String? = null,
     done: Boolean = false,
@@ -76,7 +76,7 @@ internal fun AccessRow(
                 Text(title, style = type.rowTitle, color = colors.text1)
                 if (!tag.isNullOrBlank()) NjTag(text = tag)
             }
-            Text(line, style = type.rowSub, color = colors.text2)
+            if (!line.isNullOrBlank()) Text(line, style = type.rowSub, color = colors.text2)
         }
         trailing?.invoke()
     }
@@ -161,22 +161,20 @@ private fun passedWord(kind: CheckRowKind): Int = when (kind) {
 }
 
 @Composable
-private fun rowLine(row: CheckRow): String {
+private fun rowLine(row: CheckRow): String? {
     if (row.state == RowState.RUNNING) return stringResource(R.string.device_check_running)
     if (row.state == RowState.NOT_CHECKED) return stringResource(R.string.device_check_not_checked)
-    val passed = row.state == RowState.PASSED
-    row.reason?.let { if (!passed) return it }
-    val (ok, missing) = lineRes(row.kind)
-    return stringResource(if (passed) ok else missing)
+    if (row.state == RowState.PASSED) return null
+    row.reason?.let { return it }
+    return missingRes(row.kind)?.let { stringResource(it) }
 }
 
-/** The line of a passed row and of a failed row. */
-private fun lineRes(kind: CheckRowKind): Pair<Int, Int> = when (kind) {
-    CheckRowKind.ROOT -> R.string.device_check_root_ok to R.string.device_check_root_missing
-    CheckRowKind.MODEM_DATA -> R.string.device_check_modem_ok to R.string.device_check_modem_missing
-    CheckRowKind.RADIO_CONTROL -> R.string.device_check_radio_ok to R.string.device_check_radio_missing
-    CheckRowKind.NOTIFICATIONS -> R.string.device_check_notifications_ok to R.string.device_check_notifications_missing
-    CheckRowKind.LOCATION -> R.string.device_check_location_ok to R.string.device_check_location_line
+/** The line of a failed row that names a fault. Optional rows have none. */
+private fun missingRes(kind: CheckRowKind): Int? = when (kind) {
+    CheckRowKind.ROOT -> R.string.device_check_root_missing
+    CheckRowKind.MODEM_DATA -> R.string.device_check_modem_missing
+    CheckRowKind.RADIO_CONTROL -> R.string.device_check_radio_missing
+    CheckRowKind.NOTIFICATIONS, CheckRowKind.LOCATION -> null
 }
 
 /**
@@ -203,7 +201,7 @@ internal fun AddonRowItem(
     AccessRow(
         icon = if (boot) "memory" else "extension",
         title = stringResource(if (boot) R.string.device_check_boot_title else R.string.device_check_lsposed_title),
-        line = stringResource(if (boot) R.string.device_check_boot_line else R.string.device_check_lsposed_line),
+        line = null,
         modifier = modifier,
         tag = stringResource(R.string.device_check_optional),
         done = row.present == true,

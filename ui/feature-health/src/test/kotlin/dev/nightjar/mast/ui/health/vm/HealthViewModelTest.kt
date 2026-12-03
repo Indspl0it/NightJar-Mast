@@ -103,23 +103,13 @@ class HealthViewModelTest {
         }
 
     @Test
-    fun `healthy fixture shows healthy, one blind minute and the rows`() = runTest {
+    fun `healthy fixture shows healthy and the rows`() = runTest {
         val restartAt = todayStart - dayMs + 22 * 60 * 60 * 1000
-        val blind = TimeSpan(restartAt, restartAt + 60_000)
         val feed = FakeFeed(
             flowOf(status(MonitoringState.LIVE, restarts = listOf(ModemRestart(restartAt, 60_000, "Office")))),
-            Coverage(today.minusDays(6), today, seenMs = elapsed - 60_000, blindSpans = listOf(blind), measuredFromMs = weekStartMs, measuredToMs = nowMs),
+            null,
         )
-        val vm = model(feed)
-        val state = vm.uiState.first { it.coverage != null && it.headline == HealthHeadline.HEALTHY }
-        assertThat(feed.requested).isEqualTo(today.minusDays(6) to today)
-        // 6.5 days with one blind minute is 99.9893 %: rounded down, never up.
-        assertThat(state.coverage!!.seenPercent).isEqualTo(99.98)
-        assertThat(state.coverage!!.blindMs).isEqualTo(60_000)
-        val blindSpans = state.coverage!!.days.flatMap { it.spans }.filter { it.kind == CoverageKind.BLIND }
-        // A gap under five minutes is not drawn as its own span: it counts in the blind time and the summary.
-        assertThat(blindSpans).isEmpty()
-        assertThat(state.coverage!!.days.flatMap { it.spans }.none { it.kind == CoverageKind.UNKNOWN }).isTrue()
+        val state = model(feed).uiState.first { it.headline == HealthHeadline.HEALTHY }
         assertThat(state.modemData).isEqualTo(SourceState.LIVE)
         assertThat(state.restartsThisWeek).containsExactly(RestartUi(restartAt, 60_000, "Office"))
         assertThat(state.batteryPercentPerDay).isEqualTo(1.2)
@@ -158,20 +148,15 @@ class HealthViewModelTest {
 
     @Test
     fun `degraded fixture shows degraded`() = runTest {
-        val feed = FakeFeed(
-            flowOf(status(MonitoringState.DEGRADED, modem = SourceState.DEGRADED)),
-            Coverage(today.minusDays(6), today, seenMs = elapsed, blindSpans = emptyList(), measuredFromMs = weekStartMs, measuredToMs = nowMs),
-        )
-        val state = model(feed).uiState.first { it.headline == HealthHeadline.DEGRADED && it.coverage != null }
+        val feed = FakeFeed(flowOf(status(MonitoringState.DEGRADED, modem = SourceState.DEGRADED)), null)
+        val state = model(feed).uiState.first { it.headline == HealthHeadline.DEGRADED }
         assertThat(state.modemData).isEqualTo(SourceState.DEGRADED)
-        assertThat(state.coverage!!.seenPercent).isEqualTo(100.0)
     }
 
     @Test
-    fun `not watching fixture shows not watching and coverage error stays unknown`() = runTest {
+    fun `a blind monitoring state reads as degraded, never as a separate word`() = runTest {
         val feed = FakeFeed(flowOf(status(MonitoringState.BLIND, modem = SourceState.OFF)), cover = null)
-        val state = model(feed).uiState.first { it.headline == HealthHeadline.NOT_WATCHING }
-        assertThat(state.coverage).isNull()
+        val state = model(feed).uiState.first { it.headline == HealthHeadline.DEGRADED }
         assertThat(state.modemData).isEqualTo(SourceState.OFF)
     }
 
@@ -179,7 +164,6 @@ class HealthViewModelTest {
     fun `no feed shows not available and never a verdict`() = runTest {
         val state = model(null).uiState.value
         assertThat(state.headline).isEqualTo(HealthHeadline.NOT_AVAILABLE)
-        assertThat(state.coverage).isNull()
         assertThat(state.restartsThisWeek).isNull()
         assertThat(state.modemData).isNull()
     }
@@ -191,94 +175,6 @@ class HealthViewModelTest {
     }
 
     private val hour = 3_600_000L
-
-    private fun cover(
-        from: Long,
-        to: Long,
-        blind: List<TimeSpan> = emptyList(),
-        days: Pair<LocalDate, LocalDate> = today.minusDays(6) to today,
-    ) = Coverage(days.first, days.second, seenMs = to - from - blind.sumOf { it.durationMs }, blindSpans = blind, measuredFromMs = from, measuredToMs = to)
-
-    private fun kinds(spans: List<CoverageSpanUi>) = spans.map { it.kind }
-
-    @Test
-    fun `time before the install is unknown, time after it is seen`() {
-        // Install on the first day of the week at 08:16 (a Sunday-style start inside the range).
-        val install = weekStartMs + 8 * hour + 16 * 60_000L
-        val days = coverageDays(cover(install, nowMs), emptyList(), zone, nowMs)
-        val first = days.first().spans
-        assertThat(first).containsExactly(
-            CoverageSpanUi(weekStartMs, install, CoverageKind.UNKNOWN),
-            CoverageSpanUi(install, weekStartMs + dayMs, CoverageKind.SEEN),
-        ).inOrder()
-        // Every later day is seen, and today is seen up to now: not unknown.
-        days.drop(1).forEach { assertThat(kinds(it.spans)).containsExactly(CoverageKind.SEEN) }
-        assertThat(days.last().spans.single().endMs).isEqualTo(nowMs)
-    }
-
-    @Test
-    fun `blind gaps after the install are drawn where they happened`() {
-        val install = weekStartMs + 8 * hour
-        val gap = TimeSpan(todayStart - 2 * hour, todayStart - hour)
-        val days = coverageDays(cover(install, nowMs, listOf(gap)), emptyList(), zone, nowMs)
-        val all = days.flatMap { it.spans }
-        assertThat(all.filter { it.kind == CoverageKind.BLIND }.map { it.startMs to it.endMs })
-            .containsExactly(gap.startMs to gap.endMs)
-        assertThat(all.filter { it.kind == CoverageKind.UNKNOWN }.sumOf { it.endMs - it.startMs }).isEqualTo(8 * hour)
-        assertThat(all.last().kind).isEqualTo(CoverageKind.SEEN)
-    }
-
-    @Test
-    fun `a gap under the minimum merges into the day and a longer one stays`() {
-        val short = TimeSpan(todayStart + hour, todayStart + hour + 2 * 60_000L)
-        val long = TimeSpan(todayStart + 3 * hour, todayStart + 4 * hour)
-        val days = coverageDays(cover(weekStartMs, nowMs, listOf(short, long)), emptyList(), zone, nowMs, emptyList(), MIN_SHOWN_GAP_MS)
-        assertThat(days.flatMap { it.spans }.filter { it.kind == CoverageKind.BLIND }.map { it.startMs to it.endMs })
-            .containsExactly(long.startMs to long.endMs)
-    }
-
-    @Test
-    fun `overlapping blind spans are merged into one span`() {
-        val install = weekStartMs
-        val one = TimeSpan(todayStart + hour, todayStart + 3 * hour)
-        val two = TimeSpan(todayStart + 2 * hour, todayStart + 4 * hour)
-        val spans = coverageDays(cover(install, nowMs, listOf(one)), emptyList(), zone, nowMs, listOf(two))
-            .last().spans
-        assertThat(spans.filter { it.kind == CoverageKind.BLIND }.map { it.startMs to it.endMs })
-            .containsExactly(todayStart + hour to todayStart + 4 * hour)
-    }
-
-    @Test
-    fun `a coverage value from 3 h ago draws the last 3 h as unknown, not seen`() {
-        val spans = coverageDays(cover(weekStartMs, nowMs - 3 * hour), emptyList(), zone, nowMs).flatMap { it.spans }
-        val unknown = spans.filter { it.kind == CoverageKind.UNKNOWN }
-        assertThat(unknown.sumOf { it.endMs - it.startMs }).isEqualTo(3 * hour)
-        assertThat(unknown.last().endMs).isEqualTo(nowMs)
-        assertThat(spans.first().kind).isEqualTo(CoverageKind.SEEN)
-    }
-
-    @Test
-    fun `an empty measured window is all unknown`() {
-        val spans = coverageDays(cover(nowMs, nowMs), emptyList(), zone, nowMs).flatMap { it.spans }
-        assertThat(spans.map { it.kind }.toSet()).containsExactly(CoverageKind.UNKNOWN)
-    }
-
-    @Test
-    fun `the view model gives the measured start only when it is inside the week`() = runTest {
-        val install = weekStartMs + 8 * hour
-        val feed = FakeFeed(flowOf(status(MonitoringState.LIVE)), cover(install, nowMs))
-        val state = model(feed).uiState.first { it.coverage != null && it.headline == HealthHeadline.HEALTHY }
-        assertThat(state.coverage!!.measuredFromMs).isEqualTo(install)
-        val full = FakeFeed(flowOf(status(MonitoringState.LIVE)), cover(weekStartMs - dayMs, nowMs))
-        val fullState = model(full).uiState.first { it.coverage != null && it.headline == HealthHeadline.HEALTHY }
-        assertThat(fullState.coverage!!.measuredFromMs).isNull()
-    }
-
-    @Test
-    fun `future days have no spans`() {
-        val cover = Coverage(today.minusDays(5), today.plusDays(1), seenMs = elapsed, blindSpans = emptyList(), measuredFromMs = weekStartMs, measuredToMs = nowMs)
-        assertThat(coverageDays(cover, emptyList(), zone, nowMs).last().spans).isEmpty()
-    }
 
     @Test
     fun `restarts older than a week are not this week`() {
@@ -303,7 +199,6 @@ class HealthViewModelTest {
         val vm = HealthViewModel(
             null,
             clock,
-            flowOf(emptyList()),
             null,
             flowOf(listOf("nas_subscription_bind", "nas_subscription_bind", " ", "efs_sync")),
         ).also { model ->
@@ -323,7 +218,6 @@ class HealthViewModelTest {
         fun withLimit(encrypted: Boolean) = HealthViewModel(
             null,
             clock,
-            flowOf(emptyList()),
             null,
             flowOf(emptyList()),
             flowOf(encrypted),
@@ -341,7 +235,6 @@ class HealthViewModelTest {
         fun withKey(inSoftware: Boolean) = HealthViewModel(
             null,
             clock,
-            flowOf(emptyList()),
             null,
             flowOf(emptyList()),
             flowOf(false),
@@ -362,7 +255,7 @@ class HealthViewModelTest {
 
     private fun TestScope.installModel(install: (suspend () -> BootInstallOutcome)?): HealthViewModel {
         val port = install?.let { run -> BootModuleInstallPort { run() } }
-        return HealthViewModel(null, clock, flowOf(emptyList()), port).also { vm ->
+        return HealthViewModel(null, clock, port).also { vm ->
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         }
     }
@@ -469,9 +362,9 @@ class HealthViewModelTest {
     }
 
     @Test
-    fun `a user-stopped bridge is not watching with no problem row`() = runTest {
+    fun `a user-stopped bridge reads degraded with no problem row`() = runTest {
         val health = status(MonitoringState.BLIND, modem = SourceState.OFF).copy(bridge = SourceState.OFF)
-        val state = model(FakeFeed(flowOf(health), null)).uiState.first { it.headline == HealthHeadline.NOT_WATCHING }
+        val state = model(FakeFeed(flowOf(health), null)).uiState.first { it.headline == HealthHeadline.DEGRADED }
 
         assertThat(state.problems).isEmpty()
         assertThat(state.access.root).isEqualTo(RootAccess.NOT_KNOWN)

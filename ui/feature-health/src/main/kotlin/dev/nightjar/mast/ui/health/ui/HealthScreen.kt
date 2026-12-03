@@ -57,10 +57,7 @@ import dev.nightjar.mast.ui.health.R
 import dev.nightjar.mast.ui.health.detail.RestartsScreen
 import dev.nightjar.mast.ui.health.state.bootgap.BootInstallPhase
 import dev.nightjar.mast.ui.health.state.lsposed.LsposedRowState
-import dev.nightjar.mast.ui.health.vm.BlindCause
 import dev.nightjar.mast.ui.health.vm.CapabilitySourceKind
-import dev.nightjar.mast.ui.health.vm.CoverageSpanUi
-import dev.nightjar.mast.ui.health.vm.MIN_SHOWN_GAP_MS
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.buildAnnotatedString
@@ -72,8 +69,6 @@ import dev.nightjar.mast.ui.health.vm.PartUi
 import dev.nightjar.mast.core.api.nav.RouteRanges
 import java.time.Instant
 import dev.nightjar.mast.ui.health.vm.BootModuleAccess
-import dev.nightjar.mast.ui.health.vm.CoverageKind
-import dev.nightjar.mast.ui.health.vm.CoverageUi
 import dev.nightjar.mast.ui.health.vm.HealthHeadline
 import dev.nightjar.mast.ui.health.vm.HealthUiState
 import dev.nightjar.mast.ui.health.vm.HealthViewModel
@@ -164,7 +159,6 @@ private fun MonitoringContent(
             Problems(state, actions)
             Access(state, actions)
             Sources(state)
-            CoverageBlock(state)
             OemFeatures(state, actions)
             ModemGroup(state, actions, contributions)
             CostGroup(state)
@@ -191,15 +185,13 @@ private fun contributionEntries(contributions: List<UiContribution>): List<UiCon
 /** The header tone. Only proof of a fault reads as the severity mark: the user's own stop does not. */
 internal fun headerTone(state: HealthUiState): NjBadgeTone = when (state.headline) {
     HealthHeadline.HEALTHY -> NjBadgeTone.Ok
-    HealthHeadline.DEGRADED -> NjBadgeTone.Mid
-    HealthHeadline.NOT_WATCHING -> if (state.problems.isNotEmpty()) NjBadgeTone.Mid else NjBadgeTone.Neutral
+    HealthHeadline.DEGRADED -> if (state.problems.isNotEmpty()) NjBadgeTone.Mid else NjBadgeTone.Neutral
     HealthHeadline.STARTING, HealthHeadline.UNKNOWN, HealthHeadline.NOT_AVAILABLE -> NjBadgeTone.Neutral
 }
 
 internal fun headerIcon(headline: HealthHeadline): String = when (headline) {
     HealthHeadline.HEALTHY -> "sensors"
     HealthHeadline.DEGRADED -> "sync_problem"
-    HealthHeadline.NOT_WATCHING -> "signal_cellular_off"
     HealthHeadline.STARTING -> "hourglass_top"
     HealthHeadline.UNKNOWN -> "help"
     HealthHeadline.NOT_AVAILABLE -> "cloud_off"
@@ -209,8 +201,8 @@ internal fun headerIcon(headline: HealthHeadline): String = when (headline) {
 private fun Header(state: HealthUiState, actions: MonitoringActions) {
     val subs = headerSubLines(state)
     // A bridge that nobody stopped by fault has no problem row. The header then offers to start it.
-    val canStart = state.headline == HealthHeadline.NOT_WATCHING && state.problems.isEmpty() &&
-        state.canRestartMonitoring
+    val canStart = state.headline == HealthHeadline.DEGRADED && state.problems.isEmpty() &&
+        state.canRestartMonitoring && state.parts.any { it.part == MonitoringPart.BRIDGE && it.state == SourceState.OFF }
     NjHeaderCard(
         title = stringResource(state.headline.wordRes()),
         icon = headerIcon(state.headline),
@@ -229,7 +221,7 @@ private fun headerSubLines(state: HealthUiState): List<String> {
             state.monitoringSinceMs?.let {
                 listOf(stringResource(R.string.monitoring_sub_since, sinceText(it, state.nowMs, state.zone)))
             }.orEmpty()
-        HealthHeadline.DEGRADED, HealthHeadline.NOT_WATCHING -> when {
+        HealthHeadline.DEGRADED -> when {
             first != null -> buildList {
                 add(
                     stringResource(
@@ -241,15 +233,8 @@ private fun headerSubLines(state: HealthUiState): List<String> {
                 val more = state.problems.size - 1
                 if (more > 0) add(pluralStringResource(R.plurals.monitoring_sub_more_problems, more, more))
             }
-            state.headline == HealthHeadline.NOT_WATCHING -> listOf(
-                stringResource(
-                    if (state.parts.any { it.part == MonitoringPart.BRIDGE && it.state == SourceState.OFF }) {
-                        R.string.monitoring_sub_bridge_off
-                    } else {
-                        R.string.monitoring_sub_no_source_live
-                    },
-                ),
-            )
+            state.parts.any { it.part == MonitoringPart.BRIDGE && it.state == SourceState.OFF } ->
+                listOf(stringResource(R.string.monitoring_sub_bridge_off))
             else -> emptyList()
         }
         HealthHeadline.STARTING -> listOf(stringResource(R.string.monitoring_sub_starting))
@@ -303,7 +288,6 @@ private fun ProblemBlock(problem: ProblemUi, state: HealthUiState, actions: Moni
                     style = NjMastTheme.type.rowSub,
                     color = colors.text2,
                 )
-                Text(stringResource(problem.part.effectRes()), style = NjMastTheme.type.rowSub, color = colors.text2)
             }
         }
     }
@@ -356,7 +340,6 @@ private fun accessSteps(state: HealthUiState, actions: MonitoringActions): List<
     val installedNow = phase is BootInstallPhase.Installed
     val root = NjStep(
         title = stringResource(R.string.part_root),
-        detail = stringResource(R.string.access_root_detail),
         done = access.root == RootAccess.GRANTED,
         status = stringResource(
             when (access.root) {
@@ -369,15 +352,10 @@ private fun accessSteps(state: HealthUiState, actions: MonitoringActions): List<
         onAction = { actions.onNavigate(Route.DeviceCheck) },
         actionIcon = "lock_open",
     )
-    val gapMs = state.bootGaps.lastOrNull()?.durationMs
     val bootNote = bootNote(state)
     val canInstall = access.bootModule == BootModuleAccess.NOT_INSTALLED && !installedNow &&
         state.bootInstall.available && phase !is BootInstallPhase.Running
-    val bootDetail = listOfNotNull(
-        stringResource(R.string.access_boot_detail),
-        gapMs?.let { stringResource(R.string.access_boot_gap, durationText(it)) },
-        bootNote,
-    ).joinToString(" ")
+    val bootDetail = bootNote
     val boot = NjStep(
         title = stringResource(R.string.part_boot_module),
         detail = bootDetail,
@@ -403,7 +381,7 @@ private fun accessSteps(state: HealthUiState, actions: MonitoringActions): List<
     val lsposedDetail = if (!keys.isNullOrEmpty()) {
         pluralStringResource(R.plurals.access_lsposed_adds, keys.size, keys.size)
     } else {
-        stringResource(R.string.access_lsposed_detail)
+        null
     }
     val lsposed = NjStep(
         title = stringResource(R.string.access_lsposed),
@@ -454,13 +432,12 @@ private fun Sources(state: HealthUiState) {
             when (row) {
                 is SourceRow.Part -> NjRow(
                     title = stringResource(row.ui.part.titleRes()),
-                    sub = stringResource(row.ui.part.subRes(state.modemLogsEncrypted)),
+                    sub = row.ui.part.subRes(state.modemLogsEncrypted)?.let { stringResource(it) },
                     lead = { NjRowLead(row.ui.part.icon()) },
                     end = stringResource(row.ui.state.sourceWordRes()),
                 )
                 is SourceRow.Capability -> NjRow(
                     title = stringResource(row.ui.kind.titleRes()),
-                    sub = stringResource(row.ui.kind.subRes()),
                     lead = { NjRowLead(row.ui.kind.icon()) },
                     end = stringResource(row.ui.state.sourceWordRes()),
                 )
@@ -472,68 +449,6 @@ private fun Sources(state: HealthUiState) {
 private sealed interface SourceRow {
     data class Part(val ui: PartUi) : SourceRow
     data class Capability(val ui: CapabilitySourceUi) : SourceRow
-}
-
-// ---- Coverage ----------------------------------------------------------------------------------
-
-@Composable
-private fun CoverageBlock(state: HealthUiState) {
-    val coverage = state.coverage
-    val spacing = NjMastTheme.spacing
-    val aside = coverage?.seenPercent?.let { stringResource(R.string.monitoring_coverage_aside, percentText(it)) }
-        ?: stringResource(R.string.monitoring_coverage_aside_unknown)
-    Column(verticalArrangement = Arrangement.spacedBy(spacing.s)) {
-        NjSectionLabel(title = stringResource(R.string.monitoring_coverage), aside = aside)
-        if (coverage == null) {
-            NjEmptyLine(text = stringResource(R.string.coverage_none), icon = "history")
-        } else {
-            CoverageBars(days = coverage.days)
-            CoverageSummary(coverage, state)
-        }
-    }
-}
-
-/** The gaps of a range: how many, how long in total, and the longest one with its cause. */
-internal data class GapSummary(val count: Int, val totalMs: Long, val longest: CoverageSpanUi?)
-
-/** The summary of the blind spans of [coverage]. Gaps under the minimum are already merged into their day. */
-internal fun gapSummary(coverage: CoverageUi): GapSummary {
-    val spans = coverage.days.flatMap { it.spans }.filter { it.kind == CoverageKind.BLIND }
-    return GapSummary(
-        count = spans.size,
-        totalMs = spans.sumOf { it.endMs - it.startMs },
-        longest = spans.maxByOrNull { it.endMs - it.startMs },
-    )
-}
-
-@Composable
-private fun CoverageSummary(coverage: CoverageUi, state: HealthUiState) {
-    val colors = NjMastTheme.colors
-    val summary = gapSummary(coverage)
-    val line = if (summary.count == 0 || summary.longest == null) {
-        AnnotatedString(stringResource(R.string.coverage_summary_none))
-    } else {
-        val longest = summary.longest
-        val head = pluralStringResource(R.plurals.coverage_summary_gaps, summary.count, summary.count)
-        val tail = stringResource(
-            R.string.coverage_summary_rest,
-            durationText(summary.totalMs),
-            durationText(longest.endMs - longest.startMs),
-            weekdayText(longest.startMs, state.zone),
-            stringResource(longest.cause.causeRes()),
-        )
-        buildAnnotatedString {
-            withStyle(SpanStyle(color = colors.text1, fontWeight = FontWeight.Medium)) { append(head) }
-            append(tail)
-        }
-    }
-    Text(text = line, style = NjMastTheme.type.rowSub, color = colors.text2)
-}
-
-private fun BlindCause?.causeRes(): Int = when (this) {
-    BlindCause.BOOT_GAP -> R.string.coverage_why_boot_gap
-    BlindCause.MODEM_RESTART -> R.string.coverage_why_modem_restart
-    BlindCause.UNKNOWN, null -> R.string.coverage_why_unknown
 }
 
 // ---- Modem and cost ----------------------------------------------------------------------------
@@ -587,11 +502,7 @@ private fun OemFeatures(state: HealthUiState, actions: MonitoringActions) {
                     val latest = fake?.latestMs
                     NjRow(
                         title = stringResource(R.string.fake_base_stations),
-                        sub = if (latest == null) {
-                            stringResource(R.string.fake_base_stations_sub)
-                        } else {
-                            stringResource(R.string.fake_base_stations_sub_latest, weekdayTime(latest, state.zone))
-                        },
+                        sub = latest?.let { stringResource(R.string.modem_restarts_latest, weekdayTime(it, state.zone)) },
                         lead = { NjRowLead("cell_tower") },
                         end = if (hookActive) fake?.count?.toString() ?: stringResource(R.string.oem_state_active) else stringResource(R.string.oem_state_off),
                         showChevron = latest != null,
@@ -605,7 +516,6 @@ private fun OemFeatures(state: HealthUiState, actions: MonitoringActions) {
                 }
                 OemRow.SECURITY_EVENTS -> NjRow(
                     title = stringResource(CapabilitySourceKind.SECURITY_EVENTS.titleRes()),
-                    sub = stringResource(CapabilitySourceKind.SECURITY_EVENTS.subRes()),
                     lead = { NjRowLead(CapabilitySourceKind.SECURITY_EVENTS.icon()) },
                     end = stringResource(
                         if (security?.state == SourceState.LIVE) R.string.oem_state_active else R.string.oem_state_off,
@@ -627,7 +537,6 @@ private fun CostGroup(state: HealthUiState) {
         {
             NjRow(
                 title = stringResource(R.string.cost_battery),
-                sub = stringResource(R.string.cost_battery_sub),
                 lead = { NjRowLead("battery_5_bar") },
                 end = battery,
             )
@@ -636,7 +545,6 @@ private fun CostGroup(state: HealthUiState) {
             @Composable {
                 NjRow(
                     title = stringResource(R.string.cost_storage),
-                    sub = stringResource(R.string.cost_storage_sub),
                     lead = { NjRowLead("database") },
                     end = Formatter.formatShortFileSize(context, bytes),
                 )
@@ -681,12 +589,10 @@ private fun NotOnThisPhone(state: HealthUiState) {
             when (item) {
                 is NotHereItem.Part -> NjRow(
                     title = stringResource(item.part.titleRes()),
-                    sub = stringResource(R.string.part_sub_not_available),
                     lead = { NjRowLead(item.part.icon()) },
                 )
                 is NotHereItem.Capability -> NjRow(
                     title = stringResource(item.kind.titleRes()),
-                    sub = stringResource(R.string.part_sub_not_available),
                     lead = { NjRowLead(item.kind.icon()) },
                 )
                 is NotHereItem.Refusal -> NjRow(title = stringResource(item.textRes))

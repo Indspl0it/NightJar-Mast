@@ -60,8 +60,7 @@ data class SettingsNavigation(
     val onResearch: () -> Unit,
     val onHowItWorks: () -> Unit,
     val onLegend: () -> Unit = {},
-    /** Opens the help pages on the web. Null when this build has no help address: the row is hidden. */
-    val onHelpPages: (() -> Unit)? = null,
+    val onHelpPages: () -> Unit = {},
     val onCannotSee: () -> Unit = {},
 )
 
@@ -85,7 +84,7 @@ fun SettingsRoute(navigation: SettingsNavigation, viewModel: SettingsViewModel =
 }
 
 /**
- * The Settings screen without a view model, for previews and tests.
+ * The Settings screen without a view model, for previews and screenshot tests.
  *
  * [sheet] draws the open sheet of [SettingsUiState.openSheet]. The About sheet and the morning
  * summary time sheet are part of this screen.
@@ -127,7 +126,6 @@ fun SettingsScreen(
                         key = SettingsSheetKey.APP_LOCK,
                         title = stringResource(R.string.settings_app_lock),
                         icon = "lock",
-                        fallbackSub = null,
                         onOpenSheet = onOpenSheet,
                     )
                 }
@@ -137,7 +135,7 @@ fun SettingsScreen(
                 Group(R.string.settings_section_about) {
                     NjRow(
                         title = stringResource(R.string.settings_about),
-                        sub = stringResource(R.string.settings_about_sub),
+                        sub = null,
                         lead = { NjLogo(size = LOGO_SIZE) },
                         showChevron = true,
                         onClick = { showAbout = true },
@@ -159,7 +157,7 @@ fun SettingsScreen(
             enter = sheetEnter(reducedMotion),
             exit = sheetExit(reducedMotion),
         ) {
-            AboutSheet(state = state, helpAvailable = navigation.onHelpPages != null, onClose = { showAbout = false })
+            AboutSheet(state = state, onClose = { showAbout = false })
         }
         val minute = state.morningMinute
         AnimatedVisibility(
@@ -203,7 +201,7 @@ private fun AlertsSection(state: SettingsUiState, navigation: SettingsNavigation
         RowDivider()
         NjRow(
             title = stringResource(R.string.settings_notifications),
-            sub = stringResource(R.string.settings_notifications_sub),
+            sub = null,
             lead = { NjRowLead(icon = "notifications") },
             showChevron = true,
             onClick = navigation.onNotifications,
@@ -250,7 +248,7 @@ private fun DataSection(
         RowDivider()
         NjRow(
             title = stringResource(R.string.settings_storage),
-            sub = stringResource(R.string.settings_storage_sub),
+            sub = null,
             end = state.storageBytes?.let { Formatter.formatShortFileSize(context, it) },
             lead = { NjRowLead(icon = "database") },
             showChevron = historyAvailable,
@@ -269,7 +267,6 @@ private fun DataSection(
             key = SettingsSheetKey.MAP_DATA,
             title = stringResource(R.string.settings_map_data),
             icon = "download_for_offline",
-            fallbackSub = stringResource(R.string.settings_map_data_sub),
             onOpenSheet = onOpenSheet,
         )
         RowDivider()
@@ -278,7 +275,6 @@ private fun DataSection(
             key = SettingsSheetKey.PINNED_DATA,
             title = stringResource(R.string.settings_pinned_data),
             icon = "database",
-            fallbackSub = stringResource(R.string.settings_pinned_data_sub),
             onOpenSheet = onOpenSheet,
         )
         RowDivider()
@@ -326,7 +322,7 @@ private fun DeviceSection(
                 SwitchRow(
                     icon = "sensors",
                     title = stringResource(R.string.settings_monitoring_service),
-                    sub = stringResource(if (monitoring) R.string.settings_monitoring_on else R.string.settings_monitoring_off),
+                    sub = null,
                     checked = monitoring,
                     enabled = !state.loading,
                     onChange = onMonitoring,
@@ -347,7 +343,7 @@ private fun DeviceSection(
     }
 }
 
-/** The restart card: the modem row and the phone service row. Internal for tests. */
+/** The restart card: the modem row and the phone service row. Internal for the screenshot tests. */
 @Composable
 internal fun RestartCard(state: RestartUiState, onRestart: (RestartAction) -> Unit) {
     NjCard(flush = true) {
@@ -376,7 +372,7 @@ private fun RestartRow(state: RestartUiState, action: RestartAction, onRestart: 
     val tappable = !row.running && row.block == null
     NjRow(
         title = title,
-        sub = stringResource(restartSubOf(action, row)),
+        sub = restartSubOf(action, row)?.let { stringResource(it) },
         lead = { NjRowLead(icon = icon) },
         onClick = if (tappable) ({ onRestart(action) }) else null,
     )
@@ -384,14 +380,11 @@ private fun RestartRow(state: RestartUiState, action: RestartAction, onRestart: 
 
 /** The second line of a restart row: a block reason first, then the running state, then the last result. */
 @StringRes
-internal fun restartSubOf(action: RestartAction, row: RestartRowState): Int = when {
+internal fun restartSubOf(action: RestartAction, row: RestartRowState): Int? = when {
     row.running -> R.string.settings_restart_running
     row.block == RestartBlock.OTHER_RUNNING -> R.string.settings_restart_other_running
     else -> when (row.last) {
-        null -> when (action) {
-            RestartAction.MODEM -> R.string.settings_restart_modem_sub
-            RestartAction.PHONE_SERVICE -> R.string.settings_restart_phone_sub
-        }
+        null -> null
         RestartOutcome.DONE -> R.string.settings_restart_done
         RestartOutcome.ALREADY_RUNNING -> R.string.settings_restart_already_running
         RestartOutcome.NO_ROOT -> R.string.settings_restart_no_root
@@ -441,21 +434,19 @@ private fun GuideSection(navigation: SettingsNavigation) {
     Group(R.string.settings_section_guide) {
         NjRow(
             title = stringResource(R.string.settings_legend),
-            sub = stringResource(R.string.settings_legend_sub),
+            sub = null,
             lead = { NjRowLead(icon = "legend_toggle") },
             showChevron = true,
             onClick = navigation.onLegend,
         )
         RowDivider()
-        navigation.onHelpPages?.let { openHelp ->
-            NjRow(
-                title = stringResource(R.string.settings_help_pages),
-                lead = { NjRowLead(icon = "menu_book") },
-                showChevron = true,
-                onClick = openHelp,
-            )
-            RowDivider()
-        }
+        NjRow(
+            title = stringResource(R.string.settings_help_pages),
+            lead = { NjRowLead(icon = "menu_book") },
+            showChevron = true,
+            onClick = navigation.onHelpPages,
+        )
+        RowDivider()
         NjRow(
             title = stringResource(R.string.settings_cannot_see),
             lead = { NjRowLead(icon = "visibility_off") },
@@ -479,14 +470,13 @@ private fun SheetRow(
     key: SettingsSheetKey,
     title: String,
     icon: String,
-    fallbackSub: String?,
     onOpenSheet: (SettingsSheetKey) -> Unit,
 ) {
     val available = key in state.sheets
     val sub = when {
         state.loading -> stringResource(R.string.settings_loading)
         !available -> stringResource(R.string.settings_not_available)
-        else -> state.sheets[key] ?: fallbackSub ?: stringResource(R.string.settings_unknown)
+        else -> state.sheets[key]
     }
     NjRow(
         title = title,
@@ -498,7 +488,7 @@ private fun SheetRow(
 }
 
 @Composable
-private fun AboutSheet(state: SettingsUiState, helpAvailable: Boolean, onClose: () -> Unit) {
+private fun AboutSheet(state: SettingsUiState, onClose: () -> Unit) {
     val colors = NjMastTheme.colors
     val type = NjMastTheme.type
     NjSheetScaffold(paneTitle = stringResource(R.string.settings_about), onDismiss = onClose) {
@@ -520,11 +510,6 @@ private fun AboutSheet(state: SettingsUiState, helpAvailable: Boolean, onClose: 
         Spacer(Modifier.size(NjMastTheme.spacing.m))
         Text(stringResource(R.string.settings_about_licence_title), style = type.rowTitle, color = colors.text1)
         Text(stringResource(R.string.settings_about_licence), style = type.body, color = colors.text2)
-        if (helpAvailable) {
-            Spacer(Modifier.size(NjMastTheme.spacing.m))
-            Text(stringResource(R.string.settings_about_docs_title), style = type.rowTitle, color = colors.text1)
-            Text(stringResource(R.string.settings_about_docs), style = type.body, color = colors.text2)
-        }
         Spacer(Modifier.size(NjMastTheme.spacing.l))
         NjButton(
             text = stringResource(R.string.settings_about_close),
@@ -549,8 +534,7 @@ private fun monitoringWord(health: HealthSummary): String? = when (health) {
         when (health.monitoring) {
             MonitoringState.LIVE -> R.string.settings_health_live
             MonitoringState.STARTING -> R.string.settings_health_starting
-            MonitoringState.DEGRADED -> R.string.settings_health_degraded
-            MonitoringState.BLIND -> R.string.settings_health_blind
+            MonitoringState.DEGRADED, MonitoringState.BLIND -> R.string.settings_health_degraded
         },
     )
 }

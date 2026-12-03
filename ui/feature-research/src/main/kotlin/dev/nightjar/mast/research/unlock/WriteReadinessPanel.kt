@@ -29,7 +29,7 @@ fun WriteReadinessRoute(
 }
 
 /**
- * The write conditions without a view model, for tests: one row for each condition with a
+ * The write conditions without a view model, for screenshot tests: one row for each condition with a
  * mark and a sentence, and the limit of a write. A condition that is not met is a plain fact, not a fault.
  */
 @Composable

@@ -51,7 +51,6 @@ import kotlin.reflect.KClass
 data class HomeEntry(
     val key: String,
     @StringRes val titleRes: Int,
-    @StringRes val summaryRes: Int,
     val icon: String,
     val group: ResearchToolGroup,
     val routeType: KClass<out ResearchRoute>?,
@@ -63,16 +62,16 @@ data class HomeItem(val entry: HomeEntry, val tool: ResearchTool?)
 
 /** The fixed rows of the Research home, in screen order. */
 val HOME_ENTRIES: List<HomeEntry> = listOf(
-    HomeEntry("live-log", R.string.research_home_live_log, R.string.research_home_live_log_sub, "subject", ResearchToolGroup.OBSERVE, ResearchRoute.LiveLog::class),
-    HomeEntry("captures", R.string.research_home_captures, R.string.research_home_captures_sub, "save", ResearchToolGroup.CAPTURE, ResearchRoute.Capture::class),
-    HomeEntry("export", R.string.research_home_export, R.string.research_home_export_sub, "ios_share", ResearchToolGroup.CAPTURE, ResearchRoute.Capture::class),
-    HomeEntry("replay", R.string.research_home_replay, R.string.research_home_replay_sub, "replay", ResearchToolGroup.ANALYSE, ResearchRoute.Replay::class),
-    HomeEntry("test-rule", R.string.research_home_test_rule, R.string.research_home_test_rule_sub, "rule", ResearchToolGroup.ANALYSE, ResearchRoute.TestRule::class, TestRuleTab.CORPUS),
-    HomeEntry("plugins", R.string.research_home_plugins, R.string.research_home_plugins_sub, "extension", ResearchToolGroup.ANALYSE, ResearchRoute.TestRule::class, TestRuleTab.PLUGINS),
-    HomeEntry("probe", R.string.research_home_probe, R.string.research_home_probe_sub, "radar", ResearchToolGroup.MODEM, ResearchRoute.ProbeWizard::class),
-    HomeEntry("log-masks", R.string.research_home_log_masks, R.string.research_home_log_masks_sub, "tune", ResearchToolGroup.MODEM, ResearchRoute.LogMasks::class),
-    HomeEntry("nv", R.string.research_home_nv, R.string.research_home_nv_sub, "folder_open", ResearchToolGroup.MODEM, ResearchRoute.NvExplorer::class),
-    HomeEntry("qmi", R.string.research_home_qmi, R.string.research_home_qmi_sub, "code", ResearchToolGroup.MODEM, ResearchRoute.QmiConsole::class),
+    HomeEntry("live-log", R.string.research_home_live_log, "subject", ResearchToolGroup.OBSERVE, ResearchRoute.LiveLog::class),
+    HomeEntry("captures", R.string.research_home_captures, "save", ResearchToolGroup.CAPTURE, ResearchRoute.Capture::class),
+    HomeEntry("export", R.string.research_home_export, "ios_share", ResearchToolGroup.CAPTURE, ResearchRoute.Capture::class),
+    HomeEntry("replay", R.string.research_home_replay, "replay", ResearchToolGroup.ANALYSE, ResearchRoute.Replay::class),
+    HomeEntry("test-rule", R.string.research_home_test_rule, "rule", ResearchToolGroup.ANALYSE, ResearchRoute.TestRule::class, TestRuleTab.CORPUS),
+    HomeEntry("plugins", R.string.research_home_plugins, "extension", ResearchToolGroup.ANALYSE, ResearchRoute.TestRule::class, TestRuleTab.PLUGINS),
+    HomeEntry("probe", R.string.research_home_probe, "radar", ResearchToolGroup.MODEM, ResearchRoute.ProbeWizard::class),
+    HomeEntry("log-masks", R.string.research_home_log_masks, "tune", ResearchToolGroup.MODEM, ResearchRoute.LogMasks::class),
+    HomeEntry("nv", R.string.research_home_nv, "folder_open", ResearchToolGroup.MODEM, ResearchRoute.NvExplorer::class),
+    HomeEntry("qmi", R.string.research_home_qmi, "code", ResearchToolGroup.MODEM, ResearchRoute.QmiConsole::class),
 )
 
 /**
@@ -83,7 +82,7 @@ fun homeItems(tools: List<ResearchTool>): List<HomeItem> {
     val fixed = HOME_ENTRIES.map { entry -> HomeItem(entry, tools.firstOrNull { it.route::class == entry.routeType }) }
     val matched = fixed.mapNotNullTo(HashSet()) { it.tool?.id }
     val extra = tools.filter { it.showOnHome && it.id !in matched }.map { tool ->
-        HomeItem(HomeEntry(tool.id, tool.titleRes, tool.summaryRes, tool.icon, tool.group, tool.route::class), tool)
+        HomeItem(HomeEntry(tool.id, tool.titleRes, tool.icon, tool.group, tool.route::class), tool)
     }
     return (fixed + extra).sortedBy { it.entry.group }
 }
@@ -109,7 +108,7 @@ fun ResearchHomeRoute(tools: List<ResearchTool>, navigator: FeatureNavigator, vi
     )
 }
 
-/** The Research home without a view model, for previews and tests. */
+/** The Research home without a view model, for previews and screenshot tests. */
 @Composable
 fun ResearchHomeScreen(
     state: ResearchHomeUiState,
@@ -129,20 +128,8 @@ fun ResearchHomeScreen(
             NjEmptyLine(stringResource(R.string.research_home_loading))
             return@ResearchScaffold
         }
-        Text(
-            text = stringResource(R.string.research_home_warning),
-            style = NjMastTheme.type.rowSub,
-            color = NjMastTheme.colors.text2,
-        )
         ModeCard(state, onMode, zone)
-        if (!state.researchMode) {
-            Text(
-                text = stringResource(R.string.research_home_hint),
-                style = NjMastTheme.type.rowSub,
-                color = NjMastTheme.colors.text2,
-                modifier = Modifier.padding(horizontal = NjMastTheme.spacing.s, vertical = NjMastTheme.spacing.s),
-            )
-        } else {
+        if (state.researchMode) {
             RateSection(state, onWindow, zone)
         }
         // With research mode off the tools show dimmed and do nothing: nothing to open until it is on.
@@ -236,7 +223,7 @@ private fun ToolRow(item: HomeItem, state: ResearchHomeUiState, onOpen: (HomeIte
     val open = state.researchMode && tool != null
     NjRow(
         title = stringResource(item.entry.titleRes),
-        sub = if (tool != null) stringResource(item.entry.summaryRes) else stringResource(R.string.research_home_not_in_build),
+        sub = if (tool != null) null else stringResource(R.string.research_home_not_in_build),
         lead = { NjRowLead(icon = item.entry.icon) },
         end = if (state.researchMode) fact(item.entry.key, state) else null,
         showChevron = tool != null,

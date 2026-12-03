@@ -41,7 +41,7 @@ import dev.nightjar.mast.ui.health.ui.weekdayText
 import dev.nightjar.mast.ui.health.ui.weekdayTime
 import dev.nightjar.mast.ui.health.vm.HealthUiState
 import dev.nightjar.mast.ui.health.vm.RestartUi
-import dev.nightjar.mast.ui.health.vm.COVERAGE_DAYS
+import dev.nightjar.mast.ui.health.vm.RESTART_DAYS
 import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -77,16 +77,16 @@ fun crashListContent(restarts: List<RestartUi>?): CrashListContent = when {
 }
 
 /**
- * The restart marks of [restarts] on the [COVERAGE_DAYS] days that end on the day of [nowMs]. A restart
+ * The restart marks of [restarts] on the [RESTART_DAYS] days that end on the day of [nowMs]. A restart
  * outside these days has no mark. A mark sits at the time of its restart within the day.
  */
 internal fun restartMarks(restarts: List<RestartUi>, nowMs: Long, zone: ZoneId): List<RestartMark> {
     val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
-    val first = today.minusDays(COVERAGE_DAYS - 1)
+    val first = today.minusDays(RESTART_DAYS - 1)
     return restarts.mapNotNull { restart ->
         val at = Instant.ofEpochMilli(restart.atMs).atZone(zone)
         val index = ChronoUnit.DAYS.between(first, at.toLocalDate()).toInt()
-        if (index !in 0 until COVERAGE_DAYS.toInt()) return@mapNotNull null
+        if (index !in 0 until RESTART_DAYS.toInt()) return@mapNotNull null
         val fraction = at.toLocalTime().toSecondOfDay().toFloat() / SECONDS_PER_DAY
         RestartMark(dayIndex = index, dayFraction = fraction, filled = true)
     }
@@ -157,7 +157,7 @@ private fun RestartsHeader(content: CrashListContent) {
 private fun WeekStrip(restarts: List<RestartUi>, state: HealthUiState) {
     val data = remember(restarts, state.nowMs, state.zone) {
         val today = Instant.ofEpochMilli(state.nowMs).atZone(state.zone).toLocalDate()
-        val labels = (COVERAGE_DAYS - 1 downTo 0).map { back ->
+        val labels = (RESTART_DAYS - 1 downTo 0).map { back ->
             weekdayText(today.minusDays(back).atStartOfDay(state.zone).toInstant().toEpochMilli(), state.zone)
         }
         RestartWeekData(labels, restartMarks(restarts, state.nowMs, state.zone))

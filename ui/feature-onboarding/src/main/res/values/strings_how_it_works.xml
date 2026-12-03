@@ -6,14 +6,12 @@
 
     <!-- Level, read only. -->
     <string name="how_level_title">Your protection level</string>
-    <string name="how_level_sub">This page only shows your level. Change it in Protect.</string>
     <string name="how_level_current">Current</string>
     <string name="how_level_unknown">NightJar cannot read your level now.</string>
     <string name="how_level_change">Change in Protect</string>
 
     <!-- Limits. -->
     <string name="how_limits_title">What NightJar can\'t see</string>
-    <string name="how_limits_sub">NightJar reads what the modem and Android show. Some attacks leave no trace there.</string>
     <string name="how_group_cant_see">Can\'t see</string>
     <string name="how_group_cant_stop">Can see, can\'t stop</string>
     <string name="how_group_fooled">Can be fooled</string>

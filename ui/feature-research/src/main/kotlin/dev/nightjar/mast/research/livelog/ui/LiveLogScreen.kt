@@ -105,7 +105,7 @@ data class LiveLogActions(
     val onSliceShown: () -> Unit,
 )
 
-/** The live console without a view model, for previews and tests. */
+/** The live console without a view model, for previews and screenshot tests. */
 @Composable
 fun LiveLogScreen(
     state: LiveLogUiState,
@@ -197,13 +197,11 @@ private fun Controls(state: LiveLogUiState, actions: LiveLogActions) {
         }
         ResearchSwitchRow(
             title = stringResource(R.string.research_livelog_show_ids),
-            sub = stringResource(R.string.research_livelog_show_ids_sub),
             checked = state.showIdentifiers,
             onChange = actions.onShowIdentifiers,
         )
         NjDisclosure(
             summary = stringResource(R.string.research_livelog_filters),
-            sub = stringResource(R.string.research_livelog_filters_sub),
             expanded = showFilters,
             onExpandedChange = { showFilters = it },
         ) {

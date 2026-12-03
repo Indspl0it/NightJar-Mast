@@ -88,18 +88,12 @@ internal fun LegendPage(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 VerdictRow(VerdictKind.Warn, R.string.guide_legend_suspicious, R.string.guide_legend_suspicious_line)
                 VerdictRow(VerdictKind.Bad, R.string.guide_legend_threat, R.string.guide_legend_threat_line)
             }
-            Text(
-                stringResource(R.string.guide_legend_verdict_note),
-                style = NjMastTheme.type.rowSub,
-                color = colors.text2,
-            )
         }
         Group(R.string.guide_legend_states) {
             LegendList(
                 terms = listOf(
                     LegendTerm.Live,
                     LegendTerm.Limited,
-                    LegendTerm.NotWatching,
                     LegendTerm.Starting,
                     LegendTerm.Applied,
                     LegendTerm.Held,
@@ -116,7 +110,6 @@ internal fun LegendPage(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         LegendItem(stringResource(R.string.guide_legend_chart_threat), LegendSwatch.Dot(colors.text1)),
                         LegendItem(stringResource(R.string.guide_legend_chart_suspicious), LegendSwatch.Ring(colors.text1)),
                         LegendItem(stringResource(R.string.guide_legend_chart_change), LegendSwatch.Tick(colors.primary)),
-                        LegendItem(stringResource(R.string.guide_legend_chart_hatch), LegendSwatch.Hatched),
                     ),
                 )
             }
@@ -141,11 +134,6 @@ internal fun LegendPage(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     ),
                 ),
                 columns = 3,
-            )
-            Text(
-                stringResource(R.string.guide_legend_checks_note),
-                style = NjMastTheme.type.rowSub,
-                color = colors.text2,
             )
         }
     }

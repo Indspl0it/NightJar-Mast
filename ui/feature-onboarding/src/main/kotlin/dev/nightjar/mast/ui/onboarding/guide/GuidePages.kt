@@ -154,7 +154,6 @@ internal fun HowItWorksGuidePage(onReplay: () -> Unit, onBack: () -> Unit, modif
         onBack = onBack,
         modifier = modifier,
     ) {
-        Text(stringResource(R.string.guide_how_lead), style = NjMastTheme.type.body, color = colors.text2)
         NjCard(flush = true) {
             HOW_STEPS.forEach { (icon, title, line) ->
                 NjRow(

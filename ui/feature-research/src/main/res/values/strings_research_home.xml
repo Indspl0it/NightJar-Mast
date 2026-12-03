@@ -7,10 +7,9 @@
     <string name="research_home_mode_off">Off</string>
     <string name="research_home_mode_on">On · ends at %1$s</string>
     <string name="research_nav_title">Research tools</string>
-    <string name="research_nav_no_tools">No research tool is installed</string>
+    <string name="research_nav_no_tools">Research tools installed: none</string>
     <string name="research_home_mode_on_plain">On</string>
     <string name="research_home_mode_switch">Research mode</string>
-    <string name="research_home_hint">Start research mode to use the tools.</string>
     <string name="research_home_loading">Reading research mode</string>
 
     <string name="research_home_rate_title">Modem messages</string>
@@ -22,7 +21,7 @@
     <string name="research_home_rate_unit">/s</string>
     <string name="research_home_rate_axis_now">now</string>
     <string name="research_home_rate_chart">Message rate</string>
-    <string name="research_home_rate_unknown">No message counts in this window.</string>
+    <string name="research_home_rate_unknown">Message counts in this window: none.</string>
     <string name="research_home_rate_not_available">This build has no message rate source.</string>
 
     <string name="research_home_group_observe">Observe</string>
@@ -31,26 +30,16 @@
     <string name="research_home_group_modem">Modem</string>
 
     <string name="research_home_live_log">Live log</string>
-    <string name="research_home_live_log_sub">Modem lines as they arrive</string>
     <string name="research_home_captures">Captures</string>
-    <string name="research_home_captures_sub">Saved modem log slices</string>
     <string name="research_home_export">Developer export</string>
-    <string name="research_home_export_sub">Last 24 hours, identifiers masked</string>
     <string name="research_home_replay">Replay</string>
-    <string name="research_home_replay_sub">Replay saved data with each rule version</string>
     <string name="research_home_test_rule">Rule test</string>
-    <string name="research_home_test_rule_sub">Labelled traces</string>
     <string name="research_home_plugins">Plug-ins</string>
-    <string name="research_home_plugins_sub">Your YAML analyzers</string>
     <string name="research_home_probe">Probe this phone</string>
-    <string name="research_home_probe_sub">Six read-only probes</string>
     <string name="research_home_log_masks">Log masks</string>
-    <string name="research_home_log_masks_sub">What the modem logs</string>
     <string name="research_home_nv">NV explorer</string>
-    <string name="research_home_nv_sub">Read and write modem files</string>
     <string name="research_home_qmi">QMI console</string>
-    <string name="research_home_qmi_sub">Send and read answers</string>
-    <string name="research_home_not_in_build">Not in this build</string>
+    <string name="research_home_not_in_build">Absent from this build</string>
 
     <string name="research_home_fact_rate">%1$d /s</string>
     <string name="research_home_fact_plugins_on">%1$d on</string>
@@ -63,5 +52,4 @@
         <item quantity="other">%1$d messages</item>
     </plurals>
 
-    <string name="research_home_warning">Research tools show raw modem data. Use them on your own phone and network.</string>
 </resources>

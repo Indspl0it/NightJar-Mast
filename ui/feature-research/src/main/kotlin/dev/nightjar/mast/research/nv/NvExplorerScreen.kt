@@ -79,7 +79,7 @@ fun NvExplorerRoute(
     )
 }
 
-/** The NV explorer without a view model, for previews and tests. */
+/** The NV explorer without a view model, for previews and screenshot tests. */
 @Composable
 fun NvExplorerScreen(
     state: NvExplorerUiState,
@@ -92,7 +92,6 @@ fun NvExplorerScreen(
     Column(modifier = Modifier.fillMaxSize().background(NjMastTheme.colors.bg)) {
         ResearchTopBar(
             title = stringResource(R.string.research_nv_title),
-            subtitle = stringResource(R.string.research_nv_subtitle),
             onBack = onBack,
             actions = if (state.available) {
                 listOf(NjTopBarAction("refresh", stringResource(R.string.research_nv_refresh), onRefresh))

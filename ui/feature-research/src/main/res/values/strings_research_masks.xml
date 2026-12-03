@@ -2,13 +2,12 @@
 <resources>
     <string name="research_masks_title">Log masks</string>
     <string name="research_masks_summary">Select the modem logs to collect</string>
-    <string name="research_masks_subtitle">Select the modem logs to collect</string>
     <string name="research_masks_loading">Reading</string>
     <string name="research_masks_presets">Start from</string>
     <string name="research_masks_preset_profile">Profile: %1$s</string>
     <string name="research_masks_preset_template">File: %1$s</string>
     <string name="research_masks_templates">OEM templates</string>
-    <string name="research_masks_templates_none">No template file is on this phone</string>
+    <string name="research_masks_templates_none">Template files on this phone: none</string>
     <plurals name="research_masks_import_done">
         <item quantity="one">Imported. %1$d part of the file was not usable.</item>
         <item quantity="other">Imported. %1$d parts of the file were not usable.</item>

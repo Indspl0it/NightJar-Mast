@@ -80,9 +80,6 @@ interface ModemTableSource {
 
 /** What the Health modem banner shows. */
 sealed interface ModemDownView {
-    /** The bridge or the modem data source is down, and nothing else runs. */
-    data object NotWatching : ModemDownView
-
     /** The bridge or the modem data source is down, but other parts (Android signals) still run. */
     data object LinkStopped : ModemDownView
 
@@ -93,18 +90,15 @@ sealed interface ModemDownView {
 /** The rules of the Health modem banner. */
 object ModemDownHealthRules {
     /**
-     * The banner for [health] and [table], or null when the modem can be read. "Not monitored" shows
-     * only while a part that should run has stopped (the bridge or the modem data is off). A part
-     * that is not available on this phone (no DIAG, or no root) is a limit: the modem data row says
-     * it, "Restart monitoring" cannot help, and the no-root banner covers a missing root. The banner
-     * agrees with the monitoring word: "Not monitored" while the monitoring state is blind (nothing
-     * runs), "Monitoring limited" while it is limited (other parts still run), and no banner while it
-     * is starting (a bridge that still connects). Both stopped cases offer "Restart monitoring".
+     * The banner for [health] and [table], or null when the modem can be read. "Monitoring limited"
+     * shows only while a part that should run has stopped (the bridge or the modem data is off). A
+     * part that is not available on this phone (no DIAG, or no root) is a limit: the modem data row
+     * says it, "Restart monitoring" cannot help, and the no-root banner covers a missing root. No
+     * banner shows while monitoring is starting (a bridge that still connects).
      */
     fun view(health: HealthStatus?, table: ModemTableState): ModemDownView? = when {
-        health != null && partStopped(health) && health.monitoring == MonitoringState.BLIND ->
-            ModemDownView.NotWatching
-        health != null && partStopped(health) && health.monitoring == MonitoringState.DEGRADED ->
+        health != null && partStopped(health) &&
+            (health.monitoring == MonitoringState.BLIND || health.monitoring == MonitoringState.DEGRADED) ->
             ModemDownView.LinkStopped
         table == ModemTableState.MISMATCHED -> ModemDownView.TableMismatch(canExtract = false)
         table == ModemTableState.EXTRACTABLE -> ModemDownView.TableMismatch(canExtract = true)
@@ -207,7 +201,7 @@ class ModemDownActions(
 }
 
 /**
- * The Health banner "Not monitored" with "Restart monitoring", or the paused-decoding reason with
+ * The Health banner "Monitoring limited" with "Restart monitoring", or the paused-decoding reason with
  * "Extract from this phone's modem". The actions run in [actions], outside the composable, so
  * leaving the screen does not cancel them.
  */
@@ -282,20 +276,9 @@ fun ModemDownHealthCard(
     NjCard(modifier = modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.s)) {
             when (view) {
-                ModemDownView.NotWatching -> {
-                    NjRow(
-                        title = stringResource(R.string.state_modemdown_health_title),
-                        sub = stringResource(R.string.state_modemdown_health_sub),
-                        lead = { Lead() },
-                    )
-                    if (onRestart != null) {
-                        Action(stringResource(R.string.state_modemdown_restart), busy, onRestart)
-                    }
-                }
                 ModemDownView.LinkStopped -> {
                     NjRow(
                         title = stringResource(R.string.state_modemdown_health_limited_title),
-                        sub = stringResource(R.string.state_modemdown_health_limited_sub),
                         lead = { Lead() },
                     )
                     if (onRestart != null) {

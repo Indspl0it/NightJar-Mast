@@ -6,7 +6,6 @@
     <string name="research_nv_write_value">New value (hex, %1$d bytes)</string>
     <string name="research_nv_write_bad_hex">Type pairs of hexadecimal digits, for example 01 00 ff.</string>
     <string name="research_nv_write_button">Write the new value</string>
-    <string name="research_nv_write_hint">The write applies at once. NightJar does not save the old value.</string>
     <string name="research_nv_write_not_available">Writes need the root bridge. Start it in Monitoring.</string>
     <string name="research_nv_write_running">Writing</string>
     <string name="research_nv_write_applied">Done. The modem has the new value.</string>

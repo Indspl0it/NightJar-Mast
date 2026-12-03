@@ -79,7 +79,7 @@ fun CellBandLockRoute(
     )
 }
 
-/** The cell and band lock without view models, for previews and tests. */
+/** The cell and band lock without view models, for previews and screenshot tests. */
 @Composable
 fun CellBandLockScreen(
     state: CellBandLockUiState,
@@ -89,7 +89,6 @@ fun CellBandLockScreen(
 ) {
     ResearchScaffold(
         title = stringResource(R.string.research_lock_title),
-        subtitle = stringResource(R.string.research_lock_subtitle),
         onBack = onBack,
     ) {
         WriteReadinessPanel(readiness)
@@ -215,10 +214,7 @@ private fun Result(state: CellBandLockUiState, actions: CellLockActions) {
         return
     }
     val last = state.last
-    if (last == null) {
-        NjEmptyLine(stringResource(R.string.research_lock_hint))
-        return
-    }
+    if (last == null) return
     ResearchTile(title = stringResource(resultTitle(last.action))) {
         NjEmptyLine(stringResource(outcomeText(last.action, last.outcome)))
         ResearchMonoRow(title = last.target, sub = outcomeDetail(last.outcome))

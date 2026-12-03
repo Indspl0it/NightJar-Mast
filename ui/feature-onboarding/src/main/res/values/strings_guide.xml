@@ -19,9 +19,9 @@
     <string name="guide_legend_enc_solid">Solid</string>
     <string name="guide_legend_enc_solid_line">Encrypted</string>
     <string name="guide_legend_enc_dashed">Dashed</string>
-    <string name="guide_legend_enc_dashed_line">Not encrypted</string>
+    <string name="guide_legend_enc_dashed_line">Unencrypted</string>
     <string name="guide_legend_enc_dotted">Dotted</string>
-    <string name="guide_legend_enc_dotted_line">Not visible</string>
+    <string name="guide_legend_enc_dotted_line">Unseen</string>
     <string name="guide_legend_trust">Cell trust</string>
     <string name="guide_legend_known">Known</string>
     <string name="guide_legend_known_line">Seen before, or marked Trusted</string>
@@ -31,27 +31,23 @@
     <string name="guide_legend_untrusted_line">You marked it. The phone avoids it.</string>
     <string name="guide_legend_verdict">Verdict</string>
     <string name="guide_legend_secure">Secure</string>
-    <string name="guide_legend_secure_line">No unusual signal</string>
+    <string name="guide_legend_secure_line">Normal signal</string>
     <string name="guide_legend_info">Info</string>
     <string name="guide_legend_info_line">A change to know about. Not a risk.</string>
     <string name="guide_legend_suspicious">Suspicious</string>
     <string name="guide_legend_suspicious_line">A weak sign. Check it.</string>
     <string name="guide_legend_threat">Threat</string>
     <string name="guide_legend_threat_line">Strong signs together</string>
-    <string name="guide_legend_verdict_note">Each screen shows one verdict mark.</string>
     <string name="guide_legend_states">States</string>
     <string name="guide_legend_charts">In charts</string>
     <string name="guide_legend_chart_threat">Filled dot: Threat</string>
     <string name="guide_legend_chart_suspicious">Ring: Suspicious</string>
     <string name="guide_legend_chart_change">Tick: NightJar changed a setting</string>
-    <string name="guide_legend_chart_hatch">Hatch: not monitored, or not visible</string>
     <string name="guide_legend_checks">Checks</string>
     <string name="guide_legend_check_clear">Clear</string>
     <string name="guide_legend_check_flagged">Flagged</string>
-    <string name="guide_legend_check_not_visible">Not visible</string>
-    <string name="guide_legend_checks_note">A flagged check uses weight, not colour.</string>
+    <string name="guide_legend_check_not_visible">Unseen</string>
 
-    <string name="guide_how_lead">NightJar reads modem messages with root and compares them with the cells you know.</string>
     <string name="guide_how_read">Read</string>
     <string name="guide_how_read_line">Radio messages from the modem, and Android signals.</string>
     <string name="guide_how_check">Check</string>
@@ -63,9 +59,7 @@
     <string name="guide_how_replay">Replay the intro</string>
 
     <string name="guide_lsposed_active">Active</string>
-    <string name="guide_lsposed_not_active">Not active</string>
-    <string name="guide_lsposed_optional">Optional. Adds 4 checks.</string>
-    <string name="guide_lsposed_without">Root and Boot module work without it.</string>
+    <string name="guide_lsposed_not_active">Inactive</string>
     <string name="guide_lsposed_access">Access</string>
     <string name="guide_lsposed_access_aside">2 of 3</string>
     <string name="guide_lsposed_steps">Steps</string>

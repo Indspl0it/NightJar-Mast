@@ -162,7 +162,7 @@ private fun openNotificationSettings(context: Context) {
     }
 }
 
-/** The stateless Access step, for tests. */
+/** The stateless Access step, for tests and goldens. */
 @Composable
 fun DeviceCheckContent(
     state: DeviceCheckUiState,
@@ -198,28 +198,19 @@ fun DeviceCheckContent(
             )
         },
     ) {
-        StepTitle(
-            text = stringResource(R.string.device_check_title),
-            lead = stringResource(R.string.device_check_lead),
-        )
+        StepTitle(text = stringResource(R.string.device_check_title))
         Text(
             text = headline(state.headline),
             style = type.sub,
             color = colors.text2,
             modifier = Modifier.fillMaxWidth(),
         )
-        when (state.headline) {
-            CheckHeadline.Failed -> NjButton(
+        if (state.headline == CheckHeadline.Failed) {
+            NjButton(
                 text = stringResource(R.string.device_check_try_again),
                 onClick = onRetry,
                 style = NjButtonStyle.Tonal,
             )
-            CheckHeadline.NotAvailable -> Text(
-                text = stringResource(R.string.device_check_not_available_note),
-                style = type.body,
-                color = colors.text2,
-            )
-            else -> Unit
         }
         if (state.noRootBanner) {
             NjCard {

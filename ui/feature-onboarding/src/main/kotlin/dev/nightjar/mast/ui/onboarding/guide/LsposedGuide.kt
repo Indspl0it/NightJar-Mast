@@ -81,7 +81,7 @@ private fun lsposedLaunchIntent(context: Context): Intent? =
 
 private const val LSPOSED_PACKAGE = "org.lsposed.manager"
 
-/** The stateless LSPosed guide, for tests. */
+/** The stateless LSPosed guide, for tests and goldens. */
 @Composable
 internal fun LsposedGuideContent(
     state: LsposedGuideState,
@@ -100,10 +100,6 @@ internal fun LsposedGuideContent(
             title = stringResource(if (active) R.string.guide_lsposed_active else R.string.guide_lsposed_not_active),
             icon = "extension",
             tone = if (active) NjBadgeTone.Ok else NjBadgeTone.Neutral,
-            subLines = listOf(
-                stringResource(R.string.guide_lsposed_optional),
-                stringResource(R.string.guide_lsposed_without),
-            ),
         )
         NjSectionLabel(title = stringResource(R.string.guide_lsposed_access), aside = stringResource(R.string.guide_lsposed_access_aside))
         NjCard(flush = true) {

@@ -7,7 +7,6 @@
 
     <string name="welcome_name">NightJar Mast</string>
     <string name="welcome_headline">Cellular security\nfor rooted Android</string>
-    <string name="welcome_lead">Detects fake cells and forced network downgrades. Hardens modem settings.</string>
     <string name="welcome_detection_title">Detection</string>
     <string name="welcome_detection_text">Fake cells, forced 2G, unencrypted links and SIM identity requests.</string>
     <string name="welcome_hardening_title">Hardening</string>

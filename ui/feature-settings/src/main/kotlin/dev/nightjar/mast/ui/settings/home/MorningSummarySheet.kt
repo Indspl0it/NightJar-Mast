@@ -41,7 +41,6 @@ fun MorningSummarySheet(
         Column(verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.m)) {
             NjSheetTitle(
                 title = stringResource(R.string.settings_summary_title),
-                effect = stringResource(R.string.settings_summary_effect),
             )
             TimePicker(
                 state = state,

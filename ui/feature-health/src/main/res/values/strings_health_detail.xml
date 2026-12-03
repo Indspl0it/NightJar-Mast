@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="restarts_title">Restarts</string>
-    <string name="restarts_hero_none">No restarts</string>
+    <string name="restarts_hero_none">0 restarts</string>
     <plurals name="restarts_hero_count">
         <item quantity="one">%d restart</item>
         <item quantity="other">%d restarts</item>
     </plurals>
-    <string name="restarts_hero_not_known">Not visible</string>
+    <string name="restarts_hero_not_known">Unseen</string>
     <string name="restarts_hero_range">Last 7 days</string>
     <string name="restarts_hero_back">Modem came back each time</string>
-    <string name="restarts_hero_no_list">No restart list from the health source</string>
+    <string name="restarts_hero_no_list">Restart list absent from the health source</string>
     <string name="restarts_legend_modem">Modem</string>
     <string name="restarts_group">Restarts</string>
-    <string name="restarts_empty">No modem restarts in the last 7 days</string>
+    <string name="restarts_empty">0 modem restarts in the last 7 days</string>
     <string name="restarts_not_known">The health source gives no restart list</string>
     <plurals name="restarts_hidden">
         <item quantity="one">%d older restart not shown</item>

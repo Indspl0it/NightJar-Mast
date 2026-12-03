@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_restart_modem">Restart modem</string>
-    <string name="settings_restart_modem_sub">Stops and starts the modem. The phone has no service for some seconds.</string>
     <string name="settings_restart_phone">Restart phone service</string>
-    <string name="settings_restart_phone_sub">Stops the phone service. The system starts it again.</string>
     <string name="settings_restart_running">Restart in progress.</string>
     <string name="settings_restart_other_running">Another restart is in progress.</string>
     <string name="settings_restart_done">Restart is complete.</string>

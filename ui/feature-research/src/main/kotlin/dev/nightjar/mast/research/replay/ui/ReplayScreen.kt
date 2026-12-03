@@ -112,12 +112,11 @@ data class ReplayActions(
     val onClear: () -> Unit,
 )
 
-/** The replay screen without a view model, for previews and tests. */
+/** The replay screen without a view model, for previews and screenshot tests. */
 @Composable
 fun ReplayScreen(state: ReplayUiState, onBack: () -> Unit, actions: ReplayActions, zone: ZoneId = ZoneId.systemDefault()) {
     ResearchScaffold(
         title = stringResource(R.string.research_replay_title),
-        subtitle = stringResource(R.string.research_replay_subtitle),
         onBack = onBack,
     ) {
         if (!state.runnerAvailable) {
@@ -302,7 +301,6 @@ private fun RunSection(state: ReplayUiState, actions: ReplayActions) {
                 color = colors.primary,
                 trackColor = colors.surface3,
             )
-            Text(stringResource(R.string.research_replay_keeps_running), style = type.rowSub, color = colors.text3)
             NjButton(
                 text = stringResource(R.string.research_replay_cancel),
                 onClick = actions.onCancel,

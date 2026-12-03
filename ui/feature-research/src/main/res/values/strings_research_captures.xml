@@ -14,7 +14,7 @@
     <string name="research_captures_delete">Delete</string>
     <string name="research_captures_working">Working</string>
     <string name="research_captures_row_sub">%1$s · %2$s</string>
-    <string name="research_captures_empty">No saved captures. Save a slice in the Live log, or import a file in Replay.</string>
+    <string name="research_captures_empty">Saved captures: none. Save a slice in the Live log, or import a file in Replay.</string>
     <string name="research_captures_not_available">This build has no capture storage.</string>
     <string name="research_captures_list_failed">Cannot read the captures.</string>
     <string name="research_captures_read_again">Read again</string>
@@ -24,11 +24,10 @@
     <string name="research_captures_failed_open">Replay cannot read %1$s.</string>
     <string name="research_captures_export">Developer export</string>
     <string name="research_captures_export_title">Last 24 hours</string>
-    <string name="research_captures_export_idle">Identifiers masked</string>
     <string name="research_captures_export_running">Preparing the file</string>
     <string name="research_captures_export_ready">File ready</string>
-    <string name="research_captures_export_empty">No data in the last 24 hours</string>
+    <string name="research_captures_export_empty">Data in the last 24 hours: none</string>
     <string name="research_captures_export_failed">Export failed</string>
-    <string name="research_captures_export_not_available">Not available in this build</string>
+    <string name="research_captures_export_not_available">Unavailable in this build</string>
     <string name="research_captures_export_button">Export</string>
 </resources>

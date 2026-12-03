@@ -28,10 +28,4 @@ class ModemRefusalTextTest {
     fun noRequestGivesNoText() {
         assertThat(modemRefusalTextRes(emptyList())).isEmpty()
     }
-
-    @Test
-    fun theEncryptedLogsLimitAppearsOnlyWhenTheLogsAreEncrypted() {
-        assertThat(modemLimitTextRes(true)).containsExactly(R.string.health_modem_limit)
-        assertThat(modemLimitTextRes(false)).isEmpty()
-    }
 }

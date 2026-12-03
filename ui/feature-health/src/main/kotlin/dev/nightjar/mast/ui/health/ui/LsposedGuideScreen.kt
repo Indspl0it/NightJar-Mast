@@ -63,15 +63,15 @@ fun LsposedGuideScreen(state: HealthUiState, actions: MonitoringActions) {
             verticalArrangement = Arrangement.spacedBy(spacing.l),
         ) {
             val adds = if (names.isEmpty()) {
-                stringResource(R.string.lsposed_guide_sub_optional)
+                emptyList()
             } else {
-                pluralStringResource(R.plurals.lsposed_guide_sub_adds, names.size, names.size)
+                listOf(pluralStringResource(R.plurals.lsposed_guide_sub_adds, names.size, names.size))
             }
             NjHeaderCard(
                 title = stringResource(row.wordRes()),
                 icon = "extension",
                 tone = if (row == LsposedRowState.ACTIVE) NjBadgeTone.Ok else NjBadgeTone.Neutral,
-                subLines = listOf(adds, stringResource(R.string.lsposed_guide_sub_without)),
+                subLines = adds,
             )
             AccessRows(state)
             Steps(row, scope, launch != null) {
@@ -138,13 +138,11 @@ private fun Steps(row: LsposedRowState, scope: List<String>?, canOpen: Boolean, 
     val steps = GuideStep.entries.map { step ->
         val state = states.getValue(step)
         val detail = when (step) {
-            GuideStep.INSTALL -> stringResource(R.string.lsposed_guide_install_body)
-            GuideStep.ENABLE -> listOf(
-                stringResource(R.string.lsposed_guide_enable_body),
-                stringResource(R.string.lsposed_guide_enable_no_open).takeIf { !canOpen && state != GuideStepState.DONE },
-            ).filterNotNull().joinToString(" ")
-            GuideStep.SCOPE -> stringResource(R.string.lsposed_guide_scope_step_body) + "\n" + scopeText
-            GuideStep.RESTART -> stringResource(R.string.lsposed_guide_restart_body)
+            GuideStep.INSTALL -> null
+            GuideStep.ENABLE ->
+                stringResource(R.string.lsposed_guide_enable_no_open).takeIf { !canOpen && state != GuideStepState.DONE }
+            GuideStep.SCOPE -> scopeText
+            GuideStep.RESTART -> null
         }
         val open = step == GuideStep.ENABLE && state != GuideStepState.DONE && canOpen
         NjStep(

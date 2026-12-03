@@ -98,7 +98,7 @@ internal fun NvWriteSection(
     )
 }
 
-/** The write part without view models, for tests. */
+/** The write part without view models, for screenshot tests. */
 @Composable
 internal fun NvWriteContent(
     current: ByteArray,
@@ -139,16 +139,16 @@ internal fun NvWriteContent(
             icon = "edit",
             modifier = Modifier.fillMaxWidth(),
         )
-        NjEmptyLine(stringResource(outcomeText(write.submitting, write.available, write.lastOutcome)))
+        outcomeText(write.submitting, write.available, write.lastOutcome)?.let { NjEmptyLine(stringResource(it)) }
     }
 }
 
 /** The line under the write button. */
-private fun outcomeText(submitting: Boolean, available: Boolean, outcome: ResearchWriteOutcome?): Int = when {
+private fun outcomeText(submitting: Boolean, available: Boolean, outcome: ResearchWriteOutcome?): Int? = when {
     !available -> R.string.research_nv_write_not_available
     submitting -> R.string.research_nv_write_running
     else -> when (outcome) {
-        null -> R.string.research_nv_write_hint
+        null -> null
         ResearchWriteOutcome.NotAvailable -> R.string.research_nv_write_not_available
         is ResearchWriteOutcome.Applied ->
             if (outcome.oldValueNotSaved) R.string.research_nv_write_applied_old_value_not_saved else R.string.research_nv_write_applied

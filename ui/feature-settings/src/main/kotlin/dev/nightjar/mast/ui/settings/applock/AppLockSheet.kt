@@ -205,7 +205,7 @@ internal class AppLockSheetContribution(
     }
 }
 
-/** The app lock sheet without a view model, for tests. */
+/** The app lock sheet without a view model, for screenshot tests. */
 @Composable
 fun AppLockSheet(
     state: AppLockUiState,
@@ -225,14 +225,13 @@ fun AppLockSheet(
         Column(verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.m)) {
             NjSheetTitle(
                 title = stringResource(R.string.settings_app_lock),
-                effect = stringResource(R.string.settings_app_lock_body),
             )
             val canToggle = !state.loading && !state.busy
             NjCard(flush = true, raised = true) {
                 SwitchRow(
                     icon = "lock",
                     title = stringResource(R.string.settings_app_lock_switch),
-                    sub = stringResource(R.string.settings_app_lock_switch_sub),
+                    sub = null,
                     checked = state.enabled,
                     enabled = canToggle,
                     onChange = onEnabled,
@@ -254,15 +253,10 @@ fun AppLockSheet(
                     onSelect = { index -> AppLockDelay.entries.getOrNull(index)?.let(onDelay) },
                 )
             }
-            Text(
-                text = stringResource(R.string.settings_app_lock_fact_recents),
-                style = type.rowSub,
-                color = colors.text2,
-            )
             NjCard(flush = true, raised = true) {
                 NjRow(
                     title = stringResource(R.string.settings_app_lock_cover_title),
-                    sub = stringResource(R.string.settings_app_lock_cover_sub),
+                    sub = null,
                     lead = { NjRowLead(icon = "lock") },
                     showChevron = true,
                     onClick = { showCover = true },
@@ -302,7 +296,6 @@ private fun AppLockCoverPreview(onClose: () -> Unit) {
             }
             Text(stringResource(R.string.settings_app_lock_cover_name), style = type.cardTitle, color = colors.text1)
             Text(stringResource(R.string.settings_app_lock_cover_state), style = type.rowSub, color = colors.text2)
-            Text(stringResource(R.string.settings_app_lock_cover_close), style = type.rowSub, color = colors.text3)
         }
     }
 }

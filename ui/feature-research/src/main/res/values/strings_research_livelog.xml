@@ -24,9 +24,7 @@
     <string name="research_livelog_fail_unknown">unexpected writer state</string>
     <string name="research_livelog_fail_no_controller">no capture controller in this build</string>
     <string name="research_livelog_show_ids">Show identifiers</string>
-    <string name="research_livelog_show_ids_sub">Off for this visit. Saved files keep their own masking.</string>
     <string name="research_livelog_filters">Filters</string>
-    <string name="research_livelog_filters_sub">SIM · text · log code · regex</string>
     <string name="research_livelog_sim_all">All</string>
     <string name="research_livelog_sim">SIM %1$d</string>
     <string name="research_livelog_text">Text</string>
@@ -34,7 +32,7 @@
     <string name="research_livelog_regex">Regular expression</string>
     <string name="research_livelog_regex_invalid">The regular expression is not valid. It is not used.</string>
     <string name="research_livelog_regex_slow">The regular expression took more than 10 ms on one line. It is not used.</string>
-    <string name="research_livelog_empty">No lines</string>
+    <string name="research_livelog_empty">Lines: none</string>
     <string name="research_livelog_line_spoken">%1$s, SIM %2$s, %3$s, %4$s</string>
     <string name="research_livelog_line_spoken_repeat">%1$s, SIM %2$s, %3$s, %4$s, repeated %5$d times</string>
     <string name="research_livelog_repeat">×%1$d</string>

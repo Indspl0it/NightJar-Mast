@@ -74,12 +74,11 @@ data class QmiActions(
     val onSend: () -> Unit,
 )
 
-/** The QMI console without a view model, for previews and tests. */
+/** The QMI console without a view model, for previews and screenshot tests. */
 @Composable
 fun QmiConsoleScreen(state: QmiConsoleUiState, onBack: () -> Unit, actions: QmiActions) {
     ResearchScaffold(
         title = stringResource(R.string.research_qmi_title),
-        subtitle = stringResource(R.string.research_qmi_subtitle),
         onBack = onBack,
     ) {
         if (!state.available && !state.writeAvailable) {
@@ -242,8 +241,6 @@ private fun SendControls(state: QmiConsoleUiState, actions: QmiActions) {
     }
     if (state.locked) {
         NjEmptyLine(stringResource(R.string.research_qmi_locked))
-    } else if (state.message?.readOnly == false) {
-        NjEmptyLine(stringResource(R.string.research_qmi_write_note))
     }
     NjButton(
         text = stringResource(if (state.exchange == QmiExchange.Sending) R.string.research_qmi_sending else R.string.research_qmi_send),
@@ -320,7 +317,6 @@ private fun Answer(
     }
     ResearchSwitchRow(
         title = stringResource(R.string.research_qmi_reveal),
-        sub = stringResource(R.string.research_qmi_reveal_sub),
         checked = state.reveal,
         onChange = actions.onReveal,
     )

@@ -86,7 +86,7 @@ data class CapturesActions(
     val onExport: () -> Unit,
 )
 
-/** The Captures screen without a view model, for previews and tests. */
+/** The Captures screen without a view model, for previews and screenshot tests. */
 @Composable
 fun CapturesScreen(
     state: CapturesUiState,
@@ -96,7 +96,6 @@ fun CapturesScreen(
 ) {
     ResearchScaffold(
         title = stringResource(R.string.research_captures_title),
-        subtitle = stringResource(R.string.research_captures_summary),
         onBack = onBack,
     ) {
         Failure(state, actions)
@@ -208,8 +207,8 @@ private fun CaptureRow(capture: SavedCapture, busy: Boolean, anyBusy: Boolean, a
 
 @Composable
 private fun ExportRow(export: DevExport, onExport: () -> Unit) {
-    val sub = when (export) {
-        DevExport.Idle, is DevExport.Ready -> stringResource(R.string.research_captures_export_idle)
+    val sub: String? = when (export) {
+        DevExport.Idle, is DevExport.Ready -> null
         DevExport.Running -> stringResource(R.string.research_captures_export_running)
         DevExport.Empty -> stringResource(R.string.research_captures_export_empty)
         DevExport.Failed -> stringResource(R.string.research_captures_export_failed)

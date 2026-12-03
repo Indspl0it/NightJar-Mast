@@ -26,7 +26,6 @@ import java.util.Locale
 fun HealthHeadline.wordRes(): Int = when (this) {
     HealthHeadline.HEALTHY -> R.string.monitoring_word_live
     HealthHeadline.DEGRADED -> R.string.monitoring_word_limited
-    HealthHeadline.NOT_WATCHING -> R.string.monitoring_word_not_watching
     HealthHeadline.STARTING -> R.string.monitoring_word_starting
     HealthHeadline.UNKNOWN -> R.string.monitoring_word_not_known
     HealthHeadline.NOT_AVAILABLE -> R.string.monitoring_word_not_available
@@ -48,24 +47,10 @@ fun MonitoringPart.titleRes(): Int = when (this) {
     MonitoringPart.SERVICE -> R.string.part_service
 }
 
-/**
- * What a part does, for its source row. The modem logs say that their message contents are
- * encrypted only when [logsEncrypted] is true, so the row never states a limit that does not hold.
- */
+/** The note of a source row: only the modem logs carry one, and only when their message contents are encrypted. */
 @StringRes
-fun MonitoringPart.subRes(logsEncrypted: Boolean): Int = when (this) {
-    MonitoringPart.BRIDGE -> R.string.part_sub_bridge
-    MonitoringPart.MODEM_LINK -> R.string.part_sub_modem_link
-    MonitoringPart.MODEM_LOGS ->
-        if (logsEncrypted) R.string.part_sub_modem_logs_encrypted else R.string.part_sub_modem_logs
-    MonitoringPart.CORRELATOR -> R.string.part_sub_correlator
-    MonitoringPart.STORE -> R.string.part_sub_store
-    MonitoringPart.CHECKS -> R.string.part_sub_checks
-    MonitoringPart.PROTECTION -> R.string.part_sub_protection
-    MonitoringPart.SERVICE -> R.string.part_sub_service
-    // These parts have no source row. They read as not available if one ever asks.
-    MonitoringPart.ROOT, MonitoringPart.BOOT_MODULE, MonitoringPart.HOOK -> R.string.part_sub_not_available
-}
+fun MonitoringPart.subRes(logsEncrypted: Boolean): Int? =
+    if (this == MonitoringPart.MODEM_LOGS && logsEncrypted) R.string.part_sub_modem_logs_encrypted else null
 
 /** The glyph of a part in a source row. */
 fun MonitoringPart.icon(): String = when (this) {
@@ -80,22 +65,6 @@ fun MonitoringPart.icon(): String = when (this) {
     MonitoringPart.CHECKS -> "task_alt"
     MonitoringPart.PROTECTION -> "shield"
     MonitoringPart.SERVICE -> "monitor_heart"
-}
-
-/** What a part does not do while it has a problem. */
-@StringRes
-fun MonitoringPart.effectRes(): Int = when (this) {
-    MonitoringPart.ROOT -> R.string.problem_effect_root
-    MonitoringPart.BRIDGE -> R.string.problem_effect_bridge
-    MonitoringPart.MODEM_LINK -> R.string.problem_effect_modem_link
-    MonitoringPart.MODEM_LOGS -> R.string.problem_effect_modem_logs
-    MonitoringPart.CORRELATOR -> R.string.problem_effect_correlator
-    MonitoringPart.STORE -> R.string.problem_effect_store
-    MonitoringPart.BOOT_MODULE -> R.string.problem_effect_boot_module
-    MonitoringPart.HOOK -> R.string.problem_effect_hook
-    MonitoringPart.CHECKS -> R.string.problem_effect_checks
-    MonitoringPart.PROTECTION -> R.string.problem_effect_protection
-    MonitoringPart.SERVICE -> R.string.problem_effect_service
 }
 
 /** The cause line of a problem. It takes the time that the problem began as its one argument. */
@@ -174,13 +143,6 @@ internal fun modemRefusalTextRes(codes: List<String>): List<Int> = codes.map { c
     }
 }.distinct()
 
-/**
- * The limit lines for the modem. The sentence about encrypted message contents appears only when
- * the device profile says that the logs are encrypted, so the screen never states a limit that does not hold.
- */
-internal fun modemLimitTextRes(logsEncrypted: Boolean): List<Int> =
-    if (logsEncrypted) listOf(R.string.health_modem_limit) else emptyList()
-
 /** A time of day in 24-hour form, for example "13:40". */
 fun clockText(ms: Long, zone: ZoneId, locale: Locale = Locale.getDefault()): String =
     DateTimeFormatter.ofPattern("HH:mm", locale).format(Instant.ofEpochMilli(ms).atZone(zone))
@@ -202,13 +164,6 @@ fun sinceText(ms: Long, nowMs: Long, zone: ZoneId, locale: Locale = Locale.getDe
     val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
     return if (day == today) clockText(ms, zone, locale) else weekdayTime(ms, zone, locale)
 }
-
-/** A percent with at most two decimals, never rounded up (the value is already rounded down). */
-fun percentText(percent: Double, locale: Locale = Locale.getDefault()): String =
-    NumberFormat.getPercentInstance(locale).apply {
-        maximumFractionDigits = 2
-        roundingMode = RoundingMode.DOWN
-    }.format(percent / PERCENT_DIVISOR)
 
 /** A battery percent with at most one decimal. */
 fun batteryText(percent: Double, locale: Locale = Locale.getDefault()): String =
@@ -232,10 +187,6 @@ fun durationText(context: Context, ms: Long): String {
     }
 }
 
-/** The same as [durationText] with the context of the composition. */
-@Composable
-fun durationText(ms: Long): String = durationText(LocalContext.current, ms)
-
 /** The cause line of a problem with the time that it began. */
 @Composable
 fun causeText(cause: ProblemCause, sinceMs: Long, nowMs: Long, zone: ZoneId): String =
@@ -249,11 +200,6 @@ private const val PERCENT_DIVISOR = 100.0
 fun CapabilitySourceKind.titleRes(): Int = when (this) {
     CapabilitySourceKind.ANDROID_RADIO -> R.string.source_android_radio
     CapabilitySourceKind.SECURITY_EVENTS -> R.string.source_security_events
-}
-
-fun CapabilitySourceKind.subRes(): Int = when (this) {
-    CapabilitySourceKind.ANDROID_RADIO -> R.string.source_android_radio_sub
-    CapabilitySourceKind.SECURITY_EVENTS -> R.string.source_security_events_sub
 }
 
 fun CapabilitySourceKind.icon(): String = when (this) {

@@ -1,30 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="lsposed_guide_title">LSPosed</string>
-    <string name="lsposed_guide_sub_optional">Optional</string>
     <plurals name="lsposed_guide_sub_adds">
         <item quantity="one">Optional · adds %d feature</item>
         <item quantity="other">Optional · adds %d features</item>
     </plurals>
-    <string name="lsposed_guide_sub_without">Root and Boot module work without it</string>
     <string name="lsposed_guide_access">Access</string>
     <string name="lsposed_guide_steps">Steps</string>
     <string name="lsposed_guide_adds">Adds</string>
     <string name="lsposed_guide_adds_loading">Reading the feature list</string>
     <string name="lsposed_guide_adds_not_known">This build gives no feature list</string>
     <string name="lsposed_guide_install_title">Install LSPosed</string>
-    <string name="lsposed_guide_install_body">A Zygisk module in Magisk.</string>
     <string name="lsposed_guide_enable_title">Enable NightJar</string>
-    <string name="lsposed_guide_enable_body">In LSPosed, open Modules and enable NightJar.</string>
     <string name="lsposed_guide_enable_no_open">NightJar cannot open LSPosed on this phone. Open it yourself.</string>
     <string name="lsposed_guide_open">Open LSPosed</string>
     <string name="lsposed_guide_scope_step_title">Set the scope</string>
-    <string name="lsposed_guide_scope_step_body">Tick these apps in the NightJar module.</string>
     <string name="lsposed_guide_restart_title">Restart the phone</string>
-    <string name="lsposed_guide_restart_body">LSPosed loads modules at power-on. This page updates after that.</string>
     <string name="lsposed_guide_state_done">Done</string>
     <string name="lsposed_guide_state_waiting">Waiting</string>
     <string name="lsposed_guide_state_partly">Check</string>
-    <string name="lsposed_guide_state_not_seen">Not seen</string>
+    <string name="lsposed_guide_state_not_seen">Unseen</string>
     <string name="lsposed_guide_scope_not_known">LSPosed shows the scope in the module.</string>
 </resources>

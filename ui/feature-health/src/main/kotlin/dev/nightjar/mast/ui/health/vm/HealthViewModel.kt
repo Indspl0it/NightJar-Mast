@@ -25,7 +25,6 @@ import dev.nightjar.mast.core.api.service.control.RestartOutcome
 import dev.nightjar.mast.core.api.store.BackupManifestStore
 import dev.nightjar.mast.dal.api.provider.extra.HookPolicyChannel
 import dev.nightjar.mast.dal.api.provider.extra.HookState
-import dev.nightjar.mast.ui.health.state.bootgap.BootGapReader
 import dev.nightjar.mast.ui.health.state.bootgap.BootInstallOutcome
 import dev.nightjar.mast.ui.health.state.bootgap.BootInstallPhase
 import dev.nightjar.mast.ui.health.state.bootgap.BootInstallUi
@@ -65,7 +64,6 @@ import javax.inject.Inject
 class HealthViewModel internal constructor(
     private val feed: HealthFeed?,
     private val clock: Clock,
-    bootGaps: Flow<List<TimeSpan>> = flowOf(emptyList()),
     private val installer: BootModuleInstallPort? = null,
     modemRefusals: Flow<List<String>> = flowOf(emptyList()),
     modemLogsEncrypted: Flow<Boolean> = flowOf(false),
@@ -83,7 +81,6 @@ class HealthViewModel internal constructor(
     @Inject
     internal constructor(
         feed: Optional<HealthFeed>,
-        bootGapReader: BootGapReader,
         installer: Optional<BootModuleInstallPort>,
         refusalSource: Optional<ModemRefusalSource>,
         logLimitSource: Optional<ModemLogLimitSource>,
@@ -99,7 +96,6 @@ class HealthViewModel internal constructor(
     ) : this(
         feed.orElse(null),
         Clock.systemDefaultZone(),
-        bootGapReader.gaps,
         installer.orElse(null),
         refusalSource.map { it.requests() }.orElse(flowOf(emptyList())),
         logLimitSource.map { it.messagesEncrypted() }.orElse(flowOf(false)),
@@ -113,8 +109,6 @@ class HealthViewModel internal constructor(
         fakeBaseStations.orElse(null),
         registry.map { capabilitySourcesOf(it) }.orElse(flowOf(emptyList())),
     )
-
-    private val gaps: Flow<List<TimeSpan>> = bootGaps.onStart { emit(emptyList()) }
 
     private val page = MutableStateFlow(MonitoringPage.MAIN)
 
@@ -257,18 +251,6 @@ class HealthViewModel internal constructor(
             emit(emptyList())
         }
 
-    private val coverages: Flow<Coverage?> = feed?.let { source ->
-        flow<Coverage?> {
-            emit(null)
-            val today = LocalDate.now(clock)
-            emitAll(source.coverage(weekStart(today), today))
-        }.catch { error ->
-            if (error is CancellationException) throw error
-            logFailedRead("coverage", error)
-            emit(null)
-        }
-    } ?: flowOf(null)
-
     /** What the restart actions report: busy, and the outcome of the last modem restart. */
     private val actionState: Flow<Pair<Boolean, RestartOutcome?>> =
         actions?.let { holder -> combine(holder.busy, holder.lastModemRestart) { busy, outcome -> busy to outcome } }
@@ -276,20 +258,10 @@ class HealthViewModel internal constructor(
 
     /** The single screen state. */
     val uiState: StateFlow<HealthUiState> =
-        combine(statuses, coverages, page, gaps, rootGone) { status, coverage, shown, boot, rootIsGone ->
+        combine(statuses, page, rootGone) { status, shown, rootIsGone ->
             val nowMs = clock.millis()
             HealthUiState(
                 headline = healthHeadline(status, feed != null),
-                coverage = coverage?.let {
-                    CoverageUi(
-                        days = coverageDays(it, status?.restarts.orEmpty(), clock.zone, nowMs, boot, MIN_SHOWN_GAP_MS),
-                        seenPercent = seenPercent(it),
-                        blindMs = it.blindMs,
-                        zone = clock.zone,
-                        nowMs = nowMs,
-                        measuredFromMs = measuredFromInside(it, clock.zone),
-                    )
-                },
                 modemData = status?.modemData,
                 restartsThisWeek = status?.let { restartsThisWeek(it.restarts, nowMs) },
                 batteryPercentPerDay = status?.batteryPercentPerDay,
@@ -298,7 +270,6 @@ class HealthViewModel internal constructor(
                 monitoringSinceMs = status?.monitoringSinceMs,
                 access = accessOf(status, rootIsGone, hook = null),
                 parts = partsOf(status),
-                bootGaps = boot,
                 oemName = oemNameOf(Build.MANUFACTURER),
                 canRestartMonitoring = actions?.canRestart == true,
                 canRestartModem = actions?.canRestartModem == true,

@@ -85,7 +85,7 @@ data class ProbeActions(
     val onDone: () -> Unit,
 )
 
-/** The probe wizard without a view model, for previews and tests. */
+/** The probe wizard without a view model, for previews and screenshot tests. */
 @Composable
 fun ProbeWizardScreen(state: ProbeWizardUiState, onBack: () -> Unit, actions: ProbeActions) {
     ResearchScaffold(
@@ -127,7 +127,6 @@ private fun IntroPage(state: ProbeWizardUiState) {
         NjGroupedList(items = ProbeStep.entries) { step ->
             NjRow(title = stringResource(stepLabel(step)), lead = { NjRowLead(icon = "search") })
         }
-        NjEmptyLine(stringResource(R.string.research_probe_intro_local))
         if (!state.available) {
             NjEmptyLine(stringResource(R.string.research_probe_not_available))
         }

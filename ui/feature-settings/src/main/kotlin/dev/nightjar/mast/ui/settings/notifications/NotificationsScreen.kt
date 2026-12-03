@@ -60,7 +60,7 @@ fun NotificationsRoute(onBack: () -> Unit, viewModel: NotificationsViewModel = h
     )
 }
 
-/** The Notifications screen without a view model, for previews and tests. */
+/** The Notifications screen without a view model, for previews and screenshot tests. */
 @Composable
 fun NotificationsScreen(
     state: NotificationsUiState,
@@ -96,7 +96,7 @@ fun NotificationsScreen(
                 NjCard(flush = true) {
                     NjRow(
                         title = stringResource(R.string.notifications_sound_title),
-                        sub = stringResource(R.string.notifications_sound_sub),
+                        sub = null,
                         lead = { NjRowLead(icon = "volume_up") },
                         showChevron = false,
                         onClick = onAndroidSettings,
@@ -119,35 +119,24 @@ private fun Group(@StringRes title: Int, aside: String? = null, content: @Compos
     }
 }
 
-/** The frequency choice with one sentence that says what the choice does. */
+/** The frequency choice. */
 @Composable
 private fun FrequencyCard(state: NotificationsUiState, onFrequency: (AlertFrequencyChoice) -> Unit) {
-    val colors = NjMastTheme.colors
     val labels = listOf(
         stringResource(R.string.settings_frequency_fewer),
         stringResource(R.string.settings_frequency_balanced),
         stringResource(R.string.settings_frequency_more),
     )
-    val explanation = stringResource(
-        when (state.frequency) {
-            AlertFrequencyChoice.FEWER -> R.string.notifications_frequency_fewer
-            AlertFrequencyChoice.BALANCED -> R.string.notifications_frequency_balanced
-            AlertFrequencyChoice.MORE -> R.string.notifications_frequency_more
-        },
-    )
     Column(verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.s)) {
         NjSectionLabel(title = stringResource(R.string.notifications_section_frequency))
         NjCard {
-            Column(verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.m)) {
-                NjSegmented(
-                    segments = labels.map { NjSegment(label = it) },
-                    selectedIndex = AlertFrequencyChoice.entries.indexOf(state.frequency),
-                    onSelect = { index ->
-                        if (!state.loading) AlertFrequencyChoice.entries.getOrNull(index)?.let(onFrequency)
-                    },
-                )
-                Text(text = explanation, style = NjMastTheme.type.rowSub, color = colors.text2)
-            }
+            NjSegmented(
+                segments = labels.map { NjSegment(label = it) },
+                selectedIndex = AlertFrequencyChoice.entries.indexOf(state.frequency),
+                onSelect = { index ->
+                    if (!state.loading) AlertFrequencyChoice.entries.getOrNull(index)?.let(onFrequency)
+                },
+            )
         }
     }
 }
@@ -183,7 +172,7 @@ private fun AlertsGroup(
         SwitchRow(
             icon = "task_alt",
             title = stringResource(R.string.notifications_normal_title),
-            sub = stringResource(R.string.notifications_normal_sub),
+            sub = null,
             checked = prefs.backToNormal,
             enabled = !state.loading,
             onChange = onBackToNormal,
@@ -215,7 +204,7 @@ private fun SelfAlertsGroup(
             SwitchRow(
                 icon = "shield",
                 title = stringResource(R.string.notifications_protection_title),
-                sub = stringResource(R.string.notifications_protection_sub),
+                sub = null,
                 checked = self.protectionChanges,
                 enabled = !state.loading,
                 onChange = onProtectionChanges,
@@ -224,7 +213,7 @@ private fun SelfAlertsGroup(
             SwitchRow(
                 icon = "monitor_heart",
                 title = stringResource(R.string.notifications_problems_title),
-                sub = stringResource(R.string.notifications_problems_sub),
+                sub = null,
                 checked = self.monitoringProblems,
                 enabled = !state.loading,
                 onChange = onMonitoringProblems,
@@ -233,7 +222,7 @@ private fun SelfAlertsGroup(
         }
         NjRow(
             title = stringResource(R.string.notifications_service_title),
-            sub = stringResource(R.string.notifications_service_sub),
+            sub = null,
             lead = { NjRowLead(icon = "sensors") },
         )
     }
@@ -258,7 +247,7 @@ private fun MutedGroup(muted: MutedList, onUnmute: (String) -> Unit) {
             is MutedList.Known -> if (muted.analyzers.isEmpty()) {
                 NjRow(
                     title = stringResource(R.string.notifications_muted_none),
-                    sub = stringResource(R.string.notifications_muted_none_sub),
+                    sub = null,
                     lead = { NjRowLead(icon = "notifications") },
                 )
             } else {

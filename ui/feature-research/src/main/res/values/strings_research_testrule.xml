@@ -2,7 +2,6 @@
 <resources>
     <!-- Test a rule: tools and screen -->
     <string name="testrule_title">Rule test</string>
-    <string name="testrule_subtitle">Run a rule on lab traces</string>
     <string name="testrule_tool_sub">Run a rule on lab traces and see what it finds</string>
     <string name="testrule_corpus_tool">Corpus</string>
     <string name="testrule_corpus_tool_sub">Test analyzers on labelled lab traces</string>
@@ -13,16 +12,15 @@
     <!-- Corpus -->
     <string name="testrule_corpus_not_available">The corpus store cannot be opened. Restart NightJar.</string>
     <string name="testrule_corpus_import">Import trace</string>
-    <string name="testrule_corpus_import_help">Select a zip with one capture (.qmdl or .pcap) and one labels.json file.</string>
     <string name="testrule_corpus_traces">Traces</string>
-    <string name="testrule_corpus_no_traces">No traces</string>
+    <string name="testrule_corpus_no_traces">Traces: none</string>
     <string name="testrule_corpus_trace_sub">%1$s · %2$d attack · %3$d benign</string>
     <string name="testrule_corpus_analyzers">Analyzers</string>
     <string name="testrule_corpus_no_runner">The replay runner is not connected. Restart NightJar.</string>
     <string name="testrule_corpus_run">Run corpus</string>
     <string name="testrule_corpus_running">Replaying trace %1$d of %2$d</string>
     <string name="testrule_corpus_results">Results</string>
-    <string name="testrule_corpus_no_results">No results. Import a trace, then run the corpus.</string>
+    <string name="testrule_corpus_no_results">Results: none. Import a trace, then run the corpus.</string>
     <string name="testrule_corpus_col_analyzer">Analyzer</string>
     <string name="testrule_corpus_col_precision">Precision</string>
     <string name="testrule_corpus_col_recall">Recall</string>
@@ -31,7 +29,7 @@
     <string name="testrule_corpus_row_spoken">%1$s. Precision %2$s. Recall %3$s. %4$s.</string>
     <string name="testrule_corpus_export">Export report</string>
     <string name="testrule_corpus_share_title">Share the corpus report</string>
-    <string name="testrule_corpus_share_failed">No app can receive the report.</string>
+    <string name="testrule_corpus_share_failed">Receiving app for the report: none.</string>
     <string name="testrule_import_working">Importing the trace…</string>
     <string name="testrule_import_done">Imported %1$s: %2$d attack and %3$d benign labels.</string>
     <string name="testrule_import_duplicate">%1$s is already in the corpus. Nothing changed.</string>
@@ -40,7 +38,7 @@
     <string name="testrule_import_label_problem">Label %1$d: %2$s</string>
     <string name="testrule_import_file_problem">File: %1$s</string>
     <string name="testrule_run_done">The corpus run is complete.</string>
-    <string name="testrule_run_failed">No result was written.</string>
+    <string name="testrule_run_failed">Result unwritten.</string>
     <string name="testrule_run_broken">These traces could not be replayed: %1$s</string>
 
     <!-- Zip problems -->

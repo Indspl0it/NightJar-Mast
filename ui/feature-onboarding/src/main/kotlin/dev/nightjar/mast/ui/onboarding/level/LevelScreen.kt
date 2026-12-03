@@ -73,7 +73,7 @@ fun LevelScreen(
     )
 }
 
-/** The stateless level layout, for tests. */
+/** The stateless level layout, for tests and goldens. */
 @Composable
 @Suppress("UNUSED_PARAMETER")
 fun LevelContent(
@@ -94,7 +94,7 @@ fun LevelContent(
         onBack = onBack,
         modifier = modifier,
     ) {
-        StepTitle(text = stringResource(R.string.level_title), lead = stringResource(R.string.level_lead))
+        StepTitle(text = stringResource(R.string.level_title))
         Column(
             modifier = Modifier.selectableGroup(),
             verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.s),
@@ -105,7 +105,6 @@ fun LevelContent(
                     position = index + 1,
                     count = state.options.size,
                     selected = option.level == state.selected,
-                    unknownTowersProven = state.unknownTowersProven,
                     enabled = !state.saving,
                     onClick = { onSelect(option.level) },
                 )
@@ -129,7 +128,6 @@ private fun LevelCard(
     position: Int,
     count: Int,
     selected: Boolean,
-    unknownTowersProven: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
@@ -141,7 +139,6 @@ private fun LevelCard(
     } else {
         stringResource(R.string.level_card_description, name, position, count)
     }
-    val effect = stringResource(effectRes(option.level, unknownTowersProven))
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -155,7 +152,7 @@ private fun LevelCard(
             )
             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .semantics {
-                contentDescription = "$description. $effect"
+                contentDescription = description
                 this.selected = selected
             }
             .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -170,7 +167,6 @@ private fun LevelCard(
             Text(name, style = type.cardTitle, color = colors.text1, modifier = Modifier.weight(1f, fill = false))
             if (option.recommended) NjTag(text = stringResource(R.string.level_recommended), emphasis = true)
         }
-        Text(effect, style = type.rowSub, color = colors.text2, modifier = Modifier.padding(start = 32.dp))
         Matrix(option = option, modifier = Modifier.padding(start = 32.dp))
     }
 }
@@ -257,13 +253,6 @@ private fun nameRes(level: Level) = when (level) {
     Level.WATCH -> R.string.level_watch
     Level.GUARD -> R.string.level_guard
     Level.LOCKDOWN -> R.string.level_lockdown
-}
-
-private fun effectRes(level: Level, unknownTowersProven: Boolean) = when (level) {
-    Level.WATCH -> R.string.level_watch_effect
-    Level.GUARD -> R.string.level_guard_effect
-    Level.LOCKDOWN ->
-        if (unknownTowersProven) R.string.level_lockdown_effect else R.string.level_lockdown_effect_unproven
 }
 
 private val SQUARE = 28.dp

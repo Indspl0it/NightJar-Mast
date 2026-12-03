@@ -80,7 +80,7 @@ private fun MaskEditorScreen(state: MaskEditorUiState, onBack: () -> Unit, viewM
     )
 }
 
-/** The mask editor without a view model, for previews and tests. */
+/** The mask editor without a view model, for previews and screenshot tests. */
 @Composable
 fun MaskEditorContent(
     state: MaskEditorUiState,
@@ -96,7 +96,6 @@ fun MaskEditorContent(
 ) {
     ResearchScaffold(
         title = stringResource(R.string.research_masks_title),
-        subtitle = stringResource(R.string.research_masks_subtitle),
         onBack = onBack,
     ) {
         if (state.loading) {
@@ -123,12 +122,12 @@ fun MaskEditorContent(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        NjEmptyLine(stringResource(trialText(state)))
+        trialText(state)?.let { NjEmptyLine(stringResource(it)) }
     }
 }
 
 /** The line under the trial button: the running trial, the last result, or why the trial is off. */
-private fun trialText(state: MaskEditorUiState): Int {
+private fun trialText(state: MaskEditorUiState): Int? {
     if (state.trialRunning) return R.string.research_masks_trial_running
     return when (state.trialResult) {
         MaskTrialResult.APPLIED -> R.string.research_masks_trial_applied
@@ -140,7 +139,7 @@ private fun trialText(state: MaskEditorUiState): Int {
             TrialBlock.NOT_AVAILABLE -> R.string.research_masks_apply_not_available
             TrialBlock.NOT_A_PROFILE_SET -> R.string.research_masks_trial_profile_only
             TrialBlock.RUNNING -> R.string.research_masks_trial_running
-            null -> R.string.research_masks_trial_hint
+            null -> null
         }
     }
 }

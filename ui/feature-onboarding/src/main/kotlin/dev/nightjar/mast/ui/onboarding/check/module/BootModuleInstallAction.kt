@@ -46,7 +46,7 @@ fun BootModuleInstallSlot(
     )
 }
 
-/** The stateless Install hand-off, for tests. It shows nothing when the module is installed. */
+/** The stateless Install hand-off, for tests and goldens. It shows nothing when the module is installed. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BootModuleInstallAction(

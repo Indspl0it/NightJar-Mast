@@ -3,46 +3,33 @@
     <string name="notifications_title">Notifications</string>
 
     <string name="notifications_section_frequency">Alert frequency</string>
-    <string name="notifications_frequency_fewer">One Threat alert per SIM in 60 min. Suspicious waits for the morning summary.</string>
-    <string name="notifications_frequency_balanced">One Threat alert per SIM in 30 min. Suspicious arrives silent.</string>
-    <string name="notifications_frequency_more">One Threat alert per SIM in 30 min. Suspicious arrives silent. Open incidents update their notification.</string>
-
     <string name="notifications_section_alerts">Alerts</string>
 
     <string name="notifications_likely_title">Threat</string>
     <string name="notifications_likely_on">Sound and pop-up</string>
-    <string name="notifications_likely_off">No notification. Shows in the app.</string>
+    <string name="notifications_likely_off">Notification off. Shows in the app.</string>
 
     <string name="notifications_worth_title">Suspicious</string>
     <string name="notifications_worth_silent_sub">Silent</string>
     <string name="notifications_worth_digest_sub">Held for the morning summary</string>
 
     <string name="notifications_normal_title">Back to normal</string>
-    <string name="notifications_normal_sub">Replaces the alert when it ends</string>
-
     <string name="notifications_summary_title">Morning summary</string>
     <string name="notifications_summary_on">Suspicious alerts wait for this time</string>
     <string name="notifications_summary_off">Suspicious alerts arrive at once</string>
 
     <string name="notifications_section_self">NightJar itself</string>
     <string name="notifications_protection_title">Protection changes</string>
-    <string name="notifications_protection_sub">Held and failed changes</string>
     <string name="notifications_problems_title">Monitoring problems</string>
-    <string name="notifications_problems_sub">A part that should run stops</string>
     <string name="notifications_service_title">Monitoring service</string>
-    <string name="notifications_service_sub">Android requires it while monitoring runs</string>
-
     <string name="notifications_section_muted">Muted checks</string>
     <string name="notifications_muted_title">Muted checks</string>
-    <string name="notifications_muted_none">No muted checks</string>
-    <string name="notifications_muted_none_sub">Mute a check from its incident</string>
+    <string name="notifications_muted_none">Muted checks: none</string>
     <string name="notifications_muted_forever">Until I unmute</string>
     <string name="notifications_muted_for_now">For a limited time</string>
     <string name="notifications_unmute">Unmute</string>
 
     <string name="notifications_sound_title">Sound and vibration</string>
-    <string name="notifications_sound_sub">In Android settings</string>
-
-    <string name="notifications_not_available">Not available</string>
+    <string name="notifications_not_available">Unavailable</string>
     <string name="notifications_unknown">Unknown</string>
 </resources>

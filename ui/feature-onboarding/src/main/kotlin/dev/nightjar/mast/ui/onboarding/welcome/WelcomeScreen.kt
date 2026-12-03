@@ -34,7 +34,7 @@ import dev.nightjar.mast.ui.onboarding.R
 
 /**
  * The first onboarding step: what NightJar does and what it needs. The layout follows the approved
- * design: the app mark, the name, the headline, one line, three feature rows, a requirements card,
+ * mockup: the app mark, the name, the headline, one line, three feature rows, a requirements card,
  * the page dots and one button.
  *
  * @param replay true when the user opens onboarding again from Settings. The button then reads
@@ -81,7 +81,6 @@ fun WelcomeScreen(
                 color = colors.text1,
                 modifier = Modifier.semantics { heading() },
             )
-            Text(stringResource(R.string.welcome_lead), style = type.body, color = colors.text2)
             Column(verticalArrangement = Arrangement.spacedBy(spacing.l), modifier = Modifier.padding(top = spacing.s)) {
                 FEATURES.forEach { feature ->
                     Row(horizontalArrangement = Arrangement.spacedBy(spacing.m)) {

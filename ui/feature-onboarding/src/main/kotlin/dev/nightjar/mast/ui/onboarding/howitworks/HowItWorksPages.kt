@@ -86,13 +86,11 @@ internal fun ReplayLevel(level: Level?, onChange: () -> Unit, onNext: () -> Unit
     PageFrame(title = stringResource(R.string.how_level_title), onBack = onBack, button = {
         NjButton(text = stringResource(R.string.how_next), onClick = onNext, modifier = Modifier.fillMaxWidth())
     }) {
-        Body(stringResource(R.string.how_level_sub))
         if (level == null) Body(stringResource(R.string.how_level_unknown))
         NjCard(flush = true) {
-            LEVELS.forEach { (value, name, cost) ->
+            LEVELS.forEach { (value, name) ->
                 NjRow(
                     title = stringResource(name),
-                    sub = stringResource(cost),
                     end = if (value == level) stringResource(R.string.how_level_current) else null,
                     lead = if (value == level) {
                         { NjSymbol(name = "check", contentDescription = null, color = NjMastTheme.colors.primary) }
@@ -117,7 +115,6 @@ internal fun LimitsPage(probe: ProbeSnapshot?, onDone: () -> Unit, onBack: () ->
     PageFrame(title = stringResource(R.string.how_limits_title), onBack = onBack, button = {
         NjButton(text = stringResource(R.string.how_done), onClick = onDone, modifier = Modifier.fillMaxWidth())
     }) {
-        Body(stringResource(R.string.how_limits_sub))
         LimitGroup.entries.forEach { group ->
             Column {
                 NjSection(title = stringResource(group.title))
@@ -200,7 +197,7 @@ private fun Body(text: String) {
 }
 
 private val LEVELS = listOf(
-    Triple(Level.WATCH, R.string.level_watch, R.string.level_watch_effect),
-    Triple(Level.GUARD, R.string.level_guard, R.string.level_guard_effect),
-    Triple(Level.LOCKDOWN, R.string.level_lockdown, R.string.level_lockdown_effect),
+    Level.WATCH to R.string.level_watch,
+    Level.GUARD to R.string.level_guard,
+    Level.LOCKDOWN to R.string.level_lockdown,
 )
