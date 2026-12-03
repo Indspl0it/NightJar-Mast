@@ -95,7 +95,7 @@ pub struct Item {
 /// A decoded carrier configuration.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Image {
-    /// The configuration name from the trailer, for example `Carrier_volte`.
+    /// The configuration name from the trailer, for example `Airtel_volte`.
     pub name: Option<String>,
     /// The four-byte version numbers of the trailer (tags 1 and 5), in order of appearance.
     pub versions: Vec<[u8; 4]>,

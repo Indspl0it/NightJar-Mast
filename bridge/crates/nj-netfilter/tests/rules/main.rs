@@ -26,7 +26,7 @@ use nj_netfilter::rules::{
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-const TILES: &str = "tiles.openfreemap.org";
+const TILES: &str = "regions.nightjar-mast.invalid";
 const APP_UID: u32 = 10_321;
 
 #[derive(Default)]
@@ -449,9 +449,10 @@ fn hosts_off_the_allow_list_are_refused() -> TestResult {
     let mut table = AppAllowTable::new(app_uid()?, FakeClock::new());
     for host in [
         "evil.example",
-        "cdn.tiles.openfreemap.org",
-        "tiles.openfreemap.org.example",
-        "tiles.openfreemap",
+        "cdn.regions.nightjar-mast.invalid",
+        "regions.nightjar-mast.invalid.example",
+        "regions.nightjar-mast",
+        "tiles.openfreemap.org",
         "packs.nightjar-data.invalid",
         "",
     ] {
@@ -465,7 +466,7 @@ fn hosts_off_the_allow_list_are_refused() -> TestResult {
     // Case and one trailing dot do not matter.
     table.allow(
         &mut controller,
-        &grant("TILES.OpenFreeMap.org.", vec![V4_A], MAX_TTL),
+        &grant("REGIONS.NightJar-Mast.invalid.", vec![V4_A], MAX_TTL),
     )?;
     assert_eq!(applied.borrow().len(), 1);
     Ok(())
@@ -708,7 +709,9 @@ fn without_the_module_every_command_fails_with_needs_module() -> TestResult {
 #[test]
 fn the_compiled_allow_list_holds_only_the_map_hosts() {
     let list = AllowList::compiled();
-    assert!(list.contains("tiles.openfreemap.org"));
+    assert!(list.contains("regions.nightjar-mast.invalid"));
+    // The tile host of the old map download is gone.
+    assert!(!list.contains("tiles.openfreemap.org"));
     // City packs are removed: no pack host.
     assert!(!list.contains("packs.nightjar-data.invalid"));
     assert_eq!(list.hosts().len(), 1);

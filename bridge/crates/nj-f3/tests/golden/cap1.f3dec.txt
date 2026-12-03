@@ -57,23 +57,23 @@
  144096602076287 uimutil.c:1032 UIM_1: uim_start_power_save uim_ptr->state.clock_stop_cntrl 0x2
  144096602076670 uimdrv_clk.c:507 UIM_1: setClockControl clock was already stopped
  144096602108969 uim.c:6447 UIM_1: Clock stopped
- 235454402601239 nr5g_ml1_srch_idle_loop_mgr.c:NR5GML1 NR5GML1_QSH_EVENT_NR2NR_SRCH_MEA:QEvent 0x0x11ac53 | NR5GML1_QSH_EVENT_NR2NR_SRCH_MEAS_START | STM 1: NR2NR activity 5 [1:SRCH|2:MEAS|3:S+M|4:S+T|5:M+T|6:S+M+T|7:Tracking] started, freq: 0
+ 235454402601239 nr5g_ml1_srch_idle_loop_mgr.c:NR5GML1 NR5GML1_QSH_EVENT_NR2NR_SRCH_MEA:QEvent 0x0x11ac53 | NR5GML1_QSH_EVENT_NR2NR_SRCH_MEAS_START | STM 1: NR2NR activity 5 [1:SRCH|2:MEAS|3:S+M|4:S+T|5:M+T|6:S+M+T|7:Tracking] started, freq: 634080
   65115999670037 qmi_nas.c:CM =QMI=:nr5g_rssi_ind mode 3, mode_info 2
   67864778739481 cmtask_nr5g.c:CM =CM=:MSGR RXD: NR5G_CPHY_RSSI_IND, sub 0,  valid 1, delta 1 1, mode_info 2, mode 3
   69333657554707 cmtask.c:CM =CM=:MSGR RXD: Unexpected msg id comes to cm_lterpt_handle
  109826609193239 nr5g_ml1_mdb.c:NR5GML1 NR5GML1_QEVENT_PCC_SERV_BM_RSSI:QEvent 0x0x9890f053 | NR5GML1_QEVENT_PCC_SERV_BM_RSSI | event_data=0x0xffa1ffa4 | PCC serving SSB serv Rx beam RSSI (-92, -95)
- 195747429949718 nr5g_ml1_irat_nr2l_stm.c:NR5GML1 NR5GML1_QSH_EVENT_NR2L_SRCH_MEAS:QEvent 0x0x11b053 | NR5GML1_QSH_EVENT_NR2L_SRCH_MEAS_START | NR2L activity 2 [1-SRCH,2-MEAS,3-SRCH_MEAS] started, freq: 0
+ 195747429949718 nr5g_ml1_irat_nr2l_stm.c:NR5GML1 NR5GML1_QSH_EVENT_NR2L_SRCH_MEAS:QEvent 0x0x11b053 | NR5GML1_QSH_EVENT_NR2L_SRCH_MEAS_START | NR2L activity 2 [1-SRCH,2-MEAS,3-SRCH_MEAS] started, freq: 38750
   60108067774744 nr5g_ml1_asdiv_if.c:NR5GML1 NR5GML1_QSH_EVENT_ASDIV:QEvent 0x0x10e053 | NR5GML1_QSH_EVENT_ASDIV | NR5G ASDIV non active chain meas info instance 1 is granted 1 denail reason 0 retry cnt 0
-  69982197588247 nr5g_ml1_sm_irat_meas_stm.c:NR5GML1 NR5GML1_QSH_EVENT_NR2NR_SRCH_MEA:QEvent 0x0x11ac53 | NR5GML1_QSH_EVENT_NR2NR_SRCH_MEAS_START | STM 1: NR2NR activity 1 [1:SRCH|2:MEAS|3:S+M|4:S+T|5:M+T|6:S+M+T|7:Tracking] started, freq: 0
+  69982197588247 nr5g_ml1_sm_irat_meas_stm.c:NR5GML1 NR5GML1_QSH_EVENT_NR2NR_SRCH_MEA:QEvent 0x0x11ac53 | NR5GML1_QSH_EVENT_NR2NR_SRCH_MEAS_START | STM 1: NR2NR activity 1 [1:SRCH|2:MEAS|3:S+M|4:S+T|5:M+T|6:S+M+T|7:Tracking] started, freq: 634080
  215139207302937 cmss_nr5g.c:CM =CM=:sub 0, NR5G_RSSI: current_rsrp -83, current_rsrq -11, sinr_valid 1, sinr 257, report_rssi 0, mode 12
-  42382737744151 nr5g_ml1_sm_irat_meas_stm.c:NR5GML1 NR5GML1_QSH_EVENT_NR2NR_SRCH_MEA:QEvent 0x0x11ac53 | NR5GML1_QSH_EVENT_NR2NR_SRCH_MEAS_START | STM 1: NR2NR activity 2 [1:SRCH|2:MEAS|3:S+M|4:S+T|5:M+T|6:S+M+T|7:Tracking] started, freq: 0
+  42382737744151 nr5g_ml1_sm_irat_meas_stm.c:NR5GML1 NR5GML1_QSH_EVENT_NR2NR_SRCH_MEA:QEvent 0x0x11ac53 | NR5GML1_QSH_EVENT_NR2NR_SRCH_MEAS_START | STM 1: NR2NR activity 2 [1:SRCH|2:MEAS|3:S+M|4:S+T|5:M+T|6:S+M+T|7:Tracking] started, freq: 156750
  219077692326163 nr5g_rrc_irat_to_lte_mgr.c:NR5GRRC :IRAT_NR5G_TO_LTE : NR2L CGI not in progress
  220233038528789 nr5g_rrc_pendq.c:NR5GRRC :PENDQ: UMID 0x0x1d0f0302 not found for instance 1
  260549896511766 nr5g_rrc_qsh.c:NR5GRRC NR5GRRC_QSH_EVENT_DL_OTA_MSG:QEvent 0x0x29102c57 | NR5GRRC_QSH_EVENT_DL_OTA_MSG | event_data=0x0x20 | 4203574252 
  265102561870100 nr5g_rrc_paging.c:NR5GRRC :Received NR5G_RRC_PAGING_DLM in state - 1 
  266429706764566 nr5g_rrc_dispatcher.c:NR5GRRC :MSGR_TYPE_DLM UMID 0x0x1d0d0610, sms# 1, curr_index 0
  266498426241299 nr5g_rrc_dispatcher.c:NR5GRRC :MSGR_TYPE_DLM free DLM!!!
-   8594230051094 nr5g_rrc_failure_mgr.c:NR5GRRC :FAILURE_MGR: remove cell from cand list freq 0, pci 0, total count 0
+   8594230051094 nr5g_rrc_failure_mgr.c:NR5GRRC :FAILURE_MGR: remove cell from cand list freq 634080, pci 422, total count 0
  146024593588245 nr5g_rrc_utils.c:NR5GRRC :Instance ID change detected [ Old = 1 | New = 0 ]
  264389597274390 nr5g_rrc_qsh.c:NR5GRRC NR5GRRC_QSH_EVENT_DL_OTA_MSG:QEvent 0x0x29102c57 | NR5GRRC_QSH_EVENT_DL_OTA_MSG | event_data=0x0x20 | 4203574252 
  269607982563604 nr5g_rrc_paging.c:NR5GRRC :Received NR5G_RRC_PAGING_DLM in state - 1 
@@ -91,10 +91,10 @@
  144097505974667 gstklib.c:3940 GSTK_2: found slot 0x2 for as_id 0x1!
  144097505974862 gstk.c:4045 gstk_ds_pco_reg, sub_id: 0x2, slot: 0x2
  144097505975063 gstk.c:9097 GSTK_2: GSTK_DS_SYSTEM_STATUS_EX_IND, Cellular Status 0x1
- 120095876026136 qmi_nas.c:CM =QMI=:sub 1, NR5G SA: is_svc_avail 1 cmapi_sys_mode 6 ngbr info valid 1 arfcn 0
- 120606977134361 qmi_nas.c:CM =QMI=:NR5G SA: PLMN = 0x0x0 0x0x0 0x0x0, TAC = 0x0x0 0x0x0 0x0x0
- 120675696611096 qmi_nas.c:CM =QMI=:NR5G SA: gci 0 pci 0 rsrp -1021 rsrq -113 snr 65
- 121152437948183 qm_util.c:CM =QMI=:Get Cell Info: Camped_PLMN: 0x0x0 0x0x0 0x0x0 for the mode 12
+ 120095876026136 qmi_nas.c:CM =QMI=:sub 1, NR5G SA: is_svc_avail 1 cmapi_sys_mode 6 ngbr info valid 1 arfcn 634080
+ 120606977134361 qmi_nas.c:CM =QMI=:NR5G SA: PLMN = 0x0x0 0x0x45 0x0x68, TAC = 0x0x0 0x0x0 0x0x8e
+ 120675696611096 qmi_nas.c:CM =QMI=:NR5G SA: gci 0 pci 422 rsrp -1021 rsrq -113 snr 65
+ 121152437948183 qm_util.c:CM =QMI=:Get Cell Info: Camped_PLMN: 0x0x0 0x0x45 0x0x68 for the mode 12
  141330194337561 qmi_nas.c:CM =QMI=:Names found: SPN len=3, short len=9, long len=9, Encoding: SPN = 2, short = 1, long = 1
  144173462687512 qmi_nas.c:CM =QMI=:eons_plmn_name_3gpp_valid=0, spn_enc=0, spn_len=3, spn_ext_valid=1, spn_ext_len=3
  145109765558037 qmi_nas_utils.c:CM =QMI=:Translating nw name source 3, QMI nw name source 3

@@ -1,7 +1,7 @@
 # Masked F3 records from capture cap2 of the reference phone (main modem image 8832e367).
 # Columns: capture, t_ms, file, args, template. Tab separated.
 # t_ms is synthetic: the F3 frame number in the capture, read as 1 ms per frame.
-# Identifier and location arguments are replaced by fixed test values; PLMN, TAC, cell id, SID/NID/PZID, channel numbers, band numbers and PCI are zero.
+# Identifier and location arguments are replaced by fixed test values.
 cap2	1734	gstklib.c	1	Setting proactive_cmd_in_progress flag to 0x%x
 cap2	3188	gstklib.c	1	Setting proactive_cmd_in_progress flag to 0x%x
 cap2	8658	gstklib.c	1	Setting proactive_cmd_in_progress flag to 0x%x

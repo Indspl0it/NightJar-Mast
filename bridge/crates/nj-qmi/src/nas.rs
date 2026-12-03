@@ -15,6 +15,9 @@ pub const IND_SERVING_SYSTEM: u16 = 0x0024;
 pub const IND_NETWORK_TIME: u16 = 0x004C;
 /// Indication: the system information changed.
 pub const IND_SYSTEM_INFO: u16 = 0x004E;
+/// Message: `GetSystemInfo`. Its answer has the same TLV numbers as [`IND_SYSTEM_INFO`] for the
+/// fields that [`SystemInfoCipher`] reads.
+pub const MSG_GET_SYSTEM_INFO: u16 = 0x004D;
 /// Indication: the signal information changed.
 pub const IND_SIG_INFO: u16 = 0x0051;
 /// Indication: the network rejected a registration procedure (MM, GMM, EMM or 5GMM). A client
@@ -26,6 +29,56 @@ pub const NETWORK_REJECT_SELECTION_TLV: u8 = 0x21;
 /// The value of [`NETWORK_REJECT_SELECTION_TLV`]: indication on, system-information
 /// indications of this client not suppressed.
 pub const NETWORK_REJECT_SELECTION_ON: [u8; 2] = [1, 0];
+
+/// The `RegisterIndications` selection TLV that turns the system-information indication on or
+/// off.
+pub const SYSTEM_INFO_SELECTION_TLV: u8 = 0x18;
+/// The value of [`SYSTEM_INFO_SELECTION_TLV`]: indication on.
+pub const SYSTEM_INFO_SELECTION_ON: [u8; 1] = [1];
+
+/// System information: the GSM service status TLV (`GetSystemInfo` response and indication).
+pub const SYSINFO_GSM_SERVICE_STATUS_TLV: u8 = 0x12;
+/// System information: the WCDMA service status TLV.
+pub const SYSINFO_WCDMA_SERVICE_STATUS_TLV: u8 = 0x13;
+/// System information: the GSM system information TLV (version 2). Its first two bytes are
+/// "domain valid" and the registered service domain.
+pub const SYSINFO_GSM_SYSTEM_INFO_TLV: u8 = 0x17;
+/// System information: the WCDMA system information TLV (version 2), same first two bytes.
+pub const SYSINFO_WCDMA_SYSTEM_INFO_TLV: u8 = 0x18;
+/// System information: the GSM cipher domain TLV, one byte: the service domains that are
+/// ciphered now.
+pub const SYSINFO_GSM_CIPHER_DOMAIN_TLV: u8 = 0x22;
+/// System information: the WCDMA cipher domain TLV, one byte.
+pub const SYSINFO_WCDMA_CIPHER_DOMAIN_TLV: u8 = 0x23;
+/// The result TLV of a response. A `GetSystemInfo` response carries it next to the system
+/// information TLVs, so the system information decoder knows it and skips it.
+const RESULT_TLV: u8 = 0x02;
+
+/// Service status: full service.
+pub const SERVICE_STATUS_AVAILABLE: u8 = 0x02;
+
+/// Service domain: no service.
+pub const SERVICE_DOMAIN_NONE: u8 = 0x00;
+/// Service domain: circuit-switched only.
+pub const SERVICE_DOMAIN_CS: u8 = 0x01;
+/// Service domain: packet-switched only.
+pub const SERVICE_DOMAIN_PS: u8 = 0x02;
+/// Service domain: circuit-switched and packet-switched.
+pub const SERVICE_DOMAIN_CS_PS: u8 = 0x03;
+/// Service domain: camped only, not registered.
+pub const SERVICE_DOMAIN_CAMPED: u8 = 0x04;
+
+/// True when the service domain code covers the circuit-switched domain.
+#[must_use]
+pub fn domain_has_cs(domain: u8) -> bool {
+    domain == SERVICE_DOMAIN_CS || domain == SERVICE_DOMAIN_CS_PS
+}
+
+/// True when the service domain code covers the packet-switched domain.
+#[must_use]
+pub fn domain_has_ps(domain: u8) -> bool {
+    domain == SERVICE_DOMAIN_PS || domain == SERVICE_DOMAIN_CS_PS
+}
 
 /// `BindSubscription` TLV `0x01`: the subscription of this client (0 primary, 1 secondary,
 /// 2 tertiary). The value is one byte. Verified on the lab OnePlus 13 on 2026-11-29: message
@@ -133,6 +186,25 @@ pub fn register_network_reject<T: Transport>(
         &[Tlv::new(
             NETWORK_REJECT_SELECTION_TLV,
             &NETWORK_REJECT_SELECTION_ON,
+        )],
+    )
+}
+
+/// Turns the system-information indication on for this client. It changes no modem state: the
+/// selection belongs to the client and ends with it.
+///
+/// The response is returned also when its result is a failure.
+///
+/// # Errors
+/// See [`QmiClient::request`].
+pub fn register_system_info<T: Transport>(
+    client: &mut QmiClient<T>,
+) -> Result<QmiResponse, QmiError> {
+    register_indications(
+        client,
+        &[Tlv::new(
+            SYSTEM_INFO_SELECTION_TLV,
+            &SYSTEM_INFO_SELECTION_ON,
         )],
     )
 }
@@ -386,6 +458,142 @@ impl CurrentPlmn {
             description,
         })
     }
+}
+
+/// The ciphering facts of one radio (GSM or WCDMA) in a system-information message.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct RadioCipherState {
+    /// The service status code: 0 none, 1 limited, 2 available (full service), 3 limited
+    /// regional, 4 power save. Other values are kept as they came.
+    pub service_status: u8,
+    /// The registered service domain (see the `SERVICE_DOMAIN_*` codes), or `None` when the
+    /// system information TLV is missing or says that the domain is not valid.
+    pub registered_domain: Option<u8>,
+    /// The service domains that are ciphered now (see the `SERVICE_DOMAIN_*` codes), or `None`
+    /// when the modem sent no cipher domain TLV for this radio.
+    pub cipher_domain: Option<u8>,
+}
+
+/// The ciphering part of a system-information message: a `GetSystemInfo` response or a
+/// system-information indication (message `0x004E`). Both use the same TLV numbers for the
+/// fields read here.
+///
+/// A radio is present only when its service status TLV is present. The system information and
+/// cipher domain TLVs of a radio without a service status are not used. A value shorter than
+/// its fields is left out and counted in `malformed_optional`. Every other TLV is skipped and
+/// counted in `unknown_tlvs` (the result TLV of a response is known and not counted), so a
+/// firmware that adds a TLV never breaks the decoder. The decoder reads no cell identity, area
+/// code or network code.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[non_exhaustive]
+pub struct SystemInfoCipher {
+    /// The GSM facts, when the message has a GSM service status.
+    pub gsm: Option<RadioCipherState>,
+    /// The WCDMA facts, when the message has a WCDMA service status.
+    pub wcdma: Option<RadioCipherState>,
+    /// The number of TLVs that the decoder does not read. They are skipped.
+    pub unknown_tlvs: usize,
+    /// The number of read TLVs that were too short to decode. They are left out.
+    pub malformed_optional: usize,
+}
+
+/// The TLV types of the system information that the cipher decoder reads.
+const KNOWN_SYSINFO_TLVS: [u8; 7] = [
+    RESULT_TLV,
+    SYSINFO_GSM_SERVICE_STATUS_TLV,
+    SYSINFO_WCDMA_SERVICE_STATUS_TLV,
+    SYSINFO_GSM_SYSTEM_INFO_TLV,
+    SYSINFO_WCDMA_SYSTEM_INFO_TLV,
+    SYSINFO_GSM_CIPHER_DOMAIN_TLV,
+    SYSINFO_WCDMA_CIPHER_DOMAIN_TLV,
+];
+
+impl SystemInfoCipher {
+    /// Decodes the TLV area of a system-information indication or `GetSystemInfo` response.
+    ///
+    /// # Errors
+    /// A TLV area error from [`TlvList::parse`] (too long, truncated, duplicate type). A short
+    /// value of a read TLV is not an error: it is left out and counted.
+    pub fn decode(tlv_area: &[u8]) -> Result<Self, QmiError> {
+        let tlvs = TlvList::parse(tlv_area)?;
+        let mut malformed_optional = 0usize;
+        let gsm = radio_cipher_state(
+            &tlvs,
+            [
+                SYSINFO_GSM_SERVICE_STATUS_TLV,
+                SYSINFO_GSM_SYSTEM_INFO_TLV,
+                SYSINFO_GSM_CIPHER_DOMAIN_TLV,
+            ],
+            &mut malformed_optional,
+        );
+        let wcdma = radio_cipher_state(
+            &tlvs,
+            [
+                SYSINFO_WCDMA_SERVICE_STATUS_TLV,
+                SYSINFO_WCDMA_SYSTEM_INFO_TLV,
+                SYSINFO_WCDMA_CIPHER_DOMAIN_TLV,
+            ],
+            &mut malformed_optional,
+        );
+        let unknown_tlvs = tlvs
+            .iter()
+            .filter(|(ty, _)| !KNOWN_SYSINFO_TLVS.contains(ty))
+            .count();
+        Ok(Self {
+            gsm,
+            wcdma,
+            unknown_tlvs,
+            malformed_optional,
+        })
+    }
+}
+
+/// The facts of one radio from its service status, system information and cipher domain TLVs.
+/// Each short value adds one to `malformed`.
+fn radio_cipher_state(
+    tlvs: &TlvList,
+    [status_tlv, info_tlv, cipher_tlv]: [u8; 3],
+    malformed: &mut usize,
+) -> Option<RadioCipherState> {
+    let mut short = |present: bool| {
+        if present {
+            *malformed = malformed.saturating_add(1);
+        }
+    };
+    // The service status sequence starts with the status byte; later fields are not read.
+    let status = match tlvs.get(status_tlv) {
+        None => None,
+        Some(value) => {
+            let first = value.first().copied();
+            short(first.is_none());
+            first
+        }
+    };
+    // System information version 2 starts with "domain valid" (u8 boolean) and the domain.
+    let registered_domain = match tlvs.get(info_tlv) {
+        None => None,
+        Some(value) => match (value.first(), value.get(1)) {
+            (Some(&valid), Some(&domain)) => (valid != 0).then_some(domain),
+            _ => {
+                short(true);
+                None
+            }
+        },
+    };
+    let cipher_domain = match tlvs.get(cipher_tlv) {
+        None => None,
+        Some(value) => {
+            let first = value.first().copied();
+            short(first.is_none());
+            first
+        }
+    };
+    Some(RadioCipherState {
+        service_status: status?,
+        registered_domain,
+        cipher_domain,
+    })
 }
 
 /// The serving system and the current network of an OK `GetServingSystem` response.

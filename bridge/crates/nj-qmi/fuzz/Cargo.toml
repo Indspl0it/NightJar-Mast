@@ -36,6 +36,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "qmi_nas_system_info"
+path = "fuzz_targets/qmi_nas_system_info.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "qmi_pdc"
 path = "fuzz_targets/qmi_pdc.rs"
 test = false

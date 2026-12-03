@@ -1,7 +1,7 @@
 # Masked F3 records from capture cap3 of the reference phone (main modem image 8832e367).
 # Columns: capture, t_ms, file, args, template. Tab separated.
 # t_ms is synthetic: the F3 frame number in the capture, read as 1 ms per frame.
-# Identifier and location arguments are replaced by fixed test values; PLMN, TAC, cell id, SID/NID/PZID, channel numbers, band numbers and PCI are zero.
+# Identifier and location arguments are replaced by fixed test values.
 cap3	44901	nr5g_rrc_qsh.c	688925783,32,4203574252	QEvent 0x%08X | NR5GRRC_QSH_EVENT_DL_OTA_MSG | event_data=0x%08X | %s 
 cap3	44916	nr5g_rrc_paging.c	1	Received NR5G_RRC_PAGING_DLM in state - %d 
 cap3	44928	nr5g_rrc_dispatcher.c	487392784,1,0	MSGR_TYPE_DLM UMID 0x%x, sms# %d, curr_index %d
@@ -82,7 +82,7 @@ cap3	585594	mm_multimode_handler.c	0	DS: SUB %d =EMM= Moving to DEREGISTERED STA
 cap3	585598	mm5g_multimode_handler.c	0	DS: SUB %d =MM5G= Moving to DEREGISTERED STATE, Update 5G NAS security_context
 cap3	592174	mm5g_multimode_handler.c	0	DS: SUB %d =MM5G= Moving to DEREGISTERED STATE, Update 5G NAS security_context
 cap3	607217	lte_rrc_csp.c	0,0,0,0	CSP: cell_is_barred:%d, plmn_match_has_failed:%d,ta_is_forbidden:%d,ta_is_permanent_forbidden:%d 
-cap3	607717	lte_rrc_sib.c	0,0,4,47,0	Sib_updated_indi phy_cell_id = %d freq = %d sibs_changed = 0x%x sibs_scheduled = 0x%x, nr_freq_list_update_needed:%d
+cap3	607717	lte_rrc_sib.c	0,1625,4,47,0	Sib_updated_indi phy_cell_id = %d freq = %d sibs_changed = 0x%x sibs_scheduled = 0x%x, nr_freq_list_update_needed:%d
 cap3	610168	mm5g_multimode_handler.c	0	DS: SUB %d =MM5G= Moving to DEREGISTERED STATE, Update 5G NAS security_context
 cap3	610706	mm5g_registration_handler.c	1,2	DS: SUB %d =MM5G= Sending NAS_MM5G_REGISTRATION_START_IND reg_type = %d
 cap3	610858	mm5g_rrc_if.c	1,2,3	DS: SUB %d =MM5G= Cur sec ctxt: type/KSI - %d/%d
@@ -94,11 +94,11 @@ cap3	613471	emm_update_lib.c	0	DS: SUB %d =EMM= Start Attach procedure on LTE, i
 cap3	613546	lte_rrc_cep.c	2	RRC CEP: Recvd Conn Est Req; Controller state = %d
 cap3	613652	lte_rrc_cep.c		RRC CEP: Building ConnectionRequest message
 cap3	625536	nr5g_rrc_cep.c		Received RRCSetup from  gNB.
-cap3	636840	lte_rrc_sib.c	0,0,8,47,0	Sib_updated_indi phy_cell_id = %d freq = %d sibs_changed = 0x%x sibs_scheduled = 0x%x, nr_freq_list_update_needed:%d
+cap3	636840	lte_rrc_sib.c	0,1625,8,47,0	Sib_updated_indi phy_cell_id = %d freq = %d sibs_changed = 0x%x sibs_scheduled = 0x%x, nr_freq_list_update_needed:%d
 cap3	638160	nr5g_rrc_paging.c	0,0,0	RRC PAGING: UE ID (5G-S-TMSI), amf_pointer = %d, amf_set_id = %d, tmsi_5g = %d
 cap3	638272	mm5g_connection_handler.c	1,1,0	DS: SUB %d =MM5G= NR5G_RRC_CONN_EST_CNF: conn_state=%d, est_status=%d
 cap3	639965	lte_rrc_cep.c		RRC CEP: Received RRC Connection Setup from  eNB. Reset the opt count to 0
-cap3	640284	lte_rrc_sib.c	0,0,32,47,0	Sib_updated_indi phy_cell_id = %d freq = %d sibs_changed = 0x%x sibs_scheduled = 0x%x, nr_freq_list_update_needed:%d
+cap3	640284	lte_rrc_sib.c	0,1625,32,47,0	Sib_updated_indi phy_cell_id = %d freq = %d sibs_changed = 0x%x sibs_scheduled = 0x%x, nr_freq_list_update_needed:%d
 cap3	640641	emm_connection_handler.c	0,1,0	DS: SUB %d =EMM= LTE_RRC_CONN_EST_CNF: emm_connection_state=%d, status=%d
 cap3	644426	mm5g_security.c	1,3,2,2,9,10,0	DS: SUB %d =MM5G= Get sec chk info: cur sec ctxt KSI/type - %d/%d, msg hdr/last sqn/cur sqn - %d,%d/%d/, sec_ctxt_update_evt - %d
 cap3	644466	mm5g_utility.c	672156719,2118255103,4203553933,126,66	QEvent 0x%08X | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x%08X | NR5G DL %s, EPD %d MSG ID %d

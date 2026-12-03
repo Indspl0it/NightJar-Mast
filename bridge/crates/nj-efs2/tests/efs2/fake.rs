@@ -113,7 +113,7 @@ impl FakeModem {
         fake
     }
 
-    /// The layout of the reference device.
+    /// The reference device layout from the acceptance criteria.
     pub fn reference() -> Self {
         let mut fake = Self::new();
         fake.add("/nv/item_files/modem", Node::Dir);

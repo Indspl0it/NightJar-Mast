@@ -617,7 +617,7 @@ mod tests {
 
     #[test]
     fn fingerprint_prefix_prefers_brand_and_model() {
-        let fp = "OnePlus/CPH2649IN/TEST:16/TEST.000000.000/1:user/release-keys";
+        let fp = "OnePlus/CPH2649IN/OP5D0DL1:16/BP2A.250605.015/X:user/release-keys";
         assert_eq!(
             fingerprint_prefix(fp, Some("OnePlus"), Some("CPH2649")).as_deref(),
             Some("OnePlus/CPH2649")

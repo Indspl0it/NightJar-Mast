@@ -672,3 +672,117 @@ fn network_reject_edge_cases() -> TestResult {
     assert!(nas::NetworkReject::decode(&[]).is_err());
     Ok(())
 }
+
+#[test]
+fn system_info_registration_and_read_send_the_reference_requests() -> TestResult {
+    let (transport, shared) = FakeTransport::with_responder(echo(ok_response(0x0003)));
+    let mut client = QmiClient::new(QmiService::Nas, transport)?;
+    assert!(nas::register_system_info(&mut client)?.is_ok());
+    assert_eq!(
+        writes(&shared),
+        vec![golden("REQ_NAS_REGISTER_SYSTEM_INFO")?]
+    );
+
+    let (mut client, shared) = modem(QmiService::Nas, "RESP_NAS_GET_SYSTEM_INFO_GSM")?;
+    let resp = nas::get_system_info(&mut client)?;
+    assert!(resp.is_ok());
+    assert_eq!(writes(&shared), vec![golden("REQ_NAS_GET_SYSTEM_INFO")?]);
+    assert_eq!(nas::MSG_GET_SYSTEM_INFO, 0x004D);
+    Ok(())
+}
+
+#[test]
+fn system_info_response_gives_the_2g_cipher_domain() -> TestResult {
+    let info = nas::SystemInfoCipher::decode(&tlv_area("RESP_NAS_GET_SYSTEM_INFO_GSM")?)?;
+    let gsm = info.gsm.ok_or("no GSM state")?;
+    assert_eq!(gsm.service_status, nas::SERVICE_STATUS_AVAILABLE);
+    assert_eq!(gsm.registered_domain, Some(nas::SERVICE_DOMAIN_CS_PS));
+    assert_eq!(gsm.cipher_domain, Some(nas::SERVICE_DOMAIN_PS));
+    assert_eq!(info.wcdma, None);
+    // The result TLV is known, not counted.
+    assert_eq!(info.unknown_tlvs, 0);
+    assert_eq!(info.malformed_optional, 0);
+    Ok(())
+}
+
+#[test]
+fn system_info_indications_golden_frames() -> TestResult {
+    let (mut client, shared) = quiet(QmiService::Nas)?;
+    client.register_indication(nas::IND_SYSTEM_INFO, Box::new(|_: &QmiIndication| {}))?;
+    push(
+        &shared,
+        Step::Bytes(golden("IND_NAS_SYSTEM_INFO_GSM_UNCIPHERED")?),
+    );
+    let PumpEvent::Indication(record) = client.pump()? else {
+        return Err("expected an indication".into());
+    };
+    assert_eq!(record.message_id, nas::IND_SYSTEM_INFO);
+    let expected: Vec<u8> = golden_tlvs("IND_NAS_SYSTEM_INFO_GSM_UNCIPHERED")?
+        .into_iter()
+        .flat_map(|(ty, value)| {
+            let mut tlv = vec![ty];
+            tlv.extend_from_slice(&u16::try_from(value.len()).unwrap_or(0).to_le_bytes());
+            tlv.extend(value);
+            tlv
+        })
+        .collect();
+    assert_eq!(record.tlvs, expected);
+    let info = nas::SystemInfoCipher::decode(&record.tlvs)?;
+    let gsm = info.gsm.ok_or("no GSM state")?;
+    assert_eq!(gsm.registered_domain, Some(nas::SERVICE_DOMAIN_CS_PS));
+    assert_eq!(gsm.cipher_domain, Some(nas::SERVICE_DOMAIN_NONE));
+    assert_eq!(info.unknown_tlvs, 1, "TLV 0x1C is skipped and counted");
+
+    let wcdma = nas::SystemInfoCipher::decode(&tlv_area("IND_NAS_SYSTEM_INFO_WCDMA")?)?;
+    assert_eq!(wcdma.gsm, None);
+    let w = wcdma.wcdma.ok_or("no WCDMA state")?;
+    assert_eq!(w.registered_domain, Some(nas::SERVICE_DOMAIN_PS));
+    assert_eq!(w.cipher_domain, Some(nas::SERVICE_DOMAIN_CS_PS));
+
+    let lte = nas::SystemInfoCipher::decode(&tlv_area("IND_NAS_SYSTEM_INFO_LTE")?)?;
+    assert_eq!((lte.gsm, lte.wcdma), (None, None));
+    assert_eq!(lte.unknown_tlvs, 1);
+    Ok(())
+}
+
+#[test]
+fn system_info_cipher_edge_cases() -> TestResult {
+    // A cipher domain without a service status is not used.
+    let only_cipher = [0x22u8, 1, 0, 3];
+    assert_eq!(nas::SystemInfoCipher::decode(&only_cipher)?.gsm, None);
+    // Empty values are left out and counted; the radio without a status byte is absent.
+    let empty = [0x12u8, 0, 0, 0x17, 1, 0, 1, 0x22, 0, 0];
+    let info = nas::SystemInfoCipher::decode(&empty)?;
+    assert_eq!(info.gsm, None);
+    assert_eq!(info.malformed_optional, 3);
+    // A domain marked not valid reads as no registered domain.
+    let invalid = [0x13u8, 1, 0, 2, 0x18, 2, 0, 0, 2, 0x23, 1, 0, 0];
+    let w = nas::SystemInfoCipher::decode(&invalid)?
+        .wcdma
+        .ok_or("no WCDMA")?;
+    assert_eq!(w.registered_domain, None);
+    assert_eq!(w.cipher_domain, Some(0));
+    // A truncated area and a duplicate TLV are errors.
+    assert!(nas::SystemInfoCipher::decode(&[0x22, 5, 0, 1]).is_err());
+    assert!(nas::SystemInfoCipher::decode(&[0x22, 1, 0, 1, 0x22, 1, 0, 2]).is_err());
+    assert_eq!(
+        nas::SystemInfoCipher::decode(&[])?,
+        nas::SystemInfoCipher::default()
+    );
+    // Domain helpers.
+    assert!(nas::domain_has_cs(1) && nas::domain_has_cs(3) && !nas::domain_has_cs(2));
+    assert!(nas::domain_has_ps(2) && nas::domain_has_ps(3) && !nas::domain_has_ps(1));
+    assert!(!nas::domain_has_cs(4) && !nas::domain_has_ps(4) && !nas::domain_has_ps(0));
+    Ok(())
+}
+
+proptest! {
+    #[test]
+    fn system_info_cipher_never_panics(area in proptest::collection::vec(any::<u8>(), 0..256)) {
+        if let Ok(info) = nas::SystemInfoCipher::decode(&area) {
+            prop_assert!(
+                info.unknown_tlvs.saturating_add(info.malformed_optional) <= area.len() / 3
+            );
+        }
+    }
+}

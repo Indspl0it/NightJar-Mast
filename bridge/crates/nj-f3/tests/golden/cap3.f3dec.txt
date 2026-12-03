@@ -59,14 +59,14 @@
  149531289455076 radio_network.c:1110 radio_network_notify_serving_cell_changed old_signal_grid 4
   50427227508501 qm_nas_clnt.c:CM =QMI=:qm_nas_clnt_crossed_threshold_ex new_value -78 old_value -74 
   50637680906004 qm_nas_clnt.c:CM =QMI=:qm_nas_clnt_crossed_threshold_ex ret_val 0
- 149531289455926 radio_call_metrics.c:443 [call automic] [radio_call_metrics_queue_serving_cell_info] net_type: 20,pci:0,rsrp:-780
+ 149531289455926 radio_call_metrics.c:443 [call automic] [radio_call_metrics_queue_serving_cell_info] net_type: 20,pci:618,rsrp:-780
  149531289456096 ds_rmnet_meta_sm.c:8688 ss event for subs_id: 0, non default subscription.Ignore
   51535329070871 qm_meas.c:CM =QMI=:UPDATE_MEAS: sub 0, NR5G-SA: rsrp -78, sinr 215 rsrq -11
  149531289456733 ds_qos.c:1465 ds_qos_handler_message msgid[4]
  149531289456950 sido.c:695 sido_handler_message msgid 2
   53360690151445 qpdpl.c:OTHER IMS_DPL:qpDplPostEventToEventQueueEx - Event --> 55548 | GlobalData --> 0x0xe217b370
  149531289457513 vonr_rollback.c:382 [VonrRB] subid:0, hdlr_msg id=8
- 149531289457751 vonr_rollback.c:182 [VonrRB] nr5g serv cell subid:0, band:0, pci:0, rsrp:-78, sinr:21
+ 149531289457751 vonr_rollback.c:182 [VonrRB] nr5g serv cell subid:0, band:78, pci:618, rsrp:-78, sinr:21
  149531289458220 ims_sid_enhancement.c:229  [ims_sid_enhancement_serving_cell_listinfo]rsrp: -78,rsrq:-11,sinr:21
   56981347585815 cmss_c.c:CM =CM=:last_system OPER sub 0 stack 0 mode 12, status 2
   60782393638933 qpdpl.c:OTHER IMS_DPL:imsSignalHandlerEx - Event:55548, Valid:1
@@ -74,7 +74,7 @@
   65781735571479 qpDcm.c:OTHER DCM|SCEN_PDN:qpDcmGetServingSystem: DS Sys Info pref_tech=0, so_mask=0x0, pref_net_type_value=0x6, Avail Sys:0x3
   67710175887381 qpdpl.c:OTHER IMS_DPL:qpDplQueryPLANIAccessType net_type is 25 and Access type is 23
   69007256010777 qpdpl.c:OTHER IMS_DPL:qpDplGetJulianTime:Date-iMonth-iYear :: 2026-11-20; Hour:Minute:Seconds :: 21::58::11
-  69247774179354 qpDcm.c:OTHER SCEN_PDN:qpDplUpdatePLANIDataInCache Cell-Identity : 0, LAC : 0, TAC : 0,  SID : 0, NID : 0, PZID : 0, SubnetLength : 0
+  69247774179354 qpDcm.c:OTHER SCEN_PDN:qpDplUpdatePLANIDataInCache Cell-Identity : 0, LAC : 0, TAC : 0,  SID : 62468, NID : 9, PZID : 257, SubnetLength : 0
  149531289470788 hwio_cap.c:1414 Modem Option Register 0xa33fffb0; Capability Requested 21, Chip 150
  149531289477838 oem_telestatus_sim.c:2073 oem_module_sim_evt_process event 2
   97757767110420 cmcall_c.c:CM =CM=:Check for existing calls on sub 0
@@ -83,7 +83,7 @@
  149531291523863 dcvsq_voter_cmn.c:1377 DCVSf4.0 STATS for Resrc 1: (utilization: 1266) (currDCVSlevel: 0 currFreq: 2133) (maxDCVSplanLevel: 5 maxFreq: 4294967295) 
  149531292827155 hyper_ul_handler.c:2007 hyper_uplink:hyper_ul_info_handler_message msgid 1
   20529960165140 I dstask.c:OTHER DS_3GMGR|:DBG: cmd_id:221 processed
- 149531292827434 hyper_ul_handler.c:740 hyper_uplink:mode 1 band 0 no need to save power data
+ 149531292827434 hyper_ul_handler.c:740 hyper_uplink:mode 1 band 78 no need to save power data
  149531293786209 lmtsmgr_task.c:489 SAR Mode is 1, RTPD Mode is 0
  108344861475092 qpdpl.c:OTHER IMS_DPL:TimerCallBackhandle=0xd46a8498
  117192494104855 qpdpl.c:OTHER IMS_DPL:qpDcmProcessTimerEvent QPCMSG_TIMER_FIRED: TimerCallBackhandle=0xd46a8498, Interval=500, PendingInterval=0, iPrevInterval=0
@@ -113,7 +113,7 @@
    6420992557076 nr5g_ml1_mclk.c:NR5GML1 :CP2X_DBG: stored scenario_count 1
    6506891902999 nr5g_ml1_mclk.c:NR5GML1 :CP2X_DBG: Dbg F3 from the db update function: num_scenario 1, client 4203566016, scenario 4203564755, request_type 4203567411
    8392382545939 nr5g_ml1_mclk.c:NR5GML1 :CP2X_DBG: Setting MCVS commit required flag as TRUE for scenario Update.
-  23948754128666 trm_ant_switch.cpp:TRM :TRM AntSwitch: update exp_asdiv_info id 0x0x0, lock_state_info 0x0x0, exp_cfg 0, exp_tx_mimo_cfg 6, band 0, config mask 0x0x1, is_ant_blocking_enabled: 0
+  23948754128666 trm_ant_switch.cpp:TRM :TRM AntSwitch: update exp_asdiv_info id 0x0x0, lock_state_info 0x0x0, exp_cfg 0, exp_tx_mimo_cfg 6, band 201, config mask 0x0x1, is_ant_blocking_enabled: 0
  149531306257042 lmtsmgr_core.c:1602 Received DSDS callback. Idle tech: 20, idle reason: 255,idle num bands(sub1): 0, idle num bands(sub2): 0.
  149531306257147 lmtsmgr_core.c:1607 data tech sub1: (size: 0, num_band: 0) (size: 0, num_band: 0)
  149531306257253 lmtsmgr_core.c:1612 data tech sub2: (size: 0, num_band: 0) (size: 0, num_band: 0)
@@ -127,7 +127,7 @@
   66937081757719 nr5g_ml1_mclk.c:NR5GML1 :CP2X_DBG: Client scenario update: num_scenario 2 client 4203566016 scenario 4203564755 request_type 4203567411
   67083110645783 nr5g_ml1_mclk.c:NR5GML1 :CP2X_DBG: resetting scenario count and update required flag: Q6 clk 0, scenario count 0, update reqd 0 mcvs_seq_id=0
   67413823127572 nr5g_ml1_mclk.c:NR5GML1 :CP2X_DBG: inside apply clock bump func, setting update info for mcvs req update_info=0x0xc0080
- 149531306303202 coex_algos.c:15333 MCS_CXM: Received WWAN state update, tech: 10, len: 2, filter_len: 1, Entry 1: freq: 0, bandwidth: 20000000, dir: 2 Entry 2: freq: 0, bandwidth: 0, dir: 0
+ 149531306303202 coex_algos.c:15333 MCS_CXM: Received WWAN state update, tech: 10, len: 2, filter_len: 1, Entry 1: freq: 3410040, bandwidth: 20000000, dir: 2 Entry 2: freq: 0, bandwidth: 0, dir: 0
  120409424629529 rf_nr5g_mc_state_machine.c:RF MC:|tid 0x1a3| [mcsm 0x0xe340cc18 1 evt 7 0x0x60d010c 4203266980] event triggered
  120619878027030 rf_nr5g_mc_state_machine.c:RF MC:|tid 0x1a3| Event 7 started from state 0
  120929115668508 rf_nr5g_mc_config.c:RF MC:|tid 0x1a3| rf_nr5g_mcc_private_link_wakeup_cfg: Enter!!!! For Variant_id: 0, Passed values async op [0] ,Exec_flag[0], Wakeup_type[3], skip_IF_pwrup[0], OTA[0x0xbaae1f], q6_rate[806400], rf_wakeup_margin by ML1[4228]
@@ -206,7 +206,7 @@
  149531306379549 coex_algos.c:5772 MCS_CXM: coex npa - vote 0, policies 0x0, LTE bler 0, LTE2 bler 0,NR5G bler 0, NR5G2 bler 0,sinrs 0x0, techs_active 0x400, techs_conn 0x0
  222432077742103 nr5g_ml1_schdlr_obj.c:NR5GML1 :Add ASAP request to the ASAP event list: obj_id=40 Timeout=0, run_arb_now=1, start_state=0
  149531306381837 DalUartCxm.c:3557 [DevId: 0x2001010] +Uart_PowerSet(0x0xf30bb730, 0x00000001)
- 244186087129110 nr5g_rrc_failure_mgr.c:NR5GRRC :FAILURE_MGR: remove cell from cand list freq 0, pci 0, total count 0
+ 244186087129110 nr5g_rrc_failure_mgr.c:NR5GRRC :FAILURE_MGR: remove cell from cand list freq 627360, pci 618, total count 0
    4286393827351 rf_nr5g_msg_proc.c:RF MC:|tid 0x1097| rf_nr5g_async_send_rsp: msgr_send(4203267407) (0x0x60d0192), Variant ID 0 [status 1]
    4419537829909 rf_nr5g_rfiu_tx.c:RF TX:|tid 0x1097| send RFI_NR5G_MSG_ID_RFIU_STATE_CHANGE to RF HIGH Thread res 1
    4578451619863 rf_nr5g_rfiu_tx.c:RF TX:|tid 0x1a6| Process RFIU state change request (1 -> 2) retention_bmsk 0x0x1
@@ -378,7 +378,7 @@
  265420405440532 mm5g_multimode_handler.c:MM MM:DS: SUB 0 =MM5G= Moving to DEREGISTERED STATE, Update 5G NAS security_context
  163556666081300 mm5g_multimode_handler.c:MM MM:DS: SUB 0 =MM5G= Moving to DEREGISTERED STATE, Update 5G NAS security_context
   68350126030871 lte_rrc_csp.c:LRRC =LRRC=:CSP: cell_is_barred:0, plmn_match_has_failed:0,ta_is_forbidden:0,ta_is_permanent_forbidden:0 
- 150723303800856 lte_rrc_sib.c:LRRC =LRRC=:Sib_updated_indi phy_cell_id = 0 freq = 0 sibs_changed = 0x0x4 sibs_scheduled = 0x0x2f, nr_freq_list_update_needed:0
+ 150723303800856 lte_rrc_sib.c:LRRC =LRRC=:Sib_updated_indi phy_cell_id = 0 freq = 1625 sibs_changed = 0x0x4 sibs_scheduled = 0x0x2f, nr_freq_list_update_needed:0
  165802933977108 mm5g_multimode_handler.c:MM MM:DS: SUB 0 =MM5G= Moving to DEREGISTERED STATE, Update 5G NAS security_context
   52286948344085 mm5g_registration_handler.c:MM MM:DS: SUB 1 =MM5G= Sending NAS_MM5G_REGISTRATION_START_IND reg_type = 2
  113022080876822 mm5g_rrc_if.c:MM MM:DS: SUB 1 =MM5G= Cur sec ctxt: type/KSI - 2/3
@@ -390,11 +390,11 @@
   69380918181908 lte_rrc_cep.c:LRRC =LRRC=:RRC CEP: Recvd Conn Est Req; Controller state = 2
  103349814525971 lte_rrc_cep.c:LRRC =LRRC=:RRC CEP: Building ConnectionRequest message
   98968947884307 nr5g_rrc_cep.c:NR5GRRC :Received RRCSetup from  gNB.
- 132087440703512 lte_rrc_sib.c:LRRC =LRRC=:Sib_updated_indi phy_cell_id = 0 freq = 0 sibs_changed = 0x0x8 sibs_scheduled = 0x0x2f, nr_freq_list_update_needed:0
+ 132087440703512 lte_rrc_sib.c:LRRC =LRRC=:Sib_updated_indi phy_cell_id = 0 freq = 1625 sibs_changed = 0x0x8 sibs_scheduled = 0x0x2f, nr_freq_list_update_needed:0
   42193775198486 nr5g_rrc_paging.c:NR5GRRC :RRC PAGING: UE ID (5G-S-TMSI), amf_pointer = 0, amf_set_id = 0, tmsi_5g = 0
   62693654102294 mm5g_connection_handler.c:MM MM:DS: SUB 1 =MM5G= NR5G_RRC_CONN_EST_CNF: conn_state=1, est_status=0
  223561654173715 lte_rrc_cep.c:LRRC =LRRC=:RRC CEP: Received RRC Connection Setup from  eNB. Reset the opt count to 0
-  99535883567128 lte_rrc_sib.c:LRRC =LRRC=:Sib_updated_indi phy_cell_id = 0 freq = 0 sibs_changed = 0x0x20 sibs_scheduled = 0x0x2f, nr_freq_list_update_needed:0
+  99535883567128 lte_rrc_sib.c:LRRC =LRRC=:Sib_updated_indi phy_cell_id = 0 freq = 1625 sibs_changed = 0x0x20 sibs_scheduled = 0x0x2f, nr_freq_list_update_needed:0
  214924474941462 emm_connection_handler.c:MM MM:DS: SUB 0 =EMM= LTE_RRC_CONN_EST_CNF: emm_connection_state=1, status=0
    2697255944474 mm5g_security.c:MM MM:DS: SUB 1 =MM5G= Get sec chk info: cur sec ctxt KSI/type - 3/2, msg hdr/last sqn/cur sqn - 2,9/10/, sec_ctxt_update_evt - 0
   25164229845272 mm5g_utility.c:MM MM_QSH_EVENT_NAS_OTA_MSG:QEvent 0x0x28104c2f | MM_QSH_EVENT_NAS_OTA_MSG | event_data=0x0x7e4201ff | NR5G DL 4203553933, EPD 126 MSG ID 66

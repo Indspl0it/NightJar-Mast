@@ -15,20 +15,20 @@
  149647148809071 gpl1_grm_intf.c:16332 gs1:RXD_Debug: Diversty Granted 1
  149647148809192 gpl1_dual_sim.c:3714 gs1:VALID RFM device for DRX
  149647148809315 gpl1_grm_intf.c:16339 gs1:RXD_Debug: Diversty Granted
- 149647148809612 gl1_hw.c:6186 gs1:gl1_hw_set_gsm_rfm_context: grm_client_id 26 force_set_rfm_device 1 band_idx 0 RF Context 0x00600a05
+ 149647148809612 gl1_hw.c:6186 gs1:gl1_hw_set_gsm_rfm_context: grm_client_id 26 force_set_rfm_device 1 band_idx 2 RF Context 0x00600a05
  149647148809780 gpl1_grm_intf.c:16377 gs1:GL1_DRDS:grm_grouped_trm_request num 2 RX Client 7 DivRx Client 26 Rx Grant 1 
  149647148810304 gpl1_grm_intf.c:4038 gs1:grm_inform_grant_1  client:7, resource:15, dur:808, reason:4, wkup:526661 
  149647148812719 gpl1_grm_intf.c:4043 gs1:grm_inform_grant_request_return req_grant=1 req_tag=43 ret_grant=2, ret_tag=43
  149647148812864 gpl1_grm_intf.c:3007 gs1:IDLE_GBTA_STATUS 0 set to NONE, W RECONF 0
  149647148813006 gpl1_grm_intf.c:3161 gs1:MS: reserve_at_count:1 granted chain:2 rf_device:60
- 149647148814087 l1_sc_main.c:1164 gs1:l1_sc_get_ba_list_band: curr_bands 0 new_bands 0
- 149647148814232 gpl1_grm_intf.c:7474 gs1:grm_check_additional_idle_bands: qta_gap 0 scell_band_bitmap 0 ncell_bands_bitmap 0 granted_band_bitmap 0 ifs_reg_bands_bitmap 0
+ 149647148814087 l1_sc_main.c:1164 gs1:l1_sc_get_ba_list_band: curr_bands 8 new_bands 8
+ 149647148814232 gpl1_grm_intf.c:7474 gs1:grm_check_additional_idle_bands: qta_gap 0 scell_band_bitmap 8 ncell_bands_bitmap 8 granted_band_bitmap 8 ifs_reg_bands_bitmap 0
  149647148814314 gpl1_grm_intf.c:7477 gs1:grm_check_additional_idle_bands of other SUB: scell_band_bitmap 0 ncell_bands_bitmap 0
  149647148814421 gpl1_grm_intf.c:7760 gs1:GL1_SLEEP_CTL:  GERAN Warm up request TRM lock 2 grant_fn:526660 grant_frames:5
  149647148814576 gl1_hw_sleep_ctl.c:4423 gs1:WMGR_SLEEP: warmup_cb: after_prog: 0, cancel_in_prog: 0
  149647148816424 gl1_hw.c:7630 gs1:GL1_SLEEP_CTL:  gl1_hw_rf_init time rf wakeup to gstmr 4786us
  149647148816831 gl1_hw.c:16994 gs1:rf_gsm_rx_wakeup_req prx_idx=26 drx_idx=35 wakeup_mode=3
- 149647148816991 gpl1_grm_intf.c:19902 gs1:per_config_debug: Querying current config on band 0
+ 149647148816991 gpl1_grm_intf.c:19902 gs1:per_config_debug: Querying current config on band 3
  149647148817370 gpl1_grm_intf.c:19939 gs1:GL1_ASDIV:current ant config: 0 current antenna:5
  149647148817585 gl1_hw.c:17155 gs1:PRx RF_Context Band_Idx 0-3: 0x0fffff3c 0x0fffff3c 0x00400904 0x0fffff3c
  149647148817693 gl1_hw.c:17161 gs1:DivRx RF_Context Band_Idx 0-3: 0x0fffff3c 0x0fffff3c 0x00600a05 0x0fffff3c
@@ -47,8 +47,8 @@
  149647148822263 rfgsm_mc_rx.c:557 rfgsm_mc_rx_wakeup(): DRx ctrl path qlink ID duration: sub 0 rfgsm_wakeup_ctrl_qlnk_drx_duration 20 uSec
  149647148854488 gl1_hw_clk_ctl.c:1023 gs1:MCPM Change 20 complete gl1_mcpm_idle[0]:1
  149647148855301 gl1_hw.c:21297 gs1:GL1_SDR_INFO: gl1_rfmgr_query_rf_sdr_info tx_request 0 div_request 1 gl1_mcpm_sdr_info 0 gl1_mcpm_sdr_info_irat 0 gl1_mcpm_sdr_info_asdiv 0
- 149647148855586 gl1_hw.c:21308 gs1:GL1_SDR_INFO: gl1_rfmgr_query_rf_sdr_info rx_dev =4  rx_sig 9 rx_ant_path 4 band idx 0
- 149647148855753 gl1_hw.c:21337 gs1:GL1_SDR_INFO: gl1_rfmgr_query_rf_sdr_info drx_dev =5  drx_sig 10 drx_ant_path 6 band idx 0
+ 149647148855586 gl1_hw.c:21308 gs1:GL1_SDR_INFO: gl1_rfmgr_query_rf_sdr_info rx_dev =4  rx_sig 9 rx_ant_path 4 band idx 2
+ 149647148855753 gl1_hw.c:21337 gs1:GL1_SDR_INFO: gl1_rfmgr_query_rf_sdr_info drx_dev =5  drx_sig 10 drx_ant_path 6 band idx 2
  149647148855983 gl1_hw.c:21625 gs1:GL1_SDR_INFO: gl1_rfmgr_query_rf_sdr_info gl1_mcpm_sdr_info 1 gl1_mcpm_sdr_info_irat 0 num_elements 2
  149647148856585 gl1_hw_clk_ctl.c:806 gs1:GL1_SDR_INFO: rfm_get_mcpm_resources: trx_info: 0, trx_state = 1
  149647148858598 rfgsm_core.c:5152 [RFTECH_GSM] Debug_F3 rfgsm_core_qlnk_gear_switch_vote: rfm_device: 4, gear_switch_needed: 0, qlink_gear_speed: 6, gear_vote_type: 1, qlink_id: 0
@@ -91,7 +91,7 @@
  149647148876745 gl1_hw_rxdiversity.c:3171 gs1:GL1_RXD: RxD NOT enabled: Ch Type 3 rf_sleep_wakeup_mode 3 gfw_enter_status 0 saic 0 Fn 526661
  149647148877769 gl1_hw.c:12000 gs1:dr_mode 0x0, is_dds_sub 0 
  149647148878048 gl1_msg_algs.c:2629 gs1:GL1_RF_FILTER: Set DC flag TRUE in RF interface at fn = 526661
- 149647148878316 rfc_gsm.cpp:2733 ant_switch_device_wakeup configure Ant XSW for Rx wakeup! rfm_dev=4, sig_path=9, band=0, ant_sw=4, index=0
+ 149647148878316 rfc_gsm.cpp:2733 ant_switch_device_wakeup configure Ant XSW for Rx wakeup! rfm_dev=4, sig_path=9, band=2, ant_sw=4, index=0
  149647148878892 mdsp_debug.c:633 gs1:mDSP FN not incremented, SW_FN=526661 FW_FN=4831 count=0
  149647148882373 l1_sc_irat_sm.c:2439 gs1:l1_sc_g2x_post_idle_irat_tick: srch state 0 
  149647148882570 rfgsm_mc_rx.c:785 rfgsm sipath wakeup  done for sub 0, op_mode 3 duration 258 
@@ -105,7 +105,7 @@
  149647148887977 coex_algos.c:5772 MCS_CXM: coex npa - vote 0, policies 0x0, LTE bler 0, LTE2 bler 0,NR5G bler 0, NR5G2 bler 0,sinrs 0x0, techs_active 0x4, techs_conn 0x0
  149647148889638 DalUartCxm.c:3557 [DevId: 0x2001010] +Uart_PowerSet(0x0xf30bb730, 0x00000001)
  149647148910959 rfgsm_mc_rx.c:826 rfgsm_wakeup_ccs_event_duration done for sub 0, op_mode 3 duration 172 
- 149647148911961 rfgsm_core.c:4948 rfdevice_trx_cmn_is_jdet_supported failed for rfm_dev 4 sig_path 9 band 0
+ 149647148911961 rfgsm_core.c:4948 rfdevice_trx_cmn_is_jdet_supported failed for rfm_dev 4 sig_path 9 band 2
  149647148912084 rfgsm_core.c:4955 sawless support 1
  149647148913806 rfgsm_cmd_processing.c:1596 Synchronize SW port tasks here for Rx wakeup on sub id 0
  149647148914187 rfgsm_cmd_processing.c:1621 |tsk:1|GRF Rx Wakeup start time USTMR 0x0051e449, start time qs=4884, Q6 clock =595 MHz, duration us=1590, mutex duration=502
@@ -194,7 +194,7 @@
  149647149320963 gl1_msg_ccch.c:919 gs1:SBD:replace burst data with a NULL Page pattern 1 sm->metrics_num 1 sm->missed_frames 0 valid[0] 1
  149647149323203 l1_sc_main.c:4930 gs1:SCE: Top-n Mode: SET BMASK: Mask: 0x04, Bef: 0x37, Aft: 0x37
  149647149323365 l1_idle.c:5970 gs1:Storing prev paging mode = 0
- 149647149324289 l1_idle.c:6308 gs1:PCH decoded (Arfcn=0 PgBlk=1 fn=526663)
+ 149647149324289 l1_idle.c:6308 gs1:PCH decoded (Arfcn=771 PgBlk=1 fn=526663)
  149647149324756 gl1_drdsds.c:208 gs1:GL1_DRDS:grm_device_config_is_drdsds:0 GL1_EFS_DEBUG_DISABLE_HYBRID_FB_FRM_DR:0
  149647149325933 l1_sc_irat_sm.c:1383 gs1:receive tick: -early return srch_state 0 state 1 mm_non_drx_mode 0
  149647149326079 l1_sc_idle.c:1248 gs1:Paging block: next_cell_bcch: FN: 526663, s-tick: 1645, mfrms: 4
@@ -217,20 +217,20 @@
  149647149341089 gpl1_dual_sim.c:3059 gs1:ISR CALL to call_in_task_grm_reserve_at for GAS ID 0x00 client_id 7 gbta_trm_grant 0
  149647149341592 l1_fm.c:3408 gs1:FN:526663 TRM - grm_reserve_at() - 8 frames at FN:526735, pri:10
  149647149343778 gpl1_dual_sim_idle_if.c:1383 gs1:GL1_DRDS:MPH_DSC_THRESHOLD_IND dsc 100 rssi -848 snr 251 DR enabled 1
- 149647149344584 l1_sc_pwr.c:5129 gs1: arfcn 0 pwr -1171 filtered out from BA list  [+args: 0x0]
- 149647149344888 l1_sc_pwr.c:5100 gs1: arfcn 0 pwr -1728 filtered out from BA list  [+args: 0x0]
+ 149647149344584 l1_sc_pwr.c:5129 gs1: arfcn 770 pwr -1171 filtered out from BA list  [+args: 0x0]
+ 149647149344888 l1_sc_pwr.c:5100 gs1: arfcn 770 pwr -1728 filtered out from BA list  [+args: 0x0]
  149647149346176 l1_sc_main.c:2636 gs1:SCE: Top 2 mode
  149647149346579 lmtsmgr_core.c:3446 ENDC desense - NR UL: 0, LTE UL: 0, LTE DL: 0, LTE State: 3, Mode: 0
  149647149346772 lmtsmgr_core.c:3533 ENDC desense - Total conflicts found: 0  Curr mitigation: 0, Prev mitigation: 0
- 149647149346919 lmtsmgr_cmd.c:1956 Power update contd tech:2 freq_id:0 tx_power:0 rx_power:-712 rx_power_rsrp:0
+ 149647149346919 lmtsmgr_cmd.c:1956 Power update contd tech:2 freq_id:14885 tx_power:0 rx_power:-712 rx_power_rsrp:0
  149647149347308 l1_sc_main.c:4737 gs1:SCE: L1_Sce status: L1view: 1, L1Mode: 1, Allowed: 1
- 149647149347503 l1_send.c:1177 gs1:Top Ncell 0 pwr=-1074 RXLEV=43
+ 149647149347503 l1_send.c:1177 gs1:Top Ncell 676 pwr=-1074 RXLEV=43
  149647149348388 l1_task.c:2910 gs1:WMGR_SLEEP: MU GRM_RSV
  149647149349371 gl1_hw.c:3644 gs1:gl1_hw_multi_sim_deact START exit_mode
  149647149349557 gl1_hw.c:8597 gs1:GL1_XO: Releasing TCXO
  149647149367807 mdsp_sleep.c:823 gs1:GL1_SLEEP_CTL:  SleepCmd sent 0 times, RSP from FW is good
  149647149370563 rr_resel_calcs.c:396 gs1:Reduced ncell list test: 3dB check
- 149647149370709 rr_resel_calcs.c:427 gs1:ncell ARFCN:0, nC2:38, scell ARFCN:0, sc2:53
+ 149647149370709 rr_resel_calcs.c:427 gs1:ncell ARFCN:676, nC2:38, scell ARFCN:771, sc2:53
  149647149370959 gl1_hw.c:7845 gs1:Request to turn Tx off when HW Tx Off already
  149647149371104 gl1_hw_dtm.c:2968 gs1:gl1_hw_toggle_mdsp_tx_lmem: Switch Flag: 0 Mode: 0
  149647149371125 rr_resel_calcs.c:439 gs1:reduced_ncell_list: 1
@@ -268,7 +268,7 @@
  149647149412058 l1_drx.c:2775 gs1:GL1_DRX_MGR:  Get pch_offset:0 FN:526663
  149647149412248 gpl1_dual_sim.c:7242 gs1:MS Calc GRM Res Time Gframes:72 qsym_cnt:2002 sclk_duration:10822
  149647149412377 gpl1_grm_intf.c:1007 gs1:grm_trace_freq_info: client 7 num_bands 1
- 149647149412478 gpl1_grm_intf.c:1010 gs1:grm_trace_freq_info: band 0
+ 149647149412478 gpl1_grm_intf.c:1010 gs1:grm_trace_freq_info: band 47
  149647149412613 gpl1_grm_intf.c:6703 gs1:qta_running 0 paging_mode 0 paging_block_index 6, BS_CCCH_SDCCH_COMB:0
  149647149412713 gpl1_grm_intf.c:6737 gs1:GSM booking. client_id 7 dur 1209 @ 1913997219
  149647149412809 gpl1_grm_intf.c:6742 gs1:GSM booking. ts 1913986397 start FN 526735 end FN 526743
@@ -276,7 +276,7 @@
  149647149460290 gpl1_grm_intf.c:14331 gs1:GL1_DRDS:Clear grm freq_store
  149647149460636 gpl1_grm_intf.c:20947 gs1:GL1_ASDIV:grm_grouped_reserve_chain_at: reason 5 switch_at_wakeup 0
  149647149460747 gpl1_grm_intf.c:21057 gs1:GL1_ASDIV:gl1_trm_switch_granted 1 during change states : Current_config 0
- 149647149461054 gpl1_grm_intf.c:8842 gs1:GL1_DRDS:grm_add_trm_band_to_freq_input_type: Add TRM band to freq_info_store for client:7 new_band:0 num_bands:1, channel 0
+ 149647149461054 gpl1_grm_intf.c:8842 gs1:GL1_DRDS:grm_add_trm_band_to_freq_input_type: Add TRM band to freq_info_store for client:7 new_band:47 num_bands:1, channel 0
  149647149461185 gpl1_grm_intf.c:21263 gs1:L1 call to grm_grouped_reserve_at client:7
  149647149499870 gpl1_grm_intf.c:6852 gs1:MSIM: reserve_at_cnt[0] 1 fn 526663
  149647149500247 l1_drx.c:2031 gs1:GL1_DRX_MGR:  Post tick task current:3688qs called_from_asynch_dpc:0 threshold:4450qs

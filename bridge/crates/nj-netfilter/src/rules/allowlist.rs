@@ -122,9 +122,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_compiled_list_has_the_map_tile_host() {
+    fn the_compiled_list_has_the_map_region_host() {
         let list = AllowList::compiled();
-        assert_eq!(list.hosts(), ["tiles.openfreemap.org"]);
+        assert_eq!(list.hosts(), ["regions.nightjar-mast.invalid"]);
+        assert!(!list.contains("tiles.openfreemap.org"));
         assert!(!list.contains("packs.nightjar-data.invalid"));
     }
 

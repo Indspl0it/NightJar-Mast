@@ -1,20 +1,26 @@
-//! Wiring of the QMI NAS network-reject indication.
+//! Wiring of the QMI NAS network-reject and system-information indications.
 //!
 //! [`register`] adds three things on the normal pipeline path:
 //!
 //! * Two transports, `qmi-nas-sub0` and `qmi-nas-sub1`. Each opens its own NAS client on the
 //!   modem node, binds it to one subscription (0 primary, 1 secondary), turns the network-reject
-//!   indication on for that client only, and gives each reject indication as one frame. The
-//!   NAS server comes from QRTR discovery at every open, so no port or version is fixed and a
-//!   modem restart gets a fresh lookup. Nothing here changes modem state: the binding and the
-//!   indication selection belong to the client socket and end with it.
+//!   and system-information indications on for that client only, and gives each of those
+//!   indications as one frame. Right after the set-up it reads the system information once
+//!   (`GetSystemInfo`) and gives the answer as the first frame (with the message ID of the read,
+//!   so a fresh start is told apart from a change), so the ciphering state is known before the
+//!   first change. The NAS server comes from QRTR discovery
+//!   at every open, so no port or version is fixed and a modem restart gets a fresh lookup.
+//!   Nothing here changes modem state: the binding and the indication selection belong to the
+//!   client socket and end with it.
 //! * The `qmi-nas` decoder. It turns those frames into [`Record::Qmi`] records with the
 //!   subscription of the client.
-//! * The `qmi-nas-reject` normalizer. It decodes the indication and gives a `RejectReceived`
-//!   event with source QMI.
+//! * The `qmi-nas-reject` normalizer. It decodes the reject indication and gives a
+//!   `RejectReceived` event with source QMI. The system-information records go to the
+//!   `qmi-nas-cipher` normalizer ([`super::wiring_qmi_cipher`]).
 //!
-//! A firmware that refuses the indication or the subscription binding is not retried in a loop:
-//! the transport logs the error code one time and then stays idle until the next modem restart.
+//! A firmware that refuses both indications or the subscription binding is not retried in a
+//! loop: the transport logs the error code one time and then stays idle until the next modem
+//! restart. A firmware that refuses only one of the two indications keeps the other one.
 //! When the primary binding fails, the client stays unbound: QMI then gives the primary
 //! subscription, which is the same subscription.
 //!
@@ -260,12 +266,22 @@ enum State<T: Transport> {
     Refused(u64),
 }
 
-/// One NAS client bound to one subscription, with the network-reject indication on.
+/// The `GetSystemInfo` answer of the set-up: its TLV area and its receive time.
+struct SystemInfoAnswer {
+    tlvs: Vec<u8>,
+    received_ns: i64,
+}
+
+/// One NAS client bound to one subscription, with the network-reject and system-information
+/// indications on.
 struct NasRejectTransport<T: Transport> {
     name: &'static str,
     subscription: u8,
     connect: Connect<T>,
     state: State<T>,
+    /// The `GetSystemInfo` answer read at the set-up, given by the next read as a
+    /// system-information frame. `None` when nothing waits.
+    pending_system_info: Option<SystemInfoAnswer>,
     /// Wakes a refused transport: notified at a modem restart, closed at the shutdown.
     wake: Arc<ChangeHub>,
     /// True when the device profile says the firmware refuses the subscription binding.
@@ -291,6 +307,7 @@ impl<T: Transport> NasRejectTransport<T> {
             subscription,
             connect,
             state: State::Closed,
+            pending_system_info: None,
             wake,
             bind_unsupported_by_profile,
             bind_failed: false,
@@ -355,6 +372,9 @@ impl<T: Transport> NasRejectTransport<T> {
         client
             .register_indication(nas::IND_NETWORK_REJECT, Box::new(|_: &QmiIndication| {}))
             .map_err(into_bridge)?;
+        client
+            .register_indication(nas::IND_SYSTEM_INFO, Box::new(|_: &QmiIndication| {}))
+            .map_err(into_bridge)?;
         let listed = (self.bind_unsupported_by_profile)();
         if self.bind_blocked() {
             // No binding request: it failed before or the firmware refuses it. The primary
@@ -395,11 +415,57 @@ impl<T: Transport> NasRejectTransport<T> {
                 );
             }
         }
-        let selection = nas::register_network_reject(&mut client).map_err(into_bridge)?;
-        if let Err(err) = selection.ok() {
-            return Ok(Err(format!("network-reject indication refused: {err}")));
+        let reject = nas::register_network_reject(&mut client).map_err(into_bridge)?;
+        let reject_refusal = reject
+            .ok()
+            .err()
+            .map(|err| format!("network-reject indication refused: {err}"));
+        let system_info = nas::register_system_info(&mut client).map_err(into_bridge)?;
+        let system_info_refusal = system_info
+            .ok()
+            .err()
+            .map(|err| format!("system-information indication refused: {err}"));
+        match (reject_refusal, system_info_refusal) {
+            (Some(first), Some(second)) => return Ok(Err(format!("{first}; {second}"))),
+            (Some(reason), None) | (None, Some(reason)) => {
+                // One indication still works: the client keeps listening for it.
+                warn!("{}: {reason}; the other indication stays on", self.name);
+            }
+            (None, None) => {}
+        }
+        if system_info.is_ok() {
+            self.pending_system_info = Self::read_system_info(self.name, &mut client)?;
         }
         Ok(Ok(client))
+    }
+
+    /// Reads the system information once, right after the indication is on, so the ciphering
+    /// state is known before the first change. Returns the answer, or `None` when the modem
+    /// answered with a failure (logged). A time-out or a closed link is an error of the set-up.
+    fn read_system_info(
+        name: &str,
+        client: &mut QmiClient<T>,
+    ) -> Result<Option<SystemInfoAnswer>, BridgeError> {
+        let resp = nas::get_system_info(client).map_err(into_bridge)?;
+        if let Err(err) = resp.ok() {
+            warn!("{name}: the system information read failed: {err}");
+            return Ok(None);
+        }
+        let mut area = Vec::new();
+        for (ty, value) in resp.tlvs.iter() {
+            // The parsed value came from a QMI TLV, so its length fits the 16-bit length field.
+            let len = u16::try_from(value.len()).map_err(|_| BridgeError::Malformed {
+                what: "qmi nas system info",
+                detail: "a tlv value is longer than a qmi tlv",
+            })?;
+            area.push(ty);
+            area.extend_from_slice(&len.to_le_bytes());
+            area.extend_from_slice(value);
+        }
+        Ok(Some(SystemInfoAnswer {
+            tlvs: area,
+            received_ns: resp.received_ns,
+        }))
     }
 
     fn log_refusal(&self, reason: &str) {
@@ -442,7 +508,7 @@ impl<T: Transport> Transport for NasRejectTransport<T> {
         let client = (self.connect)()?;
         match self.set_up(client)? {
             Ok(client) => {
-                info!("{}: network-reject indication is on", self.name);
+                info!("{}: NAS indications are on", self.name);
                 // The client only listens now: its read has no time limit, and the shutdown
                 // ends it with the wake of its socket.
                 let mut client = client;
@@ -473,6 +539,17 @@ impl<T: Transport> Transport for NasRejectTransport<T> {
             self.state = State::Closed;
             self.open()?;
         }
+        if matches!(self.state, State::Listening(_))
+            && let Some(area) = self.pending_system_info.take()
+        {
+            // The answer of the set-up read. Its frame carries the message ID of the read, so the
+            // normalizer knows that this is a fresh start of the client and not a change.
+            frame.extend(&[self.subscription])?;
+            frame.extend(&nas::MSG_GET_SYSTEM_INFO.to_le_bytes())?;
+            frame.extend(&area.tlvs)?;
+            frame.set_received_ns(area.received_ns);
+            return Ok(());
+        }
         let client = match &mut self.state {
             State::Listening(client) => client,
             State::Refused(_) => {
@@ -484,7 +561,10 @@ impl<T: Transport> Transport for NasRejectTransport<T> {
             State::Closed => return Err(BridgeError::Closed { name: "qmi nas" }),
         };
         match client.pump().map_err(into_bridge)? {
-            PumpEvent::Indication(ind) if ind.message_id == nas::IND_NETWORK_REJECT => {
+            PumpEvent::Indication(ind)
+                if ind.message_id == nas::IND_NETWORK_REJECT
+                    || ind.message_id == nas::IND_SYSTEM_INFO =>
+            {
                 frame.extend(&[self.subscription])?;
                 frame.extend(&ind.message_id.to_le_bytes())?;
                 frame.extend(&ind.tlvs)?;
@@ -510,6 +590,7 @@ impl<T: Transport> Transport for NasRejectTransport<T> {
             client.close();
         }
         self.state = State::Closed;
+        self.pending_system_info = None;
         Ok(())
     }
 }
@@ -662,6 +743,12 @@ mod tests {
     const BIND_SUB0: &str = "0001004500040001010000";
     /// The indication selection request, transaction 2.
     const SELECT_REJECT: &str = "000200030005002102000100";
+    /// The system-information selection request, transaction 3.
+    const SELECT_SYSINFO: &str = "0003000300040018010001";
+    /// The system-information read, transaction 4.
+    const GET_SYSINFO: &str = "0004004d000000";
+    /// The TLV area of the fake modem's OK answer: the result TLV only.
+    const OK_RESULT_TLVS: &str = "02040000000000";
     /// A serving-system indication, which the transport ignores.
     const OTHER_IND: &str = "040700240008000105000200000200";
 
@@ -691,6 +778,9 @@ mod tests {
         reads: VecDeque<Vec<u8>>,
         /// Every frame the client wrote.
         writes: Vec<Vec<u8>>,
+        /// A `RegisterIndications` request whose first TLV has this type is refused (result 1,
+        /// error 0x0011), whatever `answers` says.
+        refuse_selection: Option<u8>,
     }
 
     fn lock(modem: &Mutex<Modem>) -> MutexGuard<'_, Modem> {
@@ -738,11 +828,18 @@ mod tests {
                 });
             };
             let msg = u16::from_le_bytes([m0, m1]);
-            let (result, error) = modem
-                .answers
-                .iter()
-                .find(|(id, _, _)| *id == msg)
-                .map_or((0, 0), |(_, r, e)| (*r, *e));
+            let refused_selection = msg == 0x0003
+                && modem.refuse_selection.is_some()
+                && request.get(7).copied() == modem.refuse_selection;
+            let (result, error) = if refused_selection {
+                (1, 0x0011)
+            } else {
+                modem
+                    .answers
+                    .iter()
+                    .find(|(id, _, _)| *id == msg)
+                    .map_or((0, 0), |(_, r, e)| (*r, *e))
+            };
             let [r0, r1] = result.to_le_bytes();
             let [e0, e1] = error.to_le_bytes();
             let reply = vec![
@@ -797,6 +894,16 @@ mod tests {
         )
     }
 
+    /// The requests of a full set-up with the binding request `bind`.
+    fn set_up_writes(bind: &str) -> Vec<Vec<u8>> {
+        vec![
+            hex(bind),
+            hex(SELECT_REJECT),
+            hex(SELECT_SYSINFO),
+            hex(GET_SYSINFO),
+        ]
+    }
+
     fn written(modem: &Mutex<Modem>) -> Vec<Vec<u8>> {
         lock(modem).writes.clone()
     }
@@ -835,11 +942,11 @@ mod tests {
     fn open_binds_the_subscription_and_turns_the_indication_on() -> Result<(), BridgeError> {
         let (mut transport, modem) = transport(1, Vec::new());
         transport.open()?;
-        assert_eq!(written(&modem), vec![hex(BIND_SUB1), hex(SELECT_REJECT)]);
+        assert_eq!(written(&modem), set_up_writes(BIND_SUB1));
         assert!(matches!(transport.state, State::Listening(_)));
         // A second open is a no-op, never a second client.
         transport.open()?;
-        assert_eq!(written(&modem).len(), 2);
+        assert_eq!(written(&modem).len(), 4);
         Ok(())
     }
 
@@ -850,6 +957,11 @@ mod tests {
         lock(&modem).reads.push_back(hex(OTHER_IND));
         lock(&modem).reads.push_back(hex(REJECT_IND));
         let mut frame = Frame::new();
+        // First the system information read at the set-up, with the message ID of the read.
+        transport.read(&mut frame)?;
+        let mut first = vec![1, 0x4D, 0x00];
+        first.extend(hex(OK_RESULT_TLVS));
+        assert_eq!(frame.bytes(), first.as_slice());
         assert!(matches!(
             transport.read(&mut frame),
             Err(BridgeError::Timeout { .. })
@@ -876,7 +988,7 @@ mod tests {
         assert!(matches!(transport.state, State::Refused(_)));
         // Open again (as after a reader restart without a close): no new request.
         transport.open()?;
-        assert_eq!(written(&modem).len(), 2);
+        assert_eq!(written(&modem).len(), 3);
 
         // A modem restart: the read sets the client up once more. The firmware refuses again, so
         // the transport waits for the next restart.
@@ -886,7 +998,7 @@ mod tests {
             transport.read(&mut frame),
             Err(BridgeError::Timeout { .. })
         ));
-        assert_eq!(written(&modem).len(), 4);
+        assert_eq!(written(&modem).len(), 6);
         assert!(matches!(transport.state, State::Refused(_)));
         Ok(())
     }
@@ -902,7 +1014,7 @@ mod tests {
         let _ = transport.read(&mut frame);
         assert_eq!(
             written(&modem).len(),
-            4,
+            6,
             "one new set-up, not one for each notice"
         );
         Ok(())
@@ -935,6 +1047,72 @@ mod tests {
         Ok(())
     }
 
+    #[test]
+    fn a_refused_system_info_selection_keeps_the_reject_indication() -> Result<(), BridgeError> {
+        let (mut transport, modem) = transport(1, Vec::new());
+        lock(&modem).refuse_selection = Some(nas::SYSTEM_INFO_SELECTION_TLV);
+        transport.open()?;
+        assert!(matches!(transport.state, State::Listening(_)));
+        // No system information read after the refused selection.
+        assert_eq!(
+            written(&modem),
+            vec![hex(BIND_SUB1), hex(SELECT_REJECT), hex(SELECT_SYSINFO)]
+        );
+        assert!(transport.pending_system_info.is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn a_refused_reject_selection_keeps_the_system_info_indication() -> Result<(), BridgeError> {
+        let (mut transport, modem) = transport(1, Vec::new());
+        lock(&modem).refuse_selection = Some(nas::NETWORK_REJECT_SELECTION_TLV);
+        transport.open()?;
+        assert!(matches!(transport.state, State::Listening(_)));
+        assert_eq!(written(&modem), set_up_writes(BIND_SUB1));
+        assert!(transport.pending_system_info.is_some());
+        Ok(())
+    }
+
+    #[test]
+    fn a_failed_system_info_read_still_listens_with_no_first_frame() -> Result<(), BridgeError> {
+        let (mut transport, modem) = transport(1, vec![(0x004D, 1, 0x0030)]);
+        transport.open()?;
+        assert!(matches!(transport.state, State::Listening(_)));
+        assert!(transport.pending_system_info.is_none());
+        // The next read goes to the modem: nothing queued, so it is idle.
+        let mut frame = Frame::new();
+        assert!(matches!(
+            transport.read(&mut frame),
+            Err(BridgeError::Timeout { .. })
+        ));
+        assert_eq!(written(&modem).len(), 4);
+        Ok(())
+    }
+
+    #[test]
+    fn a_system_info_indication_becomes_one_frame() -> Result<(), BridgeError> {
+        let (mut transport, modem) = transport(0, vec![(0x004D, 1, 0x0030)]);
+        transport.open()?;
+        // A system-information indication with the GSM cipher domain TLV only.
+        lock(&modem)
+            .reads
+            .push_back(hex("0409004e00040022010003"));
+        let mut frame = Frame::new();
+        transport.read(&mut frame)?;
+        assert_eq!(frame.bytes(), [0, 0x4E, 0x00, 0x22, 0x01, 0x00, 0x03].as_slice());
+        Ok(())
+    }
+
+    #[test]
+    fn close_drops_a_waiting_system_info_frame() -> Result<(), BridgeError> {
+        let (mut transport, _modem) = transport(1, Vec::new());
+        transport.open()?;
+        assert!(transport.pending_system_info.is_some());
+        transport.close()?;
+        assert!(transport.pending_system_info.is_none());
+        Ok(())
+    }
+
     /// QMI error `INVALID_QMI_CMD`: a real refusal of the message.
     const ERR_INVALID_CMD: u16 = 0x0047;
     /// QMI error `MALFORMED_MSG`: the request of the bridge is wrong.
@@ -960,7 +1138,7 @@ mod tests {
         let (mut transport, modem) = transport(0, vec![(0x0045, 1, ERR_INVALID_CMD)]);
         transport.open()?;
         assert!(matches!(transport.state, State::Listening(_)));
-        assert_eq!(written(&modem), vec![hex(BIND_SUB0), hex(SELECT_REJECT)]);
+        assert_eq!(written(&modem), set_up_writes(BIND_SUB0));
         Ok(())
     }
 
@@ -1031,11 +1209,11 @@ mod tests {
         let (mut transport, modem, _wake) = profile_unsupported(0, Vec::new());
         transport.open()?;
         assert!(matches!(transport.state, State::Listening(_)));
-        assert_eq!(written(&modem), vec![hex(BIND_SUB0), hex(SELECT_REJECT)]);
+        assert_eq!(written(&modem), set_up_writes(BIND_SUB0));
         let (mut transport, modem, _wake) = profile_unsupported(1, Vec::new());
         transport.open()?;
         assert!(matches!(transport.state, State::Listening(_)));
-        assert_eq!(written(&modem), vec![hex(BIND_SUB1), hex(SELECT_REJECT)]);
+        assert_eq!(written(&modem), set_up_writes(BIND_SUB1));
         Ok(())
     }
 
@@ -1087,7 +1265,7 @@ mod tests {
         let (mut transport, modem, _wake) =
             transport_with_wake(0, vec![(0x0045, 1, ERR_MALFORMED)]);
         transport.open()?;
-        assert_eq!(written(&modem), vec![hex(BIND_SUB0), hex(SELECT_REJECT)]);
+        assert_eq!(written(&modem), set_up_writes(BIND_SUB0));
         // Close the client as a reader restart does, then open it again.
         transport.close()?;
         transport.open()?;
@@ -1112,7 +1290,7 @@ mod tests {
             Err(BridgeError::Closed { .. })
         ));
         transport.open()?;
-        assert_eq!(written(&modem).len(), 4);
+        assert_eq!(written(&modem).len(), 8);
         assert!(transport.write(&frame).is_err());
         Ok(())
     }
@@ -1192,7 +1370,7 @@ mod tests {
     }
 
     /// Device test of the QMI client for a lab phone. It runs only with `NJ_LAB_DEVICE=1`, as
-    /// root, on a phone that is not anyone's personal phone. It only reads: DMS model and
+    /// root, on a phone that is not anyone's daily phone. It only reads: DMS model and
     /// revision, NAS serving system and system selection preference, and it turns the
     /// network-reject indication on for its own client, which ends with the socket.
     mod lab_device {

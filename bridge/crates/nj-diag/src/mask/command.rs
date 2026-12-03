@@ -330,7 +330,7 @@ pub struct MtraceClient {
 /// levels. The log stream carries no Mtrace text without it.
 ///
 /// The three words after the command code are the same in every table of the reference
-/// phone (stock `Diag.cfg` and the captured runs). The modem refused a table that was shorter than
+/// phone (stock `Diag.cfg` and the lab runs). The modem refused a table that was shorter than
 /// its stock table (reply status 1), so a profile keeps the stock entries in stock order and
 /// only changes their level masks.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
