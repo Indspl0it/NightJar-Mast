@@ -1,8 +1,8 @@
 """Device test of the egress firewall: the app reaches its download hosts and nothing else.
 
 It runs only on a lab phone with root, the boot module and a debug or release build of the app.
-Set NJ_LAB_SERIAL to the adb serial of the lab phone. Without it every test is skipped, so a
-personal phone is never used. The test changes no setting: it runs the app's own download jobs and
+Set NJ_LAB_SERIAL to the adb serial of the lab phone. Without it every test is skipped, so the
+daily phone is never used. The test changes no setting: it runs the app's own download jobs and
 one connection attempt as the app user.
 
 What it proves:
@@ -40,7 +40,7 @@ NFLOG_APP_GROUP = 42
 def lab_serial() -> str:
     serial = os.environ.get("NJ_LAB_SERIAL", "").strip()
     if not serial:
-        pytest.skip("Set NJ_LAB_SERIAL to the lab phone serial. A personal phone is never used.")
+        pytest.skip("Set NJ_LAB_SERIAL to the lab phone serial. The daily phone is never used.")
     try:
         return adb.select_device(serial)
     except adb.AdbError as error:

@@ -4,7 +4,7 @@ Usage:
     python -I run_matrix.py --zip <nightjar-mast-module.zip> --out <report.json> [--apk <app.apk>]
 
 The lab phones come from NJ_LAB_SERIALS (comma-separated adb serials). Without it the run stops
-and does nothing, so a personal phone is never used. Each lab phone must have root for adb (su)
+and does nothing, so the daily phone is never used. Each lab phone must have root for adb (su)
 and one root manager: Magisk, KernelSU or APatch. The run reboots each phone twice.
 
 For each phone the run:
@@ -290,7 +290,7 @@ def main(argv: list[str]) -> int:
 
     serials = lab_serials()
     if not serials:
-        print("Set NJ_LAB_SERIALS to the lab phone serials. A personal phone is never used.")
+        print("Set NJ_LAB_SERIALS to the lab phone serials. The daily phone is never used.")
         return 2
     if not args.zip.is_file():
         print(f"The module zip {args.zip} does not exist.")
