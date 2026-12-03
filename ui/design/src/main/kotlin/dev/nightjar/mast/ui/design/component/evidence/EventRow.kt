@@ -33,7 +33,6 @@ import dev.nightjar.mast.ui.design.theme.NjMastTheme
  * - [IncidentRing]: a 12 dp ring in the mark hue, suspicious.
  * - [Change]: a short vertical accent tick, a change NightJar made.
  * - [Cell]: a cell tower icon, a cell change.
- * - [NotWatching]: an eye with a slash, a gap in the watch.
  * - [Plain]: a small neutral dot for any other event.
  */
 enum class EventGlyph {
@@ -41,11 +40,10 @@ enum class EventGlyph {
     IncidentRing,
     Change,
     Cell,
-    NotWatching,
     Plain,
 }
 
-/* Kit event row geometry. */
+/* Kit event row geometry (`.ev` on the Timeline mockups). */
 private val EVENT_MIN_HEIGHT = 66.dp
 private val EVENT_PADDING_START = 16.dp
 private val EVENT_PADDING_END = 18.dp
@@ -60,7 +58,7 @@ private val GLYPH_TICK_HEIGHT = 18.dp
 private val GLYPH_PLAIN = 6.dp
 
 /**
- * An event of the Timeline list: the glyph in a 24 dp column, the title in 15 sp medium,
+ * An event of the Timeline list (kit `.ev`): the glyph in a 24 dp column, the title in 15 sp medium,
  * an optional sub-line in `text3`, and the time at the end, aligned to the top. The row has no fill
  * of its own: put rows in an `NjGroupedList` for the `surface1` grouped shape. With [onClick] the row
  * opens the event. Incident glyphs are the screen's one chart mark. A blank title draws nothing.
@@ -116,7 +114,6 @@ private fun GlyphMark(glyph: EventGlyph) {
     val colors = NjMastTheme.colors
     when (glyph) {
         EventGlyph.Cell -> NjSymbol("cell_tower", null, color = colors.text2, size = GLYPH_ICON)
-        EventGlyph.NotWatching -> NjSymbol("visibility_off", null, color = colors.text2, size = GLYPH_ICON)
         EventGlyph.Change -> Box(
             modifier = Modifier
                 .size(width = GLYPH_TICK_WIDTH, height = GLYPH_TICK_HEIGHT)

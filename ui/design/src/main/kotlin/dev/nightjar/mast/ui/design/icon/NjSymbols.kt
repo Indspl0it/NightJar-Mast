@@ -13,11 +13,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -131,6 +133,8 @@ fun NjSymbol(
     } else {
         Modifier.semantics { this.contentDescription = contentDescription }
     }
+    // The symbol font puts the glyph box at the bottom of a 1.2 em line (ascent 1056, descent 96 of 960 units).
+    // Bottom alignment keeps the glyph box on the 1 em line; centring would push it 0.1 em low.
     BasicText(
         text = shown,
         modifier = modifier.size(iconSize).then(if (flip) Modifier.scale(scaleX = -1f, scaleY = 1f) else Modifier).then(semanticsModifier),
@@ -138,6 +142,8 @@ fun NjSymbol(
             fontFamily = NjSymbols.fontFamily(style),
             fontSize = fontSize,
             lineHeight = 1.em,
+            lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Bottom, LineHeightStyle.Trim.None),
+            platformStyle = PlatformTextStyle(includeFontPadding = false),
             letterSpacing = 0.em,
             color = color,
             textAlign = TextAlign.Center,

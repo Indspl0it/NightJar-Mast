@@ -29,14 +29,14 @@ import dev.nightjar.mast.ui.design.R
 import dev.nightjar.mast.ui.design.icon.NjSymbol
 import dev.nightjar.mast.ui.design.theme.NjMastTheme
 
-/* Kit disclosure geometry: 56 dp summary, 16 dp padding, 14 dp gap, .2s turn. */
+/* Kit disclosure geometry (kit.css .n-more): 56 dp summary, 16 dp padding, 14 dp gap, .2s turn. */
 private val SUMMARY_MIN_HEIGHT = 56.dp
 private val SUMMARY_GAP = 14.dp
 private const val CHEVRON_ANIMATION_MS = 200
 private const val CHEVRON_OPEN_DEGREES = 180f
 
 /**
- * Kit "n more" disclosure: a `surface1` block with 24 dp corners, a summary row
+ * Kit "n more" disclosure (kit.css `.n-more`): a `surface1` block with 24 dp corners, a summary row
  * of at least 56 dp and a chevron in `text3` that turns 180 degrees when [expanded].
  *
  * The state lives in the caller. TalkBack reads the summary and "Expanded" or "Collapsed", and

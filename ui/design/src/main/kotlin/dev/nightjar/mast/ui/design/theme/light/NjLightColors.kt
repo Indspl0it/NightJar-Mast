@@ -13,7 +13,7 @@ private const val LIGHT_LINE_ALPHA = 0.10f
 /**
  * The light palette. It uses the same token names as the dark palette, so no screen branches on the theme.
  *
- * Only the dark values are fixed by design. The light set is derived from the same seed with
+ * The design language freezes only the dark values. The light set is derived from the same seed with
  * the Material 3 tonal method: the neutral and primary tones of the blue seed at their light steps
  * (surface `F9F9FF`, primary `415F91`, primary container `D6E3FF`). The surface tones step darker
  * from `bg` to `surface4`, the way the dark tones step lighter. The severity and network hues keep the

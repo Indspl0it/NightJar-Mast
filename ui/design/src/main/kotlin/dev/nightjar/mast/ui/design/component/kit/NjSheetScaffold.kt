@@ -126,7 +126,7 @@ private fun BoxScope.NjSheetSurface(paneTitle: String, content: @Composable Colu
 }
 
 /**
- * Title block of a sheet: the title (18 sp medium) and, under it,
+ * Title block of a sheet (kit `.sheet h2` and `.lead-text`): the title (18 sp medium) and, under it,
  * the effect line in 13 sp `text2` that says what the control below does. Both wrap. A blank title
  * draws nothing.
  */

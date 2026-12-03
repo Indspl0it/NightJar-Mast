@@ -132,7 +132,7 @@ data class GuardedRegion(val bounds: PixelRect, val kind: Kind, val label: Strin
  * severity hue, and groups them into marks.
  *
  * The colour difference is CIE76: the distance in CIELAB (D65), from sRGB. A pixel that is not
- * fully opaque is blended over black first, the same as it shows on a dark frame.
+ * fully opaque is blended over black first, the same as the golden file shows it on a dark frame.
  */
 object SeverityPixelScanner {
     /** The colour difference within which a pixel counts as a severity hue. */

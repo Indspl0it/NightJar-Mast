@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** The NightJar Mast spacing scale, from the design system. */
+/** The NightJar Mast spacing scale, from the frozen design language. */
 @Immutable
 class NjSpacing internal constructor(
     /** 4 dp. */

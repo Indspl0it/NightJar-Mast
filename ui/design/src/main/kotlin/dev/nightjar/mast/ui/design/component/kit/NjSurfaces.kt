@@ -15,8 +15,9 @@ import androidx.compose.ui.unit.dp
 import dev.nightjar.mast.ui.design.theme.NjMastTheme
 
 /**
- * Kit grouped list (M3 segmented list): items on `surface1` with 2 dp gaps, 26 dp
- * outer corners and 6 dp inner corners. [inSheet] uses `surface2`, as rows inside a sheet do.
+ * Kit grouped list (M3 segmented list, kit.css `.group`): items on `surface1` with 2 dp gaps, 26 dp
+ * outer corners and 6 dp inner corners. [inSheet] uses `surface2`, as rows inside a sheet do
+ * (kit.css `.sheet .group > .row`).
  *
  * An empty list draws nothing. The list has no card behind it. Do not put a grouped list inside [NjCard]: the kit has no
  * nested cards.
@@ -50,7 +51,7 @@ fun <T> NjGroupedList(
     }
 }
 
-/* Kit section header: 24 dp minimum, 4 dp side padding. */
+/* Kit section header (kit.css .n-sec): 24 dp minimum, 4 dp side padding. */
 /**
  * Section title with an optional accent link. Same as [NjSectionLabel] without an aside; kept for
  * callers that use the older name.
@@ -69,7 +70,7 @@ private val CARD_PADDING = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp
 private val CARD_FLUSH_PADDING = PaddingValues(vertical = 4.dp)
 
 /**
- * Kit card: `surface1`, 26 dp corners, 18 dp padding (16 dp at the bottom).
+ * Kit card (kit.css `.card`): `surface1`, 26 dp corners, 18 dp padding (16 dp at the bottom).
  *
  * [raised] uses `surface2`. The kit uses it for warning and attack cards, but the card colour
  * never carries severity by itself. [flush] removes the side padding so rows reach the edges.

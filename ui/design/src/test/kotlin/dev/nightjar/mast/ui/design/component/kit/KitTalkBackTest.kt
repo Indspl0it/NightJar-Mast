@@ -103,7 +103,7 @@ class KitTalkBackTest {
     fun navBarReadsUnreadCountAndSelectedState() {
         var selected = -1
         show {
-            NjNavBar(items = sampleNavItems, selectedIndex = 0, onSelect = { selected = it }, modifier = Modifier.testTag(TAG))
+            NjNavBar(items = goldenNavItems, selectedIndex = 0, onSelect = { selected = it }, modifier = Modifier.testTag(TAG))
         }
         composeRule.onNodeWithTag(TAG).assertHeightIsEqualTo(80.dp)
         composeRule.onNodeWithContentDescription("Status").assertIsSelected().assert(hasRole(Role.Tab))
@@ -115,7 +115,7 @@ class KitTalkBackTest {
     @Test
     fun navBarRejectsAnythingButFiveItems() {
         assertThrows(IllegalArgumentException::class.java) {
-            show { NjNavBar(items = sampleNavItems.take(3), selectedIndex = 0, onSelect = {}) }
+            show { NjNavBar(items = goldenNavItems.take(3), selectedIndex = 0, onSelect = {}) }
         }
     }
 

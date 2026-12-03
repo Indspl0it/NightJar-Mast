@@ -22,7 +22,7 @@ import dev.nightjar.mast.ui.design.component.verdict.spokenLabel
 import dev.nightjar.mast.ui.design.icon.NjSymbol
 import dev.nightjar.mast.ui.design.theme.NjMastTheme
 
-/* Shared sheet parts: 14 dp row gap, 8 dp vertical padding. */
+/* Shared sheet parts: 14 dp row gap (kit.css .n-row), 8 dp vertical padding. */
 private val ROW_GAP = 14.dp
 private val ROW_PADDING_VERTICAL = 8.dp
 

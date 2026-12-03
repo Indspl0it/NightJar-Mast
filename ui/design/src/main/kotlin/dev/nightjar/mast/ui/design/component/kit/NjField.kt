@@ -32,7 +32,7 @@ private const val FIELD_DISABLED_ALPHA = 0.38f
  * fill, no outline. A [label] sits above in the section-aside style. [placeholder] shows in `text3`
  * while empty. [mono] switches the text to Roboto Mono, for hex and raw values. [supporting] is one line
  * below. When [error] is true, the supporting line gets a filled icon and heavier text, never red:
- * the design system has no severity colour on text.
+ * the frozen language has no severity colour on text.
  */
 @Composable
 fun NjField(

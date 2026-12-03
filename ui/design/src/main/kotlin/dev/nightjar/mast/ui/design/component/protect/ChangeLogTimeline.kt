@@ -51,7 +51,7 @@ private const val SCOPE_MAX_SHARE = 0.4f
 private const val SCOPE_MAX_LINES = 3
 
 /**
- * Vertical change log : per entry the time, the change with its [ChangeLogEntry.scope]
+ * Vertical change log (Change log mockup): per entry the time, the change with its [ChangeLogEntry.scope]
  * at the end ("SIM 1", "All SIMs"), "old → new" in mono, then the source and the read-back time. An
  * applied entry has an accent ring; any other state has a `text2` ring and shows its status word.
  * A long scope text wraps inside 40% of the row, so the change title keeps the rest of the width

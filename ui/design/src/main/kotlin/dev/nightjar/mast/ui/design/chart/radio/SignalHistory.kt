@@ -93,7 +93,7 @@ data class SignalHistoryData(
     )
 }
 
-/* SIM detail signal geometry of the kit (per-minute bars). */
+/* SIM detail signal geometry of the kit (owner decision 2026-11-30: per-minute bars, variant B). */
 private val BARS_HEIGHT = 56.dp
 private val HEAD_GAP = 4.dp
 private val METRIC_GAP = 12.dp

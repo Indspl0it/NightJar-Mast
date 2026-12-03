@@ -38,11 +38,11 @@ enum class NjRowStatus(val icon: String, @StringRes internal val labelRes: Int) 
 
 private val BADGE_ICON = 17.dp
 
-/** Held and Failed need a look, so they read heavier. */
+/** Held and Failed need a look, so they read heavier (kit `.stw.b`). */
 internal fun NjRowStatus.emphasized(): Boolean = this == NjRowStatus.Held || this == NjRowStatus.Failed
 
 /**
- * Status word at the end of a row: the status icon and
+ * Status word at the end of a row (kit `.stw` on Protect and the lockdown result): the status icon and
  * the word, with no fill and no outline. Applied and Paused read in `text2`; Held and Failed read in
  * `text1`, medium weight, with a filled icon; Not on this phone reads in `text3`. No state uses a
  * severity colour. Give [label] to replace the default word, for example "Applied 14:02".

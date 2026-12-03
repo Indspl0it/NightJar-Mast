@@ -11,8 +11,8 @@ import java.awt.image.BufferedImage
 import javax.imageio.ImageIO
 
 /**
- * The pixel scanner on plain images: the colour match, the mark grouping, the regions, a
- * seeded image with red text, and synthetic screens in the shape of the design system.
+ * The golden pixel scanner on plain images: the colour match, the mark grouping, the regions, a
+ * seeded image with red text, and synthetic screens in the shape of the frozen design language.
  */
 class SeverityPixelScannerTest {
 
@@ -265,7 +265,7 @@ class SeverityPixelScannerTest {
         assertThat(scan.violations(SEEDED_TEXT, maxMarks = 0)).isEmpty()
     }
 
-    // Synthetic screens in the shape of the design system: one header badge and the marks of one chart.
+    // Synthetic screens in the shape of the frozen design language: one header badge and the marks of one chart.
 
     @Test
     fun `a screen with a header badge and one chart of incident marks keeps its recorded marks`() {

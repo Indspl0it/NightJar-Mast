@@ -25,7 +25,7 @@ class DayLadderGeometryTest {
     private fun data(sim: LadderSim, now: Long = start + 24 * hour) = DayLadderData(date, zone, now, listOf(sim))
 
     @Test
-    fun theGridAlwaysHasFourRowsAndTheReferenceHeight() {
+    fun theGridAlwaysHasFourRowsAndTheMockupHeight() {
         val sim = LadderSim("SIM 1", listOf(span(0, 24, ChartNetworkType.FourG)))
         val g = dayLadderGeometry(data(sim), metrics).sims[0]
         assertThat(g.rows.map { it.first }).containsExactly(

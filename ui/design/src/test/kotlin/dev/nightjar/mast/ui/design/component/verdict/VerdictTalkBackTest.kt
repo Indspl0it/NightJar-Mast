@@ -76,37 +76,22 @@ class VerdictTalkBackTest {
 
     @Test
     fun heroShowsTheVerdictWordAsTheHeadingThenTheSentence() {
-        show { SampleHeroAttack() }
+        show { GoldenHeroAttack() }
         composeRule.onNode(isHeading() and hasText("Threat")).assertIsDisplayed()
         composeRule.onNodeWithText("SIM 1 · Encryption off 14:01 · 2G blocked 14:03").assertIsDisplayed()
     }
 
     @Test
     fun heroReadsAllClearOnlyWhenLiveAndEveryCheckSeen() {
-        show { SampleHeroClear() }
+        show { GoldenHeroClear() }
         composeRule.onNode(isHeading() and hasText("Secure"))
             .assertIsDisplayed()
     }
 
     @Test
     fun heroWithNoVerdictWhileDegradedNeverReadsSafe() {
-        show { SampleHeroNotLive() }
+        show { GoldenHeroNotLive() }
         composeRule.onNode(isHeading() and hasText("Some data is not visible", substring = true)).assertIsDisplayed()
-        composeRule.onAllNodes(hasText("Secure", substring = true, ignoreCase = true)).assertCountEquals(0)
-    }
-
-    @Test
-    fun heroWithNoVerdictWhileBlindNeverReadsSafeEvenWithASafeTitle() {
-        show {
-            VerdictHero(
-                verdict = null,
-                monitoring = Monitoring.Blind,
-                checks = listOf(CheckStatus.Clear),
-                sentence = "No data source sends data.",
-                animate = false,
-            )
-        }
-        composeRule.onNode(isHeading() and hasText("The modem is not visible", substring = true)).assertIsDisplayed()
         composeRule.onAllNodes(hasText("Secure", substring = true, ignoreCase = true)).assertCountEquals(0)
     }
 
@@ -125,11 +110,11 @@ class VerdictTalkBackTest {
     }
 
     @Test
-    fun heroWithAnAttackWhileBlindStillReadsTheAttack() {
+    fun heroWithAnAttackWhileDegradedStillReadsTheAttack() {
         show {
             VerdictHero(
                 verdict = VerdictLevel.LikelyAttack,
-                monitoring = Monitoring.Blind,
+                monitoring = Monitoring.Degraded,
                 checks = listOf(CheckStatus.NotSeen),
                 sentence = "Encryption was off before the modem went quiet.",
                 animate = false,
@@ -198,7 +183,7 @@ class VerdictTalkBackTest {
 
     @Test
     fun verdictTagReadsTheWordAndABlankTextFallsBackToIt() {
-        show { SampleTags() }
+        show { GoldenTags() }
         composeRule.onNodeWithContentDescription("Threat.").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Suspicious.").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Info.").assertIsDisplayed()
@@ -220,29 +205,29 @@ class VerdictTalkBackTest {
 
     @Test
     fun checkListShowsItsHeading() {
-        show { SampleCheckListAttack() }
+        show { GoldenCheckListAttack() }
         composeRule.onNode(isHeading()).assertIsDisplayed()
         composeRule.onNodeWithText("Checks").assertIsDisplayed()
     }
 
     @Test
     fun clearCheckShowsItsName() {
-        show { SampleCheckListAttack() }
+        show { GoldenCheckListAttack() }
         composeRule.onNodeWithText("Identity requests").assertIsDisplayed()
     }
 
     @Test
     fun notSeenCheckAlwaysStatesNotVisibleAndHasNoAction() {
-        show { SampleCheckListPartial() }
+        show { GoldenCheckListPartial() }
         composeRule.onNodeWithText("Paging", substring = true).assertHasNoClickAction()
-        composeRule.onAllNodes(hasText("Not visible", substring = true)).assertCountEquals(2)
+        composeRule.onAllNodes(hasText("Unseen", substring = true)).assertCountEquals(2)
         composeRule.onAllNodes(hasText("normal", substring = true, ignoreCase = true)).assertCountEquals(0)
     }
 
     @Test
     fun emptyCheckListSaysThereAreNoResultsYet() {
-        show { SampleCheckListEmpty() }
-        composeRule.onNodeWithText("No check results yet").assertIsDisplayed()
+        show { GoldenCheckListEmpty() }
+        composeRule.onNodeWithText("Check results: none yet").assertIsDisplayed()
     }
 
     @Test
@@ -254,7 +239,7 @@ class VerdictTalkBackTest {
                 operator = "Carrier A",
                 netType = ChartNetworkType.FiveG,
                 dbm = -87,
-                bars = sampleBars,
+                bars = goldenBars,
                 encryption = Encryption.Encrypted,
                 chartSummary = "Signal steady in the last hour",
                 onClick = { opened++ },
@@ -280,7 +265,7 @@ class VerdictTalkBackTest {
         show {
             Column {
                 SimRow(sim = 0, operator = null, netType = null, dbm = null, bars = emptyList(), encryption = Encryption.Unknown)
-                SimRow(sim = -5, operator = "Carrier A", netType = ChartNetworkType.FourG, dbm = -100, bars = sampleBars, encryption = Encryption.Encrypted)
+                SimRow(sim = -5, operator = "Carrier A", netType = ChartNetworkType.FourG, dbm = -100, bars = goldenBars, encryption = Encryption.Encrypted)
             }
         }
         composeRule.onNodeWithContentDescription("SIM. Network type Unknown. — dBm. Encryption not visible.").assertIsDisplayed()
@@ -306,7 +291,7 @@ class VerdictTalkBackTest {
 
     @Test
     fun strengthMeterReadsOnlyItsWord() {
-        show { SampleMeters() }
+        show { GoldenMeters() }
         composeRule.onNodeWithContentDescription("Strong").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Medium").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Weak").assertIsDisplayed()
@@ -314,7 +299,7 @@ class VerdictTalkBackTest {
 
     @Test
     fun reasonRowsReadTitleSubAndStrengthAsOneItem() {
-        show { SampleReasons() }
+        show { GoldenReasons() }
         composeRule.onNodeWithContentDescription("Encryption switched off. Networks almost never do this. Strong.")
             .assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Known cell. Used most days. Lowers concern.")
@@ -323,7 +308,7 @@ class VerdictTalkBackTest {
 
     @Test
     fun caveatListShowsTheNounHeadingEachCauseAndACarefulDefault() {
-        show { SampleCaveat() }
+        show { GoldenCaveat() }
         composeRule.onAllNodesWithText("Can also happen when").assertCountEquals(2)
         composeRule.onNodeWithText("A new cell alone is normal. Encryption off is not.")
             .assertIsDisplayed()
@@ -332,7 +317,7 @@ class VerdictTalkBackTest {
 
     @Test
     fun metricTileReadsLabelValueTrendAndNote() {
-        show { SampleMetricTiles() }
+        show { GoldenMetricTiles() }
         composeRule.onNodeWithContentDescription("Restarts this week: 1. Down 2 from last week. Fri 22:15.")
             .assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Battery use: 1.2 %. per day.").assertIsDisplayed()
@@ -340,7 +325,7 @@ class VerdictTalkBackTest {
 
     @Test
     fun metricTileWithoutAValueShowsADashAndTheReasonAndNoTrend() {
-        show { SampleMetricTiles() }
+        show { GoldenMetricTiles() }
         composeRule.onNodeWithContentDescription("Paging rate: not measured. Needs modem data.").assertIsDisplayed()
         composeRule.onAllNodes(descriptionContains("from last week") and descriptionStartsWith("Paging rate"))
             .assertCountEquals(0)
@@ -349,7 +334,7 @@ class VerdictTalkBackTest {
     @Test
     fun metricTileWithoutAReasonUsesTheDefaultExplanation() {
         show { MetricTile(label = "Battery use", value = " ", unit = null, trend = NjDelta(NjDeltaDirection.Same, "")) }
-        composeRule.onNodeWithContentDescription("Battery use: not measured. Not measured on this phone.")
+        composeRule.onNodeWithContentDescription("Battery use: not measured. Unmeasured on this phone.")
             .assertIsDisplayed()
     }
 
@@ -387,7 +372,7 @@ class VerdictTalkBackTest {
 
     @Test
     fun everyCheckTileIsReadOnce() {
-        show { SampleCheckListAttack() }
+        show { GoldenCheckListAttack() }
         composeRule.onAllNodesWithText("Encryption").assertCountEquals(1)
     }
 

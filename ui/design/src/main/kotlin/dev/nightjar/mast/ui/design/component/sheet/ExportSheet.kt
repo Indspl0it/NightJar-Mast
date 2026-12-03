@@ -31,7 +31,7 @@ import dev.nightjar.mast.ui.design.icon.NjSymbol
 import dev.nightjar.mast.ui.design.icon.NjSymbolStyle
 import dev.nightjar.mast.ui.design.theme.NjMastTheme
 
-/* Export sheet geometry : format rows 56 dp, 14/12 dp side padding, 22 dp radio glyph. */
+/* Export sheet geometry (Export sheet mockup): format rows 56 dp, 14/12 dp side padding, 22 dp radio glyph. */
 private const val MASK_ROW = 0
 private const val LOCATION_ROW = 1
 private val OPTION_MIN_HEIGHT = 56.dp
@@ -42,7 +42,7 @@ private val OPTION_GAP = 12.dp
 private val OPTION_RADIO = 22.dp
 private val SECTION_GAP = 8.dp
 
-/** The formats in the order the sheet lists them. */
+/** The formats in the order the mockup lists them. */
 private val FORMAT_ORDER: List<ExportFormat> = listOf(ExportFormat.Summary, ExportFormat.FullLog, ExportFormat.EvidencePack)
 
 /** What each format holds, shown under its name. */
@@ -54,7 +54,7 @@ internal fun ExportFormat.subRes(): Int = when (this) {
 }
 
 /**
- * Export sheet: title and [subtitle] as the effect line, an optional Range
+ * Export sheet (Export sheet mockup): title and [subtitle] as the effect line, an optional Range
  * control, the Format radio rows, the Privacy switch rows, the size line, Cancel and Share, and the
  * limit line. `surface2` rows inside the `surface1` sheet; no outlines, no tiles.
  *

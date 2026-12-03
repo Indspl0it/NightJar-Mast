@@ -10,25 +10,23 @@
     <string name="design_verdict_word_starting">Starting</string>
     <!-- Hero word when some data is not visible. It is not a clear result. -->
     <string name="design_verdict_word_partial">Some data is not visible</string>
-    <!-- Hero word when no data source sends data. It is not a clear result. -->
-    <string name="design_verdict_word_blind">The modem is not visible</string>
     <!-- Hero word when the verdict has a code this app version does not know. It is not a clear result. -->
     <string name="design_verdict_word_unknown_verdict">Cannot read the verdict</string>
 
     <!-- Title of the check list on the status screen. -->
     <string name="design_verdict_checks_title">Checks</string>
     <!-- Row title when there are no check results yet. -->
-    <string name="design_verdict_checks_empty_title">No check results yet</string>
+    <string name="design_verdict_checks_empty_title">Check results: none yet</string>
     <!-- Spoken state of a check that found nothing. -->
     <string name="design_verdict_check_clear">Clear</string>
     <!-- Spoken state of a check that could not see its data. -->
-    <string name="design_verdict_check_not_seen">Not visible</string>
+    <string name="design_verdict_check_not_seen">Unseen</string>
     <!-- Line of a check that could not see its data, when there is no reason. -->
-    <string name="design_verdict_check_not_seen_line">Not visible. This phone does not show this data to NightJar.</string>
+    <string name="design_verdict_check_not_seen_line">Unseen. This phone does not show this data to NightJar.</string>
     <!-- Spoken reason of a check that could not see its data, when there is no reason. -->
     <string name="design_verdict_check_not_seen_cause">This phone does not show this data to NightJar.</string>
     <!-- Line of a check that could not see its data. 1 = the reason, for example "Modem data is off". -->
-    <string name="design_verdict_check_not_seen_reason">Not visible · %1$s</string>
+    <string name="design_verdict_check_not_seen_reason">Unseen · %1$s</string>
 
     <!-- SIM eyebrow without a carrier name. 1 = SIM slot number. -->
     <string name="design_verdict_sim">SIM %1$d</string>
@@ -44,8 +42,9 @@
     <string name="design_verdict_sim_unknown_operator_cd">SIM, %1$s</string>
     <!-- Encryption states of a SIM. -->
     <string name="design_verdict_encrypted">Encrypted</string>
-    <string name="design_verdict_not_encrypted">Not encrypted</string>
+    <string name="design_verdict_not_encrypted">Unencrypted</string>
     <string name="design_verdict_encryption_unknown">Encryption not visible</string>
+    <string name="design_verdict_modem_logs_encrypted">Modem logs encrypted</string>
 
     <!-- Strength words of a reason. -->
     <string name="design_verdict_strength_strong">Strong</string>
@@ -60,7 +59,7 @@
     <string name="design_verdict_caveat_default">Harmless cause possible.</string>
 
     <!-- Metric tile line when there is no value and no reason. -->
-    <string name="design_verdict_metric_not_measured">Not measured on this phone.</string>
+    <string name="design_verdict_metric_not_measured">Unmeasured on this phone.</string>
     <!-- Spoken value of a metric that is not measured. -->
     <string name="design_verdict_metric_not_measured_word">not measured</string>
     <!-- Spoken metric. 1 = label, 2 = value. -->
@@ -82,10 +81,9 @@
     <!-- Monitoring pill words. -->
     <string name="design_verdict_monitoring_live">Live</string>
     <string name="design_verdict_monitoring_limited">Limited</string>
-    <string name="design_verdict_monitoring_not_watching">Not monitored</string>
     <string name="design_verdict_monitoring_starting">Starting</string>
     <!-- Second line of a check tile that this phone does not show. -->
-    <string name="design_verdict_check_not_visible_tile">Not visible</string>
+    <string name="design_verdict_check_not_visible_tile">Unseen</string>
     <!-- Detail after the state word of the monitoring strip. 1 = technical line, for example "Modem log: not readable". -->
     <string name="design_verdict_strip_detail">· %1$s</string>
 </resources>

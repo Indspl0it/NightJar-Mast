@@ -21,12 +21,12 @@ import dev.nightjar.mast.ui.design.chart.core.ChartNetworkType
 import dev.nightjar.mast.ui.design.theme.NjMastTheme
 
 /*
- * Sample content of the kit for the TalkBack tests. It mirrors the debug previews, but lives in the
+ * Content of the kit goldens and TalkBack tests. It mirrors the debug previews, but lives in the
  * test source set so that the unit tests of every build type compile. Labels that the kit owns
  * come from strings_kit.xml. The other text is test fixture text with synthetic values only.
  */
 
-internal val sampleNavItems: List<NjNavItem> = listOf(
+internal val goldenNavItems: List<NjNavItem> = listOf(
     NjNavItem(label = "Status", icon = "shield"),
     NjNavItem(label = "Timeline", icon = "timeline", unread = 3),
     NjNavItem(label = "Map", icon = "map"),
@@ -35,7 +35,7 @@ internal val sampleNavItems: List<NjNavItem> = listOf(
 )
 
 @Composable
-internal fun SampleTopBars() {
+internal fun GoldenTopBars() {
     Column {
         NjTopBar(title = "Evidence", onBack = {})
         NjTopBar(
@@ -50,12 +50,12 @@ internal fun SampleTopBars() {
 }
 
 @Composable
-internal fun SampleNavBar() {
-    NjNavBar(items = sampleNavItems, selectedIndex = 0, onSelect = {})
+internal fun GoldenNavBar() {
+    NjNavBar(items = goldenNavItems, selectedIndex = 0, onSelect = {})
 }
 
 @Composable
-internal fun SampleRows() {
+internal fun GoldenRows() {
     NjGroupedList(items = listOf(0, 1, 2)) { index ->
         when (index) {
             0 -> NjRow(
@@ -73,7 +73,7 @@ internal fun SampleRows() {
 }
 
 @Composable
-internal fun SampleSectionAndCard() {
+internal fun GoldenSectionAndCard() {
     Column(verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.s)) {
         NjSection(title = "Checks", linkLabel = "See all", onLink = {})
         NjCard {
@@ -86,7 +86,7 @@ internal fun SampleSectionAndCard() {
 }
 
 @Composable
-internal fun SampleSegmentedAndChips() {
+internal fun GoldenSegmentedAndChips() {
     Column(verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.m)) {
         NjSegmented(
             segments = listOf(NjSegment("Detect"), NjSegment("Prevent"), NjSegment("Lockdown")),
@@ -106,7 +106,7 @@ internal fun SampleSegmentedAndChips() {
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
-internal fun SampleTags() {
+internal fun GoldenTags() {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.s),
         verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.s),
@@ -120,7 +120,7 @@ internal fun SampleTags() {
 }
 
 @Composable
-internal fun SampleButtonsAndSwitches() {
+internal fun GoldenButtonsAndSwitches() {
     Column(verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.m)) {
         NjButton(text = "Lock down", onClick = {}, style = NjButtonStyle.Primary)
         Row(horizontalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.m)) {
@@ -136,15 +136,15 @@ internal fun SampleButtonsAndSwitches() {
 }
 
 @Composable
-internal fun SampleDisclosure(expanded: Boolean) {
+internal fun GoldenDisclosure(expanded: Boolean) {
     NjDisclosure(summary = "3 more checks", expanded = expanded, onExpandedChange = {}) {
         Text(text = "Cell identity", style = NjMastTheme.type.body, color = NjMastTheme.colors.text2)
     }
 }
 
 @Composable
-internal fun SampleSheet() {
-    Box(modifier = Modifier.height(SAMPLE_SHEET_HEIGHT)) {
+internal fun GoldenSheet() {
+    Box(modifier = Modifier.height(GOLDEN_SHEET_HEIGHT)) {
         NjSheetScaffold(paneTitle = "Lock down SIM 1", onDismiss = {}) {
             Text(text = "Lock down SIM 1", style = NjMastTheme.type.topTitle, color = NjMastTheme.colors.text1)
             NjButton(text = "Lock down", onClick = {})
@@ -153,10 +153,10 @@ internal fun SampleSheet() {
     }
 }
 
-private val SAMPLE_SHEET_HEIGHT = 420.dp
+private val GOLDEN_SHEET_HEIGHT = 420.dp
 
 @Composable
-internal fun SampleData() {
+internal fun GoldenData() {
     Column(verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.l)) {
         NjMonoGrid(
             entries = listOf(
@@ -168,8 +168,8 @@ internal fun SampleData() {
     }
 }
 
-/** Fixed snackbar content, so tests show a snackbar without a running host. */
-private class SampleSnackbarData(text: String, action: String) : SnackbarData {
+/** Fixed snackbar content, so goldens show a snackbar without a running host. */
+private class GoldenSnackbarData(text: String, action: String) : SnackbarData {
     override val visuals: SnackbarVisuals = object : SnackbarVisuals {
         override val message: String = text
         override val actionLabel: String = action
@@ -183,6 +183,6 @@ private class SampleSnackbarData(text: String, action: String) : SnackbarData {
 }
 
 @Composable
-internal fun SampleSnackbar() {
-    NjSnackbar(SampleSnackbarData(text = "Link opened in Status", action = "Show"))
+internal fun GoldenSnackbar() {
+    NjSnackbar(GoldenSnackbarData(text = "Link opened in Status", action = "Show"))
 }

@@ -6,7 +6,7 @@ import dev.nightjar.mast.ui.design.component.protect.RadioAllowance
 import dev.nightjar.mast.ui.design.component.protect.RadioMatrixRow
 
 /*
- * Sample content of the sheets for the TalkBack tests, taken from the design Shield, Lockdown and Export
+ * Content of the sheet goldens and TalkBack tests, taken from the design Shield, Lockdown and Export
  * sheets. Labels the components own come from strings_protect_components.xml. The other text is test
  * fixture text with synthetic values only.
  */
@@ -18,7 +18,7 @@ internal val sheetStops: List<String> = listOf("2G and 3G", "Unknown cells", "Un
 internal val sheetDurations: List<String> = listOf("1 hour", "Until I leave here", "Until I stop")
 
 @Composable
-internal fun SampleLockdownSheet(
+internal fun GoldenLockdownSheet(
     simSlot: Int? = 1,
     selectedDuration: Int = 1,
     keeps: List<String> = sheetKeeps,
@@ -62,7 +62,7 @@ internal val sheetLockdownPreview: List<RadioMatrixRow> = listOf(1, 2).map { slo
 }
 
 @Composable
-internal fun SampleExportSheet(
+internal fun GoldenExportSheet(
     format: ExportFormat? = ExportFormat.Summary,
     maskIdentifiers: Boolean = true,
     sizeLine: String? = "Summary · 14:01–14:05 · About 180 KB",

@@ -22,12 +22,11 @@ import dev.nightjar.mast.ui.design.R
 import dev.nightjar.mast.ui.design.theme.NjColors
 import dev.nightjar.mast.ui.design.theme.NjMastTheme
 
-/** The word of the pill for [monitoring]: Live, Limited, Not watching or Starting. */
+/** The word of the pill for [monitoring]: Live, Limited or Starting. */
 @StringRes
 internal fun Monitoring.pillWordRes(): Int = when (this) {
     Monitoring.Live -> R.string.design_verdict_monitoring_live
     Monitoring.Degraded -> R.string.design_verdict_monitoring_limited
-    Monitoring.Blind -> R.string.design_verdict_monitoring_not_watching
     Monitoring.Starting -> R.string.design_verdict_monitoring_starting
 }
 
@@ -37,10 +36,10 @@ internal fun Monitoring.pillWordRes(): Int = when (this) {
  */
 internal fun NjColors.pillDot(monitoring: Monitoring): Color = when (monitoring) {
     Monitoring.Live -> primary
-    Monitoring.Degraded, Monitoring.Blind, Monitoring.Starting -> text3
+    Monitoring.Degraded, Monitoring.Starting -> text3
 }
 
-/* Kit pill geometry: 28 dp high, 12 dp side padding, 6 dp gap, 7 dp dot. */
+/* Kit pill geometry (kit.css `.pill`): 28 dp high, 12 dp side padding, 6 dp gap, 7 dp dot. */
 internal val PILL_HEIGHT = 28.dp
 internal val PILL_DOT = 7.dp
 private val PILL_SIDE = 12.dp
@@ -48,7 +47,7 @@ private val PILL_GAP = 6.dp
 
 /**
  * Monitoring pill for the top bar of the Status tab: a fully round `surface2` pill with a dot and one
- * word (Live, Limited, Not watching, Starting). With [onClick] it opens the Monitoring screen. The
+ * word (Live, Limited, Starting). With [onClick] it opens the Monitoring screen. The
  * word is always there, so the dot colour never carries the meaning alone.
  */
 @Composable

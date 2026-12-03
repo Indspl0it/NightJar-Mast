@@ -59,14 +59,18 @@ private val CARD_VERTICAL = 16.dp
 private val CARD_GAP = 14.dp
 private val BUTTON_SIDE = 12.dp
 
+/* Space between the sub-lines and the [NjHeaderCard] `below` content. */
+private val BELOW_GAP = 10.dp
+
 /** Most sub-lines a header card shows. More would push the screen's content down. */
 const val NJ_HEADER_MAX_SUB_LINES: Int = 2
 
 /**
- * Header card: the first block of every screen that has a state. `surface1`,
+ * Header card (frozen language §5): the first block of every screen that has a state. `surface1`,
  * 26 dp corners, a 48 dp tonal circle badge with a filled icon, a 22 sp medium title, up to
  * [NJ_HEADER_MAX_SUB_LINES] sub-lines, and an optional [action] (a compact tonal button) or [trailing]
- * content (a switch) at the end, all centred vertically.
+ * content (a switch) at the end, all centred vertically. [below] is optional content under the
+ * sub-lines, in the text column (a small meter).
  *
  * A [NjBadgeTone.Mid] or [NjBadgeTone.Hi] badge counts as the screen's one severity mark. Blank
  * sub-lines are dropped. A blank [title] draws nothing.
@@ -81,6 +85,7 @@ fun NjHeaderCard(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    below: (@Composable () -> Unit)? = null,
 ) {
     if (title.isBlank()) return
     val colors = NjMastTheme.colors
@@ -104,7 +109,7 @@ fun NjHeaderCard(
             .background(colors.surface1)
             .padding(horizontal = CARD_SIDE, vertical = CARD_VERTICAL),
     ) {
-        // The button sits at the end of the row. When the title would not fit on one line
+        // The mockup puts the button at the end of the row. When the title would not fit on one line
         // next to a text button, the button moves under the text, so the title and the sub-lines keep the
         // width. A switch (trailing) is small and always stays at the end.
         val textWidth = maxWidth - NjMastTheme.sizes.heroBadge - CARD_GAP
@@ -149,6 +154,9 @@ fun NjHeaderCard(
                     modifier = Modifier.semantics { heading() },
                 )
                 lines.forEach { line -> Text(text = line, style = type.sub, color = colors.text2) }
+                if (below != null) {
+                    Box(modifier = Modifier.padding(top = BELOW_GAP)) { below() }
+                }
                 if (stack && action != null) {
                     Box(modifier = Modifier.padding(top = 5.dp)) { action() }
                 }

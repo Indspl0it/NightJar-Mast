@@ -2,11 +2,12 @@
 
 plugins {
     alias(libs.plugins.nightjar.android.library.compose)
+    alias(libs.plugins.roborazzi)
 }
 
 android {
     testOptions {
-        // Robolectric tests read the fonts and other resources of this module.
+        // Robolectric and the screenshot tests read the fonts and other resources of this module.
         unitTests.isIncludeAndroidResources = true
     }
 }
@@ -22,7 +23,7 @@ dependencies {
     // BackHandler closes the kit sheet on the system back gesture.
     implementation(libs.androidx.activity.compose)
 
-    // Compose test harness and accessibility checks in src/testFixtures, shared by every UI module's tests.
+    // Screenshot and accessibility harness in src/testFixtures, shared by every UI module's tests.
     testFixturesApi(project(":core:api"))
     testFixturesApi(testFixtures(project(":core:api")))
     testFixturesApi(platform(libs.androidx.compose.bom))
@@ -35,6 +36,9 @@ dependencies {
     testFixturesApi(libs.androidx.compose.ui.text)
     testFixturesApi(libs.androidx.compose.ui.test.junit4)
     testFixturesApi(libs.robolectric)
+    testFixturesApi(libs.roborazzi)
+    testFixturesApi(libs.roborazzi.compose)
+    testFixturesApi(libs.roborazzi.junit.rule)
     testFixturesApi(libs.junit4)
     testFixturesApi(libs.truth)
 }

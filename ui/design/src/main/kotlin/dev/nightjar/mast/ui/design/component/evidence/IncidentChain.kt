@@ -39,7 +39,7 @@ data class IncidentStep(
     val kind: IncidentStepKind = IncidentStepKind.Event,
 )
 
-/* Kit chain marker: 20 dp circle, 1.5 dp ring. */
+/* Kit chain marker (`.cstep .nm` on the Incident mockups): 20 dp circle, 1.5 dp ring. */
 private val STEP_MARKER = 20.dp
 private val STEP_RING = 1.5.dp
 

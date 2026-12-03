@@ -51,13 +51,13 @@ data class NjNavItem(
     val unread: Int = 0,
 )
 
-/* Kit badge geometry: 16 dp high, 38 dp from the pill start, 4 dp side padding. */
+/* Kit badge geometry (kit.css .n-badge): 16 dp high, 38 dp from the pill start, 4 dp side padding. */
 private val BADGE_HEIGHT = 16.dp
 private val BADGE_START = 38.dp
 private val BADGE_PADDING = 4.dp
 
 /**
- * Kit bottom navigation: 80 dp high, five equal items, `navBg` (surface 1) with no top line. The active item has a 64 x 32 dp `primaryContainer` pill with the filled
+ * Kit bottom navigation (kit.css `.n-nav`): 80 dp high, five equal items, `navBg` (surface 1) with no top line. The active item has a 64 x 32 dp `primaryContainer` pill with the filled
  * glyph in `primary`. TalkBack reads "<label>, <n> unread" when an item has unread items.
  *
  * A [selectedIndex] outside the items selects no item, for screens that are not a tab. Unread

@@ -13,11 +13,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 /*
- * Sample content of the new kit components. Text is fixture text with synthetic values only.
+ * Content of the goldens of the new kit components. Text is fixture text with synthetic values only.
  */
 
 @Composable
-internal fun SampleHeaderCards() {
+internal fun GoldenHeaderCards() {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         NjHeaderCard(
             title = "Secure",
@@ -50,7 +50,7 @@ internal fun SampleHeaderCards() {
 }
 
 @Composable
-internal fun SampleBannerLimitEmpty() {
+internal fun GoldenBannerLimitEmpty() {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         NjSectionLabel(title = "Checks", aside = "8 of 9 live")
         NjSectionLabel(title = "Last 7 days", linkLabel = "Timeline", onLink = {})
@@ -74,7 +74,7 @@ internal fun SampleBannerLimitEmpty() {
 }
 
 @Composable
-internal fun SampleTileGrid() {
+internal fun GoldenTileGrid() {
     NjTileGrid(
         tiles = listOf(
             NjTile(name = "Encryption", icon = "lock"),
@@ -89,7 +89,7 @@ internal fun SampleTileGrid() {
 }
 
 @Composable
-internal fun SampleKeyValueCodeField() {
+internal fun GoldenKeyValueCodeField() {
     var name by remember { mutableStateOf("Home") }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         NjKeyValueGroup(
@@ -114,7 +114,7 @@ internal fun SampleKeyValueCodeField() {
 }
 
 @Composable
-internal fun SampleStepper() {
+internal fun GoldenStepper() {
     NjStepper(
         steps = listOf(
             NjStep(title = "Root", detail = "Reads the modem and applies changes.", done = true, status = "Granted"),
@@ -133,7 +133,7 @@ internal fun SampleStepper() {
 }
 
 @Composable
-internal fun SampleStatusRows() {
+internal fun GoldenStatusRows() {
     NjGroupedList(items = listOf(0, 1, 2, 3, 4)) { index ->
         when (index) {
             0 -> NjRow(title = "2G off", sub = "Read back 14:02", status = NjRowStatus.Applied)
@@ -151,7 +151,7 @@ internal fun SampleStatusRows() {
 }
 
 @Composable
-internal fun SampleNavRailAndButtons() {
+internal fun GoldenNavRailAndButtons() {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         NjButton(text = "Turn on", onClick = {}, style = NjButtonStyle.Primary)
         NjButtonRow {
@@ -170,7 +170,7 @@ internal fun SampleNavRailAndButtons() {
             onChipClick = {},
         )
         Row(Modifier.height(360.dp)) {
-            NjNavRail(items = sampleNavItems, selectedIndex = 0, onSelect = {})
+            NjNavRail(items = goldenNavItems, selectedIndex = 0, onSelect = {})
         }
     }
 }

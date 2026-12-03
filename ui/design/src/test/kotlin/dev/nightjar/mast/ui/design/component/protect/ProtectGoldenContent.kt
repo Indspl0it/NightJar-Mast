@@ -9,17 +9,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 /*
- * Sample content of the protect components for the TalkBack tests, taken from the design Protect and Map screens.
+ * Content of the protect goldens and TalkBack tests, taken from the design Protect and Map screens.
  * Labels the components own come from strings_protect_components.xml.
  */
 
 @Composable
-internal fun SampleLevels(level: ProtectLevel? = ProtectLevel.Guard) {
+internal fun GoldenLevels(level: ProtectLevel? = ProtectLevel.Guard) {
     LevelSegment(level = level, onSelect = {})
 }
 
 @Composable
-internal fun SampleTowerPins() {
+internal fun GoldenTowerPins() {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             TowerPin(kind = TowerPinKind.Known, label = "Home cell")

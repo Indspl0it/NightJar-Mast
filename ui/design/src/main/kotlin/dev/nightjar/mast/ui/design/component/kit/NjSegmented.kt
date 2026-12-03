@@ -54,7 +54,7 @@ internal fun segmentShape(index: Int, count: Int, selected: Boolean, shapes: NjS
 }
 
 /**
- * Kit connected button group: equal segments 40 dp high with 2 dp gaps,
+ * Kit connected button group (frozen language §5): equal segments 40 dp high with 2 dp gaps,
  * rounded outer ends, no outline and no check mark. The selected segment is `primaryContainer`
  * with `primary` text. The others are `surface2` with `text2` text. Labels stay on one line; when a
  * word does not fit, the segments stack in a column. A selected segment shows its glyph filled.

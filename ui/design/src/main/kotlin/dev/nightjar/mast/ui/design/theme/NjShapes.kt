@@ -6,7 +6,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.dp
 
 /**
- * The NightJar Mast corner shapes, from the design system.
+ * The NightJar Mast corner shapes, from the frozen design language.
  *
  * A grouped list has 26 dp outer corners and 6 dp inner corners, with a 2 dp gap
  * ([NjSpacing.groupedListGap]) between items. Use [groupedSingle], [groupedFirst], [groupedMiddle]
@@ -113,7 +113,7 @@ internal val njShapes: NjShapes = NjShapes(
 )
 
 /**
- * Maps the shapes onto Material 3 [Shapes], so M3 primitives use the design system corners.
+ * Maps the shapes onto Material 3 [Shapes], so M3 primitives use the design language corners.
  *
  * The tag, chip and network chip shapes are fully round, so they do not map to an M3 size role: an M3
  * container that uses a small or medium role would turn into a pill. The roles climb the kit radii

@@ -87,7 +87,7 @@ enum class GlossaryEntry(
 
 /**
  * Words of the NightJar interface that the Guide legend lists, each with one plain sentence. The set
- * follows the glossary: verdicts, monitoring states, "Not visible", cell trust, cell,
+ * follows the glossary of the redesign: verdicts, monitoring states, "Not visible", cell trust, cell,
  * change states and access parts. The retired words (Blind, Degraded, Unknown on this phone, Alert pin)
  * are not here.
  */
@@ -98,7 +98,6 @@ enum class LegendTerm(@StringRes internal val term: Int, @StringRes internal val
     Note(R.string.design_legend_note, R.string.design_legend_note_text),
     Live(R.string.design_legend_live, R.string.design_legend_live_text),
     Limited(R.string.design_legend_limited, R.string.design_legend_limited_text),
-    NotWatching(R.string.design_legend_not_watching, R.string.design_legend_not_watching_text),
     Starting(R.string.design_legend_starting, R.string.design_legend_starting_text),
     NotVisible(R.string.design_legend_not_visible, R.string.design_legend_not_visible_text),
     Trusted(R.string.design_legend_trusted, R.string.design_legend_trusted_text),

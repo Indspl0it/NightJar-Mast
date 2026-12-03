@@ -58,7 +58,7 @@ private val ACTION_TOP = 6.dp
 private val ACTION_PULL = (-10).dp
 
 /**
- * Vertical stepper: a node per step joined
+ * Vertical stepper (mockups monitoring-live, onboarding access, guide-lsposed): a node per step joined
  * by a rail. A done step has a filled `text1` node with a check and a `text3` rail below it. A step that
  * is not done has an empty `text3` ring and a `surface4` rail. Each step says what it adds; a step that
  * is not done can carry one compact text action. The stepper only shows state: it never blocks the next

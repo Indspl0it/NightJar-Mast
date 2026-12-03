@@ -84,7 +84,7 @@ class SheetTalkBackTest {
 
     @Test
     fun lockdownTitleNamesTheSimAndIsThePaneTitle() {
-        show { SampleLockdownSheet(simSlot = 1) }
+        show { GoldenLockdownSheet(simSlot = 1) }
         composeRule.onNode(hasPaneTitle("Lockdown · SIM 1")).assertExists()
         composeRule.onNode(isHeading() and hasText("Lockdown · SIM 1")).assertIsDisplayed()
     }
@@ -92,7 +92,7 @@ class SheetTalkBackTest {
     @Test
     fun lockdownWithoutAValidSimSlotShowsThePlainTitle() {
         var slot by mutableStateOf<Int?>(null)
-        show { SampleLockdownSheet(simSlot = slot) }
+        show { GoldenLockdownSheet(simSlot = slot) }
         listOf(null, 0, -2).forEach { value ->
             slot = value
             composeRule.waitForIdle()
@@ -102,20 +102,20 @@ class SheetTalkBackTest {
 
     @Test
     fun theSheetListsOnlyTheItemsThatTheCallerNames() {
-        show { SampleLockdownSheet(keeps = listOf("Mobile data")) }
+        show { GoldenLockdownSheet(keeps = listOf("Mobile data")) }
         composeRule.onNodeWithContentDescription("Keeps working: Mobile data").assertIsDisplayed()
         composeRule.onAllNodes(hasContentDescription("Keeps working: Emergency calls")).assertCountEquals(0)
     }
 
     @Test
     fun theSheetAddsNoItemWhenTheCallerListsNothing() {
-        show { SampleLockdownSheet(keeps = emptyList()) }
+        show { GoldenLockdownSheet(keeps = emptyList()) }
         composeRule.onAllNodes(hasContentDescription("Keeps working: Emergency calls")).assertCountEquals(0)
     }
 
     @Test
     fun stopsItemsAreReadWithTheirColumn() {
-        show { SampleLockdownSheet() }
+        show { GoldenLockdownSheet() }
         sheetStops.forEach { item -> composeRule.onNodeWithContentDescription("Stops: $item").assertIsDisplayed() }
         composeRule.onNode(isHeading() and hasText("Keeps working")).assertIsDisplayed()
         composeRule.onNode(isHeading() and hasText("Stops")).assertIsDisplayed()
@@ -126,7 +126,7 @@ class SheetTalkBackTest {
         var selected by mutableIntStateOf(-1)
         var lockedDown = 0
         show {
-            SampleLockdownSheet(
+            GoldenLockdownSheet(
                 selectedDuration = selected,
                 onSelectDuration = { selected = it },
                 onLockDown = { lockedDown++ },
@@ -149,7 +149,7 @@ class SheetTalkBackTest {
     fun lockDownAndCancelWorkAtOnce() {
         var lockedDown = 0
         var cancelled = 0
-        show { SampleLockdownSheet(onLockDown = { lockedDown++ }, onCancel = { cancelled++ }) }
+        show { GoldenLockdownSheet(onLockDown = { lockedDown++ }, onCancel = { cancelled++ }) }
         composeRule.onNode(hasText("Lock down") and hasRole(Role.Button)).assertIsEnabled().performClick()
         composeRule.onNode(hasText("Cancel") and hasRole(Role.Button)).assertIsEnabled().assertTouchTarget().performClick()
         assertThat(lockedDown).isEqualTo(1)
@@ -158,7 +158,7 @@ class SheetTalkBackTest {
 
     @Test
     fun cancelSitsAtLeast12dpFromLockDown() {
-        show { SampleLockdownSheet() }
+        show { GoldenLockdownSheet() }
         val lock = composeRule.onNode(hasText("Lock down") and hasRole(Role.Button)).getUnclippedBoundsInRoot()
         val cancel = composeRule.onNode(hasText("Cancel") and hasRole(Role.Button)).getUnclippedBoundsInRoot()
         assertThat(cancel.top - lock.bottom).isAtLeast(12.dp)
@@ -168,7 +168,7 @@ class SheetTalkBackTest {
 
     @Test
     fun exportFormatsAreOneRadioGroupWithTheSelectedOneMarked() {
-        show { SampleExportSheet(format = ExportFormat.Summary) }
+        show { GoldenExportSheet(format = ExportFormat.Summary) }
         composeRule.onNode(hasPaneTitle("Export")).assertExists()
         composeRule.onNode(hasText("Summary") and hasRole(Role.RadioButton)).assertIsSelected().assertTouchTarget()
         composeRule.onNode(hasText("Evidence pack") and hasRole(Role.RadioButton)).assertIsNotSelected()
@@ -178,7 +178,7 @@ class SheetTalkBackTest {
     @Test
     fun choosingAFormatReportsItAndRetappingDoesNothing() {
         val picked = mutableListOf<ExportFormat>()
-        show { SampleExportSheet(format = ExportFormat.Summary, onFormatChange = { picked += it }) }
+        show { GoldenExportSheet(format = ExportFormat.Summary, onFormatChange = { picked += it }) }
         composeRule.onNode(hasText("Full log") and hasRole(Role.RadioButton)).performClick()
         composeRule.onNode(hasText("Summary") and hasRole(Role.RadioButton)).performClick()
         assertThat(picked).containsExactly(ExportFormat.FullLog)
@@ -188,7 +188,7 @@ class SheetTalkBackTest {
     fun shareNeedsAFormat() {
         var format by mutableStateOf<ExportFormat?>(null)
         var shared = 0
-        show { SampleExportSheet(format = format, onFormatChange = { format = it }, onShare = { shared++ }) }
+        show { GoldenExportSheet(format = format, onFormatChange = { format = it }, onShare = { shared++ }) }
         composeRule.onNodeWithText("Select a format.").assertIsDisplayed()
         composeRule.onNode(hasText("Share") and hasRole(Role.Button))
             .assertIsNotEnabled()
@@ -206,7 +206,7 @@ class SheetTalkBackTest {
 
     @Test
     fun identifierSwitchSaysWhatTheFileShows() {
-        show { SampleExportSheet(maskIdentifiers = true) }
+        show { GoldenExportSheet(maskIdentifiers = true) }
         composeRule.onNode(descriptionIs("Hide SIM and phone IDs. Recommended.") and hasRole(Role.Switch))
             .assertIsOn()
             .assertTouchTarget()
@@ -214,7 +214,7 @@ class SheetTalkBackTest {
 
     @Test
     fun identifierSwitchOffWarnsThatTheFileShowsTheIdentifiers() {
-        show { SampleExportSheet(maskIdentifiers = false) }
+        show { GoldenExportSheet(maskIdentifiers = false) }
         composeRule.onNode(
             descriptionIs("Hide SIM and phone IDs. The file shows the SIM and phone IDs.") and hasRole(Role.Switch),
         ).assertIsOff()
@@ -222,7 +222,7 @@ class SheetTalkBackTest {
 
     @Test
     fun locationSwitchReadsItsLine() {
-        show { SampleExportSheet() }
+        show { GoldenExportSheet() }
         composeRule.onNode(descriptionIs("Include cell area. Estimated area of each cell. No GPS fixes.") and hasRole(Role.Switch))
             .assertIsOff()
             .assertTouchTarget()
@@ -230,7 +230,7 @@ class SheetTalkBackTest {
 
     @Test
     fun anUnknownSizeSaysSo() {
-        show { SampleExportSheet(sizeLine = "  ") }
+        show { GoldenExportSheet(sizeLine = "  ") }
         composeRule.onNodeWithText("Size not known yet.").assertIsDisplayed()
     }
 }

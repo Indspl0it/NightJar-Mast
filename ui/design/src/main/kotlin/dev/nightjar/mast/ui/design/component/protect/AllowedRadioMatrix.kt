@@ -63,6 +63,9 @@ enum class RadioAllowance {
  *   "Familiar" when a rule allows it only on familiar networks. Blank counts as null.
  * @property encryptionText a word after the lock in the Encryption column, for example "Required" in a
  *   preview. Blank counts as null.
+ * @property modemLogsEncrypted true when the encryption state of this SIM is out of sight because the
+ *   modem logs of the phone are encrypted. With no lock and no word, the Encryption column shows the
+ *   hidden-logs icon, and the legend names it. A neutral fact, never a fault.
  * @property changedTypes network types whose allowance this row changes ([MatrixMode.Changes] only).
  * @property wifiCallingChanged true when this row changes Wi-Fi calling ([MatrixMode.Changes] only).
  */
@@ -77,9 +80,10 @@ data class RadioMatrixRow(
     val encryptionText: String? = null,
     val changedTypes: Set<ChartNetworkType> = emptySet(),
     val wifiCallingChanged: Boolean = false,
+    val modemLogsEncrypted: Boolean = false,
 )
 
-/** The two looks of the matrix. */
+/** The two looks of the matrix in the mockups. */
 sealed interface MatrixMode {
     /**
      * Allowed now (protect screen, shield and restore sheets): a filled `surface1` card, 22 dp cells
@@ -132,7 +136,7 @@ private val LABEL_SIZE = 12.sp
 private val CHANGE_LABEL_SIZE = 13.sp
 
 /**
- * The allowed-radio matrix: a header row (5G, 4G, 3G, 2G, Encryption, Wi-Fi calling) and one
+ * The allowed-radio matrix (kit `.mx`): a header row (5G, 4G, 3G, 2G, Encryption, Wi-Fi calling) and one
  * row per SIM. An allowed type is a cell filled with its network colour. A blocked type is an empty cell
  * struck through. An unknown type is a dash. It is a preview and a status: it has no controls. No row
  * draws nothing. The colours are the network ramp and neutral tokens only: the matrix adds no severity
@@ -188,7 +192,7 @@ private fun StatusMatrix(rows: List<RadioMatrixRow>, modifier: Modifier) {
                 WifiCell(row, Modifier.width(STATUS_WIFI))
             }
         }
-        StatusLegend()
+        StatusLegend(logsEncrypted = rows.any { !it.locked && it.encryptionText.isNullOrBlank() && it.modemLogsEncrypted })
     }
 }
 
@@ -346,7 +350,13 @@ private fun EncryptionCell(row: RadioMatrixRow, modifier: Modifier) {
     ) {
         if (row.locked) NjSymbol("lock", null, color = colors.text2, size = if (word != null) 15.dp else 17.dp)
         if (word != null) CellWord(word)
-        if (!row.locked && word == null) CellWord(stringResource(R.string.design_kit_no_value), colors.text3)
+        if (!row.locked && word == null) {
+            if (row.modemLogsEncrypted) {
+                NjSymbol(LOGS_ENCRYPTED_ICON, null, color = colors.text3, size = 17.dp)
+            } else {
+                CellWord(stringResource(R.string.design_kit_no_value), colors.text3)
+            }
+        }
     }
 }
 
@@ -372,7 +382,7 @@ private fun CellWord(text: String, color: Color = NjMastTheme.colors.text2) {
 }
 
 @Composable
-private fun StatusLegend() {
+private fun StatusLegend(logsEncrypted: Boolean) {
     val colors = NjMastTheme.colors
     val struck = colors.networkRampColor(ChartNetworkType.TwoG)
     Row(
@@ -392,7 +402,16 @@ private fun StatusLegend() {
             }
         }
     }
+    // On its own line: the words are longer than the other entries.
+    if (logsEncrypted) {
+        LegendEntry(stringResource(R.string.design_protect_matrix_logs_encrypted)) {
+            NjSymbol(LOGS_ENCRYPTED_ICON, null, color = colors.text3, size = 12.dp)
+        }
+    }
 }
+
+/** The icon of an encryption state that encrypted modem logs hide. */
+private const val LOGS_ENCRYPTED_ICON = "visibility_off"
 
 @Composable
 private fun LegendEntry(text: String, swatch: @Composable () -> Unit) {

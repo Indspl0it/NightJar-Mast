@@ -6,7 +6,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 
 /**
- * The NightJar Mast component sizes, from the design system.
+ * The NightJar Mast component sizes, from the frozen design language.
  *
  * Every touch target is 48 dp or larger. A chip draws 32 dp high but takes touches in 48 dp.
  */

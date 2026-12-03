@@ -23,32 +23,26 @@ class ShareAndCalendarTest {
                 ChartNetworkType.FourG to 45 * hour,
                 ChartNetworkType.FiveG to 54 * hour,
             ),
-            unknownMillis = 10 * hour,
         )
         val entries = shareEntries(share)
         assertThat(entries.map { it.type }).containsExactly(
             ChartNetworkType.FiveG, ChartNetworkType.FourG, ChartNetworkType.TwoG,
         ).inOrder()
-        // Shares are of all time, not watching included: 54 of 109 h, 45 of 109 h, 10 of 109 h.
-        assertThat(entries[0].percent).isEqualTo(50)
-        assertThat(entries[1].percent).isEqualTo(41)
+        // Shares are of all recorded time: 54 of 99 h and 45 of 99 h.
+        assertThat(entries[0].percent).isEqualTo(55)
+        assertThat(entries[1].percent).isEqualTo(45)
         assertThat(entries[2].lessThanOne).isTrue()
-        assertThat(notWatchingEntry(share)).isEqualTo(NotWatchingEntry(9, false))
     }
 
     @Test
-    fun noUnknownTimeGivesNoNotWatchingEntryAndSharesOfKnownTime() {
+    fun entriesAreSharesOfRecordedTime() {
         val share = NetworkShare(mapOf(ChartNetworkType.FiveG to 29 * hour, ChartNetworkType.FourG to 71 * hour))
-        assertThat(notWatchingEntry(share)).isNull()
         assertThat(shareEntries(share).map { it.percent }).containsExactly(29, 71).inOrder()
     }
 
     @Test
-    fun noKnownTimeGivesNoEntries() {
-        val share = NetworkShare(emptyMap(), unknownMillis = hour)
-        assertThat(shareEntries(share)).isEmpty()
-        assertThat(notWatchingEntry(share)).isEqualTo(NotWatchingEntry(100, false))
-        assertThat(notWatchingEntry(NetworkShare(emptyMap()))).isNull()
+    fun noTimeGivesNoEntries() {
+        assertThat(shareEntries(NetworkShare(emptyMap()))).isEmpty()
     }
 
     @Test
@@ -60,7 +54,6 @@ class ShareAndCalendarTest {
     fun partsFillTheWidthAndKeepTheMinimumForTinyShares() {
         val share = NetworkShare(
             mapOf(ChartNetworkType.FourG to 1_000_000L, ChartNetworkType.TwoG to 10L),
-            unknownMillis = 500_000L,
         )
         val parts = shareParts(share, width = 100f, minPiece = 2f)
         assertThat(parts.first().x1).isEqualTo(0f)
@@ -68,7 +61,6 @@ class ShareAndCalendarTest {
         val twoG = parts.first { it.key == ChartNetworkType.TwoG }
         assertThat(twoG.x2 - twoG.x1).isAtLeast(2f - 1e-3f)
         for (i in 1 until parts.size) assertThat(parts[i].x1).isEqualTo(parts[i - 1].x2)
-        assertThat(parts.last().key).isNull()
     }
 
     @Test

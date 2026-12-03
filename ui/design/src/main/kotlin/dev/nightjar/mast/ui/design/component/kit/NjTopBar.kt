@@ -110,7 +110,7 @@ fun NjTopBar(
 }
 
 /**
- * Kit icon button: a 48 dp round hit area with a 24 dp [icon] glyph in `text2`.
+ * Kit icon button (kit.css `.n-ib`): a 48 dp round hit area with a 24 dp [icon] glyph in `text2`.
  * [icon] is a Material Symbols name. Unknown names draw the fallback glyph.
  * Every icon-only button needs a [contentDescription]. A blank one is a programming error.
  */

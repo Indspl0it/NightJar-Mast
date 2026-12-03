@@ -31,8 +31,8 @@ class NjSymbolsTest {
     }
 
     @Test
-    fun nameListHoldsEveryDesignIcon() {
-        val designIcons = listOf(
+    fun nameListHoldsEveryIconOfTheRedesignMockups() {
+        val redesignIcons = listOf(
             "add_circle", "alarm", "apps", "bluetooth", "calculate", "calendar_today", "cancel", "check_box",
             "check_box_outline_blank", "chevron_left", "circle", "close", "code", "contrast", "data_object",
             "database", "delete", "do_not_disturb_on", "download_for_offline", "edit", "error", "expand_less",
@@ -45,7 +45,7 @@ class NjSymbolsTest {
             "visibility_off", "wb_twilight", "wifi", "wifi_1_bar", "wifi_calling", "work",
             "alt_route", "content_copy", "explore", "manage_search", "task_alt", "volume_up",
         )
-        assertThat(NjSymbols.names).containsAtLeastElementsIn(designIcons)
+        assertThat(NjSymbols.names).containsAtLeastElementsIn(redesignIcons)
     }
 
     @Test

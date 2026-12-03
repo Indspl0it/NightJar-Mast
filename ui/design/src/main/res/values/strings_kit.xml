@@ -41,5 +41,5 @@
     <string name="design_kit_status_held">Held</string>
     <string name="design_kit_status_failed">Failed</string>
     <string name="design_kit_status_paused">Paused</string>
-    <string name="design_kit_status_not_on_phone">Not on this phone</string>
+    <string name="design_kit_status_not_on_phone">Absent on this phone</string>
 </resources>

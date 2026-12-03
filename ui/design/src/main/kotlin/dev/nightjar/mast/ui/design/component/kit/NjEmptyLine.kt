@@ -21,7 +21,7 @@ private val EMPTY_PADDING = 18.dp
 private val EMPTY_GAP = 12.dp
 
 /**
- * Empty line: one `surface1` card with 26 dp corners, an
+ * Empty line (kit `.emptyline` on the Status mockups): one `surface1` card with 26 dp corners, an
  * optional [icon] in `text3` and the text in `text2`. It stands in for an empty list and names what
  * is empty ("No incidents · 7 days"). There is no illustration and no button. A blank text draws
  * nothing.

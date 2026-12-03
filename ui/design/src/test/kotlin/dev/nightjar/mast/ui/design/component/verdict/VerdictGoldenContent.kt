@@ -17,35 +17,35 @@ import dev.nightjar.mast.ui.design.component.kit.NjGroupedList
 import dev.nightjar.mast.ui.design.theme.NjMastTheme
 
 /*
- * Sample content of the verdict components for the TalkBack tests, taken from the design Status, Status-Clear, Incident
+ * Content of the verdict goldens and TalkBack tests, taken from the design Status, Status-Clear, Incident
  * and Health screens. Labels the components own come from strings_verdict.xml. The other text is test
  * fixture text with synthetic values only.
  */
 
-internal val sampleAttackChecks: List<CheckItem> = listOf(
+internal val goldenAttackChecks: List<CheckItem> = listOf(
     CheckItem("Encryption", "Off for 3 min on SIM 1", CheckStatus.Flagged(VerdictLevel.LikelyAttack), onClick = {}),
     CheckItem("Network type", "5G to 2G at 14:02", CheckStatus.Flagged(VerdictLevel.WorthALook), onClick = {}),
     CheckItem("Paging", "6× your usual on SIM 2", CheckStatus.Flagged(VerdictLevel.WorthALook), onClick = {}),
     CheckItem("Identity requests", "Normal today", CheckStatus.Clear, onClick = {}),
 )
 
-internal val samplePartialChecks: List<CheckItem> = listOf(
+internal val goldenPartialChecks: List<CheckItem> = listOf(
     CheckItem("Encryption", "On for both SIMs", CheckStatus.Clear, onClick = {}),
     CheckItem("Network type", "5G on both SIMs", CheckStatus.Clear, onClick = {}),
     CheckItem("Paging", "Modem data is off", CheckStatus.NotSeen),
     CheckItem("Identity requests", "", CheckStatus.NotSeen),
 )
 
-internal val sampleClearChecks: List<CheckStatus> = List(4) { CheckStatus.Clear }
+internal val goldenClearChecks: List<CheckStatus> = List(4) { CheckStatus.Clear }
 
-internal val sampleSparkline: List<Float> = listOf(3f, 3.2f, 3.1f, 3.6f, 3.4f, 3.9f, 4.1f, 3.8f, 4.2f, 4.4f)
+internal val goldenSparkline: List<Float> = listOf(3f, 3.2f, 3.1f, 3.6f, 3.4f, 3.9f, 4.1f, 3.8f, 4.2f, 4.4f)
 
 @Composable
-internal fun SampleHeroAttack() {
+internal fun GoldenHeroAttack() {
     VerdictHero(
         verdict = VerdictLevel.LikelyAttack,
         monitoring = Monitoring.Live,
-        checks = sampleAttackChecks.map { it.status },
+        checks = goldenAttackChecks.map { it.status },
         title = "Threat",
         sentence = "SIM 1 · Encryption off 14:01 · 2G blocked 14:03",
         action = HeroAction(label = "See what happened", onClick = {}),
@@ -54,22 +54,22 @@ internal fun SampleHeroAttack() {
 }
 
 @Composable
-internal fun SampleHeroClear() {
+internal fun GoldenHeroClear() {
     VerdictHero(
         verdict = null,
         monitoring = Monitoring.Live,
-        checks = sampleClearChecks,
+        checks = goldenClearChecks,
         sentence = "Both SIMs on encrypted 5G · checked just now",
         animate = false,
     )
 }
 
 @Composable
-internal fun SampleHeroNotLive() {
+internal fun GoldenHeroNotLive() {
     VerdictHero(
         verdict = null,
         monitoring = Monitoring.Degraded,
-        checks = samplePartialChecks.map { it.status },
+        checks = goldenPartialChecks.map { it.status },
         sentence = "Modem log off. Paging not visible.",
         animate = false,
     )
@@ -77,7 +77,7 @@ internal fun SampleHeroNotLive() {
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
-internal fun SampleTags() {
+internal fun GoldenTags() {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.s),
         verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.s),
@@ -89,26 +89,26 @@ internal fun SampleTags() {
 }
 
 @Composable
-internal fun SampleCheckListAttack() {
-    CheckList(items = sampleAttackChecks)
+internal fun GoldenCheckListAttack() {
+    CheckList(items = goldenAttackChecks)
 }
 
 @Composable
-internal fun SampleCheckListPartial() {
-    CheckList(items = samplePartialChecks)
+internal fun GoldenCheckListPartial() {
+    CheckList(items = goldenPartialChecks)
 }
 
 @Composable
-internal fun SampleCheckListEmpty() {
+internal fun GoldenCheckListEmpty() {
     CheckList(items = emptyList())
 }
 
-internal val sampleBars: List<SimBar> = List(60) { index ->
+internal val goldenBars: List<SimBar> = List(60) { index ->
     SimBar(dbm = -100 + (index % 12) * 2, network = if (index < 45) ChartNetworkType.FiveG else ChartNetworkType.FourG)
 }
 
 @Composable
-internal fun SampleSimRows() {
+internal fun GoldenSimRows() {
     NjGroupedList(items = listOf(1, 2, 3)) { index ->
         when (index) {
             1 -> SimRow(
@@ -116,7 +116,7 @@ internal fun SampleSimRows() {
                 operator = "Carrier A",
                 netType = ChartNetworkType.FiveG,
                 dbm = -84,
-                bars = sampleBars,
+                bars = goldenBars,
                 encryption = Encryption.Encrypted,
                 meta = listOf("Cell 4B21", "Trusted"),
                 onClick = {},
@@ -126,7 +126,7 @@ internal fun SampleSimRows() {
                 operator = "Carrier B",
                 netType = ChartNetworkType.TwoG,
                 dbm = -112,
-                bars = sampleBars.reversed(),
+                bars = goldenBars.reversed(),
                 encryption = Encryption.NotEncrypted,
                 meta = listOf("Cell 77A0", "New"),
                 onClick = {},
@@ -136,7 +136,7 @@ internal fun SampleSimRows() {
                 operator = null,
                 netType = null,
                 dbm = -97,
-                bars = sampleBars,
+                bars = goldenBars,
                 encryption = Encryption.Unknown,
                 stale = true,
                 staleLabel = "Last values 14:02",
@@ -146,14 +146,14 @@ internal fun SampleSimRows() {
 }
 
 @Composable
-internal fun SampleMonitoringPills() {
+internal fun GoldenMonitoringPills() {
     Column(verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.s)) {
         Monitoring.entries.forEach { MonitoringPill(monitoring = it) }
     }
 }
 
 @Composable
-internal fun SampleReasons() {
+internal fun GoldenReasons() {
     NjCard(flush = true) {
         ReasonRow("Encryption switched off", "Networks almost never do this", Strength.Strong)
         ReasonRow("Asked for your SIM ID", "Before encryption started", Strength.Medium)
@@ -164,7 +164,7 @@ internal fun SampleReasons() {
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
-internal fun SampleMeters() {
+internal fun GoldenMeters() {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.l),
         verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.s),
@@ -176,7 +176,7 @@ internal fun SampleMeters() {
 }
 
 @Composable
-internal fun SampleCaveat() {
+internal fun GoldenCaveat() {
     Column(verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.m)) {
         CaveatCard(text = "A new cell alone is normal. Encryption off is not.")
         CaveatCard(text = "")
@@ -184,7 +184,7 @@ internal fun SampleCaveat() {
 }
 
 @Composable
-internal fun SampleMetricTiles() {
+internal fun GoldenMetricTiles() {
     Column(verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.m)) {
         Row(horizontalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.m)) {
             MetricTile(
@@ -219,10 +219,9 @@ internal fun SampleMetricTiles() {
 }
 
 @Composable
-internal fun SampleMonitoringStrips() {
+internal fun GoldenMonitoringStrips() {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         MonitoringStrip(Monitoring.Starting, onClick = {})
         MonitoringStrip(Monitoring.Degraded, onClick = {}, line = "Modem log: not readable")
-        MonitoringStrip(Monitoring.Blind, onClick = {}, line = "Bridge: not running")
     }
 }

@@ -41,7 +41,7 @@ class MapStyle internal constructor(
 )
 
 /**
- * The dark Map palette, built from the design system surfaces: land is `surface1`, built-up areas are
+ * The dark Map palette, built from the design language surfaces: land is `surface1`, built-up areas are
  * `surface2`, parks and minor roads are `surface3`, major roads are `surface4` and water is `bg`.
  * Labels use the two faint text tones. No severity hue appears on the base layer.
  */

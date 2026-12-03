@@ -25,7 +25,7 @@ internal const val MINUS_SIGN: Char = '−'
 /**
  * Draw-in progress from 0 to 1 for one chart instance.
  *
- * With [animate] false (tests and the reduced-motion setting) the progress is 1 at once. The chart
+ * With [animate] false (screenshots and the reduced-motion setting) the progress is 1 at once. The chart
  * animates once, when it first shows. Later data updates do not start the draw-in again, so a live chart
  * does not flash. Read the value inside a draw block, so that only drawing runs on each frame.
  */

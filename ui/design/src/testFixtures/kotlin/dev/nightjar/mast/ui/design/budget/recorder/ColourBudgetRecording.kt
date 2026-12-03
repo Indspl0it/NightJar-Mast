@@ -95,7 +95,7 @@ fun RecordColourBudget(recording: ColourBudgetRecording, content: @Composable ()
 
 /**
  * Sets [content] with a new recording, waits until the composition is idle and checks the colour
- * budget. Returns the recording for more checks. Screen tests call this after the content is set.
+ * budget. Returns the recording for more checks. Screen golden tests call this next to the golden.
  */
 fun ComposeContentTestRule.assertColourBudget(content: @Composable () -> Unit): ColourBudgetRecording {
     val recording = ColourBudgetRecording()

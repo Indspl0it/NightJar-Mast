@@ -151,7 +151,7 @@ private val AXIS_GAP = 6.dp
 private val TRACK_CORNER = 4.dp
 private val NOW_ROOM = 16.dp
 
-/** Mono text of 10 sp for times. */
+/** Mono text of 10 sp for times, as in the mockups. */
 @Composable
 private fun monoTimeStyle(colour: Color): androidx.compose.ui.text.TextStyle =
     NjMastTheme.type.mono.copy(fontSize = 10.sp, lineHeight = 12.sp, color = colour)

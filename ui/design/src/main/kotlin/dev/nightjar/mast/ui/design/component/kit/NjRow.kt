@@ -26,7 +26,7 @@ import dev.nightjar.mast.ui.design.icon.NjSymbol
 import dev.nightjar.mast.ui.design.theme.NjMastTheme
 
 /*
- * Kit grouped row geometry: at least 52 dp high, 10 dp vertical padding,
+ * Kit grouped row geometry (kit.css `.group > .row`): at least 52 dp high, 10 dp vertical padding,
  * 14 dp start and 12 dp end padding, 12 dp gap, 20 dp chevron in `text4`, 24 dp lead column.
  */
 private val ROW_MIN_HEIGHT = 52.dp
@@ -49,7 +49,7 @@ private const val PERCENT = 100
 private const val READABLE_PHRASE = "Message contents are encrypted"
 
 /**
- * Kit list row: at least 52 dp high, an optional 24 dp [lead], the title in
+ * Kit list row (kit.css `.group > .row`): at least 52 dp high, an optional 24 dp [lead], the title in
  * `rowTitle`, an optional [sub] line in `rowSub`, optional [end] text and an optional chevron in
  * `text4`.
  *
@@ -198,7 +198,7 @@ data class NjRowAction(
 )
 
 /**
- * Kit row lead: a plain 20 dp glyph in `text2` in a 24 dp column,
+ * Kit row lead (kit.css `.row .lead`, Settings rows): a plain 20 dp glyph in `text2` in a 24 dp column,
  * with no plate behind it. Give a [contentDescription] only when the glyph adds meaning that the row
  * title does not say.
  */

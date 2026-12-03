@@ -11,8 +11,8 @@ import java.lang.reflect.Modifier
 import kotlin.math.abs
 
 /**
- * Checks the dark colour tokens against the design system. The kit text below is copied from
- * the design colour kit (the variable list and the scrim rule). Lines are wrapped at `;` only.
+ * Checks the dark colour tokens against the frozen design language. The kit text below is copied from
+ * the v4 block of `kit.css` (the variable list and the scrim rule). Lines are wrapped at `;` only.
  *
  * @since apiLevel 1
  */
@@ -414,7 +414,7 @@ class ColorTokenTest {
         private const val MAX = 255
         private fun hex(digits: String): Color = Color(0xFF000000 or digits.toLong(16))
 
-        /** Excerpt of the design colour kit, wrapped at `;`. */
+        /** Excerpt of `kit.css` (the v4 block), wrapped at `;`. */
         val KIT_CSS = """
             .v4{--bg:#111318;--s1:#191C21;--s2:#1E2228;--s3:#272B32;--s4:#31363E;
             --t1:#E2E6EE;--t2:#AEB4BF;--t3:#808794;--t4:#59606B;

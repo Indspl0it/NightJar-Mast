@@ -63,7 +63,7 @@ internal const val HOUR_MILLIS = 3_600_000L
 
 /**
  * Progress of the one-shot draw-in, from 0 to 1. With [animate] false the chart draws its end state
- * at once: for tests and for the reduced-motion setting. Compose also ends the animation at once
+ * at once: for goldens and for the reduced-motion setting. Compose also ends the animation at once
  * when the system animation scale is 0.
  */
 @Composable

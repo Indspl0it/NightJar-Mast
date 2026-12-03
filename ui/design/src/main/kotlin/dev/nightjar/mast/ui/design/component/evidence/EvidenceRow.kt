@@ -29,10 +29,10 @@ import dev.nightjar.mast.ui.design.component.kit.NjMonoGrid
 import dev.nightjar.mast.ui.design.theme.NjMastTheme
 
 /*
- * Raw event row geometry: a time column, a source column
+ * Raw event row geometry (Incident technical mockup, kit `.raw .r`): a time column, a source column
  * and the event, all in mono. 5 dp vertical padding, 8 dp start padding after a 3 dp marker strip,
- * 6 dp column gap. The columns are wider than 70 and 52 px because the mono text is
- * 13 sp here (the design system minimum), not 11 px.
+ * 6 dp column gap. The columns are wider than the mockup's 70 and 52 px because the mono text is
+ * 13 sp here (the design language minimum), not 11 px.
  */
 private val RAW_PADDING_VERTICAL = 5.dp
 private val RAW_PADDING_START = 11.dp
@@ -78,7 +78,7 @@ fun EvidenceRow(
 }
 
 /**
- * Header of the raw event list: "Time", "Source" and "Event" over the three columns,
+ * Header of the raw event list (kit `.raw .h`): "Time", "Source" and "Event" over the three columns,
  * in 13 sp `text3`.
  */
 @Composable
@@ -96,7 +96,7 @@ fun EvidenceHeader(modifier: Modifier = Modifier) {
 }
 
 /**
- * The shared layout of an evidence row: the [time] column, the [source] column (the
+ * The shared layout of an evidence row (kit `.raw .r`): the [time] column, the [source] column (the
  * protocol layer, or the direction when the layer is not known), then the message [title] and an
  * optional technical [meta] part (the cipher, the size). All text is mono. Use it in custom renderers
  * so that every row has the same look.

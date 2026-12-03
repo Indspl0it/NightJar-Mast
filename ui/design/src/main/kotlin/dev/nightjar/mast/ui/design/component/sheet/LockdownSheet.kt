@@ -48,7 +48,7 @@ private val ITEM_LINE = 16.sp
 private val LIST_HEADING_SIZE = 11.sp
 
 /**
- * The lockdown sheet: the title and the effect line, the duration segments with
+ * The lockdown sheet (mockup sheet-lockdown): the title and the effect line, the duration segments with
  * an optional place note, the allowed-radio preview, the "Keeps working" and "Stops" columns, a voice
  * note, the limit line, a primary "Lock down" button and a Cancel button.
  *
@@ -171,7 +171,7 @@ private fun LockdownColumns(keeps: List<String>, stops: List<String>) {
 }
 
 /**
- * One column: an 11 sp semibold `text3` heading, then items with a 16 dp icon. "Keeps
+ * One column (kit `.two`): an 11 sp semibold `text3` heading, then items with a 16 dp icon. "Keeps
  * working" items are `text1` with a `text2` check; "Stops" items are `text2` with a `text3` block icon.
  */
 @Composable

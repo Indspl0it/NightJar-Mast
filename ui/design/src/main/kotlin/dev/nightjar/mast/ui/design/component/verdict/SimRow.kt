@@ -81,7 +81,7 @@ private val META_ICON = 16.dp
 private const val STALE_ALPHA = 0.5f
 
 /**
- * One SIM on the status screen, content only. Put rows in an
+ * One SIM on the status screen (frozen language §5), content only. Put rows in an
  * `NjGroupedList` so they get the grouped shape and the 2 dp gaps; there is no link line.
  *
  * - Top line: "SIM 1 · Operator" and the network chip.
@@ -245,6 +245,7 @@ internal fun Encryption.textRes(): Int = when (this) {
     Encryption.Encrypted -> R.string.design_verdict_encrypted
     Encryption.NotEncrypted -> R.string.design_verdict_not_encrypted
     Encryption.Unknown -> R.string.design_verdict_encryption_unknown
+    Encryption.ModemLogsEncrypted -> R.string.design_verdict_modem_logs_encrypted
 }
 
 /** The icon of this encryption state. Each state has its own shape, so colour never carries meaning. */
@@ -252,6 +253,7 @@ internal fun Encryption.iconName(): String = when (this) {
     Encryption.Encrypted -> "lock"
     Encryption.NotEncrypted -> "block"
     Encryption.Unknown -> "help"
+    Encryption.ModemLogsEncrypted -> "visibility_off"
 }
 
 /**

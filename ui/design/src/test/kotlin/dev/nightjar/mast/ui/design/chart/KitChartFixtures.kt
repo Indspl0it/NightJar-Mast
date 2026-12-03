@@ -49,7 +49,7 @@ import dev.nightjar.mast.ui.design.chart.radio.NeighbourRow
 import dev.nightjar.mast.ui.design.chart.radio.NeighbourRowsData
 import java.time.ZoneId
 
-/** Fixed data for the kit chart tests. Fixed day, zone and clock, so every state is the same on each run. */
+/** Fixed data for the gallery goldens of the kit charts. Fixed day, zone and clock, so every state is the same on each run. */
 internal object KitChartFixtures {
     val zone: ZoneId = ZoneId.of("UTC")
     val today: LocalDate = LocalDate.of(2026, 11, 30)
@@ -128,7 +128,7 @@ internal object KitChartFixtures {
         nowMillis = nowMillis,
         sims = listOf(
             LadderSim(
-                title = "SIM 1 · Carrier A",
+                title = "SIM 1 · Airtel",
                 spans = listOf(
                     span(today, 0.0, 6.5, ChartNetworkType.FourG),
                     span(today, 6.5, 14.0, ChartNetworkType.FiveG),
@@ -141,7 +141,7 @@ internal object KitChartFixtures {
                 notEncrypted = listOf((dayStart + 14 * hour)..(dayStart + 14 * hour + 4 * 60_000L)),
             ),
             LadderSim(
-                title = "SIM 2 · Carrier B",
+                title = "SIM 2 · Jio",
                 spans = listOf(span(today, 0.0, 14.1, ChartNetworkType.FourG)),
                 cellChanges = listOf(dayStart + 9 * hour + 10 * 60_000L, dayStart + 9 * hour + 20 * 60_000L),
             ),
@@ -155,7 +155,6 @@ internal object KitChartFixtures {
             ChartNetworkType.ThreeG to 300_000L,
             ChartNetworkType.TwoG to 120_000L,
         ),
-        unknownMillis = 6 * hour,
     )
 
     val month: MonthCalendarData = run {

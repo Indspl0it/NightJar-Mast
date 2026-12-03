@@ -245,7 +245,7 @@ internal const val DRAW_IN_MILLIS = 900
 
 /**
  * Progress of the one-shot draw-in, from 0 to 1. With [animate] false the chart shows its end state at
- * once: for tests and for the reduced-motion setting. A new [key] starts the draw-in again.
+ * once: for screenshots and for the reduced-motion setting. A new [key] starts the draw-in again.
  */
 @Composable
 internal fun rememberDrawIn(animate: Boolean, key: Any?): State<Float> {

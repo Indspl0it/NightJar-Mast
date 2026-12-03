@@ -71,7 +71,7 @@ class ProtectTalkBackTest {
 
     @Test
     fun levelSegmentsAreRadioButtonsWithTheSelectedOneMarked() {
-        show { SampleLevels(level = ProtectLevel.Guard) }
+        show { GoldenLevels(level = ProtectLevel.Guard) }
         composeRule.onNode(hasText("Prevent") and hasRole(Role.RadioButton)).assertIsSelected()
         composeRule.onNode(hasText("Detect") and hasRole(Role.RadioButton)).assertIsNotSelected()
         composeRule.onNode(hasText("Lockdown") and hasRole(Role.RadioButton)).assertIsNotSelected()
@@ -89,7 +89,7 @@ class ProtectTalkBackTest {
 
     @Test
     fun anUnknownLevelSelectsNothingAndSaysSo() {
-        show { SampleLevels(level = null) }
+        show { GoldenLevels(level = null) }
         ProtectLevel.entries.forEach { level ->
             composeRule.onNode(hasText(levelWord(level)) and hasRole(Role.RadioButton)).assertIsNotSelected()
         }
@@ -113,7 +113,7 @@ class ProtectTalkBackTest {
 
     @Test
     fun eachTowerPinHasOneSpokenDescription() {
-        show { SampleTowerPins() }
+        show { GoldenTowerPins() }
         composeRule.onNodeWithContentDescription("Known cell. Home cell.").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("New cell, not seen before. Market Street.").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Cell linked to an alert.").assertIsDisplayed()

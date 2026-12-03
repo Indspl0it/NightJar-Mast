@@ -8,7 +8,7 @@ import java.time.ZoneOffset
 
 /**
  * Design fixture models for the incident charts. All times are on one synthetic day in UTC,
- * so summaries and chart tests do not depend on the machine time zone.
+ * so summaries and goldens do not depend on the machine time zone.
  */
 internal object IncidentChartFixtures {
 

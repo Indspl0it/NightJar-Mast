@@ -30,7 +30,7 @@ import dev.nightjar.mast.ui.design.theme.NjColors
 import dev.nightjar.mast.ui.design.theme.NjMastTheme
 
 /**
- * Kit button styles. Every button is fully round and filled or plain:
+ * Kit button styles (frozen design language §5). Every button is fully round and filled or plain:
  * there is no outline style, and no red or "destructive" style. A screen has at most one [Primary]
  * button.
  */
@@ -48,7 +48,7 @@ enum class NjButtonStyle {
     Text,
 
     /**
-     * Old name of [Secondary]. It no longer draws a border: the design system has no outlined
+     * Old name of [Secondary]. It no longer draws a border: the frozen language has no outlined
      * buttons. Kept so screens that still use the old name keep compiling; new code uses [Secondary].
      */
     Outlined,
@@ -66,7 +66,7 @@ internal fun NjColors.buttonColors(style: NjButtonStyle): NjButtonColors = when 
 }
 
 /*
- * Kit button geometry: 40 dp high with 18 dp side padding,
+ * Kit button geometry (kit.css `.btn`, `.btn.sm`, `.btn.text`): 40 dp high with 18 dp side padding,
  * 32 dp high with 12 dp side padding when compact, 10 dp side padding for a text button, 6 dp gap,
  * 18 dp glyph. Compact labels use the 13 sp tag style.
  */

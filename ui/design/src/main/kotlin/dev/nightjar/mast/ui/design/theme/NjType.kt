@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.sp
 import dev.nightjar.mast.ui.design.R
 
 /**
- * The NightJar Mast type styles, from the design system: Roboto (the Android system face) at
+ * The NightJar Mast type styles, from the frozen design language: Roboto (the Android system face) at
  * weights 400 and 500 only, sentence case, no uppercase label style.
  *
  * Every style turns on tabular numerals (`tnum`), so numbers in rows, tiles and charts line up.
@@ -52,7 +52,7 @@ class NjType internal constructor(
     /** Chip and segment label when selected. 14/20, medium: the kit changes the fill, not the weight. */
     val chipSelected: TextStyle,
     /**
-     * Label above a headline. The design has no uppercase eyebrow, so this is the sentence
+     * Label above a headline. The design language has no uppercase eyebrow, so this is the sentence
      * case section label (14/20, medium). It stays so that existing callers keep compiling until the
      * kit components move to [section].
      */
@@ -150,10 +150,10 @@ internal val njType: NjType = NjType(
 )
 
 /**
- * Maps the styles onto a Material 3 [Typography], so M3 primitives use the design system type.
+ * Maps the styles onto a Material 3 [Typography], so M3 primitives use the design language type.
  *
  * Roles the kit does not name keep their M3 size and get the UI family and tabular numerals.
- * Each emphasized role is its base role at weight 500 ([emphasized]), because the design system
+ * Each emphasized role is its base role at weight 500 ([emphasized]), because the design language
  * uses only weights 400 and 500.
  */
 internal fun NjType.toTypography(): Typography {
@@ -202,7 +202,7 @@ internal fun NjType.toTypography(): Typography {
 }
 
 /**
- * The same style one weight step heavier, inside the two weights of the design system: regular
+ * The same style one weight step heavier, inside the two weights of the design language: regular
  * becomes medium, and medium stays medium.
  */
 internal fun TextStyle.emphasized(): TextStyle {

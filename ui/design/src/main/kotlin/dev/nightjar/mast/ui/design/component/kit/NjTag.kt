@@ -26,13 +26,13 @@ import dev.nightjar.mast.ui.design.theme.NET_CHIP_ALPHA
 import dev.nightjar.mast.ui.design.theme.NjColors
 import dev.nightjar.mast.ui.design.theme.NjMastTheme
 
-/* Kit tag geometry: 24 dp high, 10 dp side padding, 6 dp gap. */
+/* Kit tag geometry (kit.css .n-tag): 24 dp high, 10 dp side padding, 6 dp gap. */
 private val TAG_HEIGHT = 24.dp
 private val TAG_PADDING = 10.dp
 private val TAG_GAP = 6.dp
 
 /**
- * Kit tag: neutral `surface3` background, `tag` text style.
+ * Kit tag (kit.css `.n-tag`): neutral `surface3` background, `tag` text style.
  *
  * The background is always neutral. A tag never gets a severity fill. [emphasis] changes only the
  * text from `text2` to `text1`, as the kit does for verdict tags. A verdict glyph goes in [leading].
@@ -95,7 +95,7 @@ private val NET_MIN_WIDTH = 36.dp
 private val NET_PADDING = 10.dp
 
 /**
- * Kit network type chip: the network ramp colour as background, 20 dp high,
+ * Kit network type chip (kit.css `.n-net`): the network ramp colour as background, 20 dp high,
  * `netType` text.
  *
  * The text uses `onPrimary`. In the dark theme that is the dark accent ink (`acc-ink`). In the light

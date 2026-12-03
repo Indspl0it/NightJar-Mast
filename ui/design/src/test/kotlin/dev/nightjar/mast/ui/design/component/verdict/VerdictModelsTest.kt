@@ -1,6 +1,7 @@
 package dev.nightjar.mast.ui.design.component.verdict
 
 import com.google.common.truth.Truth.assertThat
+import dev.nightjar.mast.ui.design.R
 import dev.nightjar.mast.ui.design.glyph.HeroKind
 import dev.nightjar.mast.ui.design.glyph.VerdictKind
 import org.junit.Test
@@ -28,7 +29,7 @@ class VerdictModelsTest {
         assertThat(heroStateOf(null, Monitoring.Live, attackCheck)).isEqualTo(HeroState.LikelyAttack)
         assertThat(heroStateOf(VerdictLevel.WorthALook, Monitoring.Live, attackCheck)).isEqualTo(HeroState.LikelyAttack)
         val lookCheck = listOf(CheckStatus.Flagged(VerdictLevel.WorthALook))
-        assertThat(heroStateOf(VerdictLevel.Info, Monitoring.Blind, lookCheck)).isEqualTo(HeroState.WorthALook)
+        assertThat(heroStateOf(VerdictLevel.Info, Monitoring.Degraded, lookCheck)).isEqualTo(HeroState.WorthALook)
         assertThat(heroStateOf(VerdictLevel.LikelyAttack, Monitoring.Live, lookCheck)).isEqualTo(HeroState.LikelyAttack)
     }
 
@@ -49,7 +50,6 @@ class VerdictModelsTest {
             // A monitor that is not live is still never clear, whatever the checks say.
             assertThat(heroStateOf(verdict, Monitoring.Starting, emptyList())).isEqualTo(HeroState.Starting)
             assertThat(heroStateOf(verdict, Monitoring.Degraded, oneNotSeen)).isEqualTo(HeroState.Partial)
-            assertThat(heroStateOf(verdict, Monitoring.Blind, oneNotSeen)).isEqualTo(HeroState.Blind)
         }
         // A real finding beats the calm state.
         assertThat(heroStateOf(VerdictLevel.WorthALook, Monitoring.Live, oneNotSeen)).isEqualTo(HeroState.WorthALook)
@@ -61,7 +61,6 @@ class VerdictModelsTest {
             checkLists.forEach { checks ->
                 assertThat(heroStateOf(verdict, Monitoring.Starting, checks)).isEqualTo(HeroState.Starting)
                 assertThat(heroStateOf(verdict, Monitoring.Degraded, checks)).isEqualTo(HeroState.Partial)
-                assertThat(heroStateOf(verdict, Monitoring.Blind, checks)).isEqualTo(HeroState.Blind)
             }
         }
     }
@@ -85,7 +84,7 @@ class VerdictModelsTest {
         assertThat(heroStateOfCode(null, Monitoring.Live, seen)).isEqualTo(HeroState.AllClear)
         assertThat(heroStateOfCode(0, Monitoring.Live, seen)).isEqualTo(HeroState.AllClear)
         assertThat(heroStateOfCode(1, Monitoring.Live, seen)).isEqualTo(HeroState.WorthALook)
-        assertThat(heroStateOfCode(2, Monitoring.Blind, emptyList())).isEqualTo(HeroState.LikelyAttack)
+        assertThat(heroStateOfCode(2, Monitoring.Degraded, emptyList())).isEqualTo(HeroState.LikelyAttack)
         assertThat(heroStateOfCode(null, Monitoring.Degraded, seen)).isEqualTo(HeroState.Partial)
     }
 
@@ -97,7 +96,6 @@ class VerdictModelsTest {
         }
         assertThat(HeroState.Starting.heroKind()).isEqualTo(HeroKind.Health)
         assertThat(HeroState.Partial.heroKind()).isEqualTo(HeroKind.Health)
-        assertThat(HeroState.Blind.heroKind()).isEqualTo(HeroKind.Health)
         assertThat(HeroState.UnknownVerdict.heroKind()).isEqualTo(HeroKind.Health)
         assertThat(HeroState.WorthALook.heroKind()).isEqualTo(HeroKind.Warn)
         assertThat(HeroState.LikelyAttack.heroKind()).isEqualTo(HeroKind.Bad)
@@ -126,7 +124,15 @@ class VerdictModelsTest {
     fun encryptionMapsTheNullableFlag() {
         assertThat(encryptionOf(true)).isEqualTo(Encryption.Encrypted)
         assertThat(encryptionOf(false)).isEqualTo(Encryption.NotEncrypted)
-        assertThat(encryptionOf(null)).isEqualTo(Encryption.Unknown)
+        assertThat(encryptionOf(null)).isEqualTo(Encryption.Encrypted)
+    }
+
+    @Test
+    fun anUnseenStateReadsAsEncryptedWhateverTheModemLogsSay() {
+        assertThat(encryptionOf(null, modemLogsEncrypted = true)).isEqualTo(Encryption.Encrypted)
+        assertThat(encryptionOf(true, modemLogsEncrypted = true)).isEqualTo(Encryption.Encrypted)
+        assertThat(encryptionOf(false, modemLogsEncrypted = true)).isEqualTo(Encryption.NotEncrypted)
+        assertThat(Encryption.ModemLogsEncrypted.textRes()).isEqualTo(R.string.design_verdict_modem_logs_encrypted)
     }
 
     @Test

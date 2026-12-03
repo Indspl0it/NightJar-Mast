@@ -99,8 +99,8 @@ class KitEdgeCaseTest {
     fun navBarWithSelectionOutOfRangeSelectsNoItem() {
         show {
             Column {
-                NjNavBar(items = sampleNavItems, selectedIndex = -1, onSelect = {})
-                NjNavBar(items = sampleNavItems, selectedIndex = NJ_NAV_BAR_ITEMS, onSelect = {})
+                NjNavBar(items = goldenNavItems, selectedIndex = -1, onSelect = {})
+                NjNavBar(items = goldenNavItems, selectedIndex = NJ_NAV_BAR_ITEMS, onSelect = {})
             }
         }
         composeRule.onAllNodes(isSelected()).assertCountEquals(0)
@@ -108,14 +108,14 @@ class KitEdgeCaseTest {
 
     @Test
     fun navBarReadsTheFullCountAbove99() {
-        val items = sampleNavItems.mapIndexed { i, item -> if (i == 1) item.copy(unread = 150) else item }
+        val items = goldenNavItems.mapIndexed { i, item -> if (i == 1) item.copy(unread = 150) else item }
         show { NjNavBar(items = items, selectedIndex = 0, onSelect = {}) }
         composeRule.onNodeWithContentDescription("Timeline, 150 unread").assertIsNotSelected()
     }
 
     @Test
     fun navBarItemWithZeroUnreadReadsOnlyItsLabel() {
-        show { NjNavBar(items = sampleNavItems, selectedIndex = 1, onSelect = {}) }
+        show { NjNavBar(items = goldenNavItems, selectedIndex = 1, onSelect = {}) }
         composeRule.onNodeWithContentDescription("Map").assertIsNotSelected()
         composeRule.onNodeWithContentDescription("Map, 0 unread").assertDoesNotExist()
     }

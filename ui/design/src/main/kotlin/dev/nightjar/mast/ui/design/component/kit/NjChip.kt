@@ -92,7 +92,7 @@ fun NjChip(
 }
 
 /**
- * Kit chip row: chips of equal width with 8 dp gaps.
+ * Kit chip row (kit.css `.n-chips`): chips of equal width with 8 dp gaps.
  *
  * At large font scales the chips stack in one full-width column, so no label is cut. An empty
  * list draws nothing.

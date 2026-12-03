@@ -19,18 +19,18 @@
     <!-- Window ladder, message sequence, neighbour rows and carrier bar. -->
     <string name="design_chart_kit2_window_ladder">Network type from %1$s to %2$s.</string>
     <string name="design_chart_kit2_window_change">NightJar change %1$s at %2$s.</string>
-    <string name="design_chart_kit2_window_mark">Incident at %1$s.</string>
+    <string name="design_chart_kit2_window_mark">Alert at %1$s.</string>
     <string name="design_chart_kit2_window_not_encrypted">Part of the traffic was not encrypted.</string>
     <plurals name="design_chart_kit2_sequence_summary">
         <item quantity="one">%1$d message between %2$s and %3$s.</item>
         <item quantity="other">%1$d messages between %2$s and %3$s.</item>
     </plurals>
-    <string name="design_chart_kit2_neighbours_none">No neighbour cells read.</string>
+    <string name="design_chart_kit2_neighbours_none">Neighbour cells read: none.</string>
     <plurals name="design_chart_kit2_neighbours_summary">
         <item quantity="one">%1$d neighbour cell. Strongest neighbour %2$s dBm.</item>
         <item quantity="other">%1$d neighbour cells. Strongest neighbour %2$s dBm.</item>
     </plurals>
-    <string name="design_chart_kit2_carriers_none">No carrier aggregation.</string>
+    <string name="design_chart_kit2_carriers_none">Carrier aggregation: none.</string>
     <plurals name="design_chart_kit2_carriers_summary">
         <item quantity="one">%1$d carrier, %2$d MHz in total.</item>
         <item quantity="other">%1$d carriers, %2$d MHz in total.</item>

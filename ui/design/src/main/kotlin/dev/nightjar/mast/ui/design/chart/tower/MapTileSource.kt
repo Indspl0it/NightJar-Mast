@@ -19,7 +19,7 @@ interface MapTileSource {
 }
 
 /**
- * A base map that draws nothing: the overlay shows on a transparent background. Tests
+ * A base map that draws nothing: the overlay shows on a transparent background. Screenshot goldens
  * and previews use it.
  */
 object EmptyMapTileSource : MapTileSource {

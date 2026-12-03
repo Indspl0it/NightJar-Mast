@@ -11,7 +11,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import dev.nightjar.mast.ui.design.budget.recorder.ColourBudgetCounts
-import dev.nightjar.mast.ui.design.test.NJ_FRAME_TAG
+import dev.nightjar.mast.ui.design.test.NJ_SCREENSHOT_FRAME_TAG
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -105,17 +105,17 @@ fun severityRegions(frame: SemanticsNode): SeverityRegions {
 }
 
 /**
- * Captures the node with [tag] (the test frame by default), scans it for the severity hues of
+ * Captures the node with [tag] (the screenshot frame by default), scans it for the severity hues of
  * the dark or light theme, and fails when severity pixels are in text or a button, or form more
- * than [maxMarks] marks. Call it after the content settles.
+ * than [maxMarks] marks. Call it after the content settles, next to the golden.
  *
- * @param maxMarks The allowed number of marks, for example [severityMarkLimit].
+ * @param maxMarks The recorded number of marks, for example [severityMarkLimit] of the recording.
  * @param mergeDistanceDp Parts of one mark closer than this distance join into one mark.
  */
 fun ComposeContentTestRule.assertSeverityPixels(
     dark: Boolean,
     maxMarks: Int,
-    tag: String = NJ_FRAME_TAG,
+    tag: String = NJ_SCREENSHOT_FRAME_TAG,
     mergeDistanceDp: Float = DEFAULT_MARK_MERGE_DP,
 ) {
     waitForIdle()

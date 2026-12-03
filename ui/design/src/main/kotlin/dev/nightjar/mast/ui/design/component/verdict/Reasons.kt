@@ -49,7 +49,7 @@ private val BULLET_ITEM_GAP = 7.dp
 private val BULLET_TOP = 8.dp
 
 /**
- * Weight bar of one signal: three 12 x 6 dp segments and the word beside them
+ * Weight bar of one signal (kit `.wbar` + `.wv`): three 12 x 6 dp segments and the word beside them
  * (Strong, Medium, Weak). Filled segments are `text1`, empty ones `surface4`; the word is `text2`. No
  * severity hue. TalkBack reads only the word.
  */
@@ -79,7 +79,7 @@ fun StrengthMeter(level: Strength, modifier: Modifier = Modifier) {
 }
 
 /**
- * One signal in the Incident "Signals" list: the [title] (what NightJar saw, for
+ * One signal in the Incident "Signals" list (kit `.sig .row`): the [title] (what NightJar saw, for
  * example "Null cipher"), an optional [sub] line with the fact ("Cipher A5/0 on Cell 50117") and the
  * weight bar at the end. The row has no fill: it sits flush on the screen, and [divider] draws the
  * faint line under it (leave it off on the last row). TalkBack reads one item: title, sub line,
@@ -177,7 +177,7 @@ private fun ReasonLayout(
 }
 
 /**
- * "Can also happen when": the section heading and the harmless causes
+ * "Can also happen when" (Incident mockup, kit `.can`): the section heading and the harmless causes
  * as a bullet list. Each item is a 13 sp `text2` line after a 4 dp `text3` bullet. Blank items are
  * dropped; an empty list shows [CaveatCard]'s careful default line, so the section never claims more
  * than the app knows. TalkBack reads the heading, then each item.

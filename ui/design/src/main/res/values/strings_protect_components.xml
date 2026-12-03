@@ -117,5 +117,6 @@
     <string name="design_protect_matrix_allowed">Allowed</string>
     <string name="design_protect_matrix_blocked">Blocked</string>
     <string name="design_protect_matrix_connected">Connected</string>
+    <string name="design_protect_matrix_logs_encrypted">Modem logs encrypted</string>
     <string name="design_protect_matrix_struck">Struck = blocked</string>
 </resources>

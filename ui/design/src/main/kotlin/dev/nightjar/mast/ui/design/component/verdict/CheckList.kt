@@ -71,7 +71,7 @@ internal fun CheckStatus.tileState(): NjTileState = when (this) {
     CheckStatus.NotSeen -> NjTileState.Dimmed
 }
 
-/** Icon of a check tile when the check names none. */
+/** Icon of a check tile when the check names none (Status mockups: check_circle, error, radio_button_unchecked). */
 internal fun CheckStatus.tileIcon(): String = when (this) {
     CheckStatus.Clear -> "check_circle"
     is CheckStatus.Flagged -> "error"

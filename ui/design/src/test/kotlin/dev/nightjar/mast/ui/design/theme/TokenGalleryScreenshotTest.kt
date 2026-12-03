@@ -33,9 +33,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.nightjar.mast.ui.design.budget.pixel.assertSeverityPixels
 import dev.nightjar.mast.ui.design.test.DesignFixtures
-import dev.nightjar.mast.ui.design.test.DesignData
-import dev.nightjar.mast.ui.design.test.NjComposeRule
-import dev.nightjar.mast.ui.design.test.setNjContent
+import dev.nightjar.mast.ui.design.test.MockupData
+import dev.nightjar.mast.ui.design.test.NjScreenshotRule
+import dev.nightjar.mast.ui.design.test.ScreenshotVariant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,34 +44,54 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The token gallery: one tall screen that uses every token of the design system the way the kit
- * screens do. It holds the header card with its one severity badge, a grouped list of SIM rows with
+ * The token gallery: one tall screen that uses every token of the design language the way the kit
+ * mockups do. It holds the header card with its one severity badge, a grouped list of SIM rows with
  * their 60-minute bars, the checks grid, the connected button group, buttons, chips, tags, a field,
  * a code box and a sheet. It is test content built from tokens only, so it also proves that the
  * tokens alone are enough to draw the kit.
  *
- * The tests run the severity pixel check on it, dark and light: the gallery holds exactly one severity mark.
+ * The phone-size tests also run the severity pixel check: the gallery holds exactly one severity mark.
+ * The small phone and tablet tests record the same gallery at those sizes, dark and light.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [DesignFixtures.SDK], qualifiers = DesignFixtures.QUALIFIERS)
-class TokenGallerySeverityTest {
+class TokenGalleryScreenshotTest {
 
     @get:Rule
-    val rule = NjComposeRule()
+    val screenshots = NjScreenshotRule()
 
-    private val composeRule get() = rule.compose
+    private val composeRule get() = screenshots.compose
 
     @Test
     fun galleryDarkHoldsOneSeverityMark() {
-        composeRule.setNjContent(dark = true, height = null) { TokenGallery() }
+        screenshots.njScreenshot("token_gallery_dark", variants = listOf(ScreenshotVariant.DEFAULT), tall = true) {
+            TokenGallery()
+        }
         composeRule.assertSeverityPixels(dark = true, maxMarks = ONE_MARK)
     }
 
     @Test
     fun galleryLightHoldsOneSeverityMark() {
-        composeRule.setNjContent(dark = false, height = null) { TokenGallery() }
+        val light = ScreenshotVariant(dark = false, fontScale = 1f, rtl = false)
+        screenshots.njScreenshot("token_gallery_light", variants = listOf(light), tall = true) { TokenGallery() }
         composeRule.assertSeverityPixels(dark = false, maxMarks = ONE_MARK)
+    }
+
+    @Test
+    @Config(sdk = [DesignFixtures.SDK], qualifiers = DesignFixtures.SMALL_PHONE_QUALIFIERS)
+    fun gallerySmallPhone() {
+        screenshots.njScreenshot("token_gallery_small", width = DesignFixtures.SMALL_PHONE.width, tall = true) {
+            TokenGallery()
+        }
+    }
+
+    @Test
+    @Config(sdk = [DesignFixtures.SDK], qualifiers = DesignFixtures.TABLET_QUALIFIERS)
+    fun galleryTablet() {
+        screenshots.njScreenshot("token_gallery_tablet", width = DesignFixtures.TABLET.width, tall = true) {
+            TokenGallery()
+        }
     }
 
     private companion object {
@@ -95,18 +115,18 @@ private fun TokenGallery() {
         Column(verticalArrangement = Arrangement.spacedBy(sp.groupedListGap)) {
             SimRow(
                 shape = s.groupedFirst,
-                name = "SIM 1 · ${DesignData.SIM1_CARRIER}",
+                name = "SIM 1 · ${MockupData.SIM1_CARRIER}",
                 net = "5G",
                 netColor = c.net5G,
-                value = "${DesignData.SIM1_DBM}",
+                value = "${MockupData.SIM1_DBM}",
                 quality = "Good",
             )
             SimRow(
                 shape = s.groupedLast,
-                name = "SIM 2 · ${DesignData.SIM2_CARRIER}",
+                name = "SIM 2 · ${MockupData.SIM2_CARRIER}",
                 net = "4G",
                 netColor = c.net4G,
-                value = "${DesignData.SIM2_DBM}",
+                value = "${MockupData.SIM2_DBM}",
                 quality = "Fair",
             )
         }
@@ -147,7 +167,7 @@ private fun HeaderCard() {
         }
         Column(Modifier.weight(1f)) {
             Text("Threat", style = t.heroTitle, color = c.text1)
-            Text("SIM 1 · encryption off ${DesignData.CHECKED_AT}", style = t.rowSub, color = c.text2)
+            Text("SIM 1 · encryption off ${MockupData.CHECKED_AT}", style = t.rowSub, color = c.text2)
         }
         Box(
             modifier = Modifier
@@ -372,8 +392,8 @@ private fun FieldAndCodeSample() {
             Text("Cell number", style = t.body, color = c.text3)
         }
         Column(Modifier.fillMaxWidth().background(c.surface2, s.codeBox).padding(14.dp)) {
-            Text("14:02:11  cell ${DesignData.SIM1_CELL}  plmn ${DesignData.PLMN}", style = t.mono, color = c.text2)
-            Text("14:02:12  cell ${DesignData.ATTACK_CELL}  cipher off", style = t.mono, color = c.text2)
+            Text("14:02:11  cell ${MockupData.SIM1_CELL}  plmn ${MockupData.PLMN}", style = t.mono, color = c.text2)
+            Text("14:02:12  cell ${MockupData.ATTACK_CELL}  cipher off", style = t.mono, color = c.text2)
         }
     }
 }

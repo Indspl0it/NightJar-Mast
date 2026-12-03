@@ -37,7 +37,7 @@ data class NjBannerIconAction(
 )
 
 /**
- * Kit banner (call, lockdown, learning). A `surface2` rounded fill with a
+ * Kit banner (`.bn` on the Status mockups: call, lockdown, learning). A `surface2` rounded fill with a
  * neutral [icon] in `text1`, the [text] in 14 sp medium, an optional [sub] line in `text2`, and at most
  * one action at the end: a compact text button ([actionLabel] + [onAction]) or an icon button
  * ([iconAction]). [compact] is the folded form (`.bn.mini`) with less vertical padding.

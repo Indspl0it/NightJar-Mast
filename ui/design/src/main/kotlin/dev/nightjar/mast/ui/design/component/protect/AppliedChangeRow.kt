@@ -36,19 +36,19 @@ private val STRIP_GAP = 8.dp
 private val STRIP_TEXT = 12.sp
 
 /**
- * One row of "Applied now" on Protect: the change, the
+ * One row of "Applied now" on Protect (mockup protect, kit `.group .row` with `.stw`): the change, the
  * sub line (scope and read-back time), and the status word at the end (Applied, Held, Failed, Paused).
  * Put rows in an `NjGroupedList`.
  *
- * With an [action] that has a label, the row wraps: under a hairline, [actionReason] (for
+ * With an [action] that has a label, the row wraps (kit `.row.wrap` and `.held`): under a hairline, [actionReason] (for
  * example "Needs a modem restart") sits at the start and a compact tonal button at the end. A failed row
  * says the write failed through its status word and detail; NightJar does not retry it.
  *
- * @param icon an optional plain lead glyph. The usual rows have none; use it only where a screen needs it.
+ * @param icon an optional plain lead glyph. The mockup rows have none; use it only where a screen needs it.
  * @param detail the scope or detail, for example "SIM 1, SIM 2". Blank counts as null.
  * @param readBack the read-back text, for example "read back 14:02". Blank counts as null.
  * @param actionReason the line next to the action button. Blank counts as null.
- * @param onClick opens the shield sheet. Null makes the row static. The row has no chevron.
+ * @param onClick opens the shield sheet. Null makes the row static. The row has no chevron, as in the mockup.
  */
 @Composable
 fun AppliedChangeRow(

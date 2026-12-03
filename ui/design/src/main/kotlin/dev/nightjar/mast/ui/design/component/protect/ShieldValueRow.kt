@@ -38,7 +38,7 @@ private val CATEGORY_SIDE = 18.dp
 private val CATEGORY_BOTTOM = 8.dp
 
 /**
- * A shield in the compact shield list on Protect: the shield
+ * A shield in the compact shield list on Protect (mockup protect, kit `.group.shield .row`): the shield
  * name, the current value at the end ("Level default", "On", "Off", "Needs LSPosed", "Not on this
  * phone") and a chevron. The row has no switch and no sub line: the sheet holds the description, the
  * Level default, On and Off group and the scope.
@@ -100,7 +100,7 @@ fun ShieldValueRow(
 }
 
 /**
- * Category label above a group of shields: 13 sp
+ * Category label above a group of shields (kit `.cat`, for example "Network", "Location"): 13 sp
  * semibold `text2`. A blank text draws nothing.
  */
 @Composable

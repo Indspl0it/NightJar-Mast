@@ -45,7 +45,7 @@ data class LadderMark(val atMillis: Long, val level: ChartMarkLevel, val label: 
 /** One SIM of the [DayLadder]. */
 @Immutable
 data class LadderSim(
-    /** Title above the ladder, for example "SIM 1 · Carrier A". */
+    /** Title above the ladder, for example "SIM 1 · Airtel". */
     val title: String,
     /** Network type spans of the day. Time that no span covers is not watching. */
     val spans: List<ChartSpan<ChartNetworkType>>,

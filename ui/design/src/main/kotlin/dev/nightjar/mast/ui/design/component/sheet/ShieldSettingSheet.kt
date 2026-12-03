@@ -98,7 +98,7 @@ private val CARD_GAP = 8.dp
 private val NOTE_END_PADDING = 10.dp
 
 /**
- * Sheet of one setting. Every setting sheet uses this order:
+ * Sheet of one setting (mockup sheet-setting). Every setting sheet uses this order:
  * - the title (setting name) and one effect line,
  * - the [values]: Now and Stock side by side,
  * - "Per SIM" with the [simStates] and, when a change waits for a modem restart, the [restartLine] with the

@@ -210,7 +210,7 @@ class EvidenceRowTest {
         composeRule.onNodeWithTag(EVIDENCE_ROW_TAG)
             .assert(mergedTextContains("From the network"))
             .assert(mergedTextContains("Ciphering Mode Command"))
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Key event of this incident"))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Key event of this alert"))
             .assert(mergedTextContains("GSM RR"))
             .assert(mergedTextContains("SC=0"))
     }

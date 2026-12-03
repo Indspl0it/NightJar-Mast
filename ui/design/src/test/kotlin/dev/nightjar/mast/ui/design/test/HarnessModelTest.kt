@@ -4,10 +4,25 @@ import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.core.api.read.fakes.DesignSeed
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
-/** The plain parts of the harness: the fixed clock and the fakes. */
+/** The plain parts of the harness: the matrix and the fixed clock. */
 class HarnessModelTest {
+
+    @Test
+    fun matrixHasTheDarkAndTheLightVariant() {
+        val suffixes = ScreenshotVariant.MATRIX.map { it.suffix }
+        assertThat(suffixes).containsExactly("dark_font100_ltr", "light_font100_ltr").inOrder()
+        assertThat(ScreenshotVariant.DEFAULT.suffix).isEqualTo("dark_font100_ltr")
+        assertThat(ScreenshotVariant.MATRIX.first()).isEqualTo(ScreenshotVariant.DEFAULT)
+    }
+
+    @Test
+    fun badFontScalesAreRejected() {
+        assertThrows(IllegalArgumentException::class.java) { ScreenshotVariant(true, 0f, false) }
+        assertThrows(IllegalArgumentException::class.java) { ScreenshotVariant(true, Float.NaN, false) }
+    }
 
     @Test
     fun clockIsFixedAtTheDesignTime() {
@@ -23,5 +38,12 @@ class HarnessModelTest {
     @Test
     fun fakesAreNewForEveryCall() {
         assertThat(DesignFixtures.readFakes()).isNotSameInstanceAs(DesignFixtures.readFakes())
+    }
+
+    @Test
+    fun everyMockupScreenHasItsOwnReference() {
+        assertThat(MockupScreen.entries).hasSize(22)
+        assertThat(MockupScreen.entries.map { it.fileName }.toSet()).hasSize(22)
+        assertThat(MockupScreen.Status.resourcePath).isEqualTo("mockup/Status.png")
     }
 }

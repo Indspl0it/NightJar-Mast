@@ -150,7 +150,7 @@ private val STAGE_DASH_ON = 2.dp
 private val STAGE_DASH_OFF = 3.dp
 private val STACKED_BAR_WIDTH = 28.dp
 
-/** The label style of the strip: 11 sp, 1.2 line height, two lines reserved. */
+/** The label style of the strip: 11 sp, 1.2 line height, two lines reserved (kit `.ts`). */
 @Composable
 private fun trustLabelStyle(result: TrustResult): TextStyle {
     val base = NjMastTheme.type.chartAxis.copy(lineHeight = 1.2.em)
@@ -181,12 +181,12 @@ private fun StageBar(result: TrustResult, modifier: Modifier) {
 }
 
 /**
- * The cell trust check strip: five equal columns, 6 dp apart. Each column shows a 22 dp
+ * The cell trust check strip (kit `.tstrip`): five equal columns, 6 dp apart. Each column shows a 22 dp
  * Material Symbol (filled tick for passed, filled cross for failed, empty circle for not measured), the
  * stage label in 11 sp with two lines reserved, and a short bar: passed `text2`, failed `text1` and
  * taller, not measured `text4` dashes. A failed label is bold `text1`; a not-measured stage is dimmed
  * to `text3`. The reason a stage was not measured belongs in the note line the screen puts under the
- * strip ("Distance is not measured on 5G."), not in the strip.
+ * strip ("Unavailable on 5G"), not in the strip.
  *
  * The strip uses no severity and no accent colour. It is one semantics node with the summary sentence.
  * The stage order follows the layout direction. When the longest word of a label does not fit in a

@@ -55,7 +55,7 @@
 
     <string name="design_glossary_eea0" translatable="false">EEA0</string>
     <string name="design_glossary_eea0_name" translatable="false">EPS Encryption Algorithm 0</string>
-    <string name="design_glossary_eea0_text">No encryption on the 4G or 5G radio link. A person with radio equipment can read the data.</string>
+    <string name="design_glossary_eea0_text">Null encryption on the 4G or 5G radio link. A person with radio equipment can read the data.</string>
 
     <string name="design_glossary_eea1" translatable="false">EEA1</string>
     <string name="design_glossary_eea1_name" translatable="false">EPS Encryption Algorithm 1 (SNOW 3G)</string>
@@ -95,7 +95,7 @@
     <string name="design_evidence_by_nightjar">Action by NightJar</string>
     <string name="design_evidence_direction_unknown">Sender unknown</string>
     <!-- TalkBack state of the row that the incident is about. -->
-    <string name="design_evidence_key_event">Key event of this incident</string>
+    <string name="design_evidence_key_event">Key event of this alert</string>
     <!-- Raw event list: column headings. -->
     <string name="design_evidence_col_time">Time</string>
     <string name="design_evidence_col_source">Source</string>

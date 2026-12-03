@@ -20,7 +20,7 @@ import com.google.common.truth.Truth.assertWithMessage
 import dev.nightjar.mast.ui.design.R
 import org.junit.Test
 
-/** Font, type, spacing, shape and size tokens equal the design system, and the M3 mappings use them. */
+/** Font, type, spacing, shape and size tokens equal the frozen design language, and the M3 mappings use them. */
 class ThemeTokenTest {
 
     // Fonts.

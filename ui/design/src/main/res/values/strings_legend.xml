@@ -13,11 +13,9 @@
     <string name="design_legend_live_text">NightJar gets data from the modem now.</string>
     <string name="design_legend_limited">Limited</string>
     <string name="design_legend_limited_text">NightJar gets only part of the data. Some checks cannot run.</string>
-    <string name="design_legend_not_watching">Not monitored</string>
-    <string name="design_legend_not_watching_text">NightJar gets no modem data now. Nothing is checked until it returns.</string>
     <string name="design_legend_starting">Starting</string>
     <string name="design_legend_starting_text">NightJar is starting its data sources. The first values come soon.</string>
-    <string name="design_legend_not_visible">Not visible</string>
+    <string name="design_legend_not_visible">Unseen</string>
     <string name="design_legend_not_visible_text">This phone does not give NightJar this data. It is a limit, not a fault.</string>
     <string name="design_legend_trusted">Trusted</string>
     <string name="design_legend_trusted_text">A cell you marked as trusted.</string>

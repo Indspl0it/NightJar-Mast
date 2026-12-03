@@ -11,7 +11,7 @@ class MonitoringPillLogicTest {
         listOf(true, false).forEach { dark ->
             val colors = njColorsFor(dark)
             assertThat(colors.pillDot(Monitoring.Live)).isEqualTo(colors.primary)
-            listOf(Monitoring.Degraded, Monitoring.Blind, Monitoring.Starting).forEach {
+            listOf(Monitoring.Degraded, Monitoring.Starting).forEach {
                 assertThat(colors.pillDot(it)).isEqualTo(colors.text3)
             }
             Monitoring.entries.forEach {
@@ -23,7 +23,7 @@ class MonitoringPillLogicTest {
     }
 
     @Test
-    fun headerBadgeIconsFollowTheStatusStates() {
+    fun headerBadgeIconsFollowTheStatusMockups() {
         assertThat(HeroState.AllClear.badgeIcon()).isEqualTo("verified_user")
         assertThat(HeroState.WorthALook.badgeIcon()).isEqualTo("shield")
         assertThat(HeroState.LikelyAttack.badgeIcon()).isEqualTo("gpp_maybe")

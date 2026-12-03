@@ -21,9 +21,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.clipPath
-import dev.nightjar.mast.ui.design.chart.core.drawUnknownSpan
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -35,21 +32,20 @@ import dev.nightjar.mast.ui.design.theme.NjMastTheme
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** Time on each network type, in milliseconds, plus time with no data. The colour key of a range reads from it. */
+/** Time on each network type, in milliseconds. The colour key of a range reads from it. */
 @Immutable
 data class NetworkShare(
     val millis: Map<ChartNetworkType, Long>,
-    val unknownMillis: Long = 0L,
 ) {
     init {
-        require(millis.values.all { it >= 0L } && unknownMillis >= 0L) { "Time must not be negative" }
+        require(millis.values.all { it >= 0L }) { "Time must not be negative" }
     }
 
-    /** All time, known and unknown. */
-    val totalMillis: Long get() = millis.values.sum() + unknownMillis
+    /** All time with a known network type. */
+    val totalMillis: Long get() = millis.values.sum()
 
     /** Time with a known network type. */
-    val knownMillis: Long get() = millis.values.sum()
+    val knownMillis: Long get() = totalMillis
 }
 
 /** One whole-percent entry of the colour key. [percent] is null for "under 1%". */
@@ -62,9 +58,8 @@ private val KEY_ORDER = listOf(
 
 /**
  * The key entries of [share]: the network types with time, best network first, each with its share of
- * all time (known and not watching) as a whole percent, so the key and its "Not monitored" entry add up
- * to the whole range. A type with time but under half a percent reads "<1%". Types with no time are
- * left out.
+ * all recorded time as a whole percent. A type with time but under half a percent reads "<1%".
+ * Types with no time are left out.
  */
 fun shareEntries(share: NetworkShare): List<ShareEntry> {
     val total = share.totalMillis
@@ -77,41 +72,28 @@ fun shareEntries(share: NetworkShare): List<ShareEntry> {
     }
 }
 
-/** The "Not monitored" entry of the key: share of all time with no data. Null when every moment has data. */
-@Immutable
-data class NotWatchingEntry(val percent: Int?, val lessThanOne: Boolean)
-
-/** The [NotWatchingEntry] of [share], or null when it has no time without data. */
-fun notWatchingEntry(share: NetworkShare): NotWatchingEntry? {
-    val total = share.totalMillis
-    if (share.unknownMillis <= 0L || total <= 0L) return null
-    val (percent, under) = wholePercent(share.unknownMillis, total)
-    return NotWatchingEntry(percent, under)
-}
-
 /** Whole percent of [part] in [total], or (null, true) when it rounds below 1. */
 private fun wholePercent(part: Long, total: Long): Pair<Int?, Boolean> {
     val percent = (part.toDouble() * 100.0 / total).roundToInt()
     return if (percent < 1) null to true else percent to false
 }
 
-/** A part of a share bar: [key] is the network type, or null for time with no data. */
+/** A part of a share bar: [key] is the network type. */
 @Immutable
-data class SharePart(val key: ChartNetworkType?, val x1: Float, val x2: Float)
+data class SharePart(val key: ChartNetworkType, val x1: Float, val x2: Float)
 
 /**
- * Splits [width] pixels over [share]: best network first, no-data time last. A part with time never
+ * Splits [width] pixels over [share]: best network first. A part with time never
  * draws narrower than [minPiece]; the others give up the room, so the parts always fill [width] exactly.
  */
 fun shareParts(share: NetworkShare, width: Float, minPiece: Float): List<SharePart> {
     val total = share.totalMillis
     if (total <= 0L || width <= 0f) return emptyList()
-    val items = ArrayList<Pair<ChartNetworkType?, Long>>()
+    val items = ArrayList<Pair<ChartNetworkType, Long>>()
     for (type in KEY_ORDER) {
         val ms = share.millis[type] ?: 0L
         if (ms > 0L) items += type to ms
     }
-    if (share.unknownMillis > 0L) items += null to share.unknownMillis
     val widths = items.map { (_, ms) -> (ms.toDouble() / total * width).toFloat() }.toMutableList()
     val minimum = minOf(minPiece, width / items.size)
     var short = 0f
@@ -141,16 +123,14 @@ fun shareParts(share: NetworkShare, width: Float, minPiece: Float): List<SharePa
 
 /* Share key geometry of the kit (`.share`): 10 dp dot, 6 dp to the label, 16 dp between entries. */
 private val KEY_DOT = 10.dp
-private val KEY_SWATCH_CORNER = 3.dp
 private val KEY_DOT_GAP = 6.dp
 private val KEY_ENTRY_GAP = 16.dp
 private val KEY_LINE_GAP = 6.dp
 
 /**
  * The colour key of a range: per network type with time, a dot in the network colour, the type in
- * `text2` and its share of the range in `text3` tabular figures ("5G 52%"). Time with no data adds a
- * last "Not monitored" entry with a hatched swatch. The key is also the time share, so the chart needs
- * no other legend for the network colours.
+ * `text2` and its share of the range in `text3` tabular figures ("5G 52%"). The key is also the time
+ * share, so the chart needs no other legend for the network colours.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -158,8 +138,7 @@ fun NetworkShareKey(share: NetworkShare, modifier: Modifier = Modifier) {
     val text = rememberTimeChartText()
     val colors = NjMastTheme.colors
     val entries = remember(share) { shareEntries(share) }
-    val notWatching = remember(share) { notWatchingEntry(share) }
-    val summary = remember(entries, notWatching, text) { shareSummary(entries, notWatching, text) }
+    val summary = remember(entries, text) { shareSummary(entries, text) }
     FlowRow(
         modifier = modifier.chartSummary(summary),
         horizontalArrangement = Arrangement.spacedBy(KEY_ENTRY_GAP),
@@ -171,23 +150,6 @@ fun NetworkShareKey(share: NetworkShare, modifier: Modifier = Modifier) {
                 swatch = { Canvas(Modifier.size(KEY_DOT)) { drawCircle(colour) } },
                 label = text.network(entry.type),
                 value = percentText(entry.percent, entry.lessThanOne, text),
-            )
-        }
-        if (notWatching != null) {
-            KeyEntry(
-                swatch = {
-                    Canvas(Modifier.size(KEY_DOT)) {
-                        val corner = CornerRadius(KEY_SWATCH_CORNER.toPx())
-                        val clip = androidx.compose.ui.graphics.Path().apply {
-                            addRoundRect(androidx.compose.ui.geometry.RoundRect(Rect(Offset.Zero, size), corner))
-                        }
-                        clipPath(clip) {
-                            drawUnknownSpan(Rect(Offset.Zero, size), colors.text4, colors.surface2)
-                        }
-                    }
-                },
-                label = text.get(R.string.design_chart_kit_share_not_watching),
-                value = percentText(notWatching.percent, notWatching.lessThanOne, text),
             )
         }
     }
@@ -219,14 +181,9 @@ internal fun shareText(entry: ShareEntry, text: TimeChartText): String =
 private fun percentText(percent: Int?, lessThanOne: Boolean, text: TimeChartText): String =
     if (lessThanOne) text.get(R.string.design_chart_kit_share_under_one) else text.get(R.string.design_chart_kit_share_percent, percent ?: 0)
 
-private fun shareSummary(entries: List<ShareEntry>, notWatching: NotWatchingEntry?, text: TimeChartText): String {
-    if (entries.isEmpty() && notWatching == null) return text.get(R.string.design_chart_kit_share_none)
-    val parts = entries.map { text.network(it.type) + " " + shareText(it, text) } +
-        listOfNotNull(
-            notWatching?.let {
-                text.get(R.string.design_chart_kit_share_not_watching) + " " + percentText(it.percent, it.lessThanOne, text)
-            },
-        )
+private fun shareSummary(entries: List<ShareEntry>, text: TimeChartText): String {
+    if (entries.isEmpty()) return text.get(R.string.design_chart_kit_share_none)
+    val parts = entries.map { text.network(it.type) + " " + shareText(it, text) }
     return text.get(R.string.design_chart_kit_share_summary, text.list(parts))
 }
 
@@ -237,7 +194,7 @@ private val SHARE_MIN_PIECE = 3.dp
 
 /**
  * The share of time on each network as one horizontal bar: parts in the network colours, best network
- * first, no-data time hatched at the end. A part with time is never narrower than 3 dp. The bar is
+ * first. A part with time is never narrower than 3 dp. The bar is
  * the same data as [NetworkShareKey]; put the key above or under it.
  */
 @Composable
@@ -245,7 +202,7 @@ fun NetworkShareBar(share: NetworkShare, modifier: Modifier = Modifier) {
     val text = rememberTimeChartText()
     val colors = NjMastTheme.colors
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val summary = remember(share, text) { shareSummary(shareEntries(share), notWatchingEntry(share), text) }
+    val summary = remember(share, text) { shareSummary(shareEntries(share), text) }
     androidx.compose.foundation.layout.Spacer(
         modifier = modifier
             .fillMaxWidth()
@@ -264,14 +221,10 @@ fun NetworkShareBar(share: NetworkShare, modifier: Modifier = Modifier) {
                         val right = b - if (b < size.width) gap / 2f else 0f
                         if (right <= left) continue
                         val key = part.key
-                        if (key == null) {
-                            drawUnknownSpan(Rect(left, 0f, right, size.height), colors.text4, colors.surface2)
-                        } else {
-                            drawRoundRect(
-                                ramp.getOrPut(key) { colors.networkRampColor(key) },
-                                Offset(left, 0f), Size(right - left, size.height), corner,
-                            )
-                        }
+                        drawRoundRect(
+                            ramp.getOrPut(key) { colors.networkRampColor(key) },
+                            Offset(left, 0f), Size(right - left, size.height), corner,
+                        )
                     }
                 }
             },

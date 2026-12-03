@@ -18,17 +18,16 @@ internal fun HeroState.badgeTone(): NjBadgeTone = when (this) {
     HeroState.AllClear -> NjBadgeTone.Ok
     HeroState.WorthALook -> NjBadgeTone.Mid
     HeroState.LikelyAttack -> NjBadgeTone.Hi
-    HeroState.Starting, HeroState.Partial, HeroState.Blind, HeroState.UnknownVerdict -> NjBadgeTone.Neutral
+    HeroState.Starting, HeroState.Partial, HeroState.UnknownVerdict -> NjBadgeTone.Neutral
 }
 
-/** Filled icon of the header card badge for this state. */
+/** Filled icon of the header card badge for this state (the Status mockups: clear, watch, attack). */
 internal fun HeroState.badgeIcon(): String = when (this) {
     HeroState.AllClear -> "verified_user"
     HeroState.WorthALook -> "shield"
     HeroState.LikelyAttack -> "gpp_maybe"
     HeroState.Starting -> "hourglass_top"
     HeroState.Partial -> "info"
-    HeroState.Blind -> "visibility_off"
     HeroState.UnknownVerdict -> "help"
 }
 
@@ -38,7 +37,7 @@ internal fun HeroState.badgeIcon(): String = when (this) {
  * ring. The state comes from [heroStateOf], so the card agrees with the evidence below it.
  *
  * - Secure is calm green. Suspicious and threat are the screen's one severity mark.
- * - Starting, partial data, blind and unknown verdict are neutral: not a fault, and never a clear
+ * - Starting, partial data and unknown verdict are neutral: not a fault, and never a clear
  *   result either.
  * - A blank [title] shows the word of the state. A blank [sentence] is left out.
  * - [animate] is kept for old callers. The card does not animate.
@@ -72,6 +71,7 @@ fun VerdictHero(
     title: String? = null,
     action: HeroAction? = null,
     @Suppress("UNUSED_PARAMETER") animate: Boolean = true,
+    below: (@Composable () -> Unit)? = null,
 ) {
     val word = stringResource(state.wordRes())
     val shownTitle = title?.takeIf { it.isNotBlank() } ?: word
@@ -83,11 +83,12 @@ fun VerdictHero(
         subLines = listOf(sentence),
         actionLabel = action?.label,
         onAction = action?.onClick,
+        below = below,
     )
 }
 
 /**
- * A verdict tag: a 16 dp verdict glyph and the tag text on the neutral
+ * A verdict tag (kit.css `.n-tag.bad`): a 16 dp verdict glyph and the tag text on the neutral
  * `surface3` background. The text uses `text1`, never a severity colour, and the background is never
  * a severity fill.
  *

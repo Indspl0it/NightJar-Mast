@@ -2,6 +2,7 @@ package dev.nightjar.mast.ui.design.component.verdict
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,7 +30,7 @@ import dev.nightjar.mast.ui.design.icon.NjSymbol
 import dev.nightjar.mast.ui.design.theme.NjMastTheme
 
 /*
- * Kit stat tile geometry : `surface1`, 14 dp
+ * Kit stat tile geometry (`.tiles .t` on the Timeline and Monitoring mockups): `surface1`, 14 dp
  * padding (13 dp at the bottom), a 24 sp tabular value with a 13 sp `text3` unit, the label 8 dp under
  * it in 13 sp `text2`.
  */
@@ -47,13 +48,13 @@ private const val TILE_VALUE_LINE = 28
 private const val STACK_FONT_SCALE = 1.3f
 
 /**
- * A stat tile: the [value] first in 24 sp with its [unit] in `text3`, then the
+ * A stat tile (kit `.tiles .t`): the [value] first in 24 sp with its [unit] in `text3`, then the
  * [label] in `text2`, then an optional week-on-week [trend] in `text3`, an optional small [chart] and an
  * optional [note] line. An optional [icon] sits before the label in `text3`. No fill colour and no
  * glyph carries severity.
  *
  * The tile is one `surface1` block with [shape] corners. In a row of tiles, pass the grouped shapes
- * (26 dp outer, 6 dp inner corners) so the tiles read as one group.
+ * (26 dp outer, 6 dp inner corners) so the tiles read as one group, as the mockups draw them.
  *
  * Not measured: a null or blank [value] shows "—" and an explanation line ([notMeasuredReason], or
  * "Not measured on this phone." when that is null or blank). The trend and chart are not shown then,
@@ -71,6 +72,8 @@ private const val STACK_FONT_SCALE = 1.3f
  * @param note an optional line at the bottom, for example "per day".
  * @param notMeasuredReason why there is no value, for example "Needs the boot module."
  * @param shape the corners of the tile.
+ * @param chartAtEnd true puts the [chart] at the top end of the tile, with the trend and the note under
+ *   it, instead of under the label.
  */
 @Composable
 fun MetricTile(
@@ -84,6 +87,7 @@ fun MetricTile(
     note: String? = null,
     notMeasuredReason: String? = null,
     shape: Shape = NjMastTheme.shapes.tile,
+    chartAtEnd: Boolean = false,
 ) {
     val colors = NjMastTheme.colors
     val type = NjMastTheme.type
@@ -106,6 +110,10 @@ fun MetricTile(
         stringResource(R.string.design_verdict_metric_label, label.trim(), valueSpoken)
     }
     val spoken = spokenLabel(head, trendSpoken, shownChart?.summary, line)
+    if (chartAtEnd && shownChart != null) {
+        SideChartTile(label, value.orEmpty(), shownUnit, shownTrend, shownChart, icon, line, shape, spoken, modifier)
+        return
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -181,6 +189,89 @@ fun MetricTile(
                 color = colors.text3,
                 modifier = Modifier.padding(top = TILE_LINE_GAP),
             )
+        }
+    }
+}
+
+/**
+ * The tile with its chart at the end: value and label at the start, the chart at the top end with the
+ * trend and the note under it, so the tile has no empty half.
+ */
+@Composable
+private fun SideChartTile(
+    label: String,
+    value: String,
+    unit: String?,
+    trend: NjDelta?,
+    chart: MetricChart,
+    icon: String?,
+    note: String?,
+    shape: Shape,
+    spoken: String,
+    modifier: Modifier,
+) {
+    val colors = NjMastTheme.colors
+    val type = NjMastTheme.type
+    val valueStyle = type.bigNumber.copy(
+        fontSize = TILE_VALUE_SIZE.sp,
+        lineHeight = TILE_VALUE_LINE.sp,
+        textDirection = TextDirection.Ltr,
+    )
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(colors.surface1)
+            .clearAndSetSemantics { contentDescription = spoken }
+            .padding(start = TILE_PADDING_SIDE, end = TILE_PADDING_SIDE, top = TILE_PADDING_TOP, bottom = TILE_PADDING_BOTTOM),
+        horizontalArrangement = Arrangement.spacedBy(TILE_LINE_GAP),
+    ) {
+        Column(Modifier.weight(1f)) {
+            if (LocalDensity.current.fontScale >= STACK_FONT_SCALE) {
+                Text(text = value, style = valueStyle, color = colors.text1)
+                if (unit != null) Text(text = unit, style = type.sub, color = colors.text3)
+            } else {
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(text = value, style = valueStyle, color = colors.text1, modifier = Modifier.weight(1f, fill = false))
+                    if (unit != null) {
+                        Text(text = unit, style = type.sub, color = colors.text3, modifier = Modifier.padding(bottom = 3.dp))
+                    }
+                }
+            }
+            if (label.isNotBlank()) {
+                Row(
+                    modifier = Modifier.padding(top = TILE_LABEL_GAP),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (!icon.isNullOrBlank()) {
+                        NjSymbol(name = icon, contentDescription = null, color = colors.text3, size = TILE_ICON)
+                    }
+                    Text(text = label.trim(), style = type.sub, color = colors.text2)
+                }
+            }
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Box(Modifier.padding(top = 4.dp)) { chart.content() }
+            if (trend != null) {
+                Row(
+                    modifier = Modifier.padding(top = TILE_LABEL_GAP),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    NjSymbol(name = deltaIcon(trend.direction), contentDescription = null, color = colors.text3, size = TREND_ICON)
+                    Text(text = trendText(trend), style = type.sub, color = colors.text3, maxLines = 1)
+                }
+            }
+            if (note != null) {
+                Text(
+                    text = note,
+                    style = type.sub,
+                    color = colors.text3,
+                    maxLines = 1,
+                    modifier = Modifier.padding(top = if (trend != null) 2.dp else TILE_LABEL_GAP),
+                )
+            }
         }
     }
 }

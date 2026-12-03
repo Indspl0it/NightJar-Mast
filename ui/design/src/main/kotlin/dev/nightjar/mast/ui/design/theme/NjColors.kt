@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.Color
 
 /**
  * The NightJar Mast colour tokens. Every colour on a screen comes from one of these names.
- * The dark values follow Material 3 dark: filled tonal surfaces, no outlines.
+ * The dark values are the frozen design language: Material 3 dark, filled tonal surfaces, no outlines.
  *
  * Rules the token set itself enforces:
  * - The severity hues (`verdictOk`, `verdictWarn`, `verdictBad`) and the chart incident mark
@@ -42,7 +42,7 @@ class NjColors internal constructor(
      */
     val line: Color,
     /**
-     * Kept for M3 roles only. No component draws a border with it (the design has no outlines).
+     * Kept for M3 roles only. No component draws a border with it (design language: no outlines).
      * M3 outline.
      */
     val outline: Color,
@@ -105,13 +105,13 @@ const val NET_CHIP_ALPHA: Float = 0.16f
 /** Alpha of the header badge fill: the verdict hue at 16%, with the verdict hue as glyph. */
 const val BADGE_TINT_ALPHA: Float = 0.16f
 
-/** Alpha of the sheet scrim in the design system (`rgba(0,0,0,.55)`). */
+/** Alpha of the sheet scrim in the design language (`rgba(0,0,0,.55)`). */
 private const val SCRIM_ALPHA = 0.55f
 
 /** Alpha of the line token, the main text colour at 10%. */
 private const val LINE_ALPHA = 0.10f
 
-/** The dark palette: the design system values. This is the default theme. */
+/** The dark palette: the frozen design language values. This is the default theme. */
 internal val njDarkColors: NjColors = NjColors(
     bg = Color(0xFF111318),
     surface1 = Color(0xFF191C21),
@@ -147,7 +147,7 @@ internal val njDarkColors: NjColors = NjColors(
 )
 
 /**
- * Maps the tokens onto a Material 3 [ColorScheme], so M3 primitives render in the design system colours.
+ * Maps the tokens onto a Material 3 [ColorScheme], so M3 primitives render in the design language colours.
  *
  * M3 error roles map to neutral tokens on purpose. M3 paints error states as text, borders and fills,
  * and the colour budget forbids red there. Severity is shown only by the verdict components.

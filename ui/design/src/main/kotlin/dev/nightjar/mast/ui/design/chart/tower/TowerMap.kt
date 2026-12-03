@@ -355,7 +355,7 @@ private class GeometryCache(val data: TowerMapData, val camera: MapCamera, val p
 /**
  * A map with towers (design Map screen and the incident tower card): the base map from [baseMap] with
  * the [TowerMapOverlay] on top. The design module never draws streets. The map module passes a
- * MapLibre base map. Tests use [EmptyMapTileSource].
+ * MapLibre base map. Screenshot goldens use [EmptyMapTileSource].
  */
 @Composable
 fun TowerMap(

@@ -45,9 +45,6 @@ enum class Monitoring {
 
     /** Some data sources send no data. */
     Degraded,
-
-    /** No data source sends data. */
-    Blind,
 }
 
 /** What the verdict hero shows. Get it from [heroStateOf], so the hero agrees with the evidence. */
@@ -66,9 +63,6 @@ enum class HeroState {
 
     /** Nothing needs attention, but monitoring runs with part of its data. This is not a clear result. */
     Partial,
-
-    /** No data source sends data. This is not a clear result. */
-    Blind,
 
     /** The verdict has a code this app version does not know. This is not a clear result. */
     UnknownVerdict,
@@ -95,7 +89,6 @@ fun heroStateOf(verdict: VerdictLevel?, monitoring: Monitoring, checks: List<Che
         VerdictLevel.WorthALook -> HeroState.WorthALook
         VerdictLevel.Info, null -> when (monitoring) {
             Monitoring.Starting -> HeroState.Starting
-            Monitoring.Blind -> HeroState.Blind
             Monitoring.Degraded -> HeroState.Partial
             Monitoring.Live -> HeroState.AllClear
         }
@@ -121,7 +114,7 @@ internal fun HeroState.heroKind(): HeroKind = when (this) {
     HeroState.AllClear -> HeroKind.Ok
     HeroState.WorthALook -> HeroKind.Warn
     HeroState.LikelyAttack -> HeroKind.Bad
-    HeroState.Starting, HeroState.Partial, HeroState.Blind, HeroState.UnknownVerdict -> HeroKind.Health
+    HeroState.Starting, HeroState.Partial, HeroState.UnknownVerdict -> HeroKind.Health
 }
 
 /** The word TalkBack reads first for this state. */
@@ -132,7 +125,6 @@ internal fun HeroState.wordRes(): Int = when (this) {
     HeroState.LikelyAttack -> R.string.design_verdict_word_likely_attack
     HeroState.Starting -> R.string.design_verdict_word_starting
     HeroState.Partial -> R.string.design_verdict_word_partial
-    HeroState.Blind -> R.string.design_verdict_word_blind
     HeroState.UnknownVerdict -> R.string.design_verdict_word_unknown_verdict
 }
 
@@ -211,13 +203,23 @@ enum class Encryption {
 
     /** The app cannot see the encryption state on this phone. */
     Unknown,
+
+    /**
+     * The encryption state is out of sight because the modem logs of this phone are encrypted. A
+     * neutral fact about the phone, never a fault.
+     */
+    ModemLogsEncrypted,
 }
 
-/** Maps the nullable encryption flag of a SIM status: null means the app cannot see it. */
-fun encryptionOf(encrypted: Boolean?): Encryption = when (encrypted) {
+/**
+ * Maps the nullable encryption flag of a SIM status. Encryption is on by default: an unseen state
+ * ([encrypted] null) reads as [Encryption.Encrypted]. Only a proven unencrypted link shows as
+ * [Encryption.NotEncrypted]. [modemLogsEncrypted] stays for callers and does not change the result.
+ */
+fun encryptionOf(encrypted: Boolean?, modemLogsEncrypted: Boolean = false): Encryption = when (encrypted) {
     true -> Encryption.Encrypted
     false -> Encryption.NotEncrypted
-    null -> Encryption.Unknown
+    null -> Encryption.Encrypted
 }
 
 /** The strength of one reason, shown by [StrengthMeter]. */

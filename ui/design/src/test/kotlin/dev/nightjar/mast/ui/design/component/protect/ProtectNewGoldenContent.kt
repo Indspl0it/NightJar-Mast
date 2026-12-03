@@ -33,10 +33,10 @@ import dev.nightjar.mast.ui.design.component.sheet.RelatedCheck
 import dev.nightjar.mast.ui.design.theme.NjMastTheme
 import androidx.compose.material3.Text
 
-/* Sample content of the new protect, map and evidence components. Synthetic values only. */
+/* Content of the goldens of the new protect, map and evidence components. Synthetic values only. */
 
 @Composable
-internal fun SampleAllowedMatrix() {
+internal fun GoldenAllowedMatrix() {
     AllowedRadioMatrix(
         rows = listOf(
             RadioMatrixRow(
@@ -66,7 +66,7 @@ internal fun SampleAllowedMatrix() {
 }
 
 @Composable
-internal fun SampleAppliedAndLog() {
+internal fun GoldenAppliedAndLog() {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         NjGroupedList(items = listOf(0, 1, 2)) { index ->
             when (index) {
@@ -108,7 +108,7 @@ internal fun SampleAppliedAndLog() {
 }
 
 @Composable
-internal fun SamplePinsAndSheet() {
+internal fun GoldenPinsAndSheet() {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             CellPinShape.entries.forEach { CellPin(shape = it) }
@@ -134,7 +134,7 @@ internal fun SamplePinsAndSheet() {
 }
 
 @Composable
-internal fun SampleChainEventsLegend() {
+internal fun GoldenChainEventsLegend() {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         IncidentChain(
             steps = listOf(
@@ -151,7 +151,7 @@ internal fun SampleChainEventsLegend() {
 }
 
 @Composable
-internal fun SampleShieldSettingSheet() {
+internal fun GoldenShieldSettingSheet() {
     Box(Modifier.height(760.dp).fillMaxWidth()) {
         ShieldSettingSheet(
             descriptor = ShieldDescriptor(
@@ -188,7 +188,7 @@ internal fun SampleShieldSettingSheet() {
 }
 
 @Composable
-internal fun SampleShieldSettingSheetNotOnThisPhone() {
+internal fun GoldenShieldSettingSheetNotOnThisPhone() {
     Box(Modifier.height(560.dp).fillMaxWidth()) {
         ShieldSettingSheet(
             descriptor = ShieldDescriptor(
@@ -207,7 +207,7 @@ internal fun SampleShieldSettingSheetNotOnThisPhone() {
 }
 
 @Composable
-internal fun SampleShieldSettingSheetFailed() {
+internal fun GoldenShieldSettingSheetFailed() {
     Box(Modifier.height(620.dp).fillMaxWidth()) {
         ShieldSettingSheet(
             descriptor = ShieldDescriptor(
