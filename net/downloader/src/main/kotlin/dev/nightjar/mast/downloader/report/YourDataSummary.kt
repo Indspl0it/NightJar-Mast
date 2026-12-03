@@ -1,6 +1,6 @@
 package dev.nightjar.mast.downloader.report
 
-import dev.nightjar.mast.downloader.tiles.fetch.TileFetchJob
+import dev.nightjar.mast.downloader.legacy.LegacyTileBoxes
 import dev.nightjar.mast.store.api.DataPackDao
 import dev.nightjar.mast.store.api.DataPackRow
 import dev.nightjar.mast.store.api.TileBoxRow
@@ -82,7 +82,7 @@ class YourDataSummaryReader(
     private fun activePacks(): Flow<List<DataPackRow>?> = packs.observeBoxes()
         .map<List<TileBoxRow>, List<DataPackRow>?> { boxes ->
             try {
-                boxes.mapNotNull { packs.activePack(TileFetchJob.packKey(it.id)) }
+                boxes.mapNotNull { packs.activePack(LegacyTileBoxes.packKey(it.id)) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: RuntimeException) {

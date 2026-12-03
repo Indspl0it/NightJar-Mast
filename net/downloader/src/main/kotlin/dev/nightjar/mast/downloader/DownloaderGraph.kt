@@ -10,27 +10,27 @@ import dev.nightjar.mast.downloader.audit.RequestAuditor
 import dev.nightjar.mast.downloader.audit.RequestLog
 import dev.nightjar.mast.downloader.http.EgressGrant
 import dev.nightjar.mast.downloader.leak.DeviceIdentifiers
-import dev.nightjar.mast.downloader.leak.RunningTileJobs
+import dev.nightjar.mast.downloader.leak.RunningRegionJobs
 import dev.nightjar.mast.downloader.leak.SensitiveLeakScanner
 import dev.nightjar.mast.downloader.leak.SensitiveValuesProvider
+import dev.nightjar.mast.downloader.legacy.LegacyTileBoxes
 import dev.nightjar.mast.downloader.model.AllowList
 import dev.nightjar.mast.downloader.model.JobKind
 import dev.nightjar.mast.downloader.model.JobUrls
-import dev.nightjar.mast.downloader.tiles.auto.plan.LocationFix
-import dev.nightjar.mast.downloader.tiles.auto.plan.PlaceDecision
-import dev.nightjar.mast.downloader.tiles.auto.plan.VisibleArea
-import dev.nightjar.mast.downloader.tiles.auto.plan.VisibleDecision
-import dev.nightjar.mast.downloader.tiles.auto.work.AutoMapController
-import dev.nightjar.mast.downloader.tiles.auto.work.AutoMapScheduler
-import dev.nightjar.mast.downloader.tiles.auto.work.AutoMapWorker
-import dev.nightjar.mast.downloader.tiles.auto.work.MapPlanResult
-import dev.nightjar.mast.downloader.tiles.fetch.TileFetchJob
-import dev.nightjar.mast.downloader.tiles.provide.OfflineTileProvider
+import dev.nightjar.mast.downloader.regions.RegionFileDownload
+import dev.nightjar.mast.downloader.regions.RegionFiles
+import dev.nightjar.mast.downloader.regions.RegionManifest
+import dev.nightjar.mast.downloader.regions.RegionManifestFetch
+import dev.nightjar.mast.downloader.regions.RegionMapController
+import dev.nightjar.mast.downloader.regions.RegionMapScheduler
+import dev.nightjar.mast.downloader.regions.RegionMapWorker
+import dev.nightjar.mast.downloader.regions.RegionPlanResult
 import dev.nightjar.mast.store.api.CellDao
 import dev.nightjar.mast.store.api.DataPackDao
 import dev.nightjar.mast.store.api.DownloadLogDao
 import dev.nightjar.mast.store.api.LocationDao
 import dev.nightjar.mast.store.api.LocationFixRow
+import dev.nightjar.mast.store.api.MapRegionDao
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -49,15 +49,14 @@ import kotlin.coroutines.cancellation.CancellationException
  *
  * - [client] is the one HTTP client of the app. Every request goes through the request auditor:
  *   the allow-list, the header policy, and the leak scanner over the recent cells, the recent fixes,
- *   the [identifiers] and the tile boxes that are downloading now.
- * - [workerFactory] builds the automatic map worker. Add it to the delegating worker factory of the
- *   app. It builds nothing until WorkManager asks for the worker.
- * - [start] keeps the leak values fresh, resumes automatic map boxes that did not finish, and
- *   plans the 50 km circle of each new place from the fixes the recorder already stores. The
- *   recorder drops mock fixes, so these are real fixes. It never asks for a fix.
- * - [planAroundMapFix] and [planVisibleMapArea] are the map screen's own input. The map screen
- *   shows a mock position too, so it plans the map for that position. This input plans tiles only:
- *   nothing else in the app reads it.
+ *   the [identifiers] and the region files that download now.
+ * - [workerFactory] builds the region worker. Add it to the delegating worker factory of the app. It
+ *   builds nothing until WorkManager asks for the worker.
+ * - [start] keeps the leak values fresh, loads the stored manifest, queues the pending downloads,
+ *   and gives the region controller each fix that the recorder already stores. The recorder drops
+ *   mock fixes, so these are real fixes. It never asks for a fix.
+ * - [planAroundMapFix] is the map screen's own input. The map screen shows a mock position too, so it
+ *   plans the region for that position. This input plans regions only: nothing else in the app reads it.
  *
  * Every member is built on first use, never in the constructor. A bundled allow-list that cannot be
  * read stops every download: the parts that need it throw, and the workers fail.
@@ -65,6 +64,8 @@ import kotlin.coroutines.cancellation.CancellationException
  * @param identifiers the identifiers of the phone and its SIMs, for the leak scanner.
  * @param egressGrant opens the egress firewall of the boot module for each download host.
  * @param allowListText reads the allow-list JSON. The app reads the bundled asset.
+ * @param manifestKeyText reads the public key of the manifest signature, as base64 text. The app reads the
+ *   bundled asset. A key that is missing or not valid makes every manifest fail its check.
  * @param log takes one line of text, for example the reason why no map download is planned. It never
  *   gets a position or an identifier.
  */
@@ -73,16 +74,20 @@ public class DownloaderGraph(
     private val cells: CellDao,
     private val locations: LocationDao,
     private val packs: DataPackDao,
+    private val regions: MapRegionDao,
     private val logs: DownloadLogDao,
     private val identifiers: DeviceIdentifiers,
     private val egressGrant: EgressGrant = EgressGrant.NONE,
     private val allowListText: () -> String = {
         context.assets.open(ALLOW_LIST_ASSET).bufferedReader().use { it.readText() }
     },
+    private val manifestKeyText: () -> String = {
+        context.assets.open(MANIFEST_KEY_ASSET).bufferedReader().use { it.readText() }
+    },
     private val log: (String) -> Unit = {},
 ) {
-    /** The tile boxes that are downloading now. The leak scanner allows only their tiles. */
-    public val running: RunningTileJobs = RunningTileJobs()
+    /** The region files that download now. The leak scanner allows only their requests. */
+    public val running: RunningRegionJobs = RunningRegionJobs()
 
     private val allowList: AllowList by lazy {
         checkNotNull(AllowList.parse(allowListText())) { "The bundled allow-list is not valid." }
@@ -90,11 +95,13 @@ public class DownloaderGraph(
 
     private val sensitive: SensitiveValuesProvider by lazy { SensitiveValuesProvider(cells, locations, identifiers) }
 
+    private val requestLog: RequestLog by lazy { RequestLog(logs) }
+
     /** The one HTTP client of the app. It stays inside this module. */
     internal val client: OkHttpClient by lazy {
         val auditor = RequestAuditor(
             allowList = allowList,
-            log = RequestLog(logs),
+            log = requestLog,
             extraScanners = listOf(SensitiveLeakScanner(sensitive, running, allowList)),
             sensitiveValues = sensitive,
         )
@@ -102,98 +109,101 @@ public class DownloaderGraph(
     }
 
     /**
-     * The hosts that a map batch connects to: the tile host of the allow-list. A batch begins and
-     * ends with the same set, because the allow-list does not change while the process runs.
+     * The hosts that a run connects to: the manifest host and the region file host of the allow-list.
+     * A run begins and ends with the same set, because the allow-list does not change while the process runs.
      */
-    private val tileHosts: Set<String> by lazy { batchHosts(allowList, JobKind.TileBox) }
-
-    private val tilesDir: File by lazy { File(context.noBackupFilesDir, TILES_DIR).apply { mkdirs() } }
-
-    private val fetchJob: TileFetchJob by lazy {
-        TileFetchJob(client = client, urls = JobUrls(allowList), dao = packs, tilesDir = tilesDir, running = running)
+    private val mapHosts: Set<String> by lazy {
+        batchHosts(allowList, JobKind.Manifest) + batchHosts(allowList, JobKind.RegionFile)
     }
 
-    /** The offline map tiles. The map takes its tiles from here only. */
-    public val tiles: OfflineTileProvider by lazy { OfflineTileProvider(packs, tilesDir) }
+    private val regionFiles: RegionFiles by lazy {
+        RegionFiles(File(context.noBackupFilesDir, REGIONS_DIR).apply { mkdirs() })
+    }
 
-    private val autoScheduler: AutoMapScheduler by lazy { AutoMapScheduler(WorkManager.getInstance(context)) }
+    private val tilesDir: File by lazy { File(context.noBackupFilesDir, TILES_DIR) }
 
-    /** The automatic map downloads. */
-    public val autoMap: AutoMapController by lazy {
-        AutoMapController(
-            dao = packs,
-            fetchJob = fetchJob,
-            provider = tiles,
-            enqueuer = autoScheduler,
-            // The batch holds the tile host on the grants. The firewall exception ends when the
-            // last batch that holds a host ends, not at its time limit, and a batch that ends never
-            // cuts another batch that is still downloading.
-            onBatchStart = { egressGrant.begin(tileHosts) },
-            onBatchEnd = { withContext(Dispatchers.IO) { egressGrant.close(tileHosts) } },
+    /** The boxes that earlier versions downloaded. The map reads them until a complete region covers them. */
+    public val legacyBoxes: LegacyTileBoxes by lazy { LegacyTileBoxes(packs, tilesDir) }
+
+    private val scheduler: RegionMapScheduler by lazy { RegionMapScheduler(WorkManager.getInstance(context)) }
+
+    private val manifestFetch: RegionManifestFetch by lazy {
+        RegionManifestFetch(
+            client = client,
+            urls = JobUrls(allowList),
+            files = regionFiles,
+            key = RegionManifest.publicKey(try { manifestKeyText() } catch (e: java.io.IOException) { "" }),
+            flushLog = { requestLog.flush() },
         )
     }
 
-    /** Builds [AutoMapWorker]; null for every other worker. */
+    private val fileDownload: RegionFileDownload by lazy {
+        RegionFileDownload(
+            client = client,
+            urls = JobUrls(allowList),
+            store = regions,
+            files = regionFiles,
+            running = running,
+            flushLog = { requestLog.flush() },
+        )
+    }
+
+    /** The map region downloads and the region files. */
+    public val regionMap: RegionMapController by lazy {
+        RegionMapController(
+            store = regions,
+            files = regionFiles,
+            manifests = manifestFetch,
+            downloads = fileDownload,
+            enqueuer = scheduler,
+            legacy = legacyBoxes,
+            hostSet = { regionHostSet(allowList) },
+            isDownloading = running::isRunning,
+            // The run holds the map hosts on the grants. The firewall exception ends when the last run
+            // that holds a host ends, not at its time limit, and a run that ends never cuts another
+            // run that is still downloading.
+            onRunStart = { egressGrant.begin(mapHosts) },
+            onRunEnd = { withContext(Dispatchers.IO) { egressGrant.close(mapHosts) } },
+            log = log,
+        )
+    }
+
+    /** Builds [RegionMapWorker]; null for every other worker. */
     public val workerFactory: WorkerFactory = object : WorkerFactory() {
         override fun createWorker(
             appContext: Context,
             workerClassName: String,
             workerParameters: WorkerParameters,
         ): ListenableWorker? = when (workerClassName) {
-            AutoMapWorker::class.java.name -> AutoMapWorker(appContext, workerParameters, autoMap)
+            RegionMapWorker::class.java.name -> RegionMapWorker(appContext, workerParameters, regionMap)
             else -> null
         }
     }
 
     /**
-     * True when the allow-list names a map tile host, so map data can download. The allow-list is
+     * True when the allow-list names a map region host, so map data can download. The allow-list is
      * bundled and read once, so the value does not change while the app runs.
      */
-    public val mapTilesConfigured: Boolean get() = tileHostSet(allowList)
+    public val mapRegionsConfigured: Boolean get() = regionHostSet(allowList)
 
     /**
-     * Plans the 50 km circle around the position that the map screen shows, when no stored or
-     * planned area holds it. [accuracyMetres] is null when the position has no accuracy, as a mock
-     * position often has; the position is on screen, so it counts as exact. This is one try for one
-     * event: a failure waits for the next new place, not for a timer.
+     * Plans the region that holds the position that the map screen shows. A position with no accuracy
+     * (null) counts as unknown, like a stored fix with none, so it is ignored. This is one try for one
+     * event: a failure waits for the next event, not for a timer.
      */
-    public suspend fun planAroundMapFix(lat: Double, lon: Double, accuracyMetres: Double?): MapPlanResult {
-        if (!tileHostSet(allowList)) return MapPlanResult.HostNotSet
-        return when (autoMap.onFix(LocationFix(lat, lon, accuracyMetres ?: 0.0))) {
-            is PlaceDecision.Fetch -> MapPlanResult.Queued
-            PlaceDecision.Covered -> MapPlanResult.Covered
-            PlaceDecision.Ignored -> MapPlanResult.Ignored
-        }
-    }
+    public suspend fun planAroundMapFix(lat: Double, lon: Double, accuracyMetres: Double?): RegionPlanResult =
+        regionMap.onFix(lat, lon, accuracyMetres ?: UNKNOWN_ACCURACY)
 
-    /**
-     * Plans the tiles of the area that the map screen shows, when no stored or planned area holds
-     * some part of it. [zoom] is the zoom of the tiles that the map draws. Call it once for each
-     * camera-settle event. This is one try for one event: there is no retry.
-     */
-    public suspend fun planVisibleMapArea(
-        south: Double,
-        west: Double,
-        north: Double,
-        east: Double,
-        zoom: Int,
-    ): MapPlanResult {
-        if (!tileHostSet(allowList)) return MapPlanResult.HostNotSet
-        return when (autoMap.onVisibleArea(VisibleArea(south, west, north, east, zoom))) {
-            is VisibleDecision.Fetch -> MapPlanResult.Queued
-            VisibleDecision.Covered -> MapPlanResult.Covered
-            VisibleDecision.Ignored -> MapPlanResult.Ignored
-        }
-    }
-
-    /** Starts the leak values, the resume of unfinished boxes and the fix feed in [scope]. */
+    /** Starts the leak values, the stored manifest, the pending downloads and the fix feed in [scope]. */
     public fun start(scope: CoroutineScope): Job = scope.launch {
         // A new fix means a new place: the sensitive values change. The fix itself never goes on.
         sensitive.start(this, locations.observeLatestFix().map { })
         try {
-            autoScheduler.enqueue()
+            regionMap.onAppStart()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: RuntimeException) {
-            // WorkManager is not ready. The next new place queues the work again.
+            // WorkManager is not ready, or a file could not be read. The next fix queues the work again.
         }
         // A loop over a channel, not a collector lambda: the module then has no class whose
         // method takes a stored fix, so no caller can hand the downloader a location row.
@@ -204,16 +214,16 @@ public class DownloaderGraph(
             .produceIn(this)
         for (row in fixes) {
             try {
-                // No allowed tile host (none, or a reserved placeholder): a planned box could never
-                // be fetched and would only wake the worker and retry. Plan nothing, say why once.
-                if (!tileHostSet(allowList)) {
+                // No allowed region host (none, or a reserved placeholder): a planned row could never
+                // be fetched and would only wake the worker. Plan nothing, say why once.
+                if (!regionHostSet(allowList)) {
                     if (!hostLogged) {
                         hostLogged = true
-                        log(NO_TILE_HOST_REASON)
+                        log(NO_REGION_HOST_REASON)
                     }
                     continue
                 }
-                autoMap.onFix(fixOf(row))
+                regionMap.onFix(row.lat, row.lon, accuracyOf(row))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -224,11 +234,11 @@ public class DownloaderGraph(
 
     public companion object {
         /**
-         * True when [allowList] names a real map tile host. A missing host or a host under the
-         * reserved `.invalid` top-level domain is a placeholder: no host is chosen yet.
+         * True when [allowList] names a real map region host. A missing host or a host under the
+         * reserved `.invalid` top-level domain is a placeholder: the owner has not chosen one.
          */
-        internal fun tileHostSet(allowList: AllowList): Boolean {
-            val host = allowList.hostFor(JobKind.TileBox)?.host?.trim()?.trimEnd('.')?.lowercase() ?: return false
+        internal fun regionHostSet(allowList: AllowList): Boolean {
+            val host = allowList.hostFor(JobKind.RegionFile)?.host?.trim()?.trimEnd('.')?.lowercase() ?: return false
             return host.isNotEmpty() && host != "invalid" && !host.endsWith(".invalid")
         }
 
@@ -237,17 +247,21 @@ public class DownloaderGraph(
             setOfNotNull(allowList.hostFor(kind)?.host?.trim()?.trimEnd('.')?.lowercase()?.takeIf(String::isNotEmpty))
 
         /** The worker class names that [workerFactory] builds. */
-        public val WORKER_CLASS_NAMES: Set<String> = setOf(AutoMapWorker::class.java.name)
+        public val WORKER_CLASS_NAMES: Set<String> = setOf(RegionMapWorker::class.java.name)
 
-        /** Why the automatic map download plans nothing while the allow-list names no tile host. */
-        internal const val NO_TILE_HOST_REASON: String =
-            "The map download plans no area: the allow-list names no map tile host."
+        /** Why the region download plans nothing while the allow-list names no region host. */
+        internal const val NO_REGION_HOST_REASON: String =
+            "The map download plans no region: the allow-list names no map region host."
 
         internal const val ALLOW_LIST_ASSET: String = "allowlist.json"
+        internal const val MANIFEST_KEY_ASSET: String = "regions/manifest_key.txt"
+        internal const val REGIONS_DIR: String = "map-regions"
         internal const val TILES_DIR: String = "map-tiles"
 
-        /** The planner input of a stored fix. A fix without an accuracy counts as unknown, so it is ignored. */
-        private fun fixOf(row: LocationFixRow): LocationFix =
-            LocationFix(lat = row.lat, lon = row.lon, accuracyMeters = row.accM ?: Double.POSITIVE_INFINITY)
+        /** The accuracy of a position that has none. It counts as unknown, so the position is ignored. */
+        private const val UNKNOWN_ACCURACY: Double = Double.POSITIVE_INFINITY
+
+        /** The accuracy of a stored fix. A fix without an accuracy counts as unknown, so it is ignored. */
+        private fun accuracyOf(row: LocationFixRow): Double = row.accM ?: UNKNOWN_ACCURACY
     }
 }

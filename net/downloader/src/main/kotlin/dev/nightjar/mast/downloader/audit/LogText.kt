@@ -1,11 +1,6 @@
 package dev.nightjar.mast.downloader.audit
 
-import dev.nightjar.mast.downloader.model.GridBox
 import okhttp3.HttpUrl
-import java.util.Locale
-import kotlin.math.PI
-import kotlin.math.atan
-import kotlin.math.sinh
 
 /**
  * Makes the text columns of a request log row. Every query value is replaced by [MASK]. Identifier
@@ -86,22 +81,13 @@ internal object LogText {
     /** The method, masked and cut. OkHttp allows any token, so it is not trusted. */
     fun method(method: String): String = redact(method, emptyList(), MAX_METHOD)
 
+    /** The longest region id in the log. A region id is a slug of at most 48 characters. */
+    const val MAX_REGION_ID: Int = 48
+
     /**
-     * The edges of [box] as "W,S,E,N" in degrees with 4 decimals. Null when there is no box or it
-     * is outside the grid.
+     * The region id of a request for the log, masked and cut. Null when the request names no region.
+     * A region id is coarse by design: it names a state or a country, never a place.
      */
-    fun regionBox(box: GridBox?): String? {
-        if (box == null) return null
-        val side = 1 shl GridBox.GRID_ZOOM
-        if (box.row !in 0 until side || box.column !in 0 until side) return null
-        val west = lon(box.column, side)
-        val east = lon(box.column + 1, side)
-        val north = lat(box.row, side)
-        val south = lat(box.row + 1, side)
-        return String.format(Locale.ROOT, "%.4f,%.4f,%.4f,%.4f", west, south, east, north)
-    }
-
-    private fun lon(column: Int, side: Int): Double = column.toDouble() / side * 360.0 - 180.0 + 0.0
-
-    private fun lat(row: Int, side: Int): Double = Math.toDegrees(atan(sinh(PI * (1.0 - 2.0 * row / side)))) + 0.0
+    fun regionId(regionId: String?, known: List<String>): String? =
+        regionId?.let { redact(noControls(it), known, MAX_REGION_ID) }
 }

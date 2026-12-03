@@ -17,42 +17,54 @@ class JobModelTest {
     )
     private val urls = JobUrls(shipped)
 
-    private fun tileBox(zoom: Int, xs: IntRange, ys: IntRange) = assertNotNull(TileBoxJob.of(zoom, xs, ys))
+    private fun regionFile(id: String = "in-karnataka", build: String = "20261201") =
+        assertNotNull(RegionFileJob.of(id, build))
 
     @Test
-    fun onlyTheMapTileJobTypeExists() {
+    fun onlyTheManifestAndRegionFileJobTypesExist() {
         val names = DownloadJob::class.java.permittedSubclasses!!.map { it.simpleName }.toSet()
-        assertEquals(setOf("TileBoxJob"), names)
-        assertEquals(setOf(JobKind.TileBox), JobKind.entries.toSet())
+        assertEquals(setOf("ManifestJob", "RegionFileJob"), names)
+        assertEquals(setOf(JobKind.Manifest, JobKind.RegionFile), JobKind.entries.toSet())
     }
 
     @Test
-    fun theShippedAllowListHasOneHostAndNoCityPackHost() {
-        assertEquals(listOf("tiles.openfreemap.org"), shipped.hosts.map { it.host })
+    fun theShippedAllowListHasOneHostAndNoTileHost() {
+        assertEquals(1, shipped.hosts.size)
+        assertFalse(shipped.hosts.any { it.host.contains("openfreemap") })
+        for (kind in JobKind.entries) assertNotNull(shipped.hostFor(kind))
     }
 
     @Test
-    fun tileBoxUrlsComeFromTheTemplate() {
-        val targets = urls.targetsFor(tileBox(10, 5..6, 7..7))
-        assertEquals(listOf("/planet/latest/10/5/7.pbf", "/planet/latest/10/6/7.pbf"), targets.map { it.path })
-        assertTrue(targets.all { it.host == "tiles.openfreemap.org" })
+    fun regionFileUrlComesFromTheTemplate() {
+        val targets = urls.targetsFor(regionFile())
+        assertEquals(listOf("/v1/regions/in-karnataka/20261201.pmtiles"), targets.map { it.path })
         assertTrue(targets.all { shipped.allows(it.host, it.path) })
+        assertEquals("in-karnataka", targets.single().regionId)
     }
 
     @Test
-    fun regionBoxIsACoarseGridCell() {
-        assertEquals(GridBox(0, 0), GridBox.ofTile(4, 0, 0))
-        assertEquals(GridBox(3, 5), GridBox.ofTile(8, 5 * 16 + 9, 3 * 16 + 2))
-        assertEquals(GridBox(1, 2), urls.targetsFor(tileBox(5, 4..4, 2..2)).single().regionBox)
+    fun manifestAndSignatureUrlsComeFromTheirOwnTemplates() {
+        assertEquals(listOf("/v1/manifest.json"), urls.targetsFor(ManifestJob.MANIFEST).map { it.path })
+        assertEquals(listOf("/v1/manifest.json.sig"), urls.targetsFor(ManifestJob.SIGNATURE).map { it.path })
+        assertNull(urls.targetsFor(ManifestJob.MANIFEST).single().regionId)
     }
 
     @Test
-    fun badValuesAreRefused() {
-        assertNull(TileBoxJob.of(17, 0..0, 0..0))
-        assertNull(TileBoxJob.of(2, 0..4, 0..0))
-        assertNull(TileBoxJob.of(2, -1..0, 0..0))
-        assertNull(TileBoxJob.of(10, 5..4, 0..0))
-        assertNull(TileBoxJob.of(12, 0..100, 0..100))
+    fun badRegionValuesAreRefused() {
+        assertNull(RegionFileJob.of("", "20261201"))
+        assertNull(RegionFileJob.of("In-Karnataka", "20261201"))
+        assertNull(RegionFileJob.of("in_karnataka", "20261201"))
+        assertNull(RegionFileJob.of("in-karnataka/../x", "20261201"))
+        assertNull(RegionFileJob.of("-in", "20261201"))
+        assertNull(RegionFileJob.of("in-", "20261201"))
+        assertNull(RegionFileJob.of("a".repeat(49), "20261201"))
+        assertNull(RegionFileJob.of("in-karnataka", ""))
+        assertNull(RegionFileJob.of("in-karnataka", "2026x201"))
+        // Ten digits could pass for an identifier, so a build has at most nine.
+        assertNull(RegionFileJob.of("in-karnataka", "1234567890"))
+        assertNotNull(RegionFileJob.of("in-karnataka", "123456789"))
+        assertNotNull(RegionFileJob.of("a".repeat(48), "1"))
+        assertNotNull(RegionFileJob.of("x", "1"))
     }
 
     @Test
@@ -68,6 +80,19 @@ class JobModelTest {
         assertFalse(t.matches("/t/123.pbf?x=1"))
         assertFalse(t.matches("/t/12a.pbf"))
         assertFalse(t.matches("/x/t/1.pbf"))
+    }
+
+    @Test
+    fun slugPlaceholderAcceptsOnlyLowerCaseWordsAndDashes() {
+        val t = assertNotNull(PathTemplate.parse("/r/{region:slug}.pmtiles"))
+        assertEquals("/r/in-karnataka.pmtiles", t.fill(mapOf("region" to "in-karnataka")))
+        assertNull(t.fill(mapOf("region" to "IN")))
+        assertNull(t.fill(mapOf("region" to "a/b")))
+        assertNull(t.fill(mapOf("region" to "a.b")))
+        assertNull(t.fill(mapOf("region" to "a b")))
+        assertTrue(t.matches("/r/lu.pmtiles"))
+        assertFalse(t.matches("/r/LU.pmtiles"))
+        assertFalse(t.matches("/r/a/b.pmtiles"))
     }
 
     @Test
@@ -88,26 +113,30 @@ class JobModelTest {
 
     @Test
     fun hostThatIsNotListedIsRefused() {
-        assertFalse(shipped.allows("evil.example.com", "/planet/latest/1/1/1.pbf"))
-        assertFalse(shipped.allows("tiles.openfreemap.org.evil.com", "/planet/latest/1/1/1.pbf"))
-        assertFalse(shipped.allows("tiles.openfreemap.org", "/planet/latest/1/1.pbf"))
-        assertFalse(shipped.allows("tiles.openfreemap.org", "/planet/latest/1/1/1.pbf?user=me"))
-        assertTrue(shipped.allows("TILES.OpenFreeMap.org", "/planet/latest/1/1/1.pbf"))
+        val host = shipped.hostFor(JobKind.RegionFile)!!.host
+        val path = "/v1/regions/in-karnataka/20261201.pmtiles"
+        assertTrue(shipped.allows(host, path))
+        assertFalse(shipped.allows("evil.example.com", path))
+        assertFalse(shipped.allows("$host.evil.com", path))
+        assertFalse(shipped.allows(host, "/v1/regions/in-karnataka.pmtiles"))
+        assertFalse(shipped.allows(host, "$path?user=me"))
+        assertFalse(shipped.allows(host, "/v1/regions/IN/20261201.pmtiles"))
+        assertTrue(shipped.allows(host.uppercase(), path))
     }
 
     @Test
-    fun templateWithoutTheTileSlotsGivesNoTargets() {
+    fun templateWithoutTheRegionSlotsGivesNoTargets() {
         val only = assertNotNull(
             AllowList.parse(
-                """{"schema":1,"hosts":[{"host":"a.example.org","templates":[{"job":"tile_box","path":"/{zoom:digits}/{x:digits}"}]}]}""",
+                """{"schema":1,"hosts":[{"host":"a.example.org","templates":[{"job":"region_file","path":"/{zoom:digits}/{x:digits}"}]}]}""",
             ),
         )
-        assertTrue(JobUrls(only).targetsFor(tileBox(3, 1..1, 1..1)).isEmpty())
+        assertTrue(JobUrls(only).targetsFor(regionFile()).isEmpty())
     }
 
     @Test
     fun allowListParserRefusesDefects() {
-        fun host(h: String) = """{"schema":1,"hosts":[{"host":"$h","templates":[{"job":"tile_box","path":"/a"}]}]}"""
+        fun host(h: String) = """{"schema":1,"hosts":[{"host":"$h","templates":[{"job":"region_file","path":"/a"}]}]}"""
         assertNotNull(AllowList.parse(host("ok.example.org")))
         for (bad in listOf(
             "EXAMPLE.org",
@@ -124,17 +153,18 @@ class JobModelTest {
         assertNull(AllowList.parse("not json"))
         assertNull(AllowList.parse("""{"schema":2,"hosts":[]}"""))
         assertNull(AllowList.parse("""{"schema":1,"hosts":[]}"""))
+        // The tile job of the earlier versions no longer exists.
         assertNull(
             AllowList.parse(
-                """{"schema":1,"hosts":[{"host":"a.example.org","templates":[{"job":"tower_pack","path":"/a"}]}]}""",
+                """{"schema":1,"hosts":[{"host":"a.example.org","templates":[{"job":"tile_box","path":"/a"}]}]}""",
             ),
         )
         assertNull(
             AllowList.parse(
-                """{"schema":1,"extra":1,"hosts":[{"host":"a.example.org","templates":[{"job":"tile_box","path":"/a"}]}]}""",
+                """{"schema":1,"extra":1,"hosts":[{"host":"a.example.org","templates":[{"job":"region_file","path":"/a"}]}]}""",
             ),
         )
-        val dup = """{"host":"a.example.org","templates":[{"job":"tile_box","path":"/a"}]}"""
+        val dup = """{"host":"a.example.org","templates":[{"job":"region_file","path":"/a"}]}"""
         assertNull(AllowList.parse("""{"schema":1,"hosts":[$dup,$dup]}"""))
     }
 
@@ -142,29 +172,22 @@ class JobModelTest {
     fun secretQueryKeysAreKept() {
         val list = assertNotNull(
             AllowList.parse(
-                """{"schema":1,"hosts":[{"host":"a.example.org","secretQueryKeys":["key"],"templates":[{"job":"tile_box","path":"/a"}]}]}""",
+                """{"schema":1,"hosts":[{"host":"a.example.org","secretQueryKeys":["key"],"templates":[{"job":"region_file","path":"/a"}]}]}""",
             ),
         )
         assertEquals(setOf("key"), list.hosts.single().secretQueryKeys)
     }
 
-    @Test
-    fun shippedListHoldsOnlyTileHosts() {
-        assertEquals(1, shipped.hosts.size)
-        for (kind in JobKind.entries) assertNotNull(shipped.hostFor(kind))
-    }
-
-    /** No public type that builds or describes a job takes a raw URL, host or string. */
+    /** No public type that builds or describes a job takes a raw URL or host. Region values are checked strings. */
     @Test
     fun noPublicTypeTakesARawUrl() {
         val classes = listOf(
-            TileBoxJob::class.java,
+            RegionFileJob::class.java,
+            ManifestJob::class.java,
             DownloadJob::class.java,
             JobUrls::class.java,
-            TileBoxJob.Companion::class.java,
         )
-        val banned =
-            setOf(String::class.java, CharSequence::class.java, java.net.URL::class.java, java.net.URI::class.java)
+        val banned = setOf(CharSequence::class.java, java.net.URL::class.java, java.net.URI::class.java)
         for (c in classes) {
             val ctors = c.constructors
                 .filter { Modifier.isPublic(it.modifiers) && !it.isSynthetic }.map { it.parameterTypes }
@@ -177,6 +200,5 @@ class JobModelTest {
             }
         }
         // DownloadTarget's constructor is Kotlin-internal (public in bytecode only), so no other module can call it.
-        // A tile job takes only numbers.
     }
 }

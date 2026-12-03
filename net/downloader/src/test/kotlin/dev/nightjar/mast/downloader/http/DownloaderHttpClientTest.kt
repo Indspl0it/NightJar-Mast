@@ -95,7 +95,7 @@ class DownloaderHttpClientTest {
         assertEquals("bytes=10-", recorded.headers["Range"])
         assertEquals("*/*", recorded.headers["Accept"])
         assertEquals("GET", recorded.method)
-        for (banned in listOf("Cookie", "Authorization", "Referer", "If-None-Match", "If-Modified-Since")) {
+        for (banned in listOf("Cookie", "Authorization", "Referer", "If-Modified-Since")) {
             assertNull(recorded.headers[banned], banned)
         }
     }

@@ -3,7 +3,6 @@ package dev.nightjar.mast.downloader.audit
 import dev.nightjar.mast.downloader.http.DownloaderHttpClient
 import dev.nightjar.mast.downloader.http.HeaderPolicy
 import dev.nightjar.mast.downloader.model.AllowList
-import dev.nightjar.mast.downloader.model.GridBox
 import dev.nightjar.mast.downloader.model.JobKind
 import dev.nightjar.mast.store.api.DownloadLogDao
 import dev.nightjar.mast.store.api.DownloadRow
@@ -22,7 +21,7 @@ import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
 import javax.net.SocketFactory
 
-internal const val TILE_HOST = "tiles.nightjar-data.invalid"
+internal const val REGION_HOST = "tiles.nightjar-data.invalid"
 internal const val SECOND_HOST = "second.nightjar-data.invalid"
 
 /** Synthetic IMSI from the test PLMN 001-01. Never a real identifier. */
@@ -39,14 +38,16 @@ internal val testAllowList: AllowList = requireNotNull(
               "host": "tiles.nightjar-data.invalid",
               "secretQueryKeys": [],
               "templates": [
-                { "job": "tile_box", "path": "/tiles/{zoom:digits}/{x:digits}/{y:digits}.pbf" }
+                { "job": "region_file", "path": "/v1/regions/{region:slug}/{build:digits}.pmtiles" },
+                { "job": "manifest", "path": "/v1/manifest.json" },
+                { "job": "region_file", "path": "/tiles/{zoom:digits}/{x:digits}/{y:digits}.pbf" }
               ]
             },
             {
               "host": "second.nightjar-data.invalid",
               "secretQueryKeys": ["token"],
               "templates": [
-                { "job": "tile_box", "path": "/second/{zoom:digits}/{x:digits}/{y:digits}.pbf" }
+                { "job": "region_file", "path": "/second/{zoom:digits}/{x:digits}/{y:digits}.pbf" }
               ]
             }
           ]
@@ -113,6 +114,7 @@ internal class AuditHarness(
     val dao: DownloadLogDao = FakeDownloadLogDao(),
     val sensitiveValues: SensitiveValues = SensitiveValues.NONE,
     val extraScanners: List<RequestLeakScanner> = emptyList(),
+    val allowList: AllowList = testAllowList,
     blockedRowsPerHour: Int = RequestLog.DEFAULT_BLOCKED_ROWS_PER_HOUR,
     latencyMs: Long = 0,
 ) {
@@ -124,7 +126,7 @@ internal class AuditHarness(
         monoNanos = { time.nanos },
     )
     val auditor = RequestAuditor(
-        allowList = testAllowList,
+        allowList = allowList,
         log = log,
         extraScanners = extraScanners,
         sensitiveValues = sensitiveValues,
@@ -147,12 +149,18 @@ internal class AuditHarness(
         .addInterceptor(network)
         .build()
 
-    fun rows(): List<DownloadRow> = runBlocking { dao.between(0, Long.MAX_VALUE) }
+    /** Writes the queued rows, as the caller of a request does after the response is closed. */
+    fun flush(): Int = runBlocking { log.flush() }
+
+    fun rows(): List<DownloadRow> {
+        flush()
+        return runBlocking { dao.between(0, Long.MAX_VALUE) }
+    }
 }
 
 /** A request with the audit tag for [kind], as a job would build it, but from a raw URL for tests. */
-internal fun taggedRequest(url: String, kind: JobKind = JobKind.TileBox, regionBox: GridBox? = null): Request.Builder =
+internal fun taggedRequest(url: String, kind: JobKind = JobKind.RegionFile, regionId: String? = null): Request.Builder =
     Request.Builder()
         .url(url)
         .header("User-Agent", HeaderPolicy.USER_AGENT)
-        .tag(AuditTag::class.java, AuditTag(kind, regionBox))
+        .tag(AuditTag::class.java, AuditTag(kind, regionId))

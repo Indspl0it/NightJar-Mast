@@ -1,7 +1,7 @@
 package dev.nightjar.mast.downloader.leak
 
 import dev.nightjar.mast.downloader.audit.OutgoingRequestView
-import dev.nightjar.mast.downloader.audit.TILE_HOST
+import dev.nightjar.mast.downloader.audit.REGION_HOST
 import dev.nightjar.mast.downloader.http.HeaderPolicy
 import dev.nightjar.mast.store.api.CellRow
 import okhttp3.Request
@@ -79,8 +79,8 @@ internal fun viewOf(url: String, vararg headers: Pair<String, String>): Outgoing
     return OutgoingRequestView.of(builder.build())
 }
 
-internal fun tileUrl(z: Int, x: Int, y: Int): String = "https://$TILE_HOST/tiles/$z/$x/$y.pbf"
+internal fun regionUrl(region: String, build: String): String = "https://$REGION_HOST/v1/regions/$region/$build.pmtiles"
 
-/** A URL that is not a map tile, with [number] as the last path part and an optional [query]. */
+/** A URL that is not a region file, with [number] as the last path part and an optional [query]. */
 internal fun numberUrl(number: String, query: String = ""): String =
-    "https://$TILE_HOST/data/$number" + if (query.isEmpty()) "" else "?$query"
+    "https://$REGION_HOST/data/$number" + if (query.isEmpty()) "" else "?$query"

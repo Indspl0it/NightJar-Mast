@@ -7,6 +7,16 @@
       "licence": "attribution/odbl-1.0.txt"
     },
     {
+      "id": "protomaps",
+      "text": "Protomaps",
+      "licence": "attribution/protomaps.txt"
+    },
+    {
+      "id": "naturalearth",
+      "text": "Natural Earth",
+      "licence": "attribution/naturalearth.txt"
+    },
+    {
       "id": "openmaptiles",
       "text": "© OpenMapTiles",
       "licence": "attribution/openmaptiles.txt"

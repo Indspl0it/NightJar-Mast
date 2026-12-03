@@ -151,6 +151,16 @@ public class RequestAuditor(
         }
         val ranges = headers.values("Range")
         if (ranges.size > 1 || ranges.any { !RESUME_RANGE.matches(it) }) return BlockReason.BadRange.dbValue
+        val ifRanges = headers.values("If-Range")
+        if (ifRanges.size > 1 || ifRanges.any { !HeaderPolicy.STRONG_ETAG.matches(it) } ||
+            (ifRanges.isNotEmpty() && ranges.isEmpty())
+        ) {
+            return BlockReason.BadValidator.dbValue
+        }
+        val noneMatch = headers.values("If-None-Match")
+        if (noneMatch.size > 1 || noneMatch.any { !HeaderPolicy.ETAG.matches(it) }) {
+            return BlockReason.BadValidator.dbValue
+        }
         return null
     }
 
@@ -211,7 +221,7 @@ public class RequestAuditor(
     ): DownloadRow = DownloadRow(
         tsMs = tsMs,
         jobId = tag?.kind?.wireName ?: UNKNOWN,
-        purpose = if (tag != null) PURPOSE_TILES else UNKNOWN,
+        purpose = if (tag != null) PURPOSE_MAP else UNKNOWN,
         host = LogText.host(request.url, known),
         path = LogText.loggedPathFor(request.url, known, blockedReason),
         method = LogText.method(request.method),
@@ -220,15 +230,15 @@ public class RequestAuditor(
         bytesOut = 0,
         status = status,
         durationMs = durationMs,
-        regionBox = LogText.regionBox(tag?.regionBox),
+        regionBox = LogText.regionId(tag?.regionId, known),
         blockedReason = blockedReason,
     )
 
     private fun elapsedMs(startNanos: Long): Long = ((monoNanos() - startNanos) / NANOS_PER_MS).coerceAtLeast(0)
 
     public companion object {
-        /** The `purpose` of every job: all downloads are map tiles. */
-        public const val PURPOSE_TILES: String = "tiles"
+        /** The `purpose` of every job: all downloads are map data (the manifest and the region files). */
+        public const val PURPOSE_MAP: String = "map"
 
         /** The job and purpose of a request without an [AuditTag]. */
         public const val UNKNOWN: String = "unknown"
