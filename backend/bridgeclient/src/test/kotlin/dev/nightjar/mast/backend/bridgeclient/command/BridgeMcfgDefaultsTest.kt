@@ -44,7 +44,7 @@ class BridgeMcfgDefaultsTest {
     @Test
     fun theLookupCarriesTheIdAndThePathsAndAnswersTheValues() = runTest {
         val reply = McfgDefaultsResult(
-            image_name = "Carrier_volte",
+            image_name = "Airtel_volte",
             defaults = listOf(
                 McfgDefault(path = path, present = true, value_ = byteArrayOf(7, 1).toByteString()),
                 McfgDefault(path = "/nv/item_files/none", present = false),
@@ -67,7 +67,7 @@ class BridgeMcfgDefaultsTest {
         assertThat(payload.config_id.toByteArray()).isEqualTo(byteArrayOf(1, 2, 3))
         assertThat(payload.paths).containsExactly(path, "/nv/item_files/none").inOrder()
         val defaults = BridgeMcfgDefaults.of(outcome)!!
-        assertThat(defaults.imageName).isEqualTo("Carrier_volte")
+        assertThat(defaults.imageName).isEqualTo("Airtel_volte")
         assertThat(defaults.values[path]).isEqualTo(byteArrayOf(7, 1))
         assertThat(defaults.values.containsKey("/nv/item_files/none")).isTrue()
         assertThat(defaults.values["/nv/item_files/none"]).isNull()

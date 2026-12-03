@@ -9,7 +9,7 @@
     <string name="oplus_fake_bs_chart_title">Blocked per day</string>
     <string name="oplus_fake_bs_chart_total">%1$d in %2$d days</string>
     <string name="oplus_fake_bs_reports_label">Reports</string>
-    <string name="oplus_fake_bs_empty">No fake cell reports stored.</string>
+    <string name="oplus_fake_bs_empty">Fake cell reports stored: none.</string>
     <string name="oplus_fake_bs_today">Today</string>
     <string name="oplus_fake_bs_row_cell">Cell %1$s</string>
     <string name="oplus_fake_bs_row_cell_unknown">Cell not known</string>

@@ -5,6 +5,8 @@ plugins {
     alias(libs.plugins.nightjar.android.library)
     alias(libs.plugins.nightjar.hilt)
     alias(libs.plugins.kotlin.compose)
+    // Records and verifies the screenshot goldens of the Health cards in src/test/snapshots.
+    alias(libs.plugins.roborazzi)
 }
 
 android {
@@ -30,4 +32,10 @@ dependencies {
     // In-memory fakes of the frozen interfaces (journal, call gate, capabilities) for unit tests.
     testImplementation(testFixtures(project(":core:api")))
     testImplementation(testFixtures(project(":dal:api")))
+    // The shared screenshot harness: dark and light goldens of the Health cards. The libraries are
+    // the ones that the Compose convention gives to the other UI modules.
+    testImplementation(testFixtures(project(":ui:design")))
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.bundles.screenshot.test)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
