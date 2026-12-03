@@ -24,7 +24,6 @@ import dev.nightjar.mast.ui.design.chart.core.ChartNetworkType
 import dev.nightjar.mast.ui.design.chart.core.ChartSpan
 import dev.nightjar.mast.ui.design.chart.core.SpanState
 import dev.nightjar.mast.ui.design.chart.core.networkRampLegend
-import dev.nightjar.mast.ui.design.chart.core.unknownLegendItem
 import dev.nightjar.mast.ui.design.chart.time.DayRow
 import dev.nightjar.mast.ui.design.chart.time.DayRowMark
 import dev.nightjar.mast.ui.design.chart.time.DayRows
@@ -63,7 +62,7 @@ fun StatusSims(body: StatusBody, navigator: FeatureNavigator, modifier: Modifier
             netType = sim.netType,
             dbm = sim.dbm,
             bars = sim.bars,
-            encryption = encryptionOf(sim.encrypted),
+            encryption = encryptionOf(sim.encrypted, body.modemLogsEncrypted),
             meta = simMeta(sim.cell, sim.trust),
             stale = sim.stale,
             staleLabel = lastValues.takeIf { sim.stale && sim.dbm != null },
@@ -159,13 +158,9 @@ fun StatusWeek(body: StatusBody, navigator: FeatureNavigator, zone: ZoneId, modi
                 DayRows(data = data, modifier = Modifier.fillMaxWidth())
                 DayTapTargets(week.rows, navigator, Modifier.matchParentSize())
             }
-            val notWatching = stringResource(R.string.status_week_legend_not_watching)
             val netLabels = listOf(ChartNetworkType.FiveG, ChartNetworkType.FourG, ChartNetworkType.TwoG)
                 .associateWith { netName(it) }
-            ChartLegend(
-                items = networkRampLegend(netLabels.keys.toList()) { netLabels.getValue(it) } +
-                    unknownLegendItem(notWatching),
-            )
+            ChartLegend(items = networkRampLegend(netLabels.keys.toList()) { netLabels.getValue(it) })
             Text(
                 text = weekFactsText(week.facts),
                 style = NjMastTheme.type.rowSub,
@@ -196,12 +191,10 @@ private fun dayRow(row: WeekDayLine, labels: DateTimeFormatter, selected: Boolea
     date = row.date,
     label = labels.format(row.date),
     lanes = row.lanes.map { lane ->
-        lane.map { span ->
-            ChartSpan(
-                startMillis = span.startMs,
-                endMillis = span.endMs,
-                state = span.netType?.let { SpanState.Known(it) } ?: SpanState.Unknown,
-            )
+        lane.mapNotNull { span ->
+            span.netType?.let {
+                ChartSpan(startMillis = span.startMs, endMillis = span.endMs, state = SpanState.Known(it))
+            }
         }
     }.ifEmpty { listOf(emptyList()) },
     marks = row.marks.map { mark ->

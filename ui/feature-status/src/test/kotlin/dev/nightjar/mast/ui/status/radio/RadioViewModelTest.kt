@@ -68,7 +68,7 @@ class RadioViewModelTest {
 
     private fun live(serving: CellSample?, carriers: List<ComponentCarrier> = emptyList()) = RadioLive(
         sim = StatusFixtures.SIM_1,
-        carrierName = "Carrier A",
+        carrierName = "Airtel",
         serving = serving,
         encrypted = true,
         carriers = carriers,
@@ -177,8 +177,58 @@ class RadioViewModelTest {
             vm.show(StatusFixtures.SIM_1.index)
             var state = awaitItem()
             while (state !is RadioUiState.Live || !state.radio.history.hasData) state = awaitItem()
-            assertEquals("Carrier A", state.radio.carrier)
+            assertEquals("Airtel", state.radio.carrier)
             assertEquals(1, state.radio.simNumber)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun theNeighbourCountOfTheCellReportShowsWhenTheListIsEmpty() {
+        val counted = live(serving(NetType.NET_TYPE_NR_SA)).copy(neighbours = emptyList(), neighbourCount = 3)
+        val shown = RadioRules.model(counted, emptyList(), window, true)
+        assertEquals(emptyList(), shown.neighbours)
+        assertEquals(3, shown.neighbourCount)
+        // The count is never below the listed neighbours.
+        assertEquals(1, RadioRules.model(live(serving(NetType.NET_TYPE_NR_SA)).copy(neighbourCount = 0), emptyList(), window, true).neighbourCount)
+        assertNull(RadioRules.model(counted, emptyList(), window, false).neighbourCount)
+    }
+
+    @Test
+    fun aCellReportWithACountProvesNeighboursOnThePhone() = runTest {
+        val feed = TestRadioFeed(
+            mapOf(StatusFixtures.SIM_1 to live(serving(NetType.NET_TYPE_NR_SA)).copy(neighbours = emptyList(), neighbourCount = 0)),
+            StatusFixtures.samples(StatusFixtures.SIM_1),
+        )
+        val vm = RadioViewModel(feed = feed, neighboursProven = false, clock = { StatusFixtures.NOW_MS })
+        vm.uiState.test {
+            assertEquals(RadioUiState.Loading, awaitItem())
+            vm.show(StatusFixtures.SIM_1.index)
+            var state = awaitItem()
+            while (state !is RadioUiState.Live) state = awaitItem()
+            assertEquals(emptyList(), state.radio.neighbours)
+            assertEquals(0, state.radio.neighbourCount)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun theModemLogStateReachesTheSimDetail() = runTest {
+        val feed = TestRadioFeed(
+            mapOf(StatusFixtures.SIM_1 to live(serving(NetType.NET_TYPE_NR_SA))),
+            StatusFixtures.samples(StatusFixtures.SIM_1),
+        )
+        val vm = RadioViewModel(
+            feed = feed,
+            neighboursProven = false,
+            clock = { StatusFixtures.NOW_MS },
+            modemLogs = dev.nightjar.mast.ui.status.vm.StatusModemLogsSource { kotlinx.coroutines.flow.flowOf(true) },
+        )
+        vm.uiState.test {
+            assertEquals(RadioUiState.Loading, awaitItem())
+            vm.show(StatusFixtures.SIM_1.index)
+            var state = awaitItem()
+            while (state !is RadioUiState.Live || !state.radio.modemLogsEncrypted) state = awaitItem()
             cancelAndIgnoreRemainingEvents()
         }
     }

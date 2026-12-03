@@ -8,7 +8,7 @@ import dev.nightjar.mast.core.api.read.MapPosition
 import dev.nightjar.mast.core.api.read.NetTypeTime
 import dev.nightjar.mast.core.api.read.PathPoint
 import dev.nightjar.mast.core.api.read.TowerTrust
-import dev.nightjar.mast.core.api.read.fakes.ReadModelSeed
+import dev.nightjar.mast.core.api.read.fakes.RedesignSeed
 import dev.nightjar.mast.ui.design.chart.core.ChartNetworkType
 import dev.nightjar.mast.ui.design.component.protect.CellPinShape
 import dev.nightjar.mast.ui.map.vm.MapCell
@@ -17,7 +17,7 @@ import org.junit.Test
 
 class MapOverlayRulesTest {
     private fun point(atMs: Long, net: NetType, encrypted: Boolean? = true) =
-        PathPoint(atMs, 10.0, 70.0, net, encrypted)
+        PathPoint(atMs, 12.9, 77.6, net, encrypted)
 
     private fun project(p: PathPoint) = Offset((p.atMs / 1000).toFloat(), 0f)
 
@@ -70,10 +70,10 @@ class MapOverlayRulesTest {
 
     @Test
     fun theDominantNetworkAddsTheTimeOfAllSims() {
-        val hex = ReadModelSeed.hexCell(
+        val hex = RedesignSeed.hexCell(
             1L,
-            10.0,
-            70.0,
+            12.9,
+            77.6,
             listOf(
                 NetTypeTime(NetType.NET_TYPE_LTE, 40 * 60_000L, SimSlot(0)),
                 NetTypeTime(NetType.NET_TYPE_NR_SA, 30 * 60_000L, SimSlot(0)),
@@ -85,15 +85,15 @@ class MapOverlayRulesTest {
 
     @Test
     fun aHexWithNoTimeHasNoDominantNetwork() {
-        val hex: HexCell = ReadModelSeed.hexCell(2L, 10.0, 70.0, emptyList())
+        val hex: HexCell = RedesignSeed.hexCell(2L, 12.9, 77.6, emptyList())
         assertThat(dominantNet(hex)).isNull()
     }
 
     @Test
     fun hexUnderTheFingerIsTheOneThatHoldsThePoint() {
-        val hex = ReadModelSeed.hexCell(3L, 10.0, 70.0, listOf(NetTypeTime(NetType.NET_TYPE_LTE, 60_000L)))
-        val view = MapViewport(ViewCamera(10.0, 70.0, 15), 400f, 800f)
-        val centre = view.offset(MapPosition(10.0, 70.0))
+        val hex = RedesignSeed.hexCell(3L, 12.9, 77.6, listOf(NetTypeTime(NetType.NET_TYPE_LTE, 60_000L)))
+        val view = MapViewport(ViewCamera(12.9, 77.6, 15), 400f, 800f)
+        val centre = view.offset(MapPosition(12.9, 77.6))
         assertThat(hexAt(listOf(hex), view, centre.x, centre.y)).isEqualTo(hex)
         assertThat(hexAt(listOf(hex), view, 5f, 5f)).isNull()
     }

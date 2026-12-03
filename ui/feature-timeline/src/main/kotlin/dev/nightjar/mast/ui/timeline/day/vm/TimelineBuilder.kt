@@ -67,7 +67,6 @@ internal fun buildReady(
     val fromMs = dayStartMs(window.from, zone)
     val windowEndMs = dayStartMs(window.to.plusDays(1), zone)
     val observedEnd = minOf(windowEndMs, nowMs).coerceAtLeast(fromMs)
-    val observedMs = observedEnd - fromMs
 
     val byDay = loaded.days.associateBy { it.day }
     val digests = generateSequence(window.from) { it.plusDays(1) }
@@ -84,8 +83,6 @@ internal fun buildReady(
         shareOf(sim, spans, fromMs, observedEnd)
     }
 
-    val gaps = mergedGaps(loaded.days, fromMs, observedEnd)
-    val notWatchingMs = gaps.sumOf { it.second - it.first }
     val dayEvents = loaded.days.flatMap { it.events }
     val known = dayEvents.mapNotNullTo(HashSet()) { it.change }
     val events = dayEvents + changeEvents(loaded.changes.filter { it !in known })
@@ -98,35 +95,31 @@ internal fun buildReady(
         sims = sims,
         days = digests,
         shares = shares,
-        tiles = tilesOf(window.range, events, loaded.summary, shares, allSims.size, notWatchingMs, observedMs),
+        tiles = tilesOf(events, loaded.summary, shares, allSims.size)
+            .withSeries(bucketsOf(window, zone), nowMs, events, digests),
         rows = emptyList(),
         hiddenRows = 0,
-        notWatchingMs = notWatchingMs,
-        watched = observedMs > 0 && notWatchingMs < observedMs,
         changeTitleKeys = loaded.changeTitleKeys,
         notEncryptedMs = observedDays.sumOf { day ->
             sims.sumOf { sim -> day.notEncrypted[sim.index].orEmpty().sumOf { it.last - it.first } }
         },
         encryptionKnown = sims.isNotEmpty() && observedDays.isNotEmpty() &&
             observedDays.all { day -> sims.all { it.index in day.encryptionSeen } },
-    ).withRows(controls, events, gaps, windowEndMs, nowMs, zone)
+    ).withRows(controls, events, zone)
 }
 
 private fun TimelineContent.Ready.withRows(
     controls: TimelineControls,
     events: List<TimelineEvent>,
-    gaps: List<Pair<Long, Long>>,
-    windowEndMs: Long,
-    nowMs: Long,
     zone: ZoneId,
 ): TimelineContent.Ready {
     val kept = events.filter { matches(it, controls.filter, controls.scope) }
-    val all = rowsOf(foldEvents(kept, zone), gapRows(gaps, windowEndMs, nowMs, controls))
+    val all = foldEvents(kept, zone).sortedByDescending { it.endMs }
     val capped = all.take(TimelineContent.MAX_ROWS)
     return copy(rows = capped, hiddenRows = all.size - capped.size)
 }
 
-/** True when [event] belongs in the list for [filter] and [scope]. A gap is never an event of the list. */
+/** True when [event] belongs in the list for [filter] and [scope]. A monitoring gap is never an event of the list. */
 internal fun matches(event: TimelineEvent, filter: TimelineFilter, scope: TimelineScope): Boolean {
     if (event.kind == TimelineEventKind.GAP) return false
     if (scope.incidentId != null && event.incidentId?.value != scope.incidentId) return false
@@ -144,72 +137,7 @@ internal fun matches(event: TimelineEvent, filter: TimelineFilter, scope: Timeli
         TimelineFilter.NETWORK -> event.kind == TimelineEventKind.NETWORK_CHANGE
         TimelineFilter.CELLS -> event.kind == TimelineEventKind.TOWER_CHANGE
         TimelineFilter.CHANGES -> event.kind == TimelineEventKind.NIGHTJAR_CHANGE
-        TimelineFilter.GAPS -> false
     }
-}
-
-/** The gap rows belong to the whole phone: scopes that name an incident, a cell or a check hide them. */
-private fun gapRows(
-    gaps: List<Pair<Long, Long>>,
-    windowEndMs: Long,
-    nowMs: Long,
-    controls: TimelineControls,
-): List<TimelineRow> {
-    val scope = controls.scope
-    val shown = (controls.filter == TimelineFilter.ALL || controls.filter == TimelineFilter.GAPS) &&
-        scope.incidentId == null && scope.cellKey == null && scope.checkId == null
-    if (!shown) return emptyList()
-    val rows = ArrayList<TimelineRow>()
-    for ((start, end) in gaps) {
-        val ongoing = end >= nowMs
-        rows += gapRow("gap:$start", start, end, ongoing = ongoing, resume = false)
-        // The end of a gap inside the window is a row where watching starts again.
-        if (!ongoing && end < windowEndMs) rows += gapRow("resume:$end", end, end, ongoing = false, resume = true)
-    }
-    return rows
-}
-
-private fun gapRow(key: String, start: Long, end: Long, ongoing: Boolean, resume: Boolean) = TimelineRow(
-    key = key,
-    kind = TimelineEventKind.GAP,
-    level = RowLevel.INFO,
-    simIndex = -1,
-    startMs = start,
-    endMs = end,
-    count = 1,
-    incidentId = null,
-    incidentType = null,
-    towerName = null,
-    fromNetType = null,
-    toNetType = null,
-    protectedByAction = false,
-    gapOngoing = ongoing,
-    gapResume = resume,
-)
-
-/** Rows in list order: newest first. A gap sorts by where it starts, the rest by their latest time. */
-private fun rowsOf(folded: List<TimelineRow>, gapRows: List<TimelineRow>): List<TimelineRow> =
-    (folded + gapRows).sortedByDescending { if (it.kind == TimelineEventKind.GAP && !it.gapResume) it.startMs else it.endMs }
-
-/** The union of the blind spans and gap events of the days, merged, clipped to the observed time. */
-internal fun mergedGaps(days: List<TimelineDay>, fromMs: Long, observedEnd: Long): List<Pair<Long, Long>> {
-    val raw = ArrayList<Pair<Long, Long>>()
-    for (day in days) {
-        day.blindSpans.forEach { raw += it.startMs to it.endMs }
-        day.events.filter { it.kind == TimelineEventKind.GAP }.forEach { raw += it.atMs to (it.gapEndMs ?: observedEnd) }
-    }
-    val merged = ArrayList<Pair<Long, Long>>()
-    for ((start, end) in raw.map { maxOf(it.first, fromMs) to minOf(it.second, observedEnd) }
-        .filter { it.second > it.first }
-        .sortedBy { it.first }) {
-        val last = merged.lastOrNull()
-        if (last != null && start <= last.second) {
-            merged[merged.size - 1] = last.first to maxOf(last.second, end)
-        } else {
-            merged += start to end
-        }
-    }
-    return merged
 }
 
 internal fun emptyDigest(day: LocalDate) = DayDigest(day, emptyMap(), emptyMap(), emptyList(), emptyList())
@@ -258,12 +186,11 @@ internal fun simsOf(days: List<TimelineDay>): List<SimInfo> {
 /**
  * The time of one SIM on each network type between [fromMs] and [observedEnd]. Spans are cut at the
  * window and cut where they overlap, so a SIM never counts for more time than the window holds. Time
- * without a known network type is [SimShare.unknownMs].
+ * without a known network type is not counted.
  */
 internal fun shareOf(sim: SimInfo, spans: List<NetSpan>, fromMs: Long, observedEnd: Long): SimShare {
     val known = HashMap<NetType, Long>()
     var cursor = fromMs
-    var knownMs = 0L
     for (span in spans.sortedBy { it.startMs }) {
         val start = maxOf(span.startMs, cursor)
         val end = minOf(span.endMs, observedEnd)
@@ -271,9 +198,8 @@ internal fun shareOf(sim: SimInfo, spans: List<NetSpan>, fromMs: Long, observedE
         cursor = end
         if (span.netType.toChart() == null) continue
         known[span.netType] = (known[span.netType] ?: 0L) + (end - start)
-        knownMs += end - start
     }
-    return SimShare(sim, known, (observedEnd - fromMs - knownMs).coerceAtLeast(0L))
+    return SimShare(sim, known)
 }
 
 /** The time of [share] on 2G. */
@@ -281,37 +207,28 @@ internal fun SimShare.twoGMs(): Long =
     timeMs.filterKeys { it.toChart() == ChartNetworkType.TwoG }.values.sum()
 
 private fun tilesOf(
-    range: TimelineRange,
     events: List<TimelineEvent>,
     summary: RangeSummary?,
     shares: List<SimShare>,
     simCount: Int,
-    notWatchingMs: Long,
-    observedMs: Long,
 ): List<TimelineTile> {
     val totals = summary?.totals
     val previous = summary?.previous
     val incidents = totals?.incidents?.toLong() ?: events
         .filter { it.kind == TimelineEventKind.INCIDENT && it.verdict.level() != RowLevel.INFO }
         .mapNotNull { it.incidentId?.value }.toSet().size.toLong()
-    // A day with a gap and no incident: how long NightJar did not watch, and how long it watched with
-    // no incident. Nothing else on such a day needs a tile.
-    if (range == TimelineRange.DAY && notWatchingMs > 0L && incidents == 0L) {
-        return listOf(
-            TimelineTile(TileKind.NOT_WATCHING, notWatchingMs),
-            TimelineTile(TileKind.WATCHED_CLEAR, (observedMs - notWatchingMs).coerceAtLeast(0L)),
-        )
-    }
     val newCells = totals?.newCells?.toLong() ?: events
         .filter { it.kind == TimelineEventKind.TOWER_CHANGE && it.tower?.trust == TowerTrust.NEW }
         .mapNotNull { it.tower?.cellKey }.toSet().size.toLong()
+    val changes = totals?.changes?.toLong() ?: events
+        .count { it.kind == TimelineEventKind.NIGHTJAR_CHANGE }.toLong()
     // A SIM counts its own time, so one value never reads as more time than the range holds. With two
     // SIMs the tile shows the SIM with the most 2G time and names it.
     val twoG = shares.map { it.sim.index to it.twoGMs() }.maxByOrNull { it.second }
     val twoGPrevious = previous
         ?.takeIf { simCount <= 1 }
         ?.timeOnNetwork?.filter { it.netType.toChart() == ChartNetworkType.TwoG }?.sumOf { it.durationMs }
-    val tiles = arrayListOf(
+    return listOf(
         TimelineTile(TileKind.INCIDENTS, incidents, previous?.incidents?.toLong()),
         TimelineTile(
             TileKind.TWO_G,
@@ -320,11 +237,85 @@ private fun tilesOf(
             simIndex = if (simCount > 1) twoG?.first else null,
         ),
         TimelineTile(TileKind.NEW_CELLS, newCells, previous?.newCells?.toLong()),
+        TimelineTile(TileKind.NIGHTJAR_CHANGES, changes, previous?.changes?.toLong()),
     )
-    // Four tiles in two equal rows: the not monitored time shows even when it is 0.
-    tiles += TimelineTile(TileKind.NOT_WATCHING, notWatchingMs, previous?.blindMs)
-    return tiles
 }
+
+/**
+ * The parts of [window] that a tile chart shows, oldest first, each as a start and end in epoch
+ * milliseconds: the 24 hours of a one-day window, otherwise its days. A day with a clock change has
+ * its real length.
+ */
+internal fun bucketsOf(window: TimelineWindow, zone: ZoneId): List<LongRange> {
+    if (window.from == window.to) {
+        val start = window.from.atStartOfDay(zone)
+        return (0 until HOURS_PER_DAY).map { hour ->
+            start.plusHours(hour.toLong()).toInstant().toEpochMilli() until
+                start.plusHours(hour + 1L).toInstant().toEpochMilli()
+        }
+    }
+    return generateSequence(window.from) { it.plusDays(1) }
+        .takeWhile { !it.isAfter(window.to) }
+        .map { day -> dayStartMs(day, zone) until dayStartMs(day.plusDays(1), zone) }
+        .toList()
+}
+
+/** [this] tiles with the value of each part of the range from [buckets]. */
+internal fun List<TimelineTile>.withSeries(
+    buckets: List<LongRange>,
+    nowMs: Long,
+    events: List<TimelineEvent>,
+    digests: List<DayDigest>,
+): List<TimelineTile> {
+    if (buckets.isEmpty()) return this
+    val current = buckets.indexOfFirst { nowMs in it }
+    fun indexOf(atMs: Long): Int = buckets.indexOfFirst { atMs in it }
+    fun distinctPerBucket(kind: TimelineEventKind, keep: (TimelineEvent) -> Boolean, key: (TimelineEvent) -> Any?): List<Long> {
+        val sets = List(buckets.size) { HashSet<Any>() }
+        for (event in events) {
+            if (event.kind != kind || !keep(event)) continue
+            val index = indexOf(event.atMs)
+            if (index >= 0) sets[index].add(key(event) ?: event.atMs)
+        }
+        return sets.map { it.size.toLong() }
+    }
+    return map { tile ->
+        val series = when (tile.kind) {
+            TileKind.INCIDENTS -> distinctPerBucket(
+                TimelineEventKind.INCIDENT,
+                { it.verdict.level() != RowLevel.INFO },
+                { it.incidentId?.value },
+            )
+            TileKind.NEW_CELLS -> distinctPerBucket(
+                TimelineEventKind.TOWER_CHANGE,
+                { it.tower?.trust == TowerTrust.NEW },
+                { it.tower?.cellKey },
+            )
+            TileKind.NIGHTJAR_CHANGES -> {
+                val counts = LongArray(buckets.size)
+                digests.flatMap { it.changesMs }.forEach { at -> indexOf(at).takeIf { it >= 0 }?.let { counts[it]++ } }
+                counts.toList()
+            }
+            TileKind.TWO_G -> twoGSeries(buckets, digests, tile.simIndex)
+        }
+        tile.copy(series = series, currentIndex = current)
+    }
+}
+
+/** The 2G time in each bucket of the SIM [simIndex], or of the SIM with the most 2G time when null. */
+private fun twoGSeries(buckets: List<LongRange>, digests: List<DayDigest>, simIndex: Int?): List<Long> {
+    val bySim = digests.flatMap { digest -> digest.spans.entries }
+        .groupBy({ it.key }, { it.value })
+        .mapValues { (_, lists) -> lists.flatten().filter { it.netType.toChart() == ChartNetworkType.TwoG } }
+    val spans = (simIndex?.let { bySim[it] } ?: bySim.values.maxByOrNull { list -> list.sumOf { it.endMs - it.startMs } })
+        .orEmpty()
+    return buckets.map { bucket ->
+        val end = bucket.last + 1
+        spans.sumOf { span -> (minOf(span.endMs, end) - maxOf(span.startMs, bucket.first)).coerceAtLeast(0L) }
+    }
+}
+
+private const val HOURS_PER_DAY = 24
 
 /**
  * Folds repeats into one row, newest first. Two neighbouring events fold when they belong to the same

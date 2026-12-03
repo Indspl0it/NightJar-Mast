@@ -34,7 +34,6 @@ import dev.nightjar.mast.ui.timeline.day.vm.checkOf
 import dev.nightjar.mast.ui.timeline.day.vm.exportRangeOf
 import dev.nightjar.mast.ui.timeline.day.vm.foldEvents
 import dev.nightjar.mast.ui.timeline.day.vm.matches
-import dev.nightjar.mast.ui.timeline.day.vm.mergedGaps
 import dev.nightjar.mast.ui.timeline.day.vm.shareOf
 import dev.nightjar.mast.ui.timeline.day.vm.stepAnchor
 import dev.nightjar.mast.ui.timeline.day.vm.windowOf
@@ -163,7 +162,6 @@ class TimelineBuilderTest {
         )
         val share = shareOf(SimInfo(0, null), spans, DAY_START, NOW)
         val known = share.timeMs.values.sum()
-        assertThat(known + share.unknownMs).isEqualTo(NOW - DAY_START)
         assertThat(known).isEqualTo(NOW - DAY_START)
         assertThat(share.timeMs[NetType.NET_TYPE_NR_SA]).isNull()
     }
@@ -171,18 +169,17 @@ class TimelineBuilderTest {
     @Test
     fun `two SIMs each show their own time and a day never reads over 24 hours`() {
         val twoSims = TimelineFixtures.day(
-            tracks = listOf(TimelineFixtures.fourG(SIM0, "Carrier A"), TimelineFixtures.fourG(SIM1, "Carrier B")),
+            tracks = listOf(TimelineFixtures.fourG(SIM0, "Airtel"), TimelineFixtures.fourG(SIM1, "Jio")),
         )
         val content = ready(listOf(twoSims))
         assertThat(content.shares).hasSize(2)
         content.shares.forEach { share ->
             assertThat(share.timeMs.values.sum()).isAtMost(DAY)
-            assertThat(share.timeMs.values.sum() + share.unknownMs).isEqualTo(NOW - DAY_START)
         }
     }
 
     @Test
-    fun `time without a known network type is unknown, not a network`() {
+    fun `time without a known network type is not counted as a network`() {
         val share = shareOf(
             SimInfo(0, null),
             listOf(NetSpan(DAY_START, DAY_START + HOUR, NetType.NET_TYPE_NONE)),
@@ -190,7 +187,6 @@ class TimelineBuilderTest {
             DAY_START + 2 * HOUR,
         )
         assertThat(share.timeMs).isEmpty()
-        assertThat(share.unknownMs).isEqualTo(2 * HOUR)
     }
 
     // ---- rows ----
@@ -253,54 +249,16 @@ class TimelineBuilderTest {
         assertThat(content.rows.first().endMs).isEqualTo(DAY_START + 249 * MINUTE)
     }
 
-    // ---- gaps ----
+    // ---- monitoring gaps ----
 
     @Test
-    fun `a gap over midnight is one row, with a row where watching starts again`() {
-        val yesterday = TODAY.minusDays(1)
-        val gapStart = DAY_START - 4 * HOUR
-        val gapEnd = DAY_START + 2 * HOUR
-        val days = listOf(
-            TimelineFixtures.day(yesterday, blind = listOf(TimeSpan(gapStart, DAY_START))),
-            TimelineFixtures.day(TODAY, blind = listOf(TimeSpan(DAY_START, gapEnd))),
-        )
-        val merged = mergedGaps(days, gapStart - HOUR, NOW)
-        assertThat(merged).containsExactly(gapStart to gapEnd)
-
-        val content = ready(days, range = TimelineRange.WEEK)
-        val gapRows = content.rows.filter { it.kind == TimelineEventKind.GAP }
-        assertThat(gapRows.map { it.gapResume }).containsExactly(true, false).inOrder()
-        val gap = gapRows.last()
-        assertThat(gap.endMs - gap.startMs).isEqualTo(6 * HOUR)
-        assertThat(gap.gapOngoing).isFalse()
-        assertThat(content.notWatchingMs).isEqualTo(6 * HOUR)
-    }
-
-    @Test
-    fun `a gap that has not ended is ongoing and has no resume row`() {
-        val content = ready(listOf(TimelineFixtures.day(blind = listOf(TimeSpan(NOW - 2 * HOUR, NOW)))))
-        val gaps = content.rows.filter { it.kind == TimelineEventKind.GAP }
-        assertThat(gaps).hasSize(1)
-        assertThat(gaps.single().gapOngoing).isTrue()
-    }
-
-    @Test
-    fun `a day that was never watched is not a quiet day`() {
-        val blindAll = TimelineFixtures.day(tracks = emptyList(), blind = listOf(TimeSpan(DAY_START, NOW)))
-        val content = ready(listOf(blindAll))
-        assertThat(content.watched).isFalse()
-        assertThat(content.notWatchingMs).isEqualTo(NOW - DAY_START)
+    fun `a monitoring gap is never a row and a day with no data lists no rows`() {
+        val gapOnly = listOf(TimelineFixtures.day(blind = listOf(TimeSpan(DAY_START, DAY_START + HOUR))))
+        assertThat(ready(gapOnly).rows).isEmpty()
+        val noData = TimelineFixtures.day(tracks = emptyList(), blind = listOf(TimeSpan(DAY_START, NOW)))
+        val content = ready(listOf(noData))
+        assertThat(content.rows).isEmpty()
         assertThat(content.sims).isEmpty()
-    }
-
-    @Test
-    fun `a gap row shows only for all events and gaps, and not for a narrowed scope`() {
-        val days = listOf(TimelineFixtures.day(blind = listOf(TimeSpan(DAY_START, DAY_START + HOUR))))
-        assertThat(ready(days).rows).isNotEmpty()
-        assertThat(ready(days, filter = TimelineFilter.GAPS).rows).isNotEmpty()
-        assertThat(ready(days, filter = TimelineFilter.INCIDENTS).rows).isEmpty()
-        assertThat(ready(days, scope = TimelineScope(incidentId = 1)).rows).isEmpty()
-        assertThat(ready(days, scope = TimelineScope(cellKey = "lte:001-01:1:1")).rows).isEmpty()
     }
 
     // ---- filters and scope ----
@@ -320,7 +278,6 @@ class TimelineBuilderTest {
         assertThat(kinds(TimelineFilter.NETWORK)).containsExactly(TimelineEventKind.NETWORK_CHANGE)
         assertThat(kinds(TimelineFilter.CELLS)).containsExactly(TimelineEventKind.TOWER_CHANGE)
         assertThat(kinds(TimelineFilter.CHANGES)).containsExactly(TimelineEventKind.NIGHTJAR_CHANGE)
-        assertThat(kinds(TimelineFilter.GAPS)).isEmpty()
     }
 
     @Test
@@ -403,13 +360,12 @@ class TimelineBuilderTest {
         assertThat(tiles.getValue(TileKind.TWO_G).value).isEqualTo(2 * MINUTE)
         assertThat(tiles.getValue(TileKind.TWO_G).simIndex).isNull()
         assertThat(tiles.getValue(TileKind.NEW_CELLS).value).isEqualTo(1L)
-        assertThat(tiles.getValue(TileKind.NOT_WATCHING).value).isEqualTo(0L)
     }
 
     @Test
     fun `with two SIMs the 2G tile shows the SIM with the most 2G time and names it`() {
         val twoG = TimelineFixtures.track(
-            SIM1, "Carrier B", Triple(DAY_START, DAY_START + 5 * MINUTE, NetType.NET_TYPE_GSM),
+            SIM1, "Jio", Triple(DAY_START, DAY_START + 5 * MINUTE, NetType.NET_TYPE_GSM),
             Triple(DAY_START + 5 * MINUTE, NOW, NetType.NET_TYPE_LTE),
         )
         val day = TimelineFixtures.day(tracks = listOf(TimelineFixtures.fourG(SIM0), twoG))
@@ -441,8 +397,6 @@ class TimelineBuilderTest {
         assertThat(tiles.getValue(TileKind.INCIDENTS).previous).isEqualTo(5L)
         assertThat(tiles.getValue(TileKind.NEW_CELLS).previous).isEqualTo(7L)
         assertThat(tiles.getValue(TileKind.TWO_G).previous).isEqualTo(3 * MINUTE)
-        assertThat(tiles.getValue(TileKind.NOT_WATCHING).value).isEqualTo(HOUR)
-        assertThat(tiles.getValue(TileKind.NOT_WATCHING).previous).isEqualTo(2 * HOUR)
     }
 
     @Test

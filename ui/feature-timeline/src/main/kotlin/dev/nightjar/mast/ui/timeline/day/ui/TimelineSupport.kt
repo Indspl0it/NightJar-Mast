@@ -52,8 +52,7 @@ fun TimelineRow.glyph(): EventGlyph = when (kind) {
     }
     TimelineEventKind.TOWER_CHANGE -> EventGlyph.Cell
     TimelineEventKind.NIGHTJAR_CHANGE -> EventGlyph.Change
-    TimelineEventKind.GAP -> if (gapResume) EventGlyph.Plain else EventGlyph.NotWatching
-    TimelineEventKind.NETWORK_CHANGE, TimelineEventKind.ARRIVAL -> EventGlyph.Plain
+    TimelineEventKind.NETWORK_CHANGE, TimelineEventKind.ARRIVAL, TimelineEventKind.GAP -> EventGlyph.Plain
 }
 
 /** A time of day in 24-hour form, in [zone]. */
@@ -132,7 +131,7 @@ data class TileText(val value: String, val unit: String?)
 
 /** The big text of [tile]. Times under one hour read in minutes, longer times in hours. */
 fun tileText(tile: TimelineTile, resources: Resources): TileText {
-    if (tile.kind == TileKind.INCIDENTS || tile.kind == TileKind.NEW_CELLS) return TileText(tile.value.toString(), null)
+    if (tile.kind != TileKind.TWO_G) return TileText(tile.value.toString(), null)
     val ms = tile.value.coerceAtLeast(0L)
     val unitMin = resources.getString(R.string.timeline_tile_unit_min)
     val unitHour = resources.getString(R.string.timeline_tile_unit_hour)
@@ -154,13 +153,12 @@ fun tileLabel(tile: TimelineTile, resources: Resources): String = when (tile.kin
     TileKind.INCIDENTS -> plural(resources, R.plurals.timeline_tile_incidents, tile.value)
     TileKind.TWO_G -> resources.getString(R.string.timeline_tile_two_g)
     TileKind.NEW_CELLS -> plural(resources, R.plurals.timeline_tile_new_cells, tile.value)
-    TileKind.NOT_WATCHING -> resources.getString(R.string.timeline_tile_not_watching)
-    TileKind.WATCHED_CLEAR -> resources.getString(R.string.timeline_tile_watched_clear)
+    TileKind.NIGHTJAR_CHANGES -> plural(resources, R.plurals.timeline_tile_nightjar_changes, tile.value)
 }
 
 /** The value of [tile] as one text, for the "before" note. */
 fun tileValueText(value: Long, kind: TileKind, resources: Resources): String =
-    if (kind == TileKind.INCIDENTS || kind == TileKind.NEW_CELLS) {
+    if (kind != TileKind.TWO_G) {
         value.toString()
     } else {
         durationText(value, resources)
@@ -207,8 +205,8 @@ fun rowTitle(row: TimelineRow, resources: Resources, featureTitle: String? = nul
         row.arrivalPlace ?: resources.getString(R.string.timeline_arrival_country_code, row.arrivalMcc.orEmpty()),
     )
     TimelineEventKind.NIGHTJAR_CHANGE -> featureTitle ?: resources.getString(R.string.timeline_row_change)
-    TimelineEventKind.GAP ->
-        resources.getString(if (row.gapResume) R.string.timeline_row_resume else R.string.timeline_row_gap)
+    // A monitoring gap is never a row of the list.
+    TimelineEventKind.GAP -> ""
 }
 
 /**
@@ -258,15 +256,11 @@ fun rowSub(
                 parts += sourceText(change, resources)
             }
         }
-        TimelineEventKind.GAP -> if (!row.gapResume) {
-            if (row.gapOngoing) parts += resources.getString(R.string.timeline_row_gap_ongoing)
-            parts += durationText(row.endMs - row.startMs, resources)
-        }
+        TimelineEventKind.GAP -> Unit
     }
     when {
         row.count > 1 -> parts += resources.getString(R.string.timeline_sub_until, timeLabel(row.endMs, zone, locale))
-        range == TimelineRange.MONTH && row.kind != TimelineEventKind.GAP -> parts += timeLabel(row.endMs, zone, locale)
-        range == TimelineRange.MONTH && !row.gapResume -> parts += timeLabel(row.startMs, zone, locale)
+        range == TimelineRange.MONTH -> parts += timeLabel(row.endMs, zone, locale)
     }
     if (parts.isEmpty()) return null
     return parts.reduce { a, b -> resources.getString(R.string.timeline_sub_join, a, b) }
@@ -281,8 +275,8 @@ fun rowEnd(row: TimelineRow, range: TimelineRange, zone: ZoneId, locale: Locale 
     return if (range == TimelineRange.MONTH) dateLabel(localDayOf(at, zone), locale) else timeLabel(at, zone, locale)
 }
 
-/** The time that places [row] in the list: where a gap starts, else the latest event of the row. */
-fun rowAt(row: TimelineRow): Long = if (row.kind == TimelineEventKind.GAP && !row.gapResume) row.startMs else row.endMs
+/** The time that places [row] in the list: the latest event of the row. */
+fun rowAt(row: TimelineRow): Long = row.endMs
 
 /** The header of a day group in the 7-day list: "Mon 30 Nov". */
 fun dayHeader(day: LocalDate, locale: Locale = Locale.getDefault()): String =

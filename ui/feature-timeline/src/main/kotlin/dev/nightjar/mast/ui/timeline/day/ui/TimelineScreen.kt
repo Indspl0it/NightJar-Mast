@@ -42,6 +42,7 @@ import dev.nightjar.mast.core.api.nav.Route
 import dev.nightjar.mast.core.api.read.TimelineEventKind
 import dev.nightjar.mast.core.api.ui.FeatureNavigator
 import dev.nightjar.mast.ui.design.chart.core.ChartLegend
+import dev.nightjar.mast.ui.design.chart.core.MiniBars
 import dev.nightjar.mast.ui.design.chart.time.DayLadder
 import dev.nightjar.mast.ui.design.chart.time.DayRows
 import dev.nightjar.mast.ui.design.chart.time.MonthCalendar
@@ -60,6 +61,7 @@ import dev.nightjar.mast.ui.design.component.kit.NjSegment
 import dev.nightjar.mast.ui.design.component.kit.NjSegmented
 import dev.nightjar.mast.ui.design.component.kit.NjTopBar
 import dev.nightjar.mast.ui.design.component.kit.NjTopBarAction
+import dev.nightjar.mast.ui.design.component.verdict.MetricChart
 import dev.nightjar.mast.ui.design.component.verdict.MetricTile
 import dev.nightjar.mast.ui.design.theme.NjMastTheme
 import dev.nightjar.mast.ui.timeline.R
@@ -347,12 +349,22 @@ private fun StatTile(tile: TimelineTile, range: TimelineRange, resources: Resour
             null
         },
     ).reduceOrNull { a, b -> resources.getString(R.string.timeline_sub_join, a, b) }
+    val chart = tile.series.takeIf { it.isNotEmpty() }?.let { series ->
+        val peak = tileValueText(series.max(), tile.kind, resources)
+        val summary = resources.getString(
+            if (range == TimelineRange.DAY) R.string.timeline_tile_chart_hours else R.string.timeline_tile_chart_days,
+            peak,
+        )
+        MetricChart(summary) { MiniBars(values = series, currentIndex = tile.currentIndex) }
+    }
     MetricTile(
         label = tileLabel(tile, resources),
         value = text.value,
         unit = text.unit,
         trend = if (range == TimelineRange.WEEK) tileTrend(tile, resources) else null,
         note = note,
+        chart = chart,
+        chartAtEnd = true,
         modifier = modifier,
     )
 }
@@ -382,7 +394,6 @@ private fun filterLabel(filter: TimelineFilter): Int = when (filter) {
     TimelineFilter.NETWORK -> R.string.timeline_filter_network
     TimelineFilter.CELLS -> R.string.timeline_filter_cells
     TimelineFilter.CHANGES -> R.string.timeline_filter_changes
-    TimelineFilter.GAPS -> R.string.timeline_filter_gaps
 }
 
 @Composable
@@ -410,7 +421,7 @@ private fun EventList(
         NjGroupedList(rows) { item(it) }
         return
     }
-    // The 7-day list: one group per day under its header, newest day first.
+    // The 7-day list (mockup "timeline 7 days"): one group per day under its header, newest day first.
     val groups = remember(rows, ready.zone) { groupByDay(rows, ready.zone) }
     Column {
         groups.forEach { (day, dayRows) ->
@@ -431,13 +442,12 @@ private fun clickOf(row: TimelineRow, actions: TimelineActions): (() -> Unit)? {
             { actions.onCell(cell) }
         }
         row.kind == TimelineEventKind.NIGHTJAR_CHANGE -> actions.onChanges
-        row.kind == TimelineEventKind.GAP -> actions.onMonitoring
         else -> null
     }
 }
 
 /**
- * The empty list: one card with what is empty, one line of evidence, and
+ * The empty list (mockup "timeline empty"): one card with what is empty, one line of evidence, and
  * "Show all events" when a filter hides events.
  */
 @Composable
@@ -453,7 +463,7 @@ private fun EmptyList(
     NjCard {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
             Text(
-                text = emptyText(filter, ready, resources),
+                text = emptyText(filter, resources),
                 style = NjMastTheme.type.rowTitle,
                 color = NjMastTheme.colors.text1,
             )
@@ -471,9 +481,8 @@ private fun EmptyList(
     }
 }
 
-/** The title of the empty list: what is empty, or that NightJar did not watch at all. */
-internal fun emptyText(filter: TimelineFilter, ready: TimelineContent.Ready, resources: Resources): String {
-    if (!ready.watched) return resources.getString(R.string.timeline_empty_unwatched)
+/** The title of the empty list: what is empty. */
+internal fun emptyText(filter: TimelineFilter, resources: Resources): String {
     return resources.getString(
         when (filter) {
             TimelineFilter.ALL -> R.string.timeline_empty_all
@@ -481,22 +490,16 @@ internal fun emptyText(filter: TimelineFilter, ready: TimelineContent.Ready, res
             TimelineFilter.NETWORK -> R.string.timeline_empty_network
             TimelineFilter.CELLS -> R.string.timeline_empty_cells
             TimelineFilter.CHANGES -> R.string.timeline_empty_changes
-            TimelineFilter.GAPS -> R.string.timeline_empty_gaps
         },
     )
 }
 
 /**
- * The evidence line under the empty title, or null. A gap in watching comes first, because it limits
- * what the empty list proves. "All time encrypted" shows only for the incident views of a range that
- * was watched in full, with the encryption state known for every shown SIM, no time without
- * encryption and no new cell.
+ * The evidence line under the empty title, or null. "All time encrypted" shows only for the incident
+ * views, with the encryption state known for every shown SIM, no time without encryption and no new
+ * cell.
  */
 internal fun emptySub(filter: TimelineFilter, ready: TimelineContent.Ready, resources: Resources): String? {
-    if (!ready.watched) return resources.getString(R.string.timeline_empty_unwatched_sub)
-    if (ready.notWatchingMs > 0L) {
-        return resources.getString(R.string.timeline_empty_partly, durationText(ready.notWatchingMs, resources))
-    }
     val incidentView = filter == TimelineFilter.ALL || filter == TimelineFilter.INCIDENTS
     val newCells = ready.tiles.firstOrNull { it.kind == TileKind.NEW_CELLS }?.value ?: 0L
     val secure = ready.encryptionKnown && ready.notEncryptedMs == 0L && newCells == 0L

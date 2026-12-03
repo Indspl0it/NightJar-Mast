@@ -3,6 +3,7 @@ package dev.nightjar.mast.ui.status.vm
 import dev.nightjar.mast.core.api.model.detection.IncidentId
 import dev.nightjar.mast.core.api.model.detection.Verdict
 import dev.nightjar.mast.core.api.read.CheckKind
+import dev.nightjar.mast.core.api.read.MonitoringPart
 import dev.nightjar.mast.core.api.read.MonitoringState
 import dev.nightjar.mast.core.api.read.ProblemAction
 import dev.nightjar.mast.core.api.read.SourceState
@@ -66,11 +67,17 @@ data class HeroReason(
     val to: ChartNetworkType? = null,
 )
 
-/** The cause that the hero names while the monitoring does not watch. */
+/**
+ * The cause that the hero names while some monitoring parts fail. [part] is the first failing part,
+ * and [failing] holds every failing part, for the meter of the hero. Null [part] means the part is
+ * not known.
+ */
 data class BlindCause(
     val kind: BlindCauseKind,
     val sinceMs: Long?,
     val action: ProblemAction,
+    val part: MonitoringPart? = null,
+    val failing: Set<MonitoringPart> = emptySet(),
 )
 
 /** The causes of a stopped monitoring that the hero can name. */
@@ -102,10 +109,7 @@ sealed interface HeroSentence {
 
     data object Starting : HeroSentence
 
-    /** The monitoring does not watch. [cause] is the typed problem, or null when none is known. */
-    data class Blind(val cause: BlindCause?) : HeroSentence
-
-    /** Some parts of the monitoring fail. */
+    /** Some parts of the monitoring fail. [cause] is the typed problem, or null when none is known. */
     data class Partial(val cause: BlindCause?) : HeroSentence
 
     /** No SIM is in the phone. */
@@ -195,7 +199,12 @@ data class WeekSummary(val rows: List<WeekDayLine>, val facts: WeekFacts) {
 /** The monitoring part of the health feed, for the pill and the hero. */
 data class HealthLine(val monitoring: MonitoringState?, val modem: SourceState?)
 
-/** Everything that the Status screen draws apart from the banner and contribution slots. */
+/**
+ * Everything that the Status screen draws apart from the banner and contribution slots.
+ *
+ * @property modemLogsEncrypted true when the modem logs of this phone are encrypted: a SIM with an
+ *   unseen cipher then reads "Modem logs encrypted", a neutral fact.
+ */
 data class StatusBody(
     val verdict: Verdict?,
     val monitoring: MonitoringState,
@@ -210,4 +219,5 @@ data class StatusBody(
     val health: HealthLine,
     val updatedMs: Long,
     val nowMs: Long,
+    val modemLogsEncrypted: Boolean = false,
 )

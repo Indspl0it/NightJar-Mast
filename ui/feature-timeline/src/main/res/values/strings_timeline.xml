@@ -15,7 +15,7 @@
     <string name="timeline_loading">Loading.</string>
     <string name="timeline_unavailable">Timeline data is not available.</string>
     <string name="timeline_unavailable_action">Open Monitoring</string>
-    <string name="timeline_no_network_data">No network data in this range.</string>
+    <string name="timeline_no_network_data">Network data in this range: none.</string>
 
     <!-- Share of time on each network, one line for each SIM when the phone has two. -->
     <string name="timeline_share_sim">SIM %1$d</string>
@@ -26,22 +26,25 @@
     <string name="timeline_key_worth_a_look">Suspicious</string>
     <string name="timeline_key_change">NightJar change</string>
     <string name="timeline_key_cell_change">Cell change</string>
-    <string name="timeline_key_not_encrypted">Not encrypted</string>
-    <string name="timeline_key_not_watching">Not monitored</string>
+    <string name="timeline_key_not_encrypted">Unencrypted</string>
 
     <!-- Stat tiles. -->
     <plurals name="timeline_tile_incidents">
-        <item quantity="one">Incident</item>
-        <item quantity="other">Incidents</item>
+        <item quantity="one">Alert</item>
+        <item quantity="other">Alerts</item>
     </plurals>
     <string name="timeline_tile_two_g">On 2G</string>
     <plurals name="timeline_tile_new_cells">
         <item quantity="one">New cell</item>
         <item quantity="other">New cells</item>
     </plurals>
-    <string name="timeline_tile_not_watching">Not monitored</string>
-    <!-- Tile of a day with a gap and no incident: the watched time. -->
-    <string name="timeline_tile_watched_clear">Monitored, no incident</string>
+    <plurals name="timeline_tile_nightjar_changes">
+        <item quantity="one">NightJar change</item>
+        <item quantity="other">NightJar changes</item>
+    </plurals>
+    <!-- TalkBack sentence of the small chart in a stat tile. The value is the highest bar. -->
+    <string name="timeline_tile_chart_hours">Per hour, highest %1$s</string>
+    <string name="timeline_tile_chart_days">Per day, highest %1$s</string>
     <string name="timeline_duration">%1$s %2$s</string>
     <string name="timeline_tile_unit_min">min</string>
     <string name="timeline_tile_unit_hour">h</string>
@@ -51,31 +54,26 @@
 
     <!-- Filters. -->
     <string name="timeline_filter_all">All</string>
-    <string name="timeline_filter_incidents">Incidents</string>
+    <string name="timeline_filter_incidents">Alerts</string>
     <string name="timeline_filter_network">Network</string>
     <string name="timeline_filter_cells">Cells</string>
     <string name="timeline_filter_changes">Changes</string>
-    <string name="timeline_filter_gaps">Gaps</string>
 
     <!-- Scope banner: the list shows less than the range. %1$s lists what it shows. -->
     <string name="timeline_scope_banner">Showing %1$s</string>
     <string name="timeline_scope_action">Show all</string>
-    <string name="timeline_scope_incident">one incident</string>
+    <string name="timeline_scope_incident">one alert</string>
     <string name="timeline_scope_sim">SIM %1$d</string>
     <string name="timeline_scope_cell">one cell</string>
     <string name="timeline_scope_check">one check</string>
     <string name="timeline_scope_join">%1$s, %2$s</string>
 
     <!-- Empty list. -->
-    <string name="timeline_empty_all">No events in this range.</string>
-    <string name="timeline_empty_incidents">No incidents in this range.</string>
-    <string name="timeline_empty_network">No network changes in this range.</string>
-    <string name="timeline_empty_cells">No cell changes in this range.</string>
-    <string name="timeline_empty_changes">No NightJar changes in this range.</string>
-    <string name="timeline_empty_gaps">No gaps in monitoring in this range.</string>
-    <string name="timeline_empty_unwatched">Not monitored in this range.</string>
-    <string name="timeline_empty_unwatched_sub">Events in this range are not known.</string>
-    <string name="timeline_empty_partly">Not monitored: %1$s.</string>
+    <string name="timeline_empty_all">Events in this range: none.</string>
+    <string name="timeline_empty_incidents">Alerts in this range: none.</string>
+    <string name="timeline_empty_network">Network changes in this range: none.</string>
+    <string name="timeline_empty_cells">Cell changes in this range: none.</string>
+    <string name="timeline_empty_changes">NightJar changes in this range: none.</string>
     <!-- Shown only when the encryption state of every SIM was known all range, with no unencrypted time and no new cell. -->
     <string name="timeline_empty_secure">All time encrypted. Known cells only.</string>
     <string name="timeline_empty_action">Show all events</string>
@@ -115,9 +113,6 @@
     <string name="timeline_row_arrived">Arrived: %1$s</string>
     <string name="timeline_arrival_country_code">country code %1$s</string>
     <string name="timeline_row_change">NightJar change</string>
-    <string name="timeline_row_gap">Not monitored</string>
-    <string name="timeline_row_gap_ongoing">Ongoing</string>
-    <string name="timeline_row_resume">Monitoring again</string>
 
     <string name="timeline_net_5g">5G</string>
     <string name="timeline_net_4g">4G</string>

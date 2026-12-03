@@ -167,7 +167,17 @@ class TimelineViewModel @Inject constructor(
         val today = clock.today()
         val win = windowOf(key.range, key.anchor, today)
         val controls = TimelineControls(key.range, key.anchor, view.filter, view.scope)
-        val ready = buildReady(win, controls, loaded, clock.zone(), clock.nowMillis(), today)
+        // A day whose first read failed carries no data. When no day was read the range is "not
+        // available"; otherwise the day shows as an empty day and the other days show as read.
+        if (loaded.days.isNotEmpty() && loaded.days.all { it.readFailed }) {
+            return TimelineUiState(controls, win, TimelineContent.Unavailable)
+        }
+        val usable = if (loaded.days.any { it.readFailed }) {
+            LoadedRange(loaded.days.filterNot { it.readFailed }, loaded.summary, loaded.changeTitleKeys, loaded.changes, loaded.installedDay)
+        } else {
+            loaded
+        }
+        val ready = buildReady(win, controls, usable, clock.zone(), clock.nowMillis(), today)
         return TimelineUiState(controls, win, ready)
     }
 
@@ -183,8 +193,9 @@ class TimelineViewModel @Inject constructor(
     }
 
     /**
-     * The changes that NightJar made in the window, from the change journal. A failure is logged once
-     * and the range then shows no change rows; the rest of the range still shows.
+     * The changes that NightJar made in the window, from the change journal. It starts with an empty
+     * list, so the day reads do not wait for the journal. A failure is logged once and the range then
+     * shows no change rows; the rest of the range still shows.
      */
     private fun changes(win: TimelineWindow): Flow<List<ChangeEntry>> {
         val source = journal ?: return flowOf(emptyList())
@@ -192,6 +203,10 @@ class TimelineViewModel @Inject constructor(
         val fromMs = win.from.atStartOfDay(zone).toInstant().toEpochMilli().coerceAtLeast(0L)
         val toMs = win.to.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli().coerceAtLeast(fromMs)
         return source.changesIn(TimeSpan(fromMs, toMs))
+            // Not loaded yet reads as "no change rows": the tracks draw at once, and the rows come
+            // when the journal has read. A journal that is slow or ends without a value never holds
+            // the screen on "loading".
+            .onStart { emit(emptyList()) }
             .catch { error ->
                 if (error is CancellationException) throw error
                 NjLog.w(TAG, "The change journal read failed. The range shows no change rows.", error)
@@ -207,13 +222,14 @@ class TimelineViewModel @Inject constructor(
             emit(null)
         }
 
-
     /** The summary of a range of days. A failure is logged once and the tiles then use the day reads. */
     private fun summary(win: TimelineWindow): Flow<RangeSummary?> {
         val source = ranges
         if (win.range == TimelineRange.DAY || source == null) return flowOf(null)
         return source.summary(win.from, win.dayCount)
             .map<RangeSummary, RangeSummary?> { it }
+            // Not loaded yet reads as "no summary": the tiles use the day reads until it comes.
+            .onStart { emit(null) }
             .catch { error ->
                 if (error is CancellationException) throw error
                 NjLog.w(TAG, "The range summary failed. The tiles use the day reads.", error)

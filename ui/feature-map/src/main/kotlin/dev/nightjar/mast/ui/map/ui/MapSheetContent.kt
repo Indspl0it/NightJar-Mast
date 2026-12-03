@@ -252,15 +252,6 @@ private fun SheetList(
                     )
                 }
                 if (dataLine != null) NjLimitLine(dataLine)
-                if (ready != null) {
-                    if (ready.partial) NjLimitLine(stringResource(R.string.mapscreen_limit_partial))
-                    if (ready.pathThinned || ready.hexesThinned) NjLimitLine(stringResource(R.string.mapscreen_limit_thinned))
-                    if (ready.withoutPosition > 0) {
-                        NjLimitLine(
-                            pluralStringResource(R.plurals.mapscreen_limit_no_position, ready.withoutPosition, ready.withoutPosition),
-                        )
-                    }
-                }
             }
         }
     }
@@ -293,8 +284,11 @@ private fun CellListRow(cell: MapCell, user: MapPosition?, onClick: () -> Unit) 
     val context = LocalContext.current
     val carrier = carrierText(context, cell) ?: stringResource(R.string.mapscreen_row_carrier_unknown)
     val title = cell.sim?.let { stringResource(R.string.mapscreen_row_title_sim, carrier, it.index + 1) } ?: carrier
-    val where = distanceDirectionText(context, user, cell)?.let {
-        if (cell.positionIsEstimate) stringResource(R.string.mapscreen_row_estimated_where, it) else it
+    // The direction of an estimated position is invented, so an estimate gets a distance only.
+    val where = if (cell.positionIsEstimate) {
+        distanceOnlyText(context, user, cell.position)?.let { stringResource(R.string.mapscreen_row_estimated_where, it) }
+    } else {
+        distanceDirectionText(context, user, cell)
     }
     val sub = listOfNotNull(where, seenText(context, cell.seenFromMs, cell.seenToMs)).joinToString(" · ")
     val reason = reasonText(context, cell)
@@ -619,8 +613,6 @@ private fun PlaceCard(place: MapPlace, actions: MapSheetActions) {
             style = NjMastTheme.type.body,
             color = NjMastTheme.colors.text2,
         )
-        if (level != null) Text(levelLine(level), style = NjMastTheme.type.sub, color = NjMastTheme.colors.text3)
-        Text(stringResource(R.string.mapscreen_card_place_note), style = NjMastTheme.type.sub, color = NjMastTheme.colors.text3)
         NjButton(
             stringResource(R.string.mapscreen_card_close),
             onClick = actions.onCloseSelection,

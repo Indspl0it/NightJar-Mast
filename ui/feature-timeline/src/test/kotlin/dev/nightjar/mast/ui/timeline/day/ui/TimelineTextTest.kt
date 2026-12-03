@@ -55,14 +55,14 @@ class TimelineTextTest {
         assertThat(tileText(tile(TileKind.TWO_G, 8 * MINUTE), resources)).isEqualTo(TileText("8", "min"))
         assertThat(tileText(tile(TileKind.TWO_G, 90 * MINUTE), resources)).isEqualTo(TileText("1.5", "h"))
         assertThat(tileText(tile(TileKind.TWO_G, 2 * HOUR), resources)).isEqualTo(TileText("2", "h"))
-        assertThat(tileText(tile(TileKind.NOT_WATCHING, 14 * HOUR + 20 * MINUTE), resources)).isEqualTo(TileText("14", "h"))
+        assertThat(tileText(tile(TileKind.TWO_G, 14 * HOUR + 20 * MINUTE), resources)).isEqualTo(TileText("14", "h"))
         assertThat(tileText(tile(TileKind.INCIDENTS, 4), resources)).isEqualTo(TileText("4", null))
     }
 
     @Test
     fun `a tile label agrees with its count`() {
-        assertThat(tileLabel(tile(TileKind.INCIDENTS, 1), resources)).isEqualTo("Incident")
-        assertThat(tileLabel(tile(TileKind.INCIDENTS, 2), resources)).isEqualTo("Incidents")
+        assertThat(tileLabel(tile(TileKind.INCIDENTS, 1), resources)).isEqualTo("Alert")
+        assertThat(tileLabel(tile(TileKind.INCIDENTS, 2), resources)).isEqualTo("Alerts")
         assertThat(tileLabel(tile(TileKind.NEW_CELLS, 1), resources)).isEqualTo("New cell")
         assertThat(tileLabel(tile(TileKind.TWO_G, 5), resources)).isEqualTo("On 2G")
     }
@@ -73,7 +73,7 @@ class TimelineTextTest {
         val up = tileTrend(tile(TileKind.INCIDENTS, 4, previous = 1), resources)
         assertThat(up?.direction?.name).isEqualTo("Up")
         assertThat(up?.amount).isEqualTo("3")
-        val down = tileTrend(tile(TileKind.NOT_WATCHING, HOUR, previous = 3 * HOUR), resources)
+        val down = tileTrend(tile(TileKind.TWO_G, HOUR, previous = 3 * HOUR), resources)
         assertThat(down?.direction?.name).isEqualTo("Down")
         assertThat(down?.amount).isEqualTo("2 h")
         assertThat(tileTrend(tile(TileKind.NEW_CELLS, 2, previous = 2), resources)?.direction?.name).isEqualTo("Same")
@@ -132,19 +132,10 @@ class TimelineTextTest {
     }
 
     @Test
-    fun `a day with a gap and no incident shows not watching and the watched time`() {
+    fun `a day with a monitoring gap shows the same four tiles as any other day`() {
         val day = TimelineFixtures.day(blind = listOf(TimeSpan(DAY_START + 2 * HOUR, DAY_START + 7 * HOUR)))
-        val tiles = ready(listOf(day)).tiles
-        assertThat(tiles.map { it.kind }).containsExactly(TileKind.NOT_WATCHING, TileKind.WATCHED_CLEAR).inOrder()
-        // Observed 15 h (to now), 5 h not watching.
-        assertThat(tiles[1].value).isEqualTo(10 * HOUR)
-        assertThat(tileLabel(tiles[1], resources)).isEqualTo("Monitored, no incident")
-
-        val withIncident = TimelineFixtures.day(
-            blind = listOf(TimeSpan(DAY_START + 2 * HOUR, DAY_START + 7 * HOUR)),
-            events = listOf(TimelineFixtures.incident(DAY_START + 9 * HOUR, 1, Verdict.LIKELY_ATTACK)),
-        )
-        assertThat(ready(listOf(withIncident)).tiles.map { it.kind }).doesNotContain(TileKind.WATCHED_CLEAR)
+        assertThat(ready(listOf(day)).tiles.map { it.kind })
+            .containsExactly(TileKind.INCIDENTS, TileKind.TWO_G, TileKind.NEW_CELLS, TileKind.NIGHTJAR_CHANGES).inOrder()
     }
 
     @Test
@@ -200,38 +191,16 @@ class TimelineTextTest {
     }
 
     @Test
-    fun `a gap names its length, and an open gap says ongoing`() {
-        val day = TimelineFixtures.day(blind = listOf(TimeSpan(DAY_START + 2 * HOUR, DAY_START + 7 * HOUR)))
-        val ready = ready(listOf(day))
-        val gap = ready.rows.single { it.kind == TimelineEventKind.GAP && !it.gapResume }
-        val resume = ready.rows.single { it.gapResume }
-        assertThat(rowTitle(gap, resources)).isEqualTo("Not monitored")
-        assertThat(rowSub(gap, TimelineRange.DAY, zone, resources, locale)).isEqualTo("5 h")
-        assertThat(rowEnd(gap, TimelineRange.DAY, zone, locale)).isEqualTo("02:00")
-        assertThat(rowTitle(resume, resources)).isEqualTo("Monitoring again")
-        assertThat(rowSub(resume, TimelineRange.DAY, zone, resources, locale)).isNull()
-        assertThat(rowEnd(resume, TimelineRange.DAY, zone, locale)).isEqualTo("07:00")
-
-        val open = ready(listOf(TimelineFixtures.day(blind = listOf(TimeSpan(NOW - 3 * HOUR, NOW)))))
-            .rows.single { it.kind == TimelineEventKind.GAP }
-        assertThat(rowSub(open, TimelineRange.DAY, zone, resources, locale)).isEqualTo("Ongoing · 3 h")
-    }
-
-    @Test
     fun `the empty text names what is empty and the line under it gives the evidence`() {
         val watched = ready(listOf(TimelineFixtures.day()))
-        assertThat(emptyText(TimelineFilter.INCIDENTS, watched, resources)).isEqualTo("No incidents in this range.")
-        assertThat(emptyText(TimelineFilter.ALL, watched, resources)).isEqualTo("No events in this range.")
+        assertThat(emptyText(TimelineFilter.INCIDENTS, resources)).isEqualTo("Alerts in this range: none.")
+        assertThat(emptyText(TimelineFilter.ALL, resources)).isEqualTo("Events in this range: none.")
         // The encryption state is not known: no claim.
         assertThat(emptySub(TimelineFilter.INCIDENTS, watched, resources)).isNull()
 
-        val partly = ready(listOf(TimelineFixtures.day(blind = listOf(TimeSpan(DAY_START, DAY_START + 2 * HOUR)))))
-        assertThat(emptyText(TimelineFilter.INCIDENTS, partly, resources)).isEqualTo("No incidents in this range.")
-        assertThat(emptySub(TimelineFilter.INCIDENTS, partly, resources)).isEqualTo("Not monitored: 2 h.")
-
-        val never = ready(listOf(TimelineFixtures.day(tracks = emptyList(), blind = listOf(TimeSpan(DAY_START, NOW)))))
-        assertThat(emptyText(TimelineFilter.ALL, never, resources)).isEqualTo("Not monitored in this range.")
-        assertThat(emptySub(TimelineFilter.ALL, never, resources)).isEqualTo("Events in this range are not known.")
+        val noData = ready(listOf(TimelineFixtures.day(tracks = emptyList(), blind = listOf(TimeSpan(DAY_START, NOW)))))
+        assertThat(emptyText(TimelineFilter.ALL, resources)).isEqualTo("Events in this range: none.")
+        assertThat(emptySub(TimelineFilter.ALL, noData, resources)).isNull()
     }
 
     @Test
@@ -256,7 +225,7 @@ class TimelineTextTest {
 
     @Test
     fun `the banner lists what the list is narrowed to`() {
-        assertThat(scopeText(TimelineScope(incidentId = 4), resources)).isEqualTo("one incident")
+        assertThat(scopeText(TimelineScope(incidentId = 4), resources)).isEqualTo("one alert")
         assertThat(scopeText(TimelineScope(simSlot = 1, checkId = "encryption"), resources)).isEqualTo("SIM 2, one check")
         assertThat(scopeText(TimelineScope.NONE, resources)).isEmpty()
     }

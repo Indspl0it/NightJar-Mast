@@ -16,16 +16,16 @@ class MapCameraStateTest {
     @Test
     fun setMovesTheCamera() {
         val state = MapCameraState()
-        state.set(ViewCamera(10.0, 70.0, 15))
-        assertThat(state.camera).isEqualTo(ViewCamera(10.0, 70.0, 15))
+        state.set(ViewCamera(12.9, 77.6, 15))
+        assertThat(state.camera).isEqualTo(ViewCamera(12.9, 77.6, 15))
     }
 
     @Test
     fun aZoomStepKeepsThePosition() {
-        val state = MapCameraState(10.0, 70.0, 14)
+        val state = MapCameraState(12.9, 77.6, 14)
         val now = checkNotNull(state.camera)
         state.set(now.copy(zoom = MapZoom.clamp(now.zoom + 1)))
-        assertThat(state.camera).isEqualTo(ViewCamera(10.0, 70.0, 15))
+        assertThat(state.camera).isEqualTo(ViewCamera(12.9, 77.6, 15))
     }
 
     @Test
@@ -36,11 +36,11 @@ class MapCameraStateTest {
 
     @Test
     fun anEqualCameraWritesNoStateValue() {
-        val state = MapCameraState(10.0, 70.0, 14)
+        val state = MapCameraState(12.9, 77.6, 14)
         var applied = false
         val handle = Snapshot.registerApplyObserver { _, _ -> applied = true }
         try {
-            Snapshot.withMutableSnapshot { state.set(ViewCamera(10.0, 70.0, 14)) }
+            Snapshot.withMutableSnapshot { state.set(ViewCamera(12.9, 77.6, 14)) }
         } finally {
             handle.dispose()
         }
@@ -50,8 +50,8 @@ class MapCameraStateTest {
     @Test
     fun theSaverKeepsTheCameraAndTheUnsetState() {
         with(MapCameraState.Saver) {
-            val set = restore(saverScope.save(MapCameraState(10.0, 70.0, 16))!!)
-            assertThat(set?.camera).isEqualTo(ViewCamera(10.0, 70.0, 16))
+            val set = restore(saverScope.save(MapCameraState(12.9, 77.6, 16))!!)
+            assertThat(set?.camera).isEqualTo(ViewCamera(12.9, 77.6, 16))
             val unset = restore(saverScope.save(MapCameraState())!!)
             assertThat(unset?.camera).isNull()
         }

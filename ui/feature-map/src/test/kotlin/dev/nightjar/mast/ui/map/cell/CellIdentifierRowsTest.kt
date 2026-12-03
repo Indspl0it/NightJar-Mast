@@ -26,7 +26,7 @@ class CellIdentifierRowsTest {
         uses = emptyList(),
         claimedMetres = null,
         measuredMetres = null,
-        identifiers = TowerIdentifiers(net, "001-01", 4001L, 4097L, 62, 21, null, null),
+        identifiers = TowerIdentifiers(net, "404-90", 3071L, 50117L, 62, 21, null, null),
         trustSave = TrustSave.IDLE,
         nowMs = 0L,
         band = band,
@@ -54,8 +54,8 @@ class CellIdentifierRowsTest {
     @Test
     fun valuesAreRead() {
         val rows = identifierRows(context, state(NetType.NET_TYPE_GSM)).toMap()
-        assertThat(rows["PLMN"]).isEqualTo("001-01")
-        assertThat(rows["LAC"]).isEqualTo("4001")
-        assertThat(rows["Cell ID"]).startsWith("4097")
+        assertThat(rows["PLMN"]).isEqualTo("404-90")
+        assertThat(rows["LAC"]).isEqualTo("3071")
+        assertThat(rows["Cell ID"]).startsWith("50117")
     }
 }

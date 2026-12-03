@@ -19,16 +19,16 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], qualifiers = "en-rGB")
 class CellRowTextTest {
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-    private val origin = MapPosition(10.0, 70.0)
+    private val origin = MapPosition(12.9, 77.6)
 
     private fun cell(
         reason: TrustReason? = null,
         incident: IncidentType? = null,
         at: MapPosition? = null,
-        plmn: String? = "001-01",
+        plmn: String? = "404-90",
         source: PositionSource? = PositionSource.DATABASE,
     ) = MapCell(
-        cellKey = "lte:001-01:1:7",
+        cellKey = "lte:404-90:1:7",
         cellId = 7,
         plmn = plmn,
         netType = NetType.NET_TYPE_LTE,
@@ -55,15 +55,15 @@ class CellRowTextTest {
 
     @Test
     fun bearingAndDistanceAreRight() {
-        val east = MapPosition(10.0, 70.01)
+        val east = MapPosition(12.9, 77.61)
         assertThat(bearingBetweenDeg(origin, east)).isWithin(0.5).of(90.0)
-        assertThat(distanceBetweenM(origin, east)).isWithin(30.0).of(1_096.0)
-        assertThat(bearingBetweenDeg(origin, MapPosition(9.99, 70.0))).isWithin(0.5).of(180.0)
+        assertThat(distanceBetweenM(origin, east)).isWithin(30.0).of(1_083.0)
+        assertThat(bearingBetweenDeg(origin, MapPosition(12.89, 77.6))).isWithin(0.5).of(180.0)
     }
 
     @Test
     fun distanceAndDirectionRead() {
-        val west = MapPosition(10.0, 69.989)
+        val west = MapPosition(12.9, 77.589)
         assertThat(distanceDirectionText(context, origin, cell(at = west))).isEqualTo("1.2 km west")
     }
 
@@ -102,8 +102,8 @@ class CellRowTextTest {
 
     @Test
     fun carrierFromBundledListThenPlmn() {
-        assertThat(carrierText(context, cell(plmn = "310-410"))).isEqualTo("AT&T")
-        assertThat(carrierText(context, cell(plmn = "262-01"))).isEqualTo("Telekom")
+        assertThat(carrierText(context, cell(plmn = "404-90"))).isEqualTo("Airtel")
+        assertThat(carrierText(context, cell(plmn = "405-840"))).isEqualTo("Jio")
         assertThat(carrierText(context, cell(plmn = "001-01"))).isEqualTo("001-01")
         assertThat(carrierText(context, cell(plmn = null))).isNull()
     }

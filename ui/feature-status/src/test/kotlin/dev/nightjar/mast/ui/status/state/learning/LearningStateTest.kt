@@ -65,4 +65,12 @@ class LearningStateTest {
         val state = MutableStateFlow<List<SimLearning>>(emptyList())
         override fun learning(): Flow<List<SimLearning>> = state
     }
+
+    @Test
+    fun theBannerDayCountsFromOneOnTheInstallDay() {
+        assertEquals(1, currentDay(daysLearned = 0, of = 7))
+        assertEquals(2, currentDay(daysLearned = 1, of = 7))
+        assertEquals(7, currentDay(daysLearned = 6, of = 7))
+        assertEquals(7, currentDay(daysLearned = 9, of = 7))
+    }
 }

@@ -64,16 +64,12 @@ class CallBannerStateTest {
         val provider = CallBannerProvider(TestCalls(CallActivity.CALL))
         compose.setContent { NjMastTheme(dark = false) { provider.Content() } }
 
-        val body = "NightJar changes nothing during a call. Monitoring keeps running."
         compose.onNodeWithText("Call active").assertExists()
-        compose.onNodeWithText(body).assertExists()
 
         compose.onNodeWithContentDescription("Fold").performClick()
-        compose.onNodeWithText(body).assertDoesNotExist()
         compose.onNodeWithContentDescription("Expand").assertExists()
 
         compose.onNodeWithContentDescription("Expand").performClick()
-        compose.onNodeWithText(body).assertExists()
         compose.onNodeWithContentDescription("Fold").assertExists()
     }
 }

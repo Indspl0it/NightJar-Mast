@@ -145,8 +145,8 @@ class CellModelTest {
             mnc = 1,
             area = 1,
             cid = 7,
-            lat = 10.01,
-            lon = 70.01,
+            lat = 12.91,
+            lon = 77.61,
             rangeM = 900,
             lastSeenMs = now - 1_000L,
         )
@@ -156,11 +156,11 @@ class CellModelTest {
             checks = listOf(TrustCheck(TrustCheckKind.SEEN_BEFORE, CheckResult.PASS)),
             positionUncertaintyM = 400,
             // The placed position, not the record's fix average: the read model sets it.
-            position = MapPosition(10.01, 70.01),
+            position = MapPosition(12.91, 77.61),
             positionSource = PositionSource.DATABASE,
         )
         val state = detail.toState(TrustSave.IDLE, now)
-        assertThat(state.position).isEqualTo(MapPosition(10.01, 70.01))
+        assertThat(state.position).isEqualTo(MapPosition(12.91, 77.61))
         assertThat(state.uncertaintyM).isEqualTo(400)
         assertThat(state.lastSeenMs).isEqualTo(now - 1_000L)
         // Without a placed position there is no figure: the record range came from the user's own fixes.

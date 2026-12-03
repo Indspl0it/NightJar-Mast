@@ -143,12 +143,4 @@ class CheckRulesTest {
         val end = MuteRules.endsAt(MuteChoice.UNTIL_TOMORROW, late, fx.ZONE)
         assertEquals(late + 60_000L, end)
     }
-
-    @Test
-    fun everyKindHasWatchText() {
-        CheckKind.entries.forEach { kind ->
-            // The screen reads a first line for every family. The mapping is total, so this must not throw.
-            dev.nightjar.mast.ui.status.check.ui.watchesFirst(kind)
-        }
-    }
 }

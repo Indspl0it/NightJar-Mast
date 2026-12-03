@@ -8,9 +8,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 
 /**
- * The names of the in-app help link. The help activity registers for [ACTION_OPEN_HELP] in this
- * package and reads the page name from [EXTRA_PAGE]. It opens the page on the help website in the
- * browser. The activity is off when the build has no help address, so [open] then returns false.
+ * The names of the in-app help link. The help viewer registers an activity for [ACTION_OPEN_HELP]
+ * in this package and reads the page name from [EXTRA_PAGE]. The help pages are in the APK, so they
+ * open without a network connection.
  */
 object HelpLink {
     /** The action of the help viewer activity. */

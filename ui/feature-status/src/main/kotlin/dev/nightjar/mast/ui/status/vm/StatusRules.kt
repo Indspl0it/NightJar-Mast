@@ -53,6 +53,7 @@ object StatusRules {
         todayDate: LocalDate,
         nowMs: Long,
         lockdown: Boolean = false,
+        modemLogsEncrypted: Boolean = false,
     ): StatusUiState {
         val monitoring = health?.monitoring ?: summary.monitoring
         val starting = monitoring == MonitoringState.STARTING
@@ -95,6 +96,7 @@ object StatusRules {
             health = healthLine(monitoring, health),
             updatedMs = summary.updatedMs,
             nowMs = nowMs,
+            modemLogsEncrypted = modemLogsEncrypted,
         )
         val strongest = (listOfNotNull(summary.verdict) + checks.mapNotNull { it.verdict }).maxByOrNull { it.code }
         return when (strongest) {
@@ -166,8 +168,7 @@ object StatusRules {
         }
         return when (monitoring) {
             MonitoringState.STARTING -> HeroSentence.Starting
-            MonitoringState.BLIND -> HeroSentence.Blind(blindCause(health))
-            MonitoringState.DEGRADED -> when {
+            MonitoringState.BLIND, MonitoringState.DEGRADED -> when {
                 sims.isEmpty() -> HeroSentence.NoSim
                 androidOnly -> HeroSentence.AndroidOnly(summary.updatedMs)
                 else -> HeroSentence.Partial(blindCause(health))
@@ -191,8 +192,15 @@ object StatusRules {
 
     /** The first typed problem, in the order of the monitoring parts, as a cause the hero can name. */
     fun blindCause(health: HealthStatus?): BlindCause? {
-        val problem = health?.problems?.minByOrNull { it.part.ordinal } ?: return null
-        return BlindCause(causeKind(problem), problem.sinceMs, problem.action)
+        val problems = health?.problems.orEmpty()
+        val problem = problems.minByOrNull { it.part.ordinal } ?: return null
+        return BlindCause(
+            kind = causeKind(problem),
+            sinceMs = problem.sinceMs,
+            action = problem.action,
+            part = problem.part,
+            failing = problems.mapTo(mutableSetOf()) { it.part },
+        )
     }
 
     private fun causeKind(problem: MonitoringProblem): BlindCauseKind = when (problem.cause) {

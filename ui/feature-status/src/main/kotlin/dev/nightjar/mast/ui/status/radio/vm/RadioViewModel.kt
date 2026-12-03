@@ -26,6 +26,7 @@ import dev.nightjar.mast.dal.api.capability.CapabilityId
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.ui.design.chart.core.ChartNetworkType
 import dev.nightjar.mast.ui.status.vm.LaneSegment
+import dev.nightjar.mast.ui.status.vm.StatusModemLogsSource
 import dev.nightjar.mast.ui.status.vm.StatusRules
 import dev.nightjar.mast.ui.status.vm.WeekMark
 import java.time.Instant
@@ -155,6 +156,13 @@ data class RadioModel(
     val today: LadderLine? = null,
     /** What the carrier could change remotely on this SIM. Null when the app has no value for this SIM. */
     val services: SimServices? = null,
+    /** True when the modem logs of this phone are encrypted: an unseen cipher reads "Modem logs encrypted". */
+    val modemLogsEncrypted: Boolean = false,
+    /**
+     * The number of neighbour cells that the last cell report of the serving cell listed, at least the
+     * size of [neighbours]. Null when the report gives no count.
+     */
+    val neighbourCount: Int? = null,
 )
 
 enum class IdentifierKind { CELL_KEY, ARFCN, PCI, TAC, RSRP, TA }
@@ -170,6 +178,7 @@ class RadioViewModel internal constructor(
     private val timeline: TimelineReader? = null,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
     private val health: HealthFeed? = null,
+    private val modemLogs: StatusModemLogsSource? = null,
 ) : ViewModel() {
     @Inject
     constructor(
@@ -177,6 +186,7 @@ class RadioViewModel internal constructor(
         registry: Optional<CapabilityRegistry>,
         timeline: Optional<TimelineReader>,
         health: Optional<HealthFeed>,
+        modemLogs: Optional<StatusModemLogsSource>,
     ) : this(
         feed = feed.orElse(null),
         neighboursProven = false,
@@ -185,6 +195,7 @@ class RadioViewModel internal constructor(
         staleTick = statusTick(),
         timeline = timeline.orElse(null),
         health = health.orElse(null),
+        modemLogs = modemLogs.orElse(null),
     )
 
     private val sim = MutableStateFlow<SimSlot?>(null)
@@ -246,7 +257,8 @@ class RadioViewModel internal constructor(
                 value !is RadioLive || (value.serving == null && samples.isEmpty()) ->
                     Built(RadioUiState.NoSim(number), 0L)
                 else -> {
-                    val proven = neighboursProven || capable || value.neighbours.isNotEmpty()
+                    // A cell report with a neighbour count shows that the phone gives neighbour cells, also when it lists 0.
+                    val proven = neighboursProven || capable || value.neighbours.isNotEmpty() || value.neighbourCount != null
                     val at = clock()
                     Built(
                         RadioUiState.Live(RadioRules.model(value, samples, slid(window), proven, today, zoneId, at).copy(services = sims)),
@@ -256,11 +268,23 @@ class RadioViewModel internal constructor(
             }
         }
         val tick = staleTick.onStart { emit(Unit) }
-        return combine(built, tick) { item, _ ->
+        // The modem log state. A failed or missing source reads as not encrypted, never as a fault.
+        val logsEncrypted: Flow<Boolean> = (modemLogs?.encrypted() ?: flowOf(false))
+            .catch { e ->
+                if (e is CancellationException) throw e
+                emit(false)
+            }
+            .onStart { emit(false) }
+            .distinctUntilChanged()
+        return combine(built, tick, logsEncrypted) { item, _, encryptedLogs ->
             val state = item.state
             if (state is RadioUiState.Live) {
                 val stale = state.radio.stale || clock() - item.updatedMs > STALE_AFTER_MS
-                if (stale == state.radio.stale) state else RadioUiState.Live(state.radio.copy(stale = stale))
+                if (stale == state.radio.stale && encryptedLogs == state.radio.modemLogsEncrypted) {
+                    state
+                } else {
+                    RadioUiState.Live(state.radio.copy(stale = stale, modemLogsEncrypted = encryptedLogs))
+                }
             } else {
                 state
             }
@@ -305,6 +329,9 @@ interface RadioCapabilityInputs {
 
     @BindsOptionalOf
     fun healthFeed(): HealthFeed
+
+    @BindsOptionalOf
+    fun statusModemLogsSource(): StatusModemLogsSource
 }
 
 /** The pure rules of the SIM detail. */
@@ -365,6 +392,7 @@ object RadioRules {
             },
             identifiers = identifiers(serving),
             today = day?.let { ladder(it, live.sim, zone, nowMs) },
+            neighbourCount = live.neighbourCount?.let { maxOf(it, live.neighbours.size) }.takeIf { neighboursProven },
         )
     }
 

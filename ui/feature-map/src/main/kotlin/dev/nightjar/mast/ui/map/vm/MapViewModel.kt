@@ -24,6 +24,7 @@ import dev.nightjar.mast.core.api.read.TowerFilter
 import dev.nightjar.mast.core.api.read.TowerDetail
 import dev.nightjar.mast.core.api.read.TowerReader
 import dev.nightjar.mast.core.api.security.NjLog
+import dev.nightjar.mast.core.api.service.dispatch.DefaultDispatcher
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.ui.design.component.map.MapSheetHeight
 import java.time.Instant
@@ -31,6 +32,8 @@ import java.time.LocalDate
 import java.util.Optional
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,6 +44,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -68,6 +72,7 @@ class MapViewModel @Inject constructor(
     placeWriter: Optional<MapPlaceWriter>,
     private val layerStore: MapLayerStore,
     private val clock: MapClock,
+    @DefaultDispatcher private val dispatcher: CoroutineDispatcher = Dispatchers.Unconfined,
 ) : ViewModel() {
     private val towers: TowerReader? = towerReader.orElse(null)
     private val statusFeed: MapDataStatusFeed? = dataStatus.orElse(null)
@@ -117,6 +122,9 @@ class MapViewModel @Inject constructor(
     }
         .distinctUntilChanged()
         .flatMapLatest { key -> load(key).map { Keyed(key, it) } }
+        // The mapping of the reads and the build of the screen data run off the main thread. The
+        // route focus below changes view model state, so it stays on the collector.
+        .flowOn(dispatcher)
         .onEach { resolveRouteFocus(it.key, it.content) }
 
     private val status: Flow<MapDataStatus?> = (statusFeed?.status() ?: emptyFlow())

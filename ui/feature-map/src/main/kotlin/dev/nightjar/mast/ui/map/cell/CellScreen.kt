@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,6 +32,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -71,6 +73,7 @@ import dev.nightjar.mast.ui.map.tower.TrustRow
 import dev.nightjar.mast.ui.map.tower.TrustSave
 import dev.nightjar.mast.ui.map.ui.dayTimeText
 import dev.nightjar.mast.ui.map.ui.distanceDirectionText
+import dev.nightjar.mast.ui.map.ui.distanceOnlyText
 import dev.nightjar.mast.ui.map.ui.seenText
 import dev.nightjar.mast.ui.map.ui.distanceText
 import dev.nightjar.mast.ui.map.ui.durationText
@@ -217,12 +220,12 @@ private fun Header(state: TowerUiState.Ready, zone: ZoneId, user: MapPosition?) 
     }
     val sim = (state.servingSims?.firstOrNull() ?: state.uses.maxByOrNull { it.endMs }?.simIndex)
         ?.let { stringResource(R.string.cellscreen_sim, it + 1) }
-    val where = distanceDirectionText(context, user, state.position)?.let {
-        if (state.positionSource != null && state.positionSource != PositionSource.DATABASE) {
-            stringResource(R.string.cellscreen_head_about, it)
-        } else {
-            it
-        }
+    // The direction of an estimated position is invented, so an estimate gets a distance only.
+    val estimated = state.positionSource != null && state.positionSource != PositionSource.DATABASE
+    val where = if (estimated) {
+        distanceOnlyText(context, user, state.position)?.let { stringResource(R.string.cellscreen_head_about, it) }
+    } else {
+        distanceDirectionText(context, user, state.position)
     }
     val last = state.uses.maxByOrNull { it.endMs }
     val time = last?.let {
@@ -265,22 +268,38 @@ private fun CheckCard(row: TrustRow, state: TowerUiState.Ready) {
     val (icon, tint) = when (row.result) {
         CheckResult.PASS -> "check_circle" to colors.text2
         CheckResult.FAIL -> "cancel" to colors.text1
-        CheckResult.NOT_CHECKED -> "circle" to colors.text4
+        CheckResult.NOT_CHECKED, CheckResult.UNAVAILABLE -> "circle" to colors.text4
+        CheckResult.FIRST_SEEN_TODAY -> "circle" to colors.text2
     }
-    val detail = when (row.result) {
-        CheckResult.FAIL -> failDetail(row, state)
-        CheckResult.PASS -> passDetail(row)
-        CheckResult.NOT_CHECKED -> stringResource(
-            if (row.notMeasuredOn5g) R.string.cellscreen_note_not_measured_5g else R.string.cellscreen_result_not_measured,
-        )
+    val count = row.neighbourCount
+    val detail = when {
+        row.result == CheckResult.FAIL -> failDetail(row, state)
+        // The neighbour row shows the measured count, also 0, as a plain fact.
+        row.kind == TrustCheckKind.NEIGHBOURS && count != null ->
+            pluralStringResource(R.plurals.cellscreen_check_neighbours_count, count, count)
+        row.kind == TrustCheckKind.NEIGHBOURS && row.result == CheckResult.NOT_CHECKED ->
+            stringResource(R.string.cellscreen_check_neighbours_unknown)
+        row.modemLogsEncrypted -> stringResource(R.string.cellscreen_check_modem_logs_encrypted)
+        else -> when (row.result) {
+            CheckResult.FAIL -> failDetail(row, state)
+            CheckResult.PASS -> passDetail(row)
+            CheckResult.NOT_CHECKED -> stringResource(
+                if (row.notMeasuredOn5g) R.string.cellscreen_note_not_measured_5g else R.string.cellscreen_result_not_measured,
+            )
+            CheckResult.UNAVAILABLE -> stringResource(R.string.cellscreen_result_unavailable)
+            CheckResult.FIRST_SEEN_TODAY -> stringResource(R.string.cellscreen_check_seen_today)
+        }
     }
     val result = stringResource(
         when (row.result) {
             CheckResult.PASS -> R.string.cellscreen_result_pass
             CheckResult.FAIL -> R.string.cellscreen_result_fail
             CheckResult.NOT_CHECKED -> R.string.cellscreen_result_not_measured
+            CheckResult.UNAVAILABLE -> R.string.cellscreen_result_unavailable
+            CheckResult.FIRST_SEEN_TODAY -> R.string.cellscreen_check_seen_today
         },
     )
+    val muted = row.result == CheckResult.NOT_CHECKED || row.result == CheckResult.UNAVAILABLE
     val label = stageLabel(row.kind)
     Row(
         Modifier
@@ -294,7 +313,7 @@ private fun CheckCard(row: TrustRow, state: TowerUiState.Ready) {
         NjSymbol(icon, contentDescription = null, size = 22.dp, color = tint)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(label, style = NjMastTheme.type.rowTitle.copy(fontWeight = FontWeight.Medium), color = colors.text1)
-            Text(detail, style = NjMastTheme.type.rowSub, color = if (row.result == CheckResult.NOT_CHECKED) colors.text3 else colors.text2)
+            Text(detail, style = NjMastTheme.type.rowSub, color = if (muted) colors.text3 else colors.text2)
         }
     }
 }
@@ -415,7 +434,6 @@ private fun IncidentSection(incidentId: Long, incident: LinkedIncident?, onOpen:
         if (incident == null) {
             NjRow(
                 title = stringResource(R.string.cellscreen_incident_row),
-                sub = stringResource(R.string.cellscreen_incident_row_sub),
                 lead = { NjRowLead("error") },
                 showChevron = true,
                 onClick = { onOpen(incidentId) },
@@ -497,19 +515,7 @@ private fun PositionSection(state: TowerUiState.Ready, onShowOnMap: () -> Unit) 
             CellPin(shape = pinOf(state))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(
-                    when (state.positionSource) {
-                        null, PositionSource.DATABASE -> R.string.cellscreen_position_note
-                        PositionSource.TIMING -> R.string.cellscreen_position_note_timing
-                        PositionSource.SIGNAL -> R.string.cellscreen_position_note_signal
-                        PositionSource.DEFAULT -> R.string.cellscreen_position_note_default
-                    },
-                ),
-                style = NjMastTheme.type.sub,
-                color = colors.text3,
-                modifier = Modifier.weight(1f).padding(end = 12.dp),
-            )
+            Spacer(Modifier.weight(1f))
             NjButton(
                 text = stringResource(R.string.cellscreen_position_show),
                 onClick = onShowOnMap,
@@ -545,15 +551,13 @@ private fun UseSection(state: TowerUiState.Ready, zone: ZoneId) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 val small = NjMastTheme.type.tag
                 Text(dayText(context, cu.firstDay, zone), style = small, color = colors.text3)
-                Text(
-                    if (cu.useCount == 1) {
-                        stringResource(R.string.cellscreen_use_once, durationText(cu.totalMs))
-                    } else {
-                        stringResource(R.string.cellscreen_use_caption)
-                    },
-                    style = small,
-                    color = colors.text3,
-                )
+                if (cu.useCount == 1) {
+                    Text(
+                        stringResource(R.string.cellscreen_use_once, durationText(cu.totalMs)),
+                        style = small,
+                        color = colors.text3,
+                    )
+                }
                 Text(dayText(context, cu.lastDay, zone), style = small, color = colors.text3)
             }
             Stats(state, cu)

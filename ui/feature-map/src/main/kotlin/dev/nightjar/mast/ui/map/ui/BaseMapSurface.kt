@@ -21,15 +21,11 @@ import dev.nightjar.mast.ui.map.basemap.BaseMapUiState
 import dev.nightjar.mast.ui.map.basemap.EmptyAreaReason
 import dev.nightjar.mast.ui.map.basemap.MapTilesUiState
 import dev.nightjar.mast.ui.map.basemap.OfflineBaseMapView
-import dev.nightjar.mast.ui.map.basemap.VisibleBounds
 import dev.nightjar.mast.ui.map.basemap.VisibleBoundsRules
 
 /**
  * The offline base map under the overlay. It draws the stored area that reaches into the view, from
  * local tile files, and draws nothing when no stored area does.
- *
- * The area on screen plans its own tiles once for each camera-settle event: the first layout, a zoom
- * step, a finger lift after a drag ([settleTick]), and a new position of the followed phone.
  *
  * @param onCoverage Tells whether a stored area is under the view. A map without tiles still works.
  */
@@ -39,9 +35,7 @@ internal fun BaseMapSurface(
     size: DpSize,
     layers: BaseMapUiState,
     tiles: MapTilesUiState,
-    settleTick: Int,
     onAreaShown: (Long) -> Unit,
-    onCameraSettled: (VisibleBounds, Int) -> Unit,
     onCoverage: (Boolean, EmptyAreaReason) -> Unit,
 ) {
     val ready = (layers as? BaseMapUiState.Ready)?.baseMap
@@ -56,13 +50,6 @@ internal fun BaseMapSurface(
         }
     }
     if (area != null) LaunchedEffect(area.id) { onAreaShown(area.id) }
-    val latestCamera by rememberUpdatedState(camera)
-    val latestSettled by rememberUpdatedState(onCameraSettled)
-    LaunchedEffect(settleTick, camera.zoom, size) {
-        val at = latestCamera
-        val bounds = VisibleBoundsRules.of(at.lat, at.lon, metresPerDp(at.zoom, at.lat), size.width.value, size.height.value)
-        if (bounds != null) latestSettled(bounds, BaseMapRules.mapLibreZoom(at.zoom).toInt())
-    }
     val latestCoverage by rememberUpdatedState(onCoverage)
     LaunchedEffect(ready != null, area?.id, tiles.reason) { latestCoverage(area != null || ready == null, tiles.reason) }
     Box(Modifier.fillMaxSize()) {
@@ -75,7 +62,7 @@ internal fun BaseMapSurface(
                 modifier = Modifier.fillMaxSize(),
             )
             Text(
-                text = stringResource(R.string.map_attribution),
+                text = stringResource(if (ready.legacySources) R.string.map_attribution_legacy else R.string.map_attribution),
                 style = NjMastTheme.type.chartAxis,
                 color = NjMastTheme.colors.text2,
                 modifier = Modifier
@@ -94,4 +81,6 @@ internal fun emptyAreaText(reason: EmptyAreaReason): Int = when (reason) {
     EmptyAreaReason.NOT_DOWNLOADED -> R.string.map_empty_not_downloaded
     EmptyAreaReason.SERVER_NOT_SET -> R.string.map_empty_server_not_set
     EmptyAreaReason.SOURCE_UNAVAILABLE -> R.string.map_empty_source_unavailable
+    EmptyAreaReason.NO_REGION -> R.string.map_empty_no_region
+    EmptyAreaReason.FILE_FAILED_CHECK -> R.string.map_empty_file_failed
 }

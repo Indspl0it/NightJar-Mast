@@ -9,7 +9,7 @@ import nightjar.contract.v1.NetType
 import org.junit.Test
 
 class MapGeometryTest {
-    private val camera = ViewCamera(10.0, 70.0, 15)
+    private val camera = ViewCamera(12.9, 77.6, 15)
     private val view = MapViewport(camera, widthDp = 400f, heightDp = 800f, bottomInsetDp = 200f)
 
     private fun cell(id: Int, lat: Double?, lon: Double?) = MapCell(
@@ -33,7 +33,7 @@ class MapGeometryTest {
 
     @Test
     fun positionRoundTripsThroughTheScreen() {
-        val point = MapPosition(10.0031, 70.0044)
+        val point = MapPosition(12.9031, 77.6044)
         val back = view.position(view.offset(point).x, view.offset(point).y)
         assertThat(back.lat).isWithin(1e-6).of(point.lat)
         assertThat(back.lon).isWithin(1e-6).of(point.lon)
@@ -41,8 +41,8 @@ class MapGeometryTest {
 
     @Test
     fun northIsUpAndEastIsRight() {
-        val north = view.offset(MapPosition(10.01, 70.0))
-        val east = view.offset(MapPosition(10.0, 70.01))
+        val north = view.offset(MapPosition(12.91, 77.6))
+        val east = view.offset(MapPosition(12.9, 77.61))
         assertThat(north.y).isLessThan(300f)
         assertThat(east.x).isGreaterThan(200f)
     }
@@ -72,26 +72,26 @@ class MapGeometryTest {
 
     @Test
     fun cellsBelowTheClusterLevelJoinAndAboveItStayAlone() {
-        val near = listOf(cell(1, 10.0, 70.0), cell(2, 10.0001, 70.0001), cell(3, 10.0002, 70.0))
-        val far = MapViewport(ViewCamera(10.0, 70.0, 12), 400f, 800f)
+        val near = listOf(cell(1, 12.9, 77.6), cell(2, 12.9001, 77.6001), cell(3, 12.9002, 77.6))
+        val far = MapViewport(ViewCamera(12.9, 77.6, 12), 400f, 800f)
         val groups = groupPins(near, far)
         assertThat(groups).hasSize(1)
         assertThat(groups.first().isCluster).isTrue()
         assertThat(groups.first().cells).hasSize(3)
-        val close = MapViewport(ViewCamera(10.0, 70.0, 17), 400f, 800f)
+        val close = MapViewport(ViewCamera(12.9, 77.6, 17), 400f, 800f)
         assertThat(groupPins(near, close).map { it.cells.size }).containsExactly(1, 1, 1)
     }
 
     @Test
     fun cellsWithoutPositionOrOffScreenAreLeftOut() {
-        val cells = listOf(cell(1, null, null), cell(2, 40.0, 100.0), cell(3, 10.0, 70.0))
+        val cells = listOf(cell(1, null, null), cell(2, 40.0, 100.0), cell(3, 12.9, 77.6))
         val groups = groupPins(cells, view)
         assertThat(groups.flatMap { it.cells }.map { it.cellId }).containsExactly(3L)
     }
 
     @Test
     fun fitCameraShowsEveryPointInsideThePadding() {
-        val points = listOf(MapPosition(10.00, 70.00), MapPosition(10.05, 70.06))
+        val points = listOf(MapPosition(12.90, 77.60), MapPosition(12.95, 77.66))
         val fit = fitCamera(points, 400f, 800f, bottomInsetDp = 200f, paddingDp = 48f)!!
         val box = MapViewport(fit, 400f, 800f, 200f)
         points.forEach { point ->
@@ -106,9 +106,9 @@ class MapGeometryTest {
 
     @Test
     fun fitCameraForOnePointStopsAtTheFocusLevel() {
-        val fit = fitCamera(listOf(MapPosition(10.0, 70.0)), 400f, 800f)!!
+        val fit = fitCamera(listOf(MapPosition(12.9, 77.6)), 400f, 800f)!!
         assertThat(fit.zoom).isEqualTo(MapZoom.FOCUS)
-        assertThat(fit.lat).isEqualTo(10.0)
+        assertThat(fit.lat).isEqualTo(12.9)
     }
 
     @Test
@@ -144,7 +144,7 @@ class MapGeometryTest {
     fun sameViewComparesTheCentreAndTheZoom() {
         assertThat(camera.sameView(camera.copy())).isTrue()
         assertThat(camera.sameView(camera.copy(zoom = 16))).isFalse()
-        assertThat(camera.sameView(camera.copy(lat = 10.0001))).isFalse()
+        assertThat(camera.sameView(camera.copy(lat = 12.9001))).isFalse()
     }
 
     @Test

@@ -4,11 +4,10 @@
     <string name="status_settings">Settings</string>
 
     <!-- Hero. -->
-    <string name="status_hero_no_sim_title">No SIM</string>
+    <string name="status_hero_no_sim_title">SIM missing</string>
     <string name="status_hero_no_sim">Insert a SIM to start monitoring</string>
-    <string name="status_hero_blind_title">Not monitored</string>
     <string name="status_hero_loading">Reading data</string>
-    <string name="status_hero_unavailable">No verdict source. The checks cannot run.</string>
+    <string name="status_hero_unavailable">Verdict source: none. The checks cannot run.</string>
     <string name="status_hero_starting">Connecting to the modem</string>
     <string name="status_hero_partial">Some checks cannot read their data</string>
     <string name="status_hero_android_only">Android signals only · checked %1$s</string>
@@ -16,8 +15,8 @@
         <item quantity="one">%1$d SIM encrypted · checked %2$s</item>
         <item quantity="other">%1$d SIMs encrypted · checked %2$s</item>
     </plurals>
-    <string name="status_hero_not_encrypted">Not all SIMs encrypted · checked %1$s</string>
-    <string name="status_hero_no_incident">No incident · checked %1$s</string>
+    <string name="status_hero_not_encrypted">Some SIMs unencrypted · checked %1$s</string>
+    <string name="status_hero_no_incident">Clear · checked %1$s</string>
     <string name="status_hero_sim">SIM %1$d</string>
     <string name="status_hero_protected">Protection applied</string>
     <string name="status_hero_open">Open</string>
@@ -36,9 +35,31 @@
     <string name="status_cause_link_down">Modem link down since %1$s</string>
     <string name="status_cause_stopped">Monitoring stopped since %1$s</string>
     <string name="status_cause_failed_start">Monitoring did not start</string>
-    <string name="status_cause_no_data">No data from the modem since %1$s</string>
+    <string name="status_cause_no_data">Modem silent since %1$s</string>
     <string name="status_cause_partly">Some checks fail</string>
     <string name="status_cause_unknown">The modem is not visible</string>
+
+    <!-- Hero while a monitoring part fails: the part is the title, the cause line is under it. -->
+    <string name="status_part_root">Root</string>
+    <string name="status_part_bridge">Root bridge</string>
+    <string name="status_part_modem_link">Modem link</string>
+    <string name="status_part_modem_logs">Modem logs</string>
+    <string name="status_part_correlator">Correlator</string>
+    <string name="status_part_store">Store</string>
+    <string name="status_part_boot_module">Boot module</string>
+    <string name="status_part_hook">LSPosed hook</string>
+    <string name="status_part_checks">Checks</string>
+    <string name="status_part_protection">Protection</string>
+    <string name="status_part_service">Monitoring service</string>
+    <string name="status_part_cause_ungranted">Ungranted since %1$s</string>
+    <string name="status_part_cause_stopped">Stopped at %1$s</string>
+    <string name="status_part_cause_failed_start">Did not start at %1$s</string>
+    <string name="status_part_cause_link_down">Down since %1$s</string>
+    <string name="status_part_cause_no_data">Data absent since %1$s</string>
+    <string name="status_part_cause_partly">Partly failing since %1$s</string>
+    <string name="status_part_cause_failing">Failing</string>
+    <!-- Meter of the monitoring parts: live parts of all parts. -->
+    <string name="status_parts_live">%1$d of %2$d live</string>
 
     <!-- SIM rows. -->
     <string name="status_sim_cell">Cell %1$s</string>
@@ -53,7 +74,7 @@
     <string name="status_guard_title">Protection</string>
     <string name="status_guard_lockdown_title">Lockdown</string>
     <string name="status_guard_needs_root">Off · changes need Root</string>
-    <string name="status_guard_nothing">No changes applied</string>
+    <string name="status_guard_nothing">0 changes applied</string>
     <string name="status_guard_2g_off">2G off</string>
     <string name="status_guard_3g_off">3G off</string>
     <string name="status_guard_require_encryption">null encryption refused</string>
@@ -80,19 +101,18 @@
     <string name="status_check_sim">SIM</string>
     <string name="status_check_call_forwarding">Call forwarding</string>
     <string name="status_check_modem">Modem</string>
-    <string name="status_check_not_visible">Not visible</string>
+    <string name="status_check_not_visible">Unseen</string>
     <string name="status_check_off">Off</string>
 
     <!-- Last 7 days. -->
     <string name="status_week_title">Last 7 days</string>
     <string name="status_week_timeline">Timeline</string>
-    <string name="status_week_legend_not_watching">Not monitored</string>
     <string name="status_week_open_day">Open %1$s in the timeline</string>
     <plurals name="status_week_incidents">
-        <item quantity="one">%1$d incident</item>
-        <item quantity="other">%1$d incidents</item>
+        <item quantity="one">%1$d alert</item>
+        <item quantity="other">%1$d alerts</item>
     </plurals>
-    <string name="status_week_no_incidents">No incidents in 7 days</string>
+    <string name="status_week_no_incidents">0 alerts in 7 days</string>
     <string name="status_week_two_g">%1$d min on 2G</string>
     <plurals name="status_week_cells">
         <item quantity="one">%1$d cell</item>

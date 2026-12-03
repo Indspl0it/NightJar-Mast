@@ -40,8 +40,7 @@ fun verdictLevel(verdict: Verdict?): VerdictLevel? = verdict?.let { VerdictLevel
 
 fun monitoring(state: MonitoringState?): Monitoring = when (state) {
     MonitoringState.LIVE -> Monitoring.Live
-    MonitoringState.DEGRADED -> Monitoring.Degraded
-    MonitoringState.BLIND -> Monitoring.Blind
+    MonitoringState.DEGRADED, MonitoringState.BLIND -> Monitoring.Degraded
     MonitoringState.STARTING, null -> Monitoring.Starting
 }
 
@@ -75,7 +74,6 @@ fun heroState(state: StatusUiState): HeroState? = when (state) {
     is StatusUiState.Watch -> HeroState.WorthALook
     is StatusUiState.Clear -> when (state.body.sentence) {
         HeroSentence.Starting -> HeroState.Starting
-        is HeroSentence.Blind -> HeroState.Blind
         is HeroSentence.Partial -> HeroState.Partial
         HeroSentence.NoSim -> null
         is HeroSentence.Flagged, is HeroSentence.Quiet, is HeroSentence.AndroidOnly -> HeroState.AllClear
@@ -87,13 +85,13 @@ fun heroAction(state: StatusUiState): Route? {
     val body = (state as? WithBody)?.body ?: return null
     return when (val sentence = body.sentence) {
         is HeroSentence.Flagged -> body.leadIncident?.let { Route.Incident(it.value) }
-        is HeroSentence.Blind -> fixRoute(sentence.cause)
+        is HeroSentence.Partial -> sentence.cause?.let { fixRoute(it) }
         else -> null
     }
 }
 
-private fun fixRoute(cause: BlindCause?): Route =
-    if (cause?.action == ProblemAction.GRANT_ROOT) Route.DeviceCheck else Route.Monitoring
+private fun fixRoute(cause: BlindCause): Route =
+    if (cause.action == ProblemAction.GRANT_ROOT) Route.DeviceCheck else Route.Monitoring
 
 @Composable
 fun heroSentenceText(state: StatusUiState, zone: ZoneId): String {
@@ -129,7 +127,6 @@ fun heroSentence(sentence: HeroSentence, zone: ZoneId): String {
         is HeroSentence.AndroidOnly ->
             stringResource(R.string.status_hero_android_only, clockTime(context, sentence.checkedMs, zone))
         HeroSentence.Starting -> stringResource(R.string.status_hero_starting)
-        is HeroSentence.Blind -> causeText(sentence.cause, zone) ?: stringResource(R.string.status_cause_unknown)
         is HeroSentence.Partial -> causeText(sentence.cause, zone) ?: stringResource(R.string.status_hero_partial)
         HeroSentence.NoSim -> stringResource(R.string.status_hero_no_sim)
     }

@@ -117,15 +117,6 @@ internal fun levelWord(level: Level): String = stringResource(
     },
 )
 
-@Composable
-internal fun levelLine(level: Level): String = stringResource(
-    when (level) {
-        Level.WATCH -> R.string.mapscreen_place_level_watch_line
-        Level.GUARD -> R.string.mapscreen_place_level_guard_line
-        Level.LOCKDOWN -> R.string.mapscreen_place_level_lockdown_line
-    },
-)
-
 /** A length such as "340 m" or "1.2 km". */
 @Composable
 internal fun distanceText(metres: Int): String = distanceText(LocalContext.current, metres)

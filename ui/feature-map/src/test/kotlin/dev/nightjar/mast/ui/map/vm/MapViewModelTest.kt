@@ -27,7 +27,7 @@ import dev.nightjar.mast.core.api.read.fakes.FakeMapDataStatusFeed
 import dev.nightjar.mast.core.api.read.fakes.FakeMapPathReader
 import dev.nightjar.mast.core.api.read.fakes.FakePlaceReader
 import dev.nightjar.mast.core.api.read.fakes.FakePositionedIncidentReader
-import dev.nightjar.mast.core.api.read.fakes.ReadModelSeed
+import dev.nightjar.mast.core.api.read.fakes.RedesignSeed
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.ui.design.component.map.MapSheetHeight
 import kotlinx.coroutines.CompletableDeferred
@@ -103,7 +103,7 @@ class MapViewModelTest {
         }
     }
 
-    private class FakeWriter(var result: PlaceWriteResult = PlaceWriteResult.Saved("Place A")) : MapPlaceWriter {
+    private class FakeWriter(var result: PlaceWriteResult = PlaceWriteResult.Saved("Home")) : MapPlaceWriter {
         val calls = mutableListOf<List<Any>>()
         var throwing = false
 
@@ -133,7 +133,7 @@ class MapViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun tower(id: Int, trust: TowerTrust, lat: Double? = 10.0, lon: Double? = 70.0, linked: Boolean = false) =
+    private fun tower(id: Int, trust: TowerTrust, lat: Double? = 12.9, lon: Double? = 77.6, linked: Boolean = false) =
         MapTower(
             tower = TowerRef("lte:001-01:1:$id", NetType.NET_TYPE_LTE, placeName = "Place $id", trust = trust),
             lat = lat,
@@ -212,7 +212,7 @@ class MapViewModelTest {
     @Test
     fun theRouteSetsRangeSimCheckAndSelection() = runTest {
         val key = "lte:001-01:1:7"
-        towers.towers.value = listOf(MapTower(TowerRef(key, NetType.NET_TYPE_LTE, trust = TowerTrust.NEW), 10.0, 70.0))
+        towers.towers.value = listOf(MapTower(TowerRef(key, NetType.NET_TYPE_LTE, trust = TowerTrust.NEW), 12.9, 77.6))
         val vm = viewModel()
         vm.uiState.test {
             vm.onRoute(Route.Map(range = "30d", focusCellKey = key, simSlot = 1, checkId = CheckKind.ENCRYPTION.key))
@@ -229,13 +229,13 @@ class MapViewModelTest {
     @Test
     fun theRouteFocusMovesTheCameraOnceTheCellIsKnown() = runTest {
         val key = "lte:001-01:1:7"
-        towers.towers.value = listOf(MapTower(TowerRef(key, NetType.NET_TYPE_LTE, trust = TowerTrust.NEW), 10.01, 70.01))
+        towers.towers.value = listOf(MapTower(TowerRef(key, NetType.NET_TYPE_LTE, trust = TowerTrust.NEW), 12.91, 77.61))
         val vm = viewModel()
         vm.uiState.test {
             vm.onRoute(Route.Map(focusCellKey = key))
             var state = expectMostRecentItem()
             if (state.focus == null) state = settled()
-            assertThat(state.focus?.position).isEqualTo(MapPosition(10.01, 70.01))
+            assertThat(state.focus?.position).isEqualTo(MapPosition(12.91, 77.61))
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -254,11 +254,11 @@ class MapViewModelTest {
 
     @Test
     fun theMonthReadsHexesAndTheOtherRangesReadThePath() = runTest {
-        val hexes = mapOf<SimSlot?, List<dev.nightjar.mast.core.api.read.HexCell>>(null to ReadModelSeed.hexCells())
+        val hexes = mapOf<SimSlot?, List<dev.nightjar.mast.core.api.read.HexCell>>(null to RedesignSeed.hexCells())
         val points = mapOf<SimSlot?, List<PathPoint>>(
             null to listOf(
-                PathPoint(now - 3_600_000L, 10.0, 70.0, NetType.NET_TYPE_LTE),
-                PathPoint(now - 3_000_000L, 10.01, 70.01, NetType.NET_TYPE_LTE),
+                PathPoint(now - 3_600_000L, 12.9, 77.6, NetType.NET_TYPE_LTE),
+                PathPoint(now - 3_000_000L, 12.91, 77.61, NetType.NET_TYPE_LTE),
             ),
         )
         val vm = viewModel(paths = FakeMapPathReader(points = points, hexes = hexes))
@@ -309,7 +309,7 @@ class MapViewModelTest {
     fun anIncidentWithoutAPositionIsCountedNotDrawn() = runTest {
         incidents.set(
             listOf(
-                PositionedIncident(1, IncidentType.FORCED_2G.key, Verdict.LIKELY_ATTACK, now - 1_000, MapPosition(10.0, 70.0), 30, IncidentPositionSource.PHONE_FIX),
+                PositionedIncident(1, IncidentType.FORCED_2G.key, Verdict.LIKELY_ATTACK, now - 1_000, MapPosition(12.9, 77.6), 30, IncidentPositionSource.PHONE_FIX),
             ),
             withoutPosition = 3,
         )
@@ -326,8 +326,8 @@ class MapViewModelTest {
     fun theCheckFilterKeepsOnlyIncidentsOfThatFamily() = runTest {
         incidents.set(
             listOf(
-                PositionedIncident(1, IncidentType.FORCED_2G.key, Verdict.LIKELY_ATTACK, now - 1_000, MapPosition(10.0, 70.0), null, IncidentPositionSource.CELL),
-                PositionedIncident(2, IncidentType.ENCRYPTION_OFF.key, Verdict.WORTH_A_LOOK, now - 2_000, MapPosition(10.0, 70.0), null, IncidentPositionSource.CELL),
+                PositionedIncident(1, IncidentType.FORCED_2G.key, Verdict.LIKELY_ATTACK, now - 1_000, MapPosition(12.9, 77.6), null, IncidentPositionSource.CELL),
+                PositionedIncident(2, IncidentType.ENCRYPTION_OFF.key, Verdict.WORTH_A_LOOK, now - 2_000, MapPosition(12.9, 77.6), null, IncidentPositionSource.CELL),
             ),
         )
         val vm = viewModel()
@@ -349,10 +349,10 @@ class MapViewModelTest {
             listOf(
                 // A forced-2G incident whose strongest finding is an encryption finding: Status lists it under Encryption.
                 PositionedIncident(
-                    1, IncidentType.FORCED_2G.key, Verdict.LIKELY_ATTACK, now - 1_000, MapPosition(10.0, 70.0), null,
+                    1, IncidentType.FORCED_2G.key, Verdict.LIKELY_ATTACK, now - 1_000, MapPosition(12.9, 77.6), null,
                     IncidentPositionSource.CELL, family = CheckKind.ENCRYPTION,
                 ),
-                PositionedIncident(2, IncidentType.FORCED_2G.key, Verdict.WORTH_A_LOOK, now - 2_000, MapPosition(10.0, 70.0), null, IncidentPositionSource.CELL),
+                PositionedIncident(2, IncidentType.FORCED_2G.key, Verdict.WORTH_A_LOOK, now - 2_000, MapPosition(12.9, 77.6), null, IncidentPositionSource.CELL),
             ),
         )
         val vm = viewModel()
@@ -390,7 +390,7 @@ class MapViewModelTest {
 
     @Test
     fun aListTapAlsoMovesTheCameraAndEachRequestIsNew() = runTest {
-        towers.towers.value = listOf(tower(1, TowerTrust.TRUSTED, lat = 10.05, lon = 70.05))
+        towers.towers.value = listOf(tower(1, TowerTrust.TRUSTED, lat = 12.95, lon = 77.65))
         val vm = viewModel()
         vm.uiState.test {
             settled()
@@ -398,7 +398,7 @@ class MapViewModelTest {
             val first = expectMostRecentItem().focus!!
             vm.selectCell("lte:001-01:1:1", focus = true)
             val second = expectMostRecentItem().focus!!
-            assertThat(first.position).isEqualTo(MapPosition(10.05, 70.05))
+            assertThat(first.position).isEqualTo(MapPosition(12.95, 77.65))
             assertThat(second.token).isGreaterThan(first.token)
             cancelAndIgnoreRemainingEvents()
         }
@@ -487,10 +487,10 @@ class MapViewModelTest {
             settled()
             vm.openLayers()
             assertThat(expectMostRecentItem().panel).isEqualTo(MapPanel.LAYERS)
-            vm.startAddPlace(MapPosition(10.0, 70.0))
+            vm.startAddPlace(MapPosition(12.9, 77.6))
             val adding = expectMostRecentItem()
             assertThat(adding.panel).isEqualTo(MapPanel.ADD_PLACE)
-            assertThat(adding.addPlace?.at).isEqualTo(MapPosition(10.0, 70.0))
+            assertThat(adding.addPlace?.at).isEqualTo(MapPosition(12.9, 77.6))
             vm.closePanel()
             val closed = expectMostRecentItem()
             assertThat(closed.panel).isEqualTo(MapPanel.NONE)
@@ -504,7 +504,7 @@ class MapViewModelTest {
         val vm = viewModel()
         vm.uiState.test {
             settled()
-            vm.startAddPlace(MapPosition(10.0, 70.0))
+            vm.startAddPlace(MapPosition(12.9, 77.6))
             vm.savePlace()
             assertThat(writer.calls).isEmpty()
             vm.setPlaceName("   ")
@@ -519,15 +519,15 @@ class MapViewModelTest {
         val vm = viewModel()
         vm.uiState.test {
             settled()
-            vm.startAddPlace(MapPosition(10.0, 70.0))
-            vm.setPlaceName("  Place A ")
+            vm.startAddPlace(MapPosition(12.9, 77.6))
+            vm.setPlaceName("  Home ")
             vm.setPlaceLevel(Level.LOCKDOWN)
             vm.setPlaceRadius(1_000)
             vm.savePlace()
             val state = expectMostRecentItem()
-            assertThat(writer.calls.single()).containsExactly("Place A", MapPosition(10.0, 70.0), Level.LOCKDOWN, 1_000).inOrder()
+            assertThat(writer.calls.single()).containsExactly("Home", MapPosition(12.9, 77.6), Level.LOCKDOWN, 1_000).inOrder()
             assertThat(state.panel).isEqualTo(MapPanel.NONE)
-            assertThat(state.selection).isEqualTo(MapSelection.Place("Place A"))
+            assertThat(state.selection).isEqualTo(MapSelection.Place("Home"))
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -538,8 +538,8 @@ class MapViewModelTest {
         val vm = viewModel()
         vm.uiState.test {
             settled()
-            vm.startAddPlace(MapPosition(10.0, 70.0))
-            vm.setPlaceName("Place A")
+            vm.startAddPlace(MapPosition(12.9, 77.6))
+            vm.setPlaceName("Home")
             vm.savePlace()
             val state = expectMostRecentItem()
             assertThat(state.addPlace?.save).isEqualTo(PlaceSaveState.FULL)
@@ -554,13 +554,13 @@ class MapViewModelTest {
         val vm = viewModel()
         vm.uiState.test {
             settled()
-            vm.startAddPlace(MapPosition(10.0, 70.0))
-            vm.setPlaceName("Place A")
+            vm.startAddPlace(MapPosition(12.9, 77.6))
+            vm.setPlaceName("Home")
             vm.savePlace()
             assertThat(expectMostRecentItem().addPlace?.save).isEqualTo(PlaceSaveState.FAILED)
             assertThat(writer.calls).hasSize(1)
             // Editing the name clears the message.
-            vm.setPlaceName("Place A 2")
+            vm.setPlaceName("Home 2")
             assertThat(expectMostRecentItem().addPlace?.save).isEqualTo(PlaceSaveState.IDLE)
             cancelAndIgnoreRemainingEvents()
         }
@@ -571,8 +571,8 @@ class MapViewModelTest {
         val vm = viewModel(withWriter = false)
         vm.uiState.test {
             settled()
-            vm.startAddPlace(MapPosition(10.0, 70.0))
-            vm.setPlaceName("Place A")
+            vm.startAddPlace(MapPosition(12.9, 77.6))
+            vm.setPlaceName("Home")
             vm.savePlace()
             assertThat(expectMostRecentItem().addPlace?.save).isEqualTo(PlaceSaveState.FAILED)
             cancelAndIgnoreRemainingEvents()
@@ -584,7 +584,7 @@ class MapViewModelTest {
         val vm = viewModel()
         vm.uiState.test {
             settled()
-            vm.startAddPlace(MapPosition(10.0, 70.0))
+            vm.startAddPlace(MapPosition(12.9, 77.6))
             vm.setPlaceName("x".repeat(100))
             assertThat(expectMostRecentItem().addPlace?.name).hasLength(40)
             cancelAndIgnoreRemainingEvents()
@@ -616,7 +616,7 @@ class MapViewModelTest {
     fun placesShowWithTheirLevel() = runTest {
         val vm = MapViewModel(
             Optional.of(towers), path, incidents,
-            FakePlaceReader(listOf(PlaceSummary("Place A", "Place A", 10.0, 70.0, 500, Level.GUARD))),
+            FakePlaceReader(listOf(PlaceSummary("Home", "Home", 12.9, 77.6, 500, Level.GUARD))),
             Optional.empty(), Optional.empty(), store, FixedClock(now),
         )
         vm.uiState.test {
@@ -632,7 +632,7 @@ class MapViewModelTest {
         val day = 86_400_000L
         // 2026-11-15 00:00 UTC is the first day of the week before now.
         val weekStart = now - now % day - 6 * day
-        towers.towers.value = listOf(MapTower(TowerRef(key, NetType.NET_TYPE_LTE, trust = TowerTrust.NEW), 10.0, 70.0))
+        towers.towers.value = listOf(MapTower(TowerRef(key, NetType.NET_TYPE_LTE, trust = TowerTrust.NEW), 12.9, 77.6))
         towers.details[key] = MutableStateFlow(
             TowerDetail(
                 tower = TowerRef(key, NetType.NET_TYPE_LTE, trust = TowerTrust.NEW),
@@ -664,7 +664,7 @@ class MapViewModelTest {
     @Test
     fun theCellHistoryIsReadOnlyWhileACellIsSelected() = runTest {
         val key = "lte:001-01:1:7"
-        towers.towers.value = listOf(MapTower(TowerRef(key, NetType.NET_TYPE_LTE, trust = TowerTrust.NEW), 10.0, 70.0))
+        towers.towers.value = listOf(MapTower(TowerRef(key, NetType.NET_TYPE_LTE, trust = TowerTrust.NEW), 12.9, 77.6))
         val vm = viewModel()
         vm.uiState.test {
             settled()
@@ -681,7 +681,7 @@ class MapViewModelTest {
     @Test
     fun aFailedCellHistoryReadLeavesTheCardWithItsOtherFacts() = runTest {
         val key = "lte:001-01:1:7"
-        towers.towers.value = listOf(MapTower(TowerRef(key, NetType.NET_TYPE_LTE, trust = TowerTrust.NEW), 10.0, 70.0))
+        towers.towers.value = listOf(MapTower(TowerRef(key, NetType.NET_TYPE_LTE, trust = TowerTrust.NEW), 12.9, 77.6))
         val failing = object : TowerReader by towers {
             override fun tower(cellKey: String): Flow<TowerDetail?> = flow { throw IllegalStateException("read failed") }
         }

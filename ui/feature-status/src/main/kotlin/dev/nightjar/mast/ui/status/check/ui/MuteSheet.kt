@@ -3,7 +3,6 @@ package dev.nightjar.mast.ui.status.check.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,8 +15,6 @@ import dev.nightjar.mast.core.api.nav.Route
 import dev.nightjar.mast.core.api.read.CheckKind
 import dev.nightjar.mast.ui.design.component.kit.NjButton
 import dev.nightjar.mast.ui.design.component.kit.NjButtonStyle
-import dev.nightjar.mast.ui.design.component.kit.NjCard
-import dev.nightjar.mast.ui.design.component.kit.NjSectionLabel
 import dev.nightjar.mast.ui.design.component.kit.NjSegment
 import dev.nightjar.mast.ui.design.component.kit.NjSegmented
 import dev.nightjar.mast.ui.design.component.kit.NjSheetScaffold
@@ -75,10 +72,6 @@ fun MuteSheetContent(
                 onSelect = { onChoose(MuteChoice.entries[it]) },
                 modifier = Modifier.fillMaxWidth(),
             )
-            Effect(
-                stays = listOf(R.string.check_mute_sheet_stays_1, R.string.check_mute_sheet_stays_2),
-                stops = listOf(R.string.check_mute_sheet_stops_1),
-            )
             if (state.step == MuteStep.FAILED) {
                 Text(
                     text = stringResource(R.string.check_mute_sheet_failed),
@@ -102,24 +95,4 @@ private fun actionText(choice: MuteChoice): Int = when (choice) {
     MuteChoice.ONE_HOUR -> R.string.check_mute_sheet_action_one_hour
     MuteChoice.UNTIL_TOMORROW -> R.string.check_mute_sheet_action_tomorrow
     MuteChoice.UNTIL_UNMUTED -> R.string.check_mute_sheet_action_unmuted
-}
-
-@Composable
-private fun Effect(stays: List<Int>, stops: List<Int>) {
-    NjCard {
-        Column(
-            modifier = Modifier.padding(NjMastTheme.spacing.m),
-            verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.s),
-        ) {
-            NjSectionLabel(title = stringResource(R.string.check_mute_sheet_stays))
-            stays.forEach { Line(stringResource(it)) }
-            NjSectionLabel(title = stringResource(R.string.check_mute_sheet_stops))
-            stops.forEach { Line(stringResource(it)) }
-        }
-    }
-}
-
-@Composable
-private fun Line(text: String) {
-    Text(text = text, style = NjMastTheme.type.rowSub, color = NjMastTheme.colors.text2)
 }

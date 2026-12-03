@@ -58,8 +58,8 @@ internal object StatusFixtures {
     val NOW_MS = at(14, 10)
 
     fun sims(encrypted: Boolean? = true) = listOf(
-        SimStatus(SIM_1, 1, "Carrier A", NetType.NET_TYPE_NR_NSA, encrypted, inService = true),
-        SimStatus(SIM_2, 2, "Carrier B", NetType.NET_TYPE_NR_NSA, encrypted, inService = true),
+        SimStatus(SIM_1, 1, "Airtel", NetType.NET_TYPE_NR_NSA, encrypted, inService = true),
+        SimStatus(SIM_2, 2, "Jio", NetType.NET_TYPE_NR_NSA, encrypted, inService = true),
     )
 
     private fun rows(state: (CheckKind) -> CheckState): List<CheckSummary> =
@@ -200,7 +200,7 @@ internal object StatusFixtures {
         tracks = listOf(
             SimTrack(
                 SIM_1,
-                "Carrier A",
+                "Airtel",
                 listOf(
                     NetSegment(TimeSpan(at(0, 0), at(14, 2)), NetType.NET_TYPE_NR_NSA),
                     NetSegment(TimeSpan(at(14, 2), at(14, 5)), NetType.NET_TYPE_GSM),
@@ -210,7 +210,7 @@ internal object StatusFixtures {
             ),
             SimTrack(
                 SIM_2,
-                "Carrier B",
+                "Jio",
                 listOf(NetSegment(TimeSpan(at(0, 0), NOW_MS), NetType.NET_TYPE_NR_NSA)),
                 emptyList(),
             ),
@@ -248,7 +248,7 @@ internal object StatusFixtures {
         )
     }
 
-    fun live(sim: SimSlot) = RadioLive(sim = sim, subId = sim.index + 1, carrierName = "Carrier A", updatedMs = NOW_MS)
+    fun live(sim: SimSlot) = RadioLive(sim = sim, subId = sim.index + 1, carrierName = "Airtel", updatedMs = NOW_MS)
 }
 
 internal class TestVerdictFeed(initial: StatusSummary) : VerdictFeed {

@@ -6,11 +6,19 @@ import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.core.api.model.detection.Verdict
 import dev.nightjar.mast.core.api.nav.Route
 import dev.nightjar.mast.core.api.nav.RouteRanges
+import dev.nightjar.mast.core.api.read.AllowedNow
+import dev.nightjar.mast.core.api.read.AppliedRow
+import dev.nightjar.mast.core.api.read.ChangeEntry
+import dev.nightjar.mast.core.api.read.ChangeOutcome
+import dev.nightjar.mast.core.api.read.ChangeSource
+import dev.nightjar.mast.core.api.read.ChangeLog
 import dev.nightjar.mast.core.api.read.DayMark
+import dev.nightjar.mast.core.api.read.JournalReadModel
 import dev.nightjar.mast.core.api.read.RangeDay
 import dev.nightjar.mast.core.api.read.RangeSummary
 import dev.nightjar.mast.core.api.read.RangeSummaryReader
 import dev.nightjar.mast.core.api.read.RangeTotals
+import dev.nightjar.mast.core.api.read.TimeSpan
 import dev.nightjar.mast.core.api.read.TimelineDay
 import dev.nightjar.mast.core.api.read.TimelineReader
 import dev.nightjar.mast.ui.timeline.day.TimelineFixtures.DAY_START
@@ -25,8 +33,11 @@ import dev.nightjar.mast.ui.timeline.day.vm.TimelineViewModel
 import dev.nightjar.mast.ui.timeline.day.vm.parseDay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -88,13 +99,28 @@ class TimelineViewModelTest {
     private fun viewModel(
         timeline: TimelineReader? = reader,
         range: RangeSummaryReader? = ranges,
+        journal: JournalReadModel? = null,
     ) = TimelineViewModel(
         Optional.ofNullable(timeline),
         Optional.ofNullable(range),
         Optional.empty(),
         TimelineFixtures.clock,
         dispatcher,
+        Optional.ofNullable(journal),
     )
+
+    /** A change journal whose change read gives [changes]. */
+    private fun journalOf(changes: Flow<List<ChangeEntry>>) = object : JournalReadModel {
+        override fun appliedNow(): Flow<List<AppliedRow>> = emptyFlow()
+
+        override fun allowedNow(): Flow<AllowedNow> = emptyFlow()
+
+        override fun changeLog(limit: Int): Flow<ChangeLog> = emptyFlow()
+
+        override fun changesIn(span: TimeSpan): Flow<List<ChangeEntry>> = changes
+
+        override fun lastChangesOf(featureId: String, limit: Int): Flow<List<ChangeEntry>> = emptyFlow()
+    }
 
     private suspend fun ReceiveTurbine<TimelineUiState>.awaitReadyState(): TimelineUiState {
         var state = awaitItem()
@@ -112,9 +138,10 @@ class TimelineViewModelTest {
     fun `the screen starts on the 7 days that end today, read once for the window`() = runTest {
         val vm = viewModel()
         vm.uiState.test {
-            val ready = awaitReady()
+            var ready = awaitReady()
+            // The summary reads beside the days; the tiles use the summary when it has come.
+            while (ready.tiles.first { it.kind == TileKind.INCIDENTS }.value != 3L) ready = awaitReady()
             assertThat(ready.days).hasSize(7)
-            assertThat(ready.tiles.first { it.kind == TileKind.INCIDENTS }.value).isEqualTo(3L)
             cancelAndIgnoreRemainingEvents()
         }
         assertThat(requested).containsExactlyElementsIn((0L..6L).map { TODAY.minusDays(6 - it) })
@@ -231,6 +258,90 @@ class TimelineViewModelTest {
             var state = awaitItem()
             while (state.content !is TimelineContent.Unavailable) state = awaitItem()
             assertThat(state.controls.range).isEqualTo(TimelineRange.WEEK)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `when no day of the range was read the screen says not available, not loading`() = runTest {
+        val failed = object : TimelineReader {
+            override fun day(day: LocalDate): Flow<TimelineDay> =
+                flowOf(TimelineDay(day = day, tracks = emptyList(), events = emptyList(), readFailed = true))
+
+            override fun marks(from: LocalDate, to: LocalDate): Flow<List<DayMark>> = flowOf(emptyList())
+        }
+        val vm = viewModel(timeline = failed)
+        vm.uiState.test {
+            var state = awaitItem()
+            while (state.content !is TimelineContent.Unavailable) state = awaitItem()
+            assertThat(state.controls.range).isEqualTo(TimelineRange.WEEK)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `one day that was not read leaves the other days on the screen`() = runTest {
+        val partial = object : TimelineReader {
+            override fun day(day: LocalDate): Flow<TimelineDay> =
+                if (day == TODAY.minusDays(3)) {
+                    flowOf(TimelineDay(day = day, tracks = emptyList(), events = emptyList(), readFailed = true))
+                } else {
+                    reader.day(day)
+                }
+
+            override fun marks(from: LocalDate, to: LocalDate): Flow<List<DayMark>> = flowOf(emptyList())
+        }
+        val vm = viewModel(timeline = partial)
+        vm.uiState.test {
+            val ready = awaitReady()
+            assertThat(ready.days).hasSize(7)
+            assertThat(ready.rows.map { it.kind.name }).contains("INCIDENT")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `a change journal that ends without a value does not hold the tracks back`() = runTest {
+        val vm = viewModel(journal = journalOf(emptyFlow()))
+        vm.uiState.test {
+            val ready = awaitReady()
+            assertThat(ready.days).hasSize(7)
+            assertThat(ready.rows.map { it.kind.name }).contains("INCIDENT")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `a change journal that never answers does not hold the tracks back`() = runTest {
+        val vm = viewModel(journal = journalOf(flow { awaitCancellation() }))
+        vm.uiState.test {
+            val ready = awaitReady()
+            assertThat(ready.days).hasSize(7)
+            assertThat(ready.rows.map { it.kind.name }).contains("INCIDENT")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `the change rows come when the journal has read`() = runTest {
+        val change = ChangeEntry(
+            atMs = DAY_START + 3 * HOUR,
+            featureId = "block_2g",
+            sim = null,
+            toValue = "on",
+            source = ChangeSource.YOU,
+            outcome = ChangeOutcome.READ_BACK,
+            readbackMs = DAY_START + 3 * HOUR + 1_000L,
+        )
+        val late = MutableSharedFlow<List<ChangeEntry>>()
+        val vm = viewModel(journal = journalOf(late))
+        vm.uiState.test {
+            val first = awaitReady()
+            assertThat(first.rows.map { it.kind.name }).doesNotContain("NIGHTJAR_CHANGE")
+
+            late.emit(listOf(change))
+            var next = awaitReady()
+            while (next.rows.none { it.kind.name == "NIGHTJAR_CHANGE" }) next = awaitReady()
             cancelAndIgnoreRemainingEvents()
         }
     }

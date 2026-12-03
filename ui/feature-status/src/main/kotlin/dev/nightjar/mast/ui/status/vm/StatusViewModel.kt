@@ -46,6 +46,16 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 
 /**
+ * Tells the Status and SIM screens whether the modem logs of this phone are encrypted. Then the
+ * cipher of a SIM is out of sight, and the screens say so as a neutral fact. The app binds it from the
+ * matched device profile.
+ */
+fun interface StatusModemLogsSource {
+    /** True while the modem logs of this phone are encrypted. */
+    fun encrypted(): Flow<Boolean>
+}
+
+/**
  * The Status screen model. It reads the verdict, the last 7 days, the health feed, the live radio of each
  * SIM, the journal (the Guard row), the check detail (a family with all detectors off) and the lockdown
  * state. A source that is not bound reads as no data: the screen then shows what it can and never reads
@@ -68,6 +78,7 @@ class StatusViewModel internal constructor(
     private val journal: JournalReadModel? = null,
     private val details: CheckDetailReader? = null,
     private val protection: ProtectionStateReader? = null,
+    private val modemLogs: StatusModemLogsSource? = null,
 ) : ViewModel() {
     @Inject
     @Suppress("LongParameterList")
@@ -79,6 +90,7 @@ class StatusViewModel internal constructor(
         journal: Optional<JournalReadModel>,
         details: Optional<CheckDetailReader>,
         protection: Optional<ProtectionStateReader>,
+        modemLogs: Optional<StatusModemLogsSource>,
         slotProviders: Set<@JvmSuppressWildcards StateSlotProvider>,
         contributions: Set<@JvmSuppressWildcards UiContribution>,
         @ApplicationContext context: Context,
@@ -95,6 +107,7 @@ class StatusViewModel internal constructor(
         journal = journal.orElse(null),
         details = details.orElse(null),
         protection = protection.orElse(null),
+        modemLogs = modemLogs.orElse(null),
     )
 
     val uiState: StateFlow<StatusUiState> = buildState().stateIn(
@@ -121,7 +134,7 @@ class StatusViewModel internal constructor(
                 .distinctUntilChanged()
                 .flatMapLatest { sims -> radioFlow(sims) }
         val base = combine(summary, parts, radios, now) { s, p, r, _ -> Base(s, p, r) }
-        val extras = combine(guardFlow(), offFlow(), lockdownFlow()) { g, o, l -> Extras(g, o, l) }
+        val extras = combine(guardFlow(), offFlow(), lockdownFlow(), logsEncryptedFlow()) { g, o, l, m -> Extras(g, o, l, m) }
         return combine(base, extras) { b, e ->
             val s = b.summary
             if (s == null) {
@@ -138,6 +151,7 @@ class StatusViewModel internal constructor(
                     todayDate = b.parts.key.date,
                     nowMs = at,
                     lockdown = e.lockdown,
+                    modemLogsEncrypted = e.logsEncrypted,
                 )
             }
         }
@@ -194,7 +208,11 @@ class StatusViewModel internal constructor(
 
     private class Base(val summary: StatusSummary?, val parts: Parts, val radio: Map<SimSlot, SimRadio>)
 
-    private class Extras(val guard: GuardLine?, val off: Set<CheckKind>, val lockdown: Boolean)
+    /** True while the modem logs are encrypted. False until the source answers, and when it fails. */
+    private fun logsEncryptedFlow(): Flow<Boolean> =
+        (modemLogs?.encrypted() ?: flowOf(false)).safeWithStart(false).distinctUntilChanged()
+
+    private class Extras(val guard: GuardLine?, val off: Set<CheckKind>, val lockdown: Boolean, val logsEncrypted: Boolean)
 
     private class Parts(
         val key: DayKey,

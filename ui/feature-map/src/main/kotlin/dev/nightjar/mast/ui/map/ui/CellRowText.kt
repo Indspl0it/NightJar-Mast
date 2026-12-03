@@ -64,6 +64,13 @@ internal fun distanceDirectionText(context: Context, user: MapPosition?, to: Map
     return context.getString(R.string.mapscreen_row_where, distanceText(context, metres), direction)
 }
 
+/** "1.2 km" from [user] to [to] with no direction, or null when either has no position. */
+internal fun distanceOnlyText(context: Context, user: MapPosition?, to: MapPosition?): String? {
+    val target = to ?: return null
+    val from = user ?: return null
+    return distanceText(context, distanceBetweenM(from, target).roundToInt())
+}
+
 /** The time the phone used the cell: "14:01–14:03", "since 13:40", or a single time. Null when not known. */
 internal fun seenText(context: Context, fromMs: Long?, toMs: Long?): String? {
     if (fromMs == null) return null

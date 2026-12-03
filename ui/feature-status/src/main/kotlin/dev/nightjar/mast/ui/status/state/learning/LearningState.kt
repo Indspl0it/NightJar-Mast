@@ -118,14 +118,13 @@ class LearningBannerProvider(source: LearningSource?) : StateSlotProvider {
 fun LearningBannerCard(banner: LearningBanner, modifier: Modifier = Modifier) {
     val title = when (banner) {
         is LearningBanner.OneSim ->
-            stringResource(R.string.state_learning_banner_sim, banner.simNumber, banner.day, banner.of)
-        is LearningBanner.AllSims -> stringResource(R.string.state_learning_banner_all, banner.day, banner.of)
+            stringResource(R.string.state_learning_banner_sim, banner.simNumber, currentDay(banner.day, banner.of), banner.of)
+        is LearningBanner.AllSims -> stringResource(R.string.state_learning_banner_all, currentDay(banner.day, banner.of), banner.of)
     }
     NjBanner(
         text = title,
         modifier = modifier.fillMaxWidth(),
         icon = "explore",
-        sub = stringResource(R.string.state_learning_banner_sub),
     )
 }
 
@@ -144,3 +143,6 @@ interface LearningStateInputs {
     @BindsOptionalOf
     fun learningSource(): LearningSource
 }
+
+/** The day of the learning period that runs now, counted from 1: 0 days learned is day 1. */
+internal fun currentDay(daysLearned: Int, of: Int): Int = (daysLearned + 1).coerceIn(1, of)

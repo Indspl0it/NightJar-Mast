@@ -23,7 +23,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -97,7 +96,6 @@ internal class MapScreenActions(
     val onAllowLocation: () -> Unit,
     val onLocate: () -> Unit,
     val onPan: () -> Unit,
-    val onSettled: () -> Unit,
 )
 
 private val SCALE_HEIGHT = 20.dp
@@ -151,7 +149,6 @@ fun MapRoute(route: Route.Map, navigator: FeatureNavigator) {
     val cameraState = rememberSaveable(saver = MapCameraState.Saver) { MapCameraState() }
     val cameraOf = remember(cameraState) { { cameraState.camera } }
     val onCamera = remember(cameraState) { { camera: ViewCamera -> cameraState.set(camera) } }
-    var settleTick by remember { mutableIntStateOf(0) }
     var covered by remember { mutableStateOf(true) }
     var emptyReason by remember { mutableStateOf(EmptyAreaReason.NOT_DOWNLOADED) }
     // The map input plans the circle around a new position. A position change asks only when it
@@ -192,7 +189,6 @@ fun MapRoute(route: Route.Map, navigator: FeatureNavigator) {
                 if (latestLocationState is LocationUiState.NoPermission) latestAskLocation() else location.onCentreTap()
             },
             onPan = location::onUserPan,
-            onSettled = { settleTick++ },
         )
     }
     MapScreen(
@@ -209,9 +205,7 @@ fun MapRoute(route: Route.Map, navigator: FeatureNavigator) {
                 size = size,
                 layers = baseMapState,
                 tiles = tilesState,
-                settleTick = settleTick,
                 onAreaShown = base::onAreaShown,
-                onCameraSettled = tiles::onCameraSettled,
                 onCoverage = { has, reason ->
                     covered = has
                     emptyReason = reason
@@ -223,7 +217,7 @@ fun MapRoute(route: Route.Map, navigator: FeatureNavigator) {
 
 /**
  * The map screen: the map fills the screen, the toolbar floats on it, and the sheet at the bottom
- * has three heights. The map surface is a slot, so a test can put a flat stand-in there:
+ * has three heights. The map surface is a slot, so a screenshot test can put a flat stand-in there:
  * the native tiles do not draw in a JVM render.
  *
  * @param camera Gives the view, or null until the first fit. It is a function, and only the map stage
@@ -374,7 +368,6 @@ private fun MapStage(
                     pinch = 1f
                     latestOnCamera(now.copy(zoom = zoom))
                     actions.onPan()
-                    actions.onSettled()
                 }
             }
         }
@@ -408,10 +401,7 @@ private fun MapStage(
                             latestOnCamera(moved.copy(zoom = zoom))
                             if (dx != 0f || dy != 0f) actions.onPan()
                         },
-                        onSettled = {
-                            pinch = 1f
-                            actions.onSettled()
-                        },
+                        onSettled = { pinch = 1f },
                     ),
                 )
             }

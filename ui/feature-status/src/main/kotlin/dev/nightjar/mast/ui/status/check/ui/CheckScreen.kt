@@ -146,7 +146,6 @@ private fun Ready(
     onUnmute: () -> Unit,
 ) {
     Hero(model)
-    Watches(model.kind)
     Rates(model)
     Detectors(model, navigator)
     Incidents(model, navigator, zone)
@@ -181,29 +180,12 @@ private fun Hero(model: CheckModel) {
             title = stringResource(R.string.check_hero_not_visible),
             icon = "visibility_off",
             tone = NjBadgeTone.Neutral,
-            subLines = listOf(stringResource(R.string.check_hero_not_visible_sub)),
         )
         CheckHero.OFF -> NjHeaderCard(
             title = stringResource(R.string.check_hero_off),
             icon = "do_not_disturb_on",
             tone = NjBadgeTone.Neutral,
-            subLines = listOf(stringResource(R.string.check_hero_off_sub)),
         )
-    }
-}
-
-@Composable
-private fun Watches(kind: CheckKind) {
-    Column(verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.s)) {
-        NjSectionLabel(title = stringResource(R.string.check_watches_title))
-        Text(
-            text = stringResource(watchesFirst(kind)),
-            style = NjMastTheme.type.body,
-            color = NjMastTheme.colors.text2,
-        )
-        watchesSecond(kind)?.let {
-            Text(text = stringResource(it), style = NjMastTheme.type.body, color = NjMastTheme.colors.text2)
-        }
     }
 }
 
@@ -241,11 +223,6 @@ private fun RateChart(rate: RateModel, format: DateTimeFormatter, showSim: Boole
         ),
         modifier = Modifier.fillMaxWidth(),
     )
-    Text(
-        text = stringResource(R.string.check_rate_note),
-        style = NjMastTheme.type.rowSub,
-        color = NjMastTheme.colors.text3,
-    )
 }
 
 @Composable
@@ -266,11 +243,6 @@ private fun Detectors(model: CheckModel, navigator: FeatureNavigator) {
                 verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.s),
             ) {
                 Text(text = enabled, style = NjMastTheme.type.cardTitle, color = NjMastTheme.colors.text1)
-                Text(
-                    text = stringResource(R.string.check_enable_body),
-                    style = NjMastTheme.type.rowSub,
-                    color = NjMastTheme.colors.text2,
-                )
                 NjButton(
                     text = stringResource(R.string.check_enable_action),
                     onClick = { navigator.navigate(Route.Monitoring) },
@@ -391,8 +363,7 @@ private fun MuteRow(
     }
     val sub = when {
         unmuteFailed -> stringResource(R.string.check_unmute_failed)
-        mute == MuteState.Off -> stringResource(R.string.check_mute_sub)
-        else -> stringResource(R.string.check_mute_change)
+        else -> null
     }
     NjGroupedList(items = listOf(model.kind)) { kind ->
         NjRow(

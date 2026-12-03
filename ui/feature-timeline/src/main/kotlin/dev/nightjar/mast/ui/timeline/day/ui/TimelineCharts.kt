@@ -34,11 +34,10 @@ import dev.nightjar.mast.ui.timeline.day.vm.toChart
 import java.time.YearMonth
 import java.util.Locale
 
-/** The chart spans of network spans. A network type with no ramp colour is an unknown span. */
+/** The chart spans of network spans. A network type with no ramp colour has no span. */
 internal fun chartSpans(spans: List<NetSpan>): List<ChartSpan<ChartNetworkType>> =
-    spans.filter { it.endMs >= it.startMs }.map { span ->
-        val state: SpanState<ChartNetworkType> = span.netType.toChart()?.let { SpanState.Known(it) } ?: SpanState.Unknown
-        ChartSpan(span.startMs, span.endMs, state)
+    spans.filter { it.endMs >= it.startMs }.mapNotNull { span ->
+        span.netType.toChart()?.let { ChartSpan(span.startMs, span.endMs, SpanState.Known(it)) }
     }
 
 /** The time on each network type of one SIM, in the form of the colour key. */
@@ -48,10 +47,10 @@ internal fun networkShareOf(share: SimShare): NetworkShare {
         val chart = type.toChart() ?: continue
         millis[chart] = (millis[chart] ?: 0L) + ms
     }
-    return NetworkShare(millis, share.unknownMs)
+    return NetworkShare(millis)
 }
 
-/** "SIM 1 · Carrier A", or "SIM 1" when the carrier is not known. */
+/** "SIM 1 · Airtel", or "SIM 1" when the carrier is not known. */
 internal fun simLabel(sim: SimInfo, resources: Resources): String {
     val number = sim.index + 1
     val carrier = sim.carrierName
@@ -128,8 +127,7 @@ internal fun monthData(ready: TimelineContent.Ready, window: TimelineWindow): Mo
 
 /**
  * The key of the chart: only the marks that the range has, a NightJar change tick where the chart
- * draws one, the cell change dot and the not-encrypted dashes of the day ladder, and "Not monitored"
- * when the chart has hatched time.
+ * draws one, the cell change dot and the not-encrypted dashes of the day ladder.
  */
 @Composable
 internal fun rememberKeyItems(ready: TimelineContent.Ready, range: TimelineRange): List<LegendItem> {
@@ -139,10 +137,9 @@ internal fun rememberKeyItems(ready: TimelineContent.Ready, range: TimelineRange
     val change = stringResource(R.string.timeline_key_change)
     val cell = stringResource(R.string.timeline_key_cell_change)
     val plain = stringResource(R.string.timeline_key_not_encrypted)
-    val hatched = stringResource(R.string.timeline_key_not_watching)
     val badSwatch = incidentMarkSwatch(ChartMarkLevel.Bad)
     val warnSwatch = incidentMarkSwatch(ChartMarkLevel.Warn)
-    return remember(ready, range, colors, likely, worth, change, cell, plain, hatched, badSwatch, warnSwatch) {
+    return remember(ready, range, colors, likely, worth, change, cell, plain, badSwatch, warnSwatch) {
         val levels = ready.days.flatMap { day -> day.marks.map { it.level } }.toSet()
         val shown = ready.sims.map { it.index }.toSet()
         buildList {
@@ -159,9 +156,6 @@ internal fun rememberKeyItems(ready: TimelineContent.Ready, range: TimelineRange
             // Every range draws time without encryption dashed: the ladder line, the day bars, the calendar strips.
             if (ready.days.any { day -> shown.any { day.notEncrypted[it].orEmpty().isNotEmpty() } }) {
                 add(LegendItem(plain, LegendSwatch.Dashes(colors.text2)))
-            }
-            if (ready.shares.any { it.unknownMs > 0L } || ready.notWatchingMs > 0L) {
-                add(LegendItem(hatched, LegendSwatch.Hatched))
             }
         }
     }

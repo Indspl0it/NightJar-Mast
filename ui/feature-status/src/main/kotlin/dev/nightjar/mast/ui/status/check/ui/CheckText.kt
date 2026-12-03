@@ -24,33 +24,6 @@ fun checkIcon(kind: CheckKind): String = when (kind) {
     CheckKind.MODEM -> "memory"
 }
 
-/** The two lines "What it monitors" for a check family. The second line is null when one line says it all. */
-@StringRes
-fun watchesFirst(kind: CheckKind): Int = when (kind) {
-    CheckKind.ENCRYPTION -> R.string.check_watch_encryption_1
-    CheckKind.NETWORK_TYPE -> R.string.check_watch_network_1
-    CheckKind.IDENTITY_REQUESTS -> R.string.check_watch_identity_1
-    CheckKind.LOCATION_REQUESTS -> R.string.check_watch_location_1
-    CheckKind.CELL_IDENTITY -> R.string.check_watch_cell_1
-    CheckKind.SERVICE -> R.string.check_watch_service_1
-    CheckKind.SIM -> R.string.check_watch_sim_1
-    CheckKind.CALL_FORWARDING -> R.string.check_watch_forwarding_1
-    CheckKind.MODEM -> R.string.check_watch_modem_1
-}
-
-@StringRes
-fun watchesSecond(kind: CheckKind): Int? = when (kind) {
-    CheckKind.ENCRYPTION -> R.string.check_watch_encryption_2
-    CheckKind.NETWORK_TYPE -> R.string.check_watch_network_2
-    CheckKind.IDENTITY_REQUESTS -> R.string.check_watch_identity_2
-    CheckKind.LOCATION_REQUESTS -> R.string.check_watch_location_2
-    CheckKind.CELL_IDENTITY -> R.string.check_watch_cell_2
-    CheckKind.SERVICE -> R.string.check_watch_service_2
-    CheckKind.SIM -> R.string.check_watch_sim_2
-    CheckKind.CALL_FORWARDING -> R.string.check_watch_forwarding_2
-    CheckKind.MODEM -> null
-}
-
 @StringRes
 fun sourceWord(source: DetectorSource): Int = when (source) {
     DetectorSource.MODEM_LOGS -> R.string.check_source_modem_logs

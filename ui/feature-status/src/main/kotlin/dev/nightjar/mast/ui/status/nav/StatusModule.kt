@@ -21,6 +21,7 @@ import dev.nightjar.mast.core.api.ui.FeatureGraph
 import dev.nightjar.mast.core.api.ui.StateSlotProvider
 import dev.nightjar.mast.core.api.ui.UiContribution
 import dev.nightjar.mast.ui.status.check.vm.CheckMuteControl
+import dev.nightjar.mast.ui.status.vm.StatusModemLogsSource
 
 /** Adds the Status graph to the shell. */
 @Module
@@ -77,4 +78,8 @@ interface StatusInputs {
     /** Writes the mute of a check family. Without a binding the Check screen shows no mute row. */
     @BindsOptionalOf
     fun checkMuteControl(): CheckMuteControl
+
+    /** The modem log state, for the encryption line of a SIM. Without it an unseen cipher reads as unknown. */
+    @BindsOptionalOf
+    fun statusModemLogsSource(): StatusModemLogsSource
 }

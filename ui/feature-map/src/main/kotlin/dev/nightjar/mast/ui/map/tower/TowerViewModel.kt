@@ -76,13 +76,34 @@ val TRUST_ORDER: List<TrustCheckKind> = listOf(
 )
 
 /**
+ * Tells the cell screen whether the modem logs of this phone are encrypted. Then the cipher of a
+ * connection is out of sight, and the encryption row says so as a neutral fact. The app binds it from
+ * the matched device profile.
+ */
+fun interface CellModemLogsSource {
+    /** True while the modem logs of this phone are encrypted. */
+    fun encrypted(): Flow<Boolean>
+}
+
+/**
  * One trust check row.
  *
- * @property notMeasuredOn5g true when the distance check is not measured because 5G has no timing
- *   advance: the row reads "Not measured on 5G".
+ * @property notMeasuredOn5g true when the distance check is not measured because the 5G cell gave no
+ *   timing advance: the row reads "Unavailable on 5G".
+ * @property neighbourCount the neighbour row only: the most neighbour cells that the phone saw with
+ *   the cell, from the live cell report while the cell serves a SIM and from the stored reports of the
+ *   last use. 0 is a measured value. Null when nothing is known.
+ * @property modemLogsEncrypted the encryption row only: true when the cipher is unknown because the
+ *   modem logs of this phone are encrypted. The row reads "Modem logs encrypted", a neutral fact.
  */
 @Immutable
-data class TrustRow(val kind: TrustCheckKind, val result: CheckResult, val notMeasuredOn5g: Boolean = false)
+data class TrustRow(
+    val kind: TrustCheckKind,
+    val result: CheckResult,
+    val notMeasuredOn5g: Boolean = false,
+    val neighbourCount: Int? = null,
+    val modemLogsEncrypted: Boolean = false,
+)
 
 /** One use of the tower. */
 @Immutable
@@ -175,7 +196,8 @@ sealed interface TowerUiState {
      * @property userTrusted true when the user marked the tower as trusted. The user can remove the mark.
      * @property userUntrusted true when the user marked the tower as untrusted. NightJar avoids the
      *   tower while the mark stays. The user can remove the mark.
-     * @property checks one row per stage, in [TRUST_ORDER]. A missing stage is not measured.
+     * @property checks one row per stage that the reader runs, in [TRUST_ORDER]. A stage that the reader
+     *   leaves out has no row.
      * @property linkedIncident the most recent linked incident, or null.
      * @property claimedMetres the distance the tower claims, or null.
      * @property measuredMetres the distance the signal timing gives, or null.
@@ -212,28 +234,32 @@ sealed interface TowerUiState {
         val failed: Int
             get() = checks.count { it.result == CheckResult.FAIL }
 
-        /** True when no stage has a result yet. */
+        /**
+         * True when no stage has a measured result yet: every stage is "not checked" or a limit of the
+         * phone.
+         */
         val nothingMeasured: Boolean
-            get() = checks.all { it.result == CheckResult.NOT_CHECKED }
+            get() = checks.all { it.result == CheckResult.NOT_CHECKED || it.result == CheckResult.UNAVAILABLE }
 
         /**
          * The one verdict of the screen. It follows the evidence: only a failed stage gives
-         * [TowerVerdict.UNTRUSTED] (or the user's untrusted mark), and a tower with no result at all
-         * is [TowerVerdict.NOT_CHECKED].
+         * [TowerVerdict.UNTRUSTED] (or the user's untrusted mark). A cell that is new and has no failed
+         * stage is [TowerVerdict.NEW], also while no stage is measured yet. Else a tower with no result
+         * at all is [TowerVerdict.NOT_CHECKED].
          */
         val verdict: TowerVerdict
             get() = when {
                 trusted -> TowerVerdict.TRUSTED
                 userUntrusted || failed > 0 -> TowerVerdict.UNTRUSTED
-                nothingMeasured -> TowerVerdict.NOT_CHECKED
                 isNew -> TowerVerdict.NEW
                 else -> TowerVerdict.NOT_CHECKED
             }
 
-        /** True when the distance stage has a result, so the distance card shows. */
+        /** True when the distance stage passed or failed, so the distance card shows. */
         val distanceMeasured: Boolean
-            get() = checks.any { it.kind == TrustCheckKind.DISTANCE && it.result != CheckResult.NOT_CHECKED } &&
-                measuredMetres != null && claimedMetres != null
+            get() = checks.any {
+                it.kind == TrustCheckKind.DISTANCE && (it.result == CheckResult.PASS || it.result == CheckResult.FAIL)
+            } && measuredMetres != null && claimedMetres != null
 
         /** The total time on this tower. */
         val usedMs: Long
@@ -255,11 +281,21 @@ class TowerViewModel @Inject constructor(
     incidentReader: Optional<IncidentReader> = Optional.empty(),
     radioFeed: Optional<RadioLiveFeed> = Optional.empty(),
     verdictFeed: Optional<VerdictFeed> = Optional.empty(),
+    modemLogs: Optional<CellModemLogsSource> = Optional.empty(),
 ) : ViewModel() {
     private val reader = towerReader.orElse(null)
     private val incidents: IncidentReader? = incidentReader.orElse(null)
     private val radio: RadioLiveFeed? = radioFeed.orElse(null)
     private val verdicts: VerdictFeed? = verdictFeed.orElse(null)
+
+    /** True while the modem logs are encrypted. False until the source answers, and when it fails. */
+    private val logsEncrypted: Flow<Boolean> = (modemLogs.orElse(null)?.encrypted() ?: flowOf(false))
+        .onStart { emit(false) }
+        .catch { e ->
+            NjLog.w(TAG, "The modem log state could not be read.", e)
+            emit(false)
+        }
+        .distinctUntilChanged()
     private val cellKey = MutableStateFlow<String?>(null)
     private val trustSave = MutableStateFlow(TrustSave.IDLE)
 
@@ -292,8 +328,8 @@ class TowerViewModel @Inject constructor(
     /** What the extras read: the cell, its newest linked incident and the SIMs that used it. */
     private data class ExtrasKey(val cellKey: String, val incidentId: Long?, val usedBy: List<SimSlot>)
 
-    /** The linked incident and the live serving SIMs of one cell. */
-    private data class Extras(val cellKey: String, val incident: LinkedIncident?, val serving: List<Int>?)
+    /** The linked incident and the live use of one cell. */
+    private data class Extras(val cellKey: String, val incident: LinkedIncident?, val live: LiveUse)
 
     /**
      * The linked incident (type, verdict, time) and the SIMs that use the cell now. Each read starts
@@ -311,8 +347,8 @@ class TowerViewModel @Inject constructor(
             if (key == null) {
                 flowOf(null)
             } else {
-                combine(incidentOf(key.incidentId), servingOf(key.cellKey, key.usedBy)) { incident, serving ->
-                    Extras(key.cellKey, incident, serving)
+                combine(incidentOf(key.incidentId), servingOf(key.cellKey, key.usedBy)) { incident, live ->
+                    Extras(key.cellKey, incident, live)
                 }
             }
         }
@@ -331,13 +367,14 @@ class TowerViewModel @Inject constructor(
     }
 
     /**
-     * The slot indexes of the SIMs whose live serving cell is [cellKey]. The SIMs are the SIMs in the
-     * phone now (from the status feed), with the SIMs that used the cell, so a new cell that serves
-     * now counts before its first stored use. A SIM whose live state is stale or cannot be read does
-     * not count. Null when this build has no live radio feed.
+     * The live use of [cellKey]: the slot indexes of the SIMs whose live serving cell it is, with their
+     * live neighbour count and cipher state. The SIMs are the SIMs in the phone now (from the status
+     * feed), with the SIMs that used the cell, so a new cell that serves now counts before its first
+     * stored use. A SIM whose live state is stale or cannot be read does not count. All unknown when
+     * this build has no live radio feed.
      */
-    private fun servingOf(cellKey: String, usedBy: List<SimSlot>): Flow<List<Int>?> {
-        val feed = radio ?: return flowOf(null)
+    private fun servingOf(cellKey: String, usedBy: List<SimSlot>): Flow<LiveUse> {
+        val feed = radio ?: return flowOf(LiveUse.NONE)
         val present: Flow<List<SimSlot>> = verdicts?.status()
             ?.map { summary -> summary.sims.map { it.sim } }
             ?.onStart { emit(emptyList()) }
@@ -351,34 +388,46 @@ class TowerViewModel @Inject constructor(
             .distinctUntilChanged()
             .flatMapLatest { sims ->
                 if (sims.isEmpty()) {
-                    flowOf(emptyList())
+                    flowOf(LiveUse(serving = emptyList(), neighbourCount = null, encrypted = null))
                 } else {
                     combine(
                         sims.map { sim ->
                             feed.live(sim)
-                                .map { live -> if (!live.stale && live.tower?.cellKey == cellKey) sim.index else NOT_SERVING }
+                                .map { live ->
+                                    if (!live.stale && live.tower?.cellKey == cellKey) {
+                                        SimLive(sim.index, live.neighbourCount, live.encrypted)
+                                    } else {
+                                        SimLive(NOT_SERVING)
+                                    }
+                                }
                                 // A SIM with no live state yet must not hold the other SIMs back.
-                                .onStart { emit(LIVE_UNKNOWN) }
+                                .onStart { emit(SimLive(LIVE_UNKNOWN)) }
                                 .catch { e ->
                                     NjLog.w(TAG, "The live serving cell of a SIM could not be read.", e)
-                                    emit(NOT_SERVING)
+                                    emit(SimLive(NOT_SERVING))
                                 }
                         },
-                    ) { states -> servingFrom(states.toList()) }
+                    ) { states -> liveUseFrom(states.toList()) }
                 }
             }
     }
 
     /** The one state of the screen. */
-    val uiState: StateFlow<TowerUiState> = combine(shared, trustSave, confirmed, extras) { load, save, choice, extra ->
+    val uiState: StateFlow<TowerUiState> = combine(
+        shared,
+        trustSave,
+        confirmed,
+        extras,
+        logsEncrypted,
+    ) { load, save, choice, extra, encryptedLogs ->
         when (load) {
             Load.Loading -> TowerUiState.Loading
             Load.Failed -> TowerUiState.Unavailable
             is Load.Found -> load.detail?.let { d ->
                 val forCell = extra?.takeIf { it.cellKey == d.tower.cellKey }
-                d.toState(save, clock.nowMillis(), choice).copy(
+                d.toState(save, clock.nowMillis(), choice, forCell?.live ?: LiveUse.NONE, encryptedLogs).copy(
                     incident = forCell?.incident,
-                    servingSims = forCell?.serving,
+                    servingSims = forCell?.live?.serving,
                 )
             } ?: TowerUiState.NotFound
         }
@@ -444,6 +493,68 @@ internal fun servingFrom(states: List<Int>): List<Int>? {
     return if (serving.isEmpty() && states.any { it == LIVE_UNKNOWN }) null else serving
 }
 
+/**
+ * The live state of one SIM for one cell.
+ *
+ * @property state the slot index when the SIM uses the cell now, else [NOT_SERVING] or [LIVE_UNKNOWN].
+ * @property neighbourCount the neighbour count of the live cell report, or null.
+ * @property encrypted the live cipher state, or null when it is out of sight.
+ */
+internal data class SimLive(val state: Int, val neighbourCount: Int? = null, val encrypted: Boolean? = null)
+
+/**
+ * The live use of one cell.
+ *
+ * @property serving the slot indexes of the SIMs that use the cell now, or null (see [servingFrom]).
+ * @property neighbourCount the most neighbour cells that a serving SIM's live report lists, or null
+ *   when no SIM uses the cell now or no report gives a count.
+ * @property encrypted false when a serving SIM's connection is unencrypted, true when every serving
+ *   SIM with a known state is encrypted, null when no serving SIM shows the cipher.
+ */
+internal data class LiveUse(val serving: List<Int>?, val neighbourCount: Int?, val encrypted: Boolean?) {
+    companion object {
+        /** No live radio feed, or no live state yet. */
+        val NONE: LiveUse = LiveUse(serving = null, neighbourCount = null, encrypted = null)
+    }
+}
+
+/** The live use of a cell from the live state of each SIM. */
+internal fun liveUseFrom(states: List<SimLive>): LiveUse {
+    val using = states.filter { it.state >= 0 }
+    val ciphers = using.mapNotNull { it.encrypted }
+    return LiveUse(
+        serving = servingFrom(states.map { it.state }),
+        neighbourCount = using.mapNotNull { it.neighbourCount }.maxOrNull(),
+        encrypted = when {
+            ciphers.isEmpty() -> null
+            false in ciphers -> false
+            else -> true
+        },
+    )
+}
+
+/**
+ * The neighbour row. The count is the larger of the live count (while the cell serves a SIM) and the
+ * stored count of the last use. A count above 0 passes the check by the same rule as a stored report:
+ * the phone measured neighbours. A count of 0 never fails it: the row stays neutral and shows the
+ * fact. An advertised list from modem logs keeps its own pass or fail.
+ */
+internal fun neighbourRow(stored: CheckResult, liveCount: Int?, storedCount: Int?): TrustRow {
+    val count = listOfNotNull(liveCount, storedCount).maxOrNull()
+    val result = if (stored == CheckResult.NOT_CHECKED && count != null && count > 0) CheckResult.PASS else stored
+    return TrustRow(TrustCheckKind.NEIGHBOURS, result, neighbourCount = count)
+}
+
+/**
+ * The encryption row. Encryption is on by default. A failed check stays failed, and a live state of
+ * unencrypted keeps the stored result. Every other case, including a cipher out of sight, passes.
+ */
+internal fun encryptionRow(stored: CheckResult, liveEncrypted: Boolean?, logsEncrypted: Boolean): TrustRow = when {
+    stored == CheckResult.FAIL -> TrustRow(TrustCheckKind.ENCRYPTION, CheckResult.FAIL)
+    liveEncrypted == false -> TrustRow(TrustCheckKind.ENCRYPTION, stored)
+    else -> TrustRow(TrustCheckKind.ENCRYPTION, CheckResult.PASS)
+}
+
 /** The linked incident row of [this] incident. */
 internal fun Incident.toLinked(): LinkedIncident = LinkedIncident(
     id = id.value,
@@ -456,19 +567,36 @@ internal fun Incident.toLinked(): LinkedIncident = LinkedIncident(
 
 /**
  * Builds the screen state from the read model. [choice] is the user choice that the store accepted
- * and the read model does not show yet, or null.
+ * and the read model does not show yet, or null. [live] is the live use of the cell, and
+ * [logsEncrypted] is true while the modem logs of this phone are encrypted.
  */
-internal fun TowerDetail.toState(save: TrustSave, nowMs: Long, choice: UserChoice? = null): TowerUiState.Ready {
+internal fun TowerDetail.toState(
+    save: TrustSave,
+    nowMs: Long,
+    choice: UserChoice? = null,
+    live: LiveUse = LiveUse.NONE,
+    logsEncrypted: Boolean = false,
+): TowerUiState.Ready {
     val stored = TowerTrustJson.userChoice(record?.trust)
     val user = choice ?: stored
     val userTrusted = user == UserChoice.TRUSTED
     val userUntrusted = user == UserChoice.UNTRUSTED
     val is5g = tower.netType == NetType.NET_TYPE_NR_SA || tower.netType == NetType.NET_TYPE_NR_NSA
     val byKind = checks.associateBy { it.kind }
-    val rows = TRUST_ORDER.map { kind ->
-        val result = byKind[kind]?.result ?: CheckResult.NOT_CHECKED
-        val on5g = kind == TrustCheckKind.DISTANCE && is5g && result == CheckResult.NOT_CHECKED
-        TrustRow(kind, result, on5g)
+    // Only the checks that the reader runs get a row. A check that the reader leaves out (the band
+    // check has no data to run on) is not shown as "not measured".
+    val rows = TRUST_ORDER.filter { it in byKind }.map { kind ->
+        val result = byKind.getValue(kind).result
+        when (kind) {
+            TrustCheckKind.NEIGHBOURS -> neighbourRow(result, live.neighbourCount, neighbourCount)
+            TrustCheckKind.ENCRYPTION -> encryptionRow(result, live.encrypted, logsEncrypted)
+            else -> {
+                // 5G with no timing advance: the phone gives no distance, so the row says so.
+                val on5g = kind == TrustCheckKind.DISTANCE && is5g && result == CheckResult.NOT_CHECKED &&
+                    measuredDistanceM == null
+                TrustRow(kind, result, on5g)
+            }
+        }
     }
     val proto = CellKeys.toProto(tower.cellKey)
     val plmn = proto?.takeIf { it.mcc.isNotBlank() && it.mnc.isNotBlank() }?.let { "${it.mcc}-${it.mnc}" }
@@ -478,8 +606,9 @@ internal fun TowerDetail.toState(save: TrustSave, nowMs: Long, choice: UserChoic
         plmn = plmn,
         area = proto?.tac_or_lac?.let { it.toLong() and UINT32_MAX }?.takeIf { it > 0 } ?: record?.area,
         cellId = proto?.cell_id?.takeIf { it > 0 } ?: record?.cid,
-        arfcn = proto?.arfcn,
-        pci = proto?.pci,
+        // From the stored samples of the cell. A global 5G cell key has no channel or cell identity.
+        arfcn = arfcn ?: proto?.arfcn,
+        pci = pci ?: proto?.pci,
         timingAdvanceMetres = measuredDistanceM,
         firstSeenMs = record?.firstSeenMs,
     )

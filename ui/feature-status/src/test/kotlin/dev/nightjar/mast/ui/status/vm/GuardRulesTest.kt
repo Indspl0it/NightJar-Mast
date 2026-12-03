@@ -55,7 +55,7 @@ class GuardRulesTest {
     }
 
     @Test
-    fun theFixtureGuardIsWhatTheScreenTestsUse() {
+    fun theFixtureGuardIsWhatTheScreenGoldensUse() {
         assertEquals(2, fx.guard().facts.size)
     }
 }

@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="map_empty_download_running">Map for this area: downloading. Only cells show until the download ends.</string>
-    <string name="map_empty_no_connection">No connection. The map downloads when the connection returns. Only cells show.</string>
-    <string name="map_empty_not_downloaded">Map for this area: not downloaded. Only cells show.</string>
-    <string name="map_empty_source_unavailable">The map source has no map for this area. The download stopped. It starts again when the app opens or the phone enters a new area. Only cells show.</string>
-    <string name="map_empty_server_not_set">Map download: not available. No map tile server is set. Only cells show.</string>
+    <string name="map_empty_download_running">Map for this area: downloading.</string>
+    <string name="map_empty_no_connection">Offline. Cells only.</string>
+    <string name="map_empty_not_downloaded">Map for this area: not downloaded.</string>
+    <string name="map_empty_source_unavailable">Map source unavailable. Cells only.</string>
+    <string name="map_empty_server_not_set">Map download: not available.</string>
+    <string name="map_empty_no_region">Outside every map region. Cells only.</string>
+    <string name="map_empty_file_failed">Map file failed its check. Cells only.</string>
 </resources>

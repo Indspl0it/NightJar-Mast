@@ -117,15 +117,15 @@ class TowerViewModelTest {
     }
 
     @Test
-    fun `checks come in the fixed order, a missing stage is not measured, and failures are counted`() = runTest {
+    fun `checks come in the fixed order, a stage that the reader leaves out has no row, and failures are counted`() = runTest {
         details.value = detail()
         val model = vm()
         model.load(key)
         model.uiState.test {
             val ready = awaitSettled() as TowerUiState.Ready
-            assertThat(ready.checks.map { it.kind }).containsExactlyElementsIn(TRUST_ORDER).inOrder()
-            assertThat(ready.checks.first { it.kind == TrustCheckKind.DISTANCE }.result)
-                .isEqualTo(CheckResult.NOT_CHECKED)
+            // The reader gave no distance check, so the screen has no distance row.
+            assertThat(ready.checks.map { it.kind })
+                .containsExactlyElementsIn(TRUST_ORDER - TrustCheckKind.DISTANCE).inOrder()
             assertThat(ready.failed).isEqualTo(3)
             assertThat(ready.trusted).isFalse()
             assertThat(ready.linkedIncident).isEqualTo(7L)
@@ -149,15 +149,69 @@ class TowerViewModelTest {
     }
 
     @Test
-    fun `on 5G the distance stage reads not measured on 5G`() = runTest {
+    fun `on 5G the distance stage reads unavailable on 5G`() = runTest {
         val nrKey = "nr:001-01:1234:5678"
-        details.value = detail(netType = NetType.NET_TYPE_NR_SA, cellKey = nrKey)
+        details.value = detail(netType = NetType.NET_TYPE_NR_SA, cellKey = nrKey).copy(
+            checks = listOf(TrustCheck(TrustCheckKind.DISTANCE, CheckResult.NOT_CHECKED)),
+            measuredDistanceM = null,
+            claimedDistanceM = null,
+        )
         val model = vm()
         model.load(nrKey)
         model.uiState.test {
             val row = (awaitSettled() as TowerUiState.Ready).checks.first { it.kind == TrustCheckKind.DISTANCE }
             assertThat(row.notMeasuredOn5g).isTrue()
         }
+    }
+
+    @Test
+    fun `on 5G with a timing advance the distance stage is not the 5G note`() = runTest {
+        val nrKey = "nr:001-01:1234:5678"
+        details.value = detail(netType = NetType.NET_TYPE_NR_SA, cellKey = nrKey).copy(
+            checks = listOf(TrustCheck(TrustCheckKind.DISTANCE, CheckResult.NOT_CHECKED)),
+            measuredDistanceM = 1_049,
+            claimedDistanceM = null,
+        )
+        val model = vm()
+        model.load(nrKey)
+        model.uiState.test {
+            val ready = awaitSettled() as TowerUiState.Ready
+            assertThat(ready.checks.single().notMeasuredOn5g).isFalse()
+            assertThat(ready.identifiers.timingAdvanceMetres).isEqualTo(1_049)
+        }
+    }
+
+    @Test
+    fun `the channel and cell identity come from the stored samples before the key`() = runTest {
+        val nrKey = "nr:001-01:1234:5678"
+        details.value = detail(netType = NetType.NET_TYPE_NR_SA, cellKey = nrKey).copy(arfcn = 632_628, pci = 301)
+        val model = vm()
+        model.load(nrKey)
+        model.uiState.test {
+            val ids = (awaitSettled() as TowerUiState.Ready).identifiers
+            assertThat(ids.arfcn).isEqualTo(632_628)
+            assertThat(ids.pci).isEqualTo(301)
+        }
+    }
+
+    @Test
+    fun `a new cell with nothing measured is new, and a limit or a first sighting is not a failure`() = runTest {
+        val limit = listOf(
+            TrustCheck(TrustCheckKind.SEEN_BEFORE, CheckResult.FIRST_SEEN_TODAY),
+            TrustCheck(TrustCheckKind.ENCRYPTION, CheckResult.UNAVAILABLE),
+        )
+        details.value = withChecks(TowerTrust.NEW, limit)
+        val model = vm()
+        model.load(key)
+        model.uiState.test {
+            val ready = awaitSettled() as TowerUiState.Ready
+            assertThat(ready.failed).isEqualTo(0)
+            assertThat(ready.verdict).isEqualTo(TowerVerdict.NEW)
+        }
+        val allNot = TRUST_ORDER.map { TrustCheck(it, CheckResult.NOT_CHECKED) }
+        assertThat(verdictOf(withChecks(TowerTrust.NEW, allNot))).isEqualTo(TowerVerdict.NEW)
+        // A cell that is not new and has only limits stays "not checked".
+        assertThat(verdictOf(withChecks(TowerTrust.UNKNOWN, limit))).isEqualTo(TowerVerdict.NOT_CHECKED)
     }
 
     @Test
@@ -407,6 +461,142 @@ class TowerViewModelTest {
             assertThat(ready.servingSims).isNull()
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    private fun nrWith(neighbours: CheckResult, encryption: CheckResult, storedCount: Int?) =
+        detail(netType = NetType.NET_TYPE_NR_SA, cellKey = "nr:001-01:1234:5678").copy(
+            checks = listOf(
+                TrustCheck(TrustCheckKind.NEIGHBOURS, neighbours),
+                TrustCheck(TrustCheckKind.ENCRYPTION, encryption),
+            ),
+            neighbourCount = storedCount,
+        )
+
+    private fun TowerUiState.Ready.row(kind: TrustCheckKind): TrustRow = checks.first { it.kind == kind }
+
+    @Test
+    fun `an unknown cipher reads as encrypted, never a failure`() = runTest {
+        val nrKey = "nr:001-01:1234:5678"
+        details.value = nrWith(CheckResult.NOT_CHECKED, CheckResult.UNAVAILABLE, storedCount = null)
+        val model = TowerViewModel(Optional.of(reader), Store(), clock, modemLogs = Optional.of(CellModemLogsSource { flowOf(true) }))
+        model.load(nrKey)
+        model.uiState.test {
+            var ready = awaitSettled() as TowerUiState.Ready
+            while (ready.row(TrustCheckKind.ENCRYPTION).result != CheckResult.PASS) ready = awaitItem() as TowerUiState.Ready
+            assertThat(ready.row(TrustCheckKind.ENCRYPTION).result).isEqualTo(CheckResult.PASS)
+            assertThat(ready.failed).isEqualTo(0)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `without the encrypted log flag an unknown cipher still reads as encrypted`() = runTest {
+        val nrKey = "nr:001-01:1234:5678"
+        details.value = nrWith(CheckResult.NOT_CHECKED, CheckResult.UNAVAILABLE, storedCount = null)
+        val model = TowerViewModel(Optional.of(reader), Store(), clock, modemLogs = Optional.of(CellModemLogsSource { flowOf(false) }))
+        model.load(nrKey)
+        model.uiState.test {
+            val ready = awaitSettled() as TowerUiState.Ready
+            assertThat(ready.row(TrustCheckKind.ENCRYPTION).modemLogsEncrypted).isFalse()
+            assertThat(ready.row(TrustCheckKind.ENCRYPTION).result).isEqualTo(CheckResult.PASS)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `a failing modem log source reads as not encrypted`() = runTest {
+        val nrKey = "nr:001-01:1234:5678"
+        details.value = nrWith(CheckResult.NOT_CHECKED, CheckResult.UNAVAILABLE, storedCount = null)
+        val failing = CellModemLogsSource { flow { throw IllegalStateException("profile") } }
+        val model = TowerViewModel(Optional.of(reader), Store(), clock, modemLogs = Optional.of(failing))
+        model.load(nrKey)
+        model.uiState.test {
+            val ready = awaitSettled() as TowerUiState.Ready
+            assertThat(ready.row(TrustCheckKind.ENCRYPTION).modemLogsEncrypted).isFalse()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `the stored neighbour count shows, and a count above 0 passes the check`() = runTest {
+        val nrKey = "nr:001-01:1234:5678"
+        details.value = nrWith(CheckResult.NOT_CHECKED, CheckResult.UNAVAILABLE, storedCount = 0)
+        val model = vm()
+        model.load(nrKey)
+        model.uiState.test {
+            var ready = awaitSettled() as TowerUiState.Ready
+            assertThat(ready.row(TrustCheckKind.NEIGHBOURS).neighbourCount).isEqualTo(0)
+            assertThat(ready.row(TrustCheckKind.NEIGHBOURS).result).isEqualTo(CheckResult.NOT_CHECKED)
+            assertThat(ready.verdict).isEqualTo(TowerVerdict.NEW)
+
+            details.value = nrWith(CheckResult.PASS, CheckResult.UNAVAILABLE, storedCount = 4)
+            while (ready.row(TrustCheckKind.NEIGHBOURS).neighbourCount != 4) ready = awaitItem() as TowerUiState.Ready
+            assertThat(ready.row(TrustCheckKind.NEIGHBOURS).neighbourCount).isEqualTo(4)
+            assertThat(ready.row(TrustCheckKind.NEIGHBOURS).result).isEqualTo(CheckResult.PASS)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `while the cell serves a SIM the live neighbour count and cipher state show`() = runTest {
+        val nrKey = "nr:001-01:1234:5678"
+        details.value = nrWith(CheckResult.NOT_CHECKED, CheckResult.UNAVAILABLE, storedCount = 0)
+        val radio = FakeRadioLiveFeed(
+            listOf(
+                RadioLive(
+                    sim = SimSlot(0),
+                    tower = TowerRef(nrKey, NetType.NET_TYPE_NR_SA, trust = TowerTrust.NEW),
+                    updatedMs = 1L,
+                    neighbourCount = 3,
+                    encrypted = true,
+                ),
+            ),
+        )
+        val model = TowerViewModel(
+            Optional.of(reader),
+            Store(),
+            clock,
+            radioFeed = Optional.of(radio),
+            verdictFeed = Optional.of(FakeVerdictFeed()),
+            modemLogs = Optional.of(CellModemLogsSource { flowOf(true) }),
+        )
+        model.load(nrKey)
+        model.uiState.test {
+            var ready = awaitSettled() as TowerUiState.Ready
+            while (ready.servingSims != listOf(0)) ready = awaitItem() as TowerUiState.Ready
+            val neighbours = ready.row(TrustCheckKind.NEIGHBOURS)
+            assertThat(neighbours.neighbourCount).isEqualTo(3)
+            assertThat(neighbours.result).isEqualTo(CheckResult.PASS)
+            // A visible cipher state wins over the modem log limit.
+            val encryption = ready.row(TrustCheckKind.ENCRYPTION)
+            assertThat(encryption.result).isEqualTo(CheckResult.PASS)
+            assertThat(encryption.modemLogsEncrypted).isFalse()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `row rules keep a failure, count 0 as neutral and take the larger count`() {
+        assertThat(neighbourRow(CheckResult.FAIL, liveCount = 5, storedCount = null).result).isEqualTo(CheckResult.FAIL)
+        assertThat(neighbourRow(CheckResult.NOT_CHECKED, liveCount = 0, storedCount = null).result).isEqualTo(CheckResult.NOT_CHECKED)
+        assertThat(neighbourRow(CheckResult.NOT_CHECKED, liveCount = 2, storedCount = 6).neighbourCount).isEqualTo(6)
+        assertThat(neighbourRow(CheckResult.NOT_CHECKED, liveCount = null, storedCount = null).neighbourCount).isNull()
+
+        assertThat(encryptionRow(CheckResult.FAIL, liveEncrypted = true, logsEncrypted = true).result).isEqualTo(CheckResult.FAIL)
+        assertThat(encryptionRow(CheckResult.FAIL, liveEncrypted = null, logsEncrypted = true).modemLogsEncrypted).isFalse()
+        assertThat(encryptionRow(CheckResult.NOT_CHECKED, liveEncrypted = null, logsEncrypted = true).result).isEqualTo(CheckResult.PASS)
+        assertThat(encryptionRow(CheckResult.NOT_CHECKED, liveEncrypted = null, logsEncrypted = true).modemLogsEncrypted).isFalse()
+        assertThat(encryptionRow(CheckResult.NOT_CHECKED, liveEncrypted = false, logsEncrypted = true).result).isEqualTo(CheckResult.NOT_CHECKED)
+    }
+
+    @Test
+    fun `the live use takes the most neighbours and any unencrypted serving SIM`() {
+        val use = liveUseFrom(listOf(SimLive(0, 2, true), SimLive(1, 5, false), SimLive(-1, 9, null)))
+        assertThat(use.serving).containsExactly(0, 1).inOrder()
+        assertThat(use.neighbourCount).isEqualTo(5)
+        assertThat(use.encrypted).isFalse()
+        assertThat(liveUseFrom(listOf(SimLive(0, null, null))).encrypted).isNull()
+        assertThat(liveUseFrom(listOf(SimLive(-2))).serving).isNull()
     }
 
     @Test

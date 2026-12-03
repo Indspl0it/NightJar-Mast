@@ -33,7 +33,6 @@ enum class TimelineFilter(val routeKey: String) {
     NETWORK(Route.Timeline.FILTER_NETWORK),
     CELLS(Route.Timeline.FILTER_CELLS),
     CHANGES(Route.Timeline.FILTER_CHANGES),
-    GAPS(Route.Timeline.FILTER_GAPS),
     ;
 
     companion object {
@@ -153,11 +152,9 @@ fun Verdict?.level(): RowLevel = when (this) {
  *
  * @property key a stable key for the list.
  * @property startMs the first event of the fold.
- * @property endMs the last event of the fold. For a gap, where the gap ends.
+ * @property endMs the last event of the fold.
  * @property count the number of folded events, 1 or more.
  * @property incidentId the incident to open, or null.
- * @property gapOngoing true for a gap that has not ended.
- * @property gapResume true for the row where watching starts again after a gap.
  * @property change the change that NightJar made, for a change row.
  */
 @Immutable
@@ -181,8 +178,6 @@ data class TimelineRow(
     val trust: TowerTrust? = null,
     val cellKey: String? = null,
     val change: ChangeEntry? = null,
-    val gapOngoing: Boolean = false,
-    val gapResume: Boolean = false,
 ) {
     /** True when the row belongs to the whole phone and not to one SIM. */
     val deviceWide: Boolean
@@ -207,7 +202,7 @@ data class LaneMark(val atMs: Long, val simIndex: Int, val level: RowLevel, val 
  *
  * @property notEncrypted the time ranges of each SIM with the connection not encrypted, by SIM index.
  * @property encryptionSeen the SIM indexes for which the modem gave the encryption state that day.
- * @property notInstalled true for a day before the app was on this phone. It is not a gap.
+ * @property notInstalled true for a day before the app was on this phone.
  */
 @Immutable
 data class DayDigest(
@@ -228,21 +223,15 @@ data class DayDigest(
 /**
  * The time of one SIM on each network type, over the window, up to now. A SIM is never counted for
  * more time than the window holds.
- *
- * @property unknownMs observed time with no known network type.
  */
 @Immutable
 data class SimShare(
     val sim: SimInfo,
     val timeMs: Map<NetType, Long>,
-    val unknownMs: Long,
 )
 
-/**
- * The kinds of stat tile. [WATCHED_CLEAR] is the watched time of a day with a gap and no incident,
- * next to [NOT_WATCHING].
- */
-enum class TileKind { INCIDENTS, TWO_G, NEW_CELLS, NOT_WATCHING, WATCHED_CLEAR }
+/** The kinds of stat tile. */
+enum class TileKind { INCIDENTS, TWO_G, NEW_CELLS, NIGHTJAR_CHANGES }
 
 /**
  * One stat tile.
@@ -251,6 +240,9 @@ enum class TileKind { INCIDENTS, TWO_G, NEW_CELLS, NOT_WATCHING, WATCHED_CLEAR }
  * @property previous the same value for the range before, or null.
  * @property simIndex the SIM that the value belongs to, when the phone has more than one SIM and the
  *   value is per SIM. Null otherwise.
+ * @property series the value in each part of the range, oldest first: one per hour for a day, one per
+ *   day for a longer range. Empty when there is no breakdown.
+ * @property currentIndex the part of [series] that holds now, or -1 when now is outside the range.
  */
 @Immutable
 data class TimelineTile(
@@ -258,6 +250,8 @@ data class TimelineTile(
     val value: Long,
     val previous: Long? = null,
     val simIndex: Int? = null,
+    val series: List<Long> = emptyList(),
+    val currentIndex: Int = -1,
 )
 
 /** What the content area shows. */
@@ -274,8 +268,6 @@ sealed interface TimelineContent {
      * @property days one digest per day of the window, in day order. Days after today are empty.
      * @property rows the events, newest first, at most [MAX_ROWS].
      * @property hiddenRows the number of events left out because of the cap.
-     * @property notWatchingMs the time up to now in which NightJar could not see the modem.
-     * @property watched true when NightJar saw the modem for some of the observed time.
      * @property changeTitleKeys the string resource name of the title of each feature, by feature ID.
      * @property notEncryptedMs the time of the shown SIMs with the connection not encrypted.
      * @property encryptionKnown true when the modem gave the encryption state of every shown SIM on
@@ -292,8 +284,6 @@ sealed interface TimelineContent {
         val tiles: List<TimelineTile>,
         val rows: List<TimelineRow>,
         val hiddenRows: Int,
-        val notWatchingMs: Long,
-        val watched: Boolean,
         val changeTitleKeys: Map<String, String> = emptyMap(),
         val notEncryptedMs: Long = 0L,
         val encryptionKnown: Boolean = false,

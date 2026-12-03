@@ -2,10 +2,12 @@
 
 plugins {
     alias(libs.plugins.nightjar.android.feature)
+    // Records and verifies the screenshot goldens in src/test/snapshots.
+    alias(libs.plugins.roborazzi)
 }
 
 dependencies {
-    // The shared Compose test rule and fixtures (NjComposeRule) of the design module.
+    // The shared screenshot harness (NjScreenshotRule) of the design module.
     testImplementation(testFixtures(project(":ui:design")))
     testImplementation(libs.junit4)
     testImplementation(libs.kotlin.test)

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="state_call_title">Call active</string>
-    <string name="state_call_body">NightJar changes nothing during a call. Monitoring keeps running.</string>
     <string name="state_call_fold">Fold</string>
     <string name="state_call_more">Expand</string>
     <string name="state_call_expanded">Unfolded</string>

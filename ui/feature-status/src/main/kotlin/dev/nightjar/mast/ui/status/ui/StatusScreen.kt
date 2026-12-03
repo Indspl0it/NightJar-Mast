@@ -33,7 +33,6 @@ import dev.nightjar.mast.ui.design.component.kit.NjBadgeTone
 import dev.nightjar.mast.ui.design.component.kit.NjTopBar
 import dev.nightjar.mast.ui.design.component.kit.NjTopBarAction
 import dev.nightjar.mast.ui.design.component.verdict.HeroAction
-import dev.nightjar.mast.ui.design.component.verdict.HeroState
 import dev.nightjar.mast.ui.design.component.verdict.MonitoringPill
 import dev.nightjar.mast.ui.design.component.verdict.VerdictHero
 import dev.nightjar.mast.ui.design.icon.NjLogo
@@ -145,14 +144,19 @@ private fun Hero(state: StatusUiState, navigator: FeatureNavigator, zone: ZoneId
         return
     }
     val route = heroAction(state)
-    val blind = (state as? StatusUiState.Clear)?.body?.sentence is HeroSentence.Blind
+    val partial = (state as? StatusUiState.Clear)?.body?.sentence as? HeroSentence.Partial
+    val fix = partial != null
+    // A failing part with a known name: the part is the title, the cause is the line, and a meter of
+    // the monitoring parts sits under it, so the card says what fails, since when, and how much.
+    val cause = partial?.cause?.takeIf { it.part != null }
     VerdictHero(
         state = hero,
-        sentence = sentence,
-        title = if (hero == HeroState.Blind) stringResource(R.string.status_hero_blind_title) else null,
+        sentence = cause?.let { partCauseText(it, zone) } ?: sentence,
+        title = cause?.part?.let { stringResource(it.heroTitleRes()) },
+        below = cause?.let { { PartMeter(failing = it.failing) } },
         action = route?.let { target ->
             HeroAction(
-                label = stringResource(if (blind) R.string.status_hero_fix else R.string.status_hero_open),
+                label = stringResource(if (fix) R.string.status_hero_fix else R.string.status_hero_open),
                 onClick = { navigator.navigate(target) },
             )
         },

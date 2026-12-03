@@ -71,13 +71,11 @@ internal fun LayersSheet(
                 LayerRow.CELLS -> SwitchRow(
                     lead = { CellPin(CellPinShape.Known) },
                     title = stringResource(R.string.mapscreen_layers_cells),
-                    sub = stringResource(R.string.mapscreen_layers_cells_sub),
                     checked = layers.cells,
                 ) { on -> onChange { it.copy(cells = on) } }
                 LayerRow.PATH -> SwitchRow(
                     lead = { PathSample(Modifier.size(width = 28.dp, height = 16.dp)) },
                     title = stringResource(R.string.mapscreen_layers_path),
-                    sub = stringResource(R.string.mapscreen_layers_path_sub),
                     checked = layers.path,
                 ) { on -> onChange { it.copy(path = on) } }
                 LayerRow.INCIDENTS -> SwitchRow(
@@ -85,26 +83,22 @@ internal fun LayersSheet(
                         IncidentMark(Verdict.LIKELY_ATTACK, description = stringResource(R.string.mapscreen_legend_likely), mark = mark)
                     },
                     title = stringResource(R.string.mapscreen_layers_incidents),
-                    sub = stringResource(R.string.mapscreen_layers_incidents_sub),
                     checked = layers.incidents,
                 ) { on -> onChange { it.copy(incidents = on) } }
                 LayerRow.PLACES -> SwitchRow(
                     lead = { CellPin(CellPinShape.Place) },
                     title = stringResource(R.string.mapscreen_layers_places),
-                    sub = stringResource(R.string.mapscreen_layers_places_sub),
                     checked = layers.places,
                 ) { on -> onChange { it.copy(places = on) } }
                 LayerRow.HISTORY -> SwitchRow(
                     lead = { HistorySample() },
                     title = stringResource(R.string.mapscreen_layers_history),
-                    sub = stringResource(R.string.mapscreen_layers_history_sub),
                     checked = layers.history,
                 ) { on -> onChange { it.copy(history = on) } }
             }
         }
         NjSectionLabel(
             title = stringResource(R.string.mapscreen_legend_title),
-            aside = stringResource(R.string.mapscreen_legend_aside),
         )
         Legend(mark)
     }
@@ -114,7 +108,6 @@ internal fun LayersSheet(
 private fun SwitchRow(
     lead: @Composable () -> Unit,
     title: String,
-    sub: String,
     checked: Boolean,
     onChecked: (Boolean) -> Unit,
 ) {
@@ -125,10 +118,7 @@ private fun SwitchRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.width(32.dp), contentAlignment = Alignment.Center) { lead() }
-        Column(Modifier.weight(1f)) {
-            Text(title, style = NjMastTheme.type.rowTitle, color = colors.text1)
-            Text(sub, style = NjMastTheme.type.rowSub, color = colors.text2)
-        }
+        Text(title, style = NjMastTheme.type.rowTitle, color = colors.text1, modifier = Modifier.weight(1f))
         NjSwitch(checked = checked, onCheckedChange = onChecked, contentDescription = title)
     }
 }
@@ -299,7 +289,7 @@ internal class AddPlaceActions(
 internal fun AddPlaceSheet(draft: AddPlaceDraft, actions: AddPlaceActions) {
     val title = stringResource(R.string.mapscreen_place_title)
     NjSheetScaffold(paneTitle = title, onDismiss = actions.onDismiss) {
-        NjSheetTitle(title, effect = stringResource(R.string.mapscreen_place_lead))
+        NjSheetTitle(title)
         NjField(
             value = draft.name,
             onValueChange = actions.onName,
@@ -319,7 +309,6 @@ internal fun AddPlaceSheet(draft: AddPlaceDraft, actions: AddPlaceActions) {
                 selectedIndex = draft.level.ordinal,
                 onSelect = { actions.onLevel(Level.entries[it]) },
             )
-            Text(levelLine(draft.level), style = NjMastTheme.type.sub, color = NjMastTheme.colors.text3)
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             NjSectionLabel(title = stringResource(R.string.mapscreen_place_radius))
@@ -336,11 +325,6 @@ internal fun AddPlaceSheet(draft: AddPlaceDraft, actions: AddPlaceActions) {
             enabled = draft.canSave,
             style = NjButtonStyle.Primary,
             modifier = Modifier.fillMaxWidth(),
-        )
-        Text(
-            stringResource(R.string.mapscreen_place_note),
-            style = NjMastTheme.type.sub,
-            color = NjMastTheme.colors.text3,
         )
     }
 }

@@ -14,6 +14,7 @@ import dev.nightjar.mast.core.api.read.MapDataStatusFeed
 import dev.nightjar.mast.core.api.read.RadioLiveFeed
 import dev.nightjar.mast.core.api.read.TowerReader
 import dev.nightjar.mast.core.api.read.VerdictFeed
+import dev.nightjar.mast.ui.map.tower.CellModemLogsSource
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.ZoneId
 import javax.inject.Inject
@@ -100,6 +101,10 @@ abstract class MapModule {
     /** The SIMs in the phone, for the "used now" line. Without a feed the SIMs that used the cell count. */
     @BindsOptionalOf
     abstract fun verdictFeed(): VerdictFeed
+
+    /** The modem log state, for the encryption row of the cell screen. Without it the row shows the check result. */
+    @BindsOptionalOf
+    abstract fun cellModemLogsSource(): CellModemLogsSource
 
     @Binds
     abstract fun mapLayerStore(store: SharedPreferencesMapLayerStore): MapLayerStore

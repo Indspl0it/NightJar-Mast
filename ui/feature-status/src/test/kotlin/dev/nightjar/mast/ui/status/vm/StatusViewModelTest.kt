@@ -39,7 +39,13 @@ class StatusViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun vm(feed: VerdictFeed?, ticks: Flow<Long>? = null, radio: TestRadioFeed? = null) = StatusViewModel(
+    private fun vm(
+        feed: VerdictFeed?,
+        ticks: Flow<Long>? = null,
+        radio: TestRadioFeed? = null,
+        modemLogs: StatusModemLogsSource? = null,
+    ) = StatusViewModel(
+        modemLogs = modemLogs,
         verdicts = feed,
         timeline = TestTimelineReader(fx.day(), fx.marks()),
         healthFeed = TestHealthFeed(fx.health()),
@@ -129,7 +135,7 @@ class StatusViewModelTest {
     }
 
     @Test
-    fun noRootIsABlindCauseWithAGrantAction() {
+    fun noRootIsAPartialCauseWithAGrantAction() {
         val state = fx.state(
             fx.allClear().copy(monitoring = MonitoringState.BLIND),
             health = fx.healthWith(
@@ -138,9 +144,29 @@ class StatusViewModelTest {
             ),
         )
         val body = (state as WithBody).body
-        val sentence = assertIs<HeroSentence.Blind>(body.sentence)
+        val sentence = assertIs<HeroSentence.Partial>(body.sentence)
         assertEquals(BlindCauseKind.ROOT_NOT_GRANTED, sentence.cause?.kind)
         assertEquals(ProblemAction.GRANT_ROOT, sentence.cause?.action)
+    }
+
+    @Test
+    fun thePartialCauseNamesTheFirstFailingPartAndEveryFailingPart() {
+        val state = fx.state(
+            fx.partlyBlind(),
+            health = fx.healthWith(
+                monitoring = MonitoringState.DEGRADED,
+                problems = listOf(
+                    fx.problem(ProblemCause.PARTLY_FAILING, ProblemAction.RESTART_MONITORING, MonitoringPart.CHECKS),
+                    fx.problem(ProblemCause.NO_DATA, ProblemAction.RESTART_MONITORING, MonitoringPart.MODEM_LOGS),
+                ),
+            ),
+        )
+        val cause = assertIs<HeroSentence.Partial>((state as WithBody).body.sentence).cause
+        // The hero title is the first part in the order of the Monitoring screen.
+        assertEquals(MonitoringPart.MODEM_LOGS, cause?.part)
+        assertEquals(BlindCauseKind.NO_DATA, cause?.kind)
+        // The meter marks both failing parts.
+        assertEquals(setOf(MonitoringPart.CHECKS, MonitoringPart.MODEM_LOGS), cause?.failing)
     }
 
     @Test
@@ -204,6 +230,22 @@ class StatusViewModelTest {
             assertTrue(item.body.sims.first().bars.isNotEmpty())
             feed.state.value = fx.allClear()
             while (item !is StatusUiState.Clear) item = awaitItem()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun theModemLogStateReachesTheBodyAndAFailedSourceReadsAsNotEncrypted() = runTest {
+        vm(TestVerdictFeed(fx.allClear()), modemLogs = StatusModemLogsSource { kotlinx.coroutines.flow.flowOf(true) }).uiState.test {
+            var item = awaitItem()
+            while (item !is StatusUiState.Clear || !item.body.modemLogsEncrypted) item = awaitItem()
+            cancelAndIgnoreRemainingEvents()
+        }
+        val failing = StatusModemLogsSource { flow { throw IllegalStateException("profile") } }
+        vm(TestVerdictFeed(fx.allClear()), modemLogs = failing).uiState.test {
+            var item = awaitItem()
+            while (item !is StatusUiState.Clear) item = awaitItem()
+            assertEquals(false, item.body.modemLogsEncrypted)
             cancelAndIgnoreRemainingEvents()
         }
     }

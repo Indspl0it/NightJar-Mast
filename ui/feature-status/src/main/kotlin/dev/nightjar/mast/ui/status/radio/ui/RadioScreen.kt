@@ -25,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -159,11 +160,11 @@ private fun LiveRadio(radio: RadioModel, simNumber: Int, navigator: FeatureNavig
         NjTag(text = stringResource(if (radio.stale) R.string.radio_stale else R.string.radio_live))
     }
     LinkFacts(radio, navigator)
-    ServingCellGroup(radio)
     SignalSection(radio, zone)
+    TodayLadder(radio, simNumber, zone)
+    ServingCellGroup(radio)
     Bandwidth(radio)
     Neighbours(radio)
-    TodayLadder(radio, simNumber, zone)
     SimServicesGroup(radio)
     Identifiers(radio)
 }
@@ -188,7 +189,6 @@ private fun SimServicesGroup(radio: RadioModel) {
     Column(verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.s)) {
         NjSectionLabel(
             title = stringResource(R.string.radio_services_title),
-            aside = stringResource(R.string.radio_services_aside),
         )
         NjKeyValueGroup(
             rows = listOf(
@@ -207,9 +207,8 @@ private fun LinkFacts(radio: RadioModel, navigator: FeatureNavigator) {
     val type = NjMastTheme.type
     val tower = radio.tower
     val (icon, encryption) = when (tower.encrypted) {
-        true -> "lock" to stringResource(R.string.radio_encrypted)
         false -> "lock_open" to stringResource(R.string.radio_not_encrypted)
-        null -> "visibility_off" to stringResource(R.string.radio_encryption_unknown)
+        else -> "lock" to stringResource(R.string.radio_encrypted)
     }
     val cell = radio.serving.cellId?.toString()
     val key = tower.cellKey
@@ -268,9 +267,8 @@ private fun ServingCellGroup(radio: RadioModel) {
     val cellPci = listOfNotNull(serving.cellId?.toString(), serving.pci?.toString()).joinToString(" · ")
     val tacBand = listOfNotNull(serving.tac?.toString(), serving.band).joinToString(" · ")
     val encryption = when (tower.encrypted) {
-        true -> stringResource(R.string.radio_encryption_on)
         false -> stringResource(R.string.radio_encryption_off)
-        null -> stringResource(R.string.radio_encryption_not_visible)
+        else -> stringResource(R.string.radio_encryption_on)
     }
     val distance = when {
         radio.distance.notMeasuredOn5G -> stringResource(R.string.radio_distance_not_5g)
@@ -403,7 +401,12 @@ private fun Neighbours(radio: RadioModel) {
         val neighbours = radio.neighbours
         when {
             neighbours == null -> Message(stringResource(R.string.radio_neighbours_not_visible))
-            neighbours.isEmpty() -> Message(stringResource(R.string.radio_neighbours_none))
+            // The cell report counts the neighbours; a neighbour whose values do not change is listed once
+            // only, so the count shows when the list is empty.
+            neighbours.isEmpty() -> {
+                val count = radio.neighbourCount ?: 0
+                Message(pluralStringResource(R.plurals.radio_neighbours_count, count, count))
+            }
             else -> {
                 val serving = radio.serving.pci?.let { stringResource(R.string.radio_serving_name, it) }
                 val rows = buildList {
@@ -412,7 +415,7 @@ private fun Neighbours(radio: RadioModel) {
                     }
                     neighbours.forEach { add(NeighbourRow(name = it.name, dbm = it.dbm, network = it.netType)) }
                 }
-                NeighbourRows(NeighbourRowsData(rows = rows, note = stringResource(R.string.radio_neighbours_note)))
+                NeighbourRows(NeighbourRowsData(rows = rows, note = ""))
             }
         }
     }

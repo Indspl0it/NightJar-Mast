@@ -8,15 +8,16 @@
 
     <!-- States without live values. -->
     <string name="radio_loading">Reading data</string>
-    <string name="radio_unavailable">No radio data source on this phone.</string>
-    <string name="radio_no_sim">No signal data for SIM %1$d. The slot is empty or off.</string>
-    <string name="radio_no_data">No data from the modem for SIM %1$d.</string>
-    <string name="radio_no_signal">No signal readings in the last hour.</string>
+    <string name="radio_unavailable">Radio data source on this phone: none.</string>
+    <string name="radio_no_sim">Signal data for SIM %1$d: none. The slot is empty or off.</string>
+    <string name="radio_no_data">Modem data for SIM %1$d: none.</string>
+    <string name="radio_no_signal">Signal readings in the last hour: none.</string>
 
     <!-- Link facts. -->
     <string name="radio_encrypted">Encrypted</string>
-    <string name="radio_not_encrypted">Not encrypted</string>
+    <string name="radio_not_encrypted">Unencrypted</string>
     <string name="radio_encryption_unknown">Encryption not visible</string>
+    <string name="radio_modem_logs_encrypted">Modem logs encrypted</string>
     <string name="radio_cell">Cell %1$s</string>
     <string name="radio_dbm">%1$s dBm</string>
     <string name="radio_trust_known">Known</string>
@@ -35,9 +36,9 @@
     <string name="radio_value_joined">%1$s · %2$s</string>
     <string name="radio_encryption_on">On</string>
     <string name="radio_encryption_off">Off</string>
-    <string name="radio_encryption_not_visible">Not visible</string>
+    <string name="radio_encryption_not_visible">Unseen</string>
     <string name="radio_distance_metres">About %1$d m</string>
-    <string name="radio_distance_not_5g">Not measured on 5G</string>
+    <string name="radio_distance_not_5g">Unavailable on 5G</string>
 
     <!-- Signal. -->
     <string name="radio_signal_title">Signal</string>
@@ -50,16 +51,19 @@
     <!-- Bandwidth. -->
     <string name="radio_bandwidth_title">Bandwidth</string>
     <string name="radio_mhz">%1$d MHz</string>
-    <string name="radio_bandwidth_not_reported">Not reported</string>
+    <string name="radio_bandwidth_not_reported">Unreported</string>
     <string name="radio_carrier_primary">%1$s · %2$d MHz · primary</string>
     <string name="radio_carrier">%1$s · %2$d MHz</string>
 
     <!-- Neighbour cells. -->
     <string name="radio_neighbours_title">Neighbour cells</string>
     <string name="radio_neighbours_aside">RSRP</string>
-    <string name="radio_neighbours_note">Serving cell first. Bars use −140 to −44 dBm.</string>
     <string name="radio_neighbours_not_visible">Neighbour cells are not visible on this phone.</string>
-    <string name="radio_neighbours_none">No neighbour cells heard.</string>
+    <!-- %1$d is the number of neighbour cells in the last cell report. 0 is a valid count. -->
+    <plurals name="radio_neighbours_count">
+        <item quantity="one">%1$d neighbour cell</item>
+        <item quantity="other">%1$d neighbour cells</item>
+    </plurals>
     <string name="radio_serving_name">PCI %1$d</string>
 
     <!-- Today. -->
@@ -77,13 +81,12 @@
 
     <!-- Limit line. -->
     <string name="radio_services_title">SIM services</string>
-    <string name="radio_services_aside">Carrier can change remotely</string>
     <string name="radio_services_forwarding">Call forwarding</string>
     <string name="radio_services_apps">SIM apps</string>
     <string name="radio_services_voicemail">Voicemail number</string>
     <string name="radio_services_forwarding_on">On</string>
     <string name="radio_services_forwarding_off">Off</string>
     <string name="radio_services_changed">Changed</string>
-    <string name="radio_services_unchanged">Not changed</string>
-    <string name="radio_services_not_seen">Not seen</string>
+    <string name="radio_services_unchanged">Unchanged</string>
+    <string name="radio_services_not_seen">Unseen</string>
 </resources>

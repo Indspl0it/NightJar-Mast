@@ -37,8 +37,9 @@ import java.util.Locale
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * The offline base map under the tower overlay. MapLibre draws it from local tile files only:
- * networking is off before the view exists, the style holds only `mbtiles://` sources, and the
+ * The offline base map under the tower overlay. MapLibre draws it from local files only: networking
+ * is off before the view exists, the style holds only `pmtiles://file://` sources (and `mbtiles://`
+ * sources for boxes that an earlier version downloaded), and the
  * logo, attribution and gestures are off (the screen shows the attribution and handles gestures).
  *
  * @param style the style with its colour tokens; this fills them from the theme.

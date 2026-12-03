@@ -64,7 +64,7 @@ fun CallBanner(expanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Mod
         text = stringResource(R.string.state_call_title),
         modifier = modifier.fillMaxWidth().semantics { stateDescription = state },
         icon = "call",
-        sub = if (expanded) stringResource(R.string.state_call_body) else null,
+        sub = null,
         compact = !expanded,
         iconAction = NjBannerIconAction(
             icon = if (expanded) "expand_less" else "expand_more",
