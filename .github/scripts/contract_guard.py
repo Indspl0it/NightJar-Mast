@@ -122,7 +122,8 @@ ID_PATTERN = re.compile(
     + ")-[0-9]|R-[0-9][0-9]([^0-9]|$)|PRD[ \t]*§|§[0-9])"
 )
 
-# Markdown is allowed only in .github/. Same as the pre-commit hook.
+# Public Markdown: docs/, website/, .github/ and four root files. Same as the pre-commit hook.
+PUBLIC_MD_ROOT = {"README.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md"}
 MD_SUFFIXES = (".md", ".markdown", ".mdx")
 SCANNED_STATUSES = {"added", "modified", "renamed", "copied", "changed"}
 
@@ -164,7 +165,9 @@ def added_lines(patch):
 def is_internal_markdown(path):
     if not path.lower().endswith(MD_SUFFIXES):
         return False
-    return not path.startswith(".github/")
+    if path in PUBLIC_MD_ROOT:
+        return False
+    return not path.startswith(("docs/", "website/", ".github/"))
 
 
 def _report(title, items):
@@ -269,7 +272,8 @@ def scan(commits, entries, head_ref, pr_title="", pr_body="", fetch=None):
         errors.append(
             _report(
                 "Internal Markdown files must stay out of the repository."
-                " Markdown is allowed only in .github/",
+                " Public Markdown is allowed only in docs/, in website/, in .github/ and as"
+                " README.md, CHANGELOG.md, CONTRIBUTING.md and SECURITY.md at the root",
                 md_bad,
             )
         )

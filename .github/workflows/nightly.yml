@@ -270,7 +270,7 @@ jobs:
   # The write-gate suite drives the real bridge, so it runs
   # only on the lab device, through a self-hosted runner with the label
   # nightjar-lab. Set the repository variable NIGHTJAR_LAB_RUNNER to true when
-  # that runner is registered. Never register the runner on a personal phone:
+  # that runner is registered. Never register the runner on a daily-use phone:
   # the tests also check the lab marker file and the lab fingerprint.
   nightly-lab:
     if: >-

@@ -2,7 +2,7 @@ name: release
 
 # A tag that starts with "v" makes a DRAFT release. The workflow never publishes it.
 # The release holds the unsigned APK, the signed data files, the key fingerprint and SHA256SUMS.
-# CI never holds the APK key. The maintainer signs the APK offline.
+# CI never holds the APK key. The maintainer signs the APK offline (see docs/maintainers/releasing.md).
 #
 # Every check below blocks the release when it fails: a bad tag, a missing secret, an APK that is
 # not reproducible, a stub class in the APK, a bad data signature, a signed APK.

@@ -366,6 +366,74 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  screenshot:
+    name: screenshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK platform and build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$sdk" ] || [ ! -d "$sdk" ]; then
+            echo "::error::Android SDK not found (ANDROID_HOME and ANDROID_SDK_ROOT are unset or missing)"
+            exit 1
+          fi
+          mgr="$(echo "$sdk"/cmdline-tools/*/bin/sdkmanager | awk '{print $NF}')"
+          if [ ! -x "$mgr" ]; then
+            echo "::error::sdkmanager not found under $sdk/cmdline-tools"
+            exit 1
+          fi
+          # Accept licences without a pipe that fails under pipefail.
+          "$mgr" --licenses < <(yes) > /dev/null || true
+          "$mgr" --install "platforms;$ANDROID_PLATFORM" "build-tools;$ANDROID_BUILD_TOOLS" "platform-tools"
+          test -d "$sdk/platforms/$ANDROID_PLATFORM"
+
+      # The Gradle build runs cargo with --locked --offline to build the root bridge. The toolchain
+      # (bridge/rust-toolchain.toml), the crates and the pinned NDK must be there before Gradle starts.
+      # The NDK revision must match RELEASE_NDK_REVISION in bridge/build.gradle.kts.
+      - name: Install the pinned Rust toolchain, the pinned NDK and the bridge crates
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd bridge && { rustup show active-toolchain || rustup toolchain install; } && cargo fetch --locked)
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          mgr="$(echo "$sdk"/cmdline-tools/*/bin/sdkmanager | awk '{print $NF}')"
+          "$mgr" --licenses < <(yes) > /dev/null || true
+          "$mgr" --install "ndk;$NDK_REVISION"
+          test -f "$sdk/ndk/$NDK_REVISION/source.properties"
+          echo "ANDROID_NDK_HOME=$sdk/ndk/$NDK_REVISION" >> "$GITHUB_ENV"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Run screenshot
+        run: ./gradlew nightjarScreenshot --stacktrace
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshot-reports
+          path: |
+            **/build/outputs/roborazzi/
+            **/build/reports/roborazzi/
+            **/build/reports/
+            **/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
   profile-lint:
     name: profile-lint
     runs-on: ubuntu-latest

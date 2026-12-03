@@ -180,7 +180,7 @@ class AddedLinesTest(unittest.TestCase):
 
 class PathTest(unittest.TestCase):
     def test_id_in_new_path_fails(self):
-        errors, _ = scan(entries=[entry("notes/" + TASK_ID + ".txt")])
+        errors, _ = scan(entries=[entry("docs/" + TASK_ID + ".txt")])
         self.assertEqual(1, len(errors))
         self.assertIn("paths", errors[0])
 
@@ -194,7 +194,7 @@ class PathTest(unittest.TestCase):
 
 class MarkdownTest(unittest.TestCase):
     def test_internal_markdown_fails(self):
-        for name in ("PRD.md", "notes/plan.md", "app/notes.md", "notes/x.MD", "a/b.markdown", "readme.md", "README.md", "docs/guide/a.md"):
+        for name in ("PRD.md", "notes/plan.md", "app/NOTES.md", "plans/x.MD", "a/b.markdown", "readme.md"):
             with self.subTest(name=name):
                 errors, _ = scan(entries=[entry(name)])
                 self.assertEqual(1, len(errors))
@@ -202,6 +202,12 @@ class MarkdownTest(unittest.TestCase):
 
     def test_public_markdown_passes(self):
         names = (
+            "README.md",
+            "CHANGELOG.md",
+            "CONTRIBUTING.md",
+            "SECURITY.md",
+            "docs/guide/a.md",
+            "website/src/content/docs/intro.md",
             ".github/PULL_REQUEST_TEMPLATE.md",
             ".github/ISSUE_TEMPLATE/bug.md",
         )

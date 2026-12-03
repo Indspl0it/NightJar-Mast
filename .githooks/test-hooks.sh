@@ -255,13 +255,15 @@ expect_refused "commit on an unborn main is refused" "$RULE" unborn_main_commit
 # ---- pre-commit: internal Markdown ----
 g switch -q dev-first
 expect_staged_refused "root notes file is refused" "notes.md"
-expect_staged_refused "instruction file is refused" "instructions.md"
+expect_staged_refused "root plan file is refused" "PLAN.md"
 expect_staged_refused "nested README is refused" "module/README.md"
 expect_staged_refused "upper-case extension is refused" "NOTES.MD"
 expect_staged_refused "internal file with a space in its name is refused" "my notes.md"
 expect_staged_refused "internal file with a glob character in its name is refused" "a*.md"
-expect_staged_refused "root README is refused" "README.md"
-expect_staged_refused "docs Markdown is refused" "docs/guide.md"
+expect_staged_allowed "root README is accepted" "README.md"
+expect_staged_allowed "root security file is accepted" "SECURITY.md"
+expect_staged_allowed "docs Markdown is accepted" "docs/maintainers/guide.md"
+expect_staged_allowed "website page is accepted" "website/src/content/docs/intro.md"
 expect_staged_allowed "GitHub template is accepted" ".github/PULL_REQUEST_TEMPLATE.md"
 expect_staged_allowed "source file is accepted" "src/code.kt"
 

@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Do not report a security problem here. Report it privately to the maintainers.
+        Do not report a security problem here. Read SECURITY.md.
         Do not include real IMSI, IMEI, phone numbers or cell IDs.
   - type: textarea
     id: what-happened

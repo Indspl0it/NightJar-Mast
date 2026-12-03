@@ -8,7 +8,7 @@ if nj_on_main; then
     nj_refuse_main
 fi
 
-# Markdown is allowed only in .github/ (issue and pull request templates).
+# Public Markdown lives only in docs/, in website/, in .github/ and in four standard root files.
 # Every other Markdown file is internal (specs, plans, notes).
 bad=""
 staged=$(git -c core.quotepath=off diff --cached --name-only --diff-filter=ACMR 2>/dev/null) || staged=""
@@ -24,7 +24,8 @@ for path in $staged; do
         *) continue ;;
     esac
     case "$path" in
-        .github/*) ;;
+        README.md | CHANGELOG.md | CONTRIBUTING.md | SECURITY.md) ;;
+        docs/* | website/* | .github/*) ;;
         *)
             bad="$bad
   $path"
@@ -37,7 +38,8 @@ IFS=$oldifs
 if [ -n "$bad" ]; then
     printf 'nightjar hook: these files are internal and must stay out of the repository:%s\n' "$bad" >&2
     printf '%s\n' \
-        "Markdown is allowed only in .github/ (issue and pull request templates)." >&2
+        "Public Markdown is allowed only in docs/, in website/, in .github/, and as README.md," \
+        "CHANGELOG.md, CONTRIBUTING.md and SECURITY.md at the repository root." >&2
     exit 1
 fi
 exit 0
