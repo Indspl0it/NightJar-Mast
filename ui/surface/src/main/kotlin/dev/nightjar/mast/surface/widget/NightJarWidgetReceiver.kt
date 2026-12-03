@@ -153,7 +153,7 @@ internal fun cappedFontSize(baseSp: Float, fontScale: Float): Float =
     if (fontScale <= MAX_TEXT_SCALE || fontScale <= 0f) baseSp else baseSp * MAX_TEXT_SCALE / fontScale
 
 /**
- * The widget content of [model]. Internal so tests render the same function.
+ * The widget content of [model]. Internal so the screenshot tests render the same function.
  *
  * - 2x2: the mark, and the verdict word under it, so the word has the full width.
  * - 4x2: a verdict column (mark and health chip, word under them) and, next to it, one 48 dp row

@@ -37,7 +37,6 @@ internal object WidgetText {
         WidgetHealth.LIMITED -> R.string.widget_health_limited
         WidgetHealth.BLIND -> R.string.widget_health_blind
         WidgetHealth.STARTING -> R.string.widget_health_starting
-        WidgetHealth.OFF -> R.string.widget_health_off
         WidgetHealth.NOT_KNOWN -> R.string.widget_health_not_known
     }
 

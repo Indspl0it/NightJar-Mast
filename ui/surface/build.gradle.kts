@@ -3,6 +3,8 @@
 
 plugins {
     alias(libs.plugins.nightjar.android.library.compose)
+    // The record and verify tasks of the widget screenshot tests.
+    alias(libs.plugins.roborazzi)
 }
 
 dependencies {

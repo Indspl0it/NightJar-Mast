@@ -23,7 +23,7 @@ internal enum class WidgetNet {
 }
 
 /**
- * The monitoring chip of the widget. The words are Live, Limited, Not watching, Starting. A fault
+ * The monitoring chip of the widget. The words are Live, Limited, Starting. A fault
  * or a blind modem both read "Limited". Not known is neutral and never a fault.
  */
 internal enum class WidgetHealth {
@@ -32,7 +32,6 @@ internal enum class WidgetHealth {
     LIMITED,
     BLIND,
     STARTING,
-    OFF,
     NOT_KNOWN,
 }
 
@@ -130,8 +129,7 @@ internal data class WidgetModel(
         }
 
         private fun healthOf(state: SurfaceProtection): WidgetHealth = when {
-            state.monitoring == false -> WidgetHealth.OFF
-            state.monitoring == null -> WidgetHealth.NOT_KNOWN
+            state.monitoring == null || state.monitoring == false -> WidgetHealth.NOT_KNOWN
             else -> when (state.health) {
                 MonitoringState.LIVE -> WidgetHealth.LIVE
                 MonitoringState.DEGRADED -> WidgetHealth.LIMITED

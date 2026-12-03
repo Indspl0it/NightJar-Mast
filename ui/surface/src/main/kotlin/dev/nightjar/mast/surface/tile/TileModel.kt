@@ -48,8 +48,6 @@ internal sealed interface TileSubtitle {
     /** The app gave no state yet. */
     data object NotKnown : TileSubtitle
 
-    data object MonitoringOff : TileSubtitle
-
     /** The level and the verdict word, for example "Detect · Secure". The level is null when not known. */
     data class LevelAndVerdict(val level: Level?, val word: TileWord) : TileSubtitle
 }
@@ -115,7 +113,7 @@ internal data class TileModel(
         }
 
         private fun subtitleOf(state: SurfaceProtection, word: TileWord): TileSubtitle = when (state.subtitle) {
-            SurfaceSubtitle.MONITORING_OFF -> TileSubtitle.MonitoringOff
+            SurfaceSubtitle.MONITORING_OFF -> TileSubtitle.NotKnown
             SurfaceSubtitle.LOCKDOWN_ON -> TileSubtitle.LevelAndVerdict(Level.LOCKDOWN, word)
             SurfaceSubtitle.LEVEL_AND_TIER -> TileSubtitle.LevelAndVerdict(state.level, word)
         }

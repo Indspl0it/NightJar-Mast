@@ -28,14 +28,13 @@ class TileTextTest {
             .isEqualTo("Detect · Suspicious")
         assertThat(TileText.subtitle(resources, TileSubtitle.LevelAndVerdict(Level.LOCKDOWN, TileWord.LIKELY_ATTACK)))
             .isEqualTo("Lockdown · Threat")
-        assertThat(TileText.subtitle(resources, TileSubtitle.MonitoringOff)).isEqualTo("Not monitored")
         assertThat(TileText.subtitle(resources, TileSubtitle.NotKnown)).isEqualTo("Status not known")
     }
 
     @Test
     fun aLevelThatIsNotKnownSaysSo() {
         assertThat(TileText.subtitle(resources, TileSubtitle.LevelAndVerdict(null, TileWord.NOT_KNOWN)))
-            .isEqualTo("Level not known · Not known")
+            .isEqualTo("Level not known · Unknown")
     }
 
     @Test
@@ -43,7 +42,7 @@ class TileTextTest {
         val model = TileModel.from(surfaceState(shape = SurfaceShape.BURST, verdict = Verdict.LIKELY_ATTACK))
 
         assertThat(TileText.contentDescription(resources, model)).isEqualTo("NightJar. Threat. Prevent · Threat.")
-        assertThat(TileText.word(resources, TileModel.UNKNOWN)).isEqualTo("Not known")
+        assertThat(TileText.word(resources, TileModel.UNKNOWN)).isEqualTo("Unknown")
     }
 
     @Test

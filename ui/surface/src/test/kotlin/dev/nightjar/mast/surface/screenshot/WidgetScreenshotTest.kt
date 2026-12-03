@@ -1,6 +1,8 @@
-package dev.nightjar.mast.ui.surface.render
+package dev.nightjar.mast.ui.surface.screenshot
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Rect
 import android.view.View
 import android.view.ViewGroup
@@ -10,6 +12,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
 import androidx.glance.appwidget.GlanceRemoteViews
 import androidx.test.core.app.ApplicationProvider
+import com.github.takahirom.roborazzi.captureRoboImage
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import dev.nightjar.mast.core.api.model.detection.Verdict
@@ -37,8 +40,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Render tests of the home screen widget: both sizes, in the light and the dark theme.
- * Each render gets a clipping check: every text fits its view, with no ellipsis and no cut line.
+ * Screenshot tests of the home screen widget: both sizes, in the light and the dark theme.
+ * Each image also gets a clipping check: every text fits its view, with no ellipsis and no cut
+ * line, so the check fails also where the images are not compared.
  *
  * The widget content is rendered the way the launcher gets it: Glance turns it into remote views,
  * and the test inflates them at the widget size.
@@ -47,7 +51,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "en-rUS-xxhdpi")
 @OptIn(ExperimentalGlanceRemoteViewsApi::class)
-class WidgetRenderTest {
+class WidgetScreenshotTest {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
@@ -120,11 +124,11 @@ class WidgetRenderTest {
 
     @Test
     @Config(qualifiers = "+notnight")
-    fun lightTextFitsBothSizes() = checkAll(theme = "light")
+    fun lightBothSizes() = renderAll(theme = "light")
 
     @Test
     @Config(qualifiers = "+night")
-    fun darkTextFitsBothSizes() = checkAll(theme = "dark")
+    fun darkBothSizes() = renderAll(theme = "dark")
 
     @Test
     fun everyTileSubtitleStateHasAShortText() {
@@ -146,11 +150,14 @@ class WidgetRenderTest {
         }
     }
 
-    private fun checkAll(theme: String) {
+    private fun renderAll(theme: String) {
         for (case in Case.entries) {
             for ((sizeName, size) in SIZES) {
                 val name = "widget_${case.name.lowercase()}_${sizeName}_$theme"
-                assertNoClipping(render(case.model(), size), name)
+                val root = render(case.model(), size)
+                assertNoClipping(root, name)
+                // The host view has no activity, so it is drawn to a bitmap and the bitmap is compared.
+                bitmapOf(root).captureRoboImage(filePath = "$GOLDEN_DIR/$name.png")
             }
         }
     }
@@ -172,6 +179,13 @@ class WidgetRenderTest {
         )
         host.layout(0, 0, width, height)
         return host
+    }
+
+    /** Draws the laid-out [root] into a bitmap of its size. */
+    private fun bitmapOf(root: View): Bitmap {
+        val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+        root.draw(Canvas(bitmap))
+        return bitmap
     }
 
     /** Fails when a visible text is cut: an ellipsis, or lines taller than its view. */
@@ -212,6 +226,8 @@ class WidgetRenderTest {
     }
 
     private companion object {
+        const val GOLDEN_DIR = "src/test/snapshots/widget"
+        const val LARGEST_FONT_SCALE = 2f
         const val MAX_TILE_SUBTITLE_CHARS = 40
 
         /** 14:02 UTC on a fixed day: the footer reads the same on every machine. */

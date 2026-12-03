@@ -76,12 +76,12 @@ class TileModelTest {
     }
 
     @Test
-    fun monitoringOffMakesTheTileInactiveAndSaysSo() {
+    fun monitoringOffMakesTheTileInactiveWithAnUnknownState() {
         val model = TileModel.from(surfaceState(monitoring = false, subtitle = SurfaceSubtitle.MONITORING_OFF))
 
         assertThat(model.active).isFalse()
         assertThat(model.icon).isEqualTo(TileIcon.UNKNOWN)
-        assertThat(model.subtitle).isEqualTo(TileSubtitle.MonitoringOff)
+        assertThat(model.subtitle).isEqualTo(TileSubtitle.NotKnown)
     }
 
     @Test

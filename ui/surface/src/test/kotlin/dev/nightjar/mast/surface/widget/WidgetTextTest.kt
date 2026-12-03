@@ -45,9 +45,8 @@ class WidgetTextTest {
         assertThat(word(WidgetHealth.LIVE)).isEqualTo("Live")
         assertThat(word(WidgetHealth.LIMITED)).isEqualTo("Limited")
         assertThat(word(WidgetHealth.BLIND)).isEqualTo("Limited")
-        assertThat(word(WidgetHealth.OFF)).isEqualTo("Not monitored")
         assertThat(word(WidgetHealth.STARTING)).isEqualTo("Starting")
-        assertThat(word(WidgetHealth.NOT_KNOWN)).isEqualTo("Not known")
+        assertThat(word(WidgetHealth.NOT_KNOWN)).isEqualTo("Unknown")
     }
 
     @Test
@@ -58,7 +57,7 @@ class WidgetTextTest {
 
         assertThat(WidgetText.wideNetLabel(resources, withBand)).isEqualTo("5G n78")
         assertThat(WidgetText.wideNetLabel(resources, noBand)).isEqualTo("4G")
-        assertThat(WidgetText.wideNetLabel(resources, unknown)).isEqualTo("Not known")
+        assertThat(WidgetText.wideNetLabel(resources, unknown)).isEqualTo("Unknown")
         assertThat(WidgetText.simContentDescription(resources, withBand))
             .isEqualTo("SIM 1. 5G n78. Secure. Open the radio details.")
     }

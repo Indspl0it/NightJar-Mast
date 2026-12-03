@@ -38,7 +38,6 @@ internal object TileText {
     /** The subtitle text, for example "Prevent · Secure". */
     fun subtitle(resources: Resources, subtitle: TileSubtitle): String = when (subtitle) {
         TileSubtitle.NotKnown -> resources.getString(R.string.tile_subtitle_not_known)
-        TileSubtitle.MonitoringOff -> resources.getString(R.string.tile_subtitle_monitoring_off)
         is TileSubtitle.LevelAndVerdict -> resources.getString(
             R.string.tile_subtitle_level_verdict,
             resources.getString(levelRes(subtitle.level)),

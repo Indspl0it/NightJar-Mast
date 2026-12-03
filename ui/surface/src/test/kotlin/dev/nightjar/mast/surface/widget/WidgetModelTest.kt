@@ -75,7 +75,7 @@ class WidgetModelTest {
 
     @Test
     fun theHealthChipFollowsMonitoring() {
-        assertThat(WidgetModel.from(surfaceState(monitoring = false)).health).isEqualTo(WidgetHealth.OFF)
+        assertThat(WidgetModel.from(surfaceState(monitoring = false)).health).isEqualTo(WidgetHealth.NOT_KNOWN)
         assertThat(WidgetModel.from(surfaceState(monitoring = null)).health).isEqualTo(WidgetHealth.NOT_KNOWN)
         assertThat(WidgetModel.from(surfaceState(health = MonitoringState.DEGRADED)).health).isEqualTo(WidgetHealth.LIMITED)
         assertThat(WidgetModel.from(surfaceState(health = MonitoringState.STARTING)).health).isEqualTo(WidgetHealth.STARTING)
