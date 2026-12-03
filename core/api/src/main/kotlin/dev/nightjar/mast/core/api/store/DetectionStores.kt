@@ -1,8 +1,10 @@
 package dev.nightjar.mast.core.api.store
 
+import dev.nightjar.mast.core.api.model.CellKeys
 import dev.nightjar.mast.core.api.model.detection.Finding
 import dev.nightjar.mast.core.api.model.detection.Incident
 import dev.nightjar.mast.core.api.model.detection.IncidentId
+import dev.nightjar.mast.core.api.model.detection.IncidentType
 import dev.nightjar.mast.core.api.model.detection.UserVerdict
 import dev.nightjar.mast.core.api.model.entity.BaselineSnapshot
 import dev.nightjar.mast.core.api.model.entity.CellSample
@@ -72,11 +74,48 @@ public interface IncidentStore {
     /** The incident [id], or null when it does not exist. */
     public suspend fun get(id: IncidentId): Incident?
 
+    /**
+     * The incidents of [ids], with their findings, in no set order. An ID that does not exist is
+     * left out. A store reads the findings of all of them with one statement; the default reads one
+     * by one.
+     */
+    public suspend fun getMany(ids: Collection<IncidentId>): List<Incident> = ids.distinct().mapNotNull { get(it) }
+
     /** The open incidents. It emits the current list and then every change. */
     public fun observeOpen(): Flow<List<Incident>>
 
     /** The incidents that started from [fromMs] to [toMs] (inclusive), at most [limit]. */
     public suspend fun list(fromMs: Long, toMs: Long, limit: Int): List<Incident>
+
+    /**
+     * Like [list], for a caller that does not read [Incident.signals]. A store can leave the
+     * findings out, so the read is cheaper; the other fields are the same as in [list]. The default
+     * gives the full incidents.
+     */
+    public suspend fun listSummaries(fromMs: Long, toMs: Long, limit: Int): List<Incident> = list(fromMs, toMs, limit)
+
+    /**
+     * The summaries (see [listSummaries]) of the incidents of one [type] that started from [fromMs]
+     * to [toMs] (inclusive), newest first, at most [limit]. A store filters by type before it
+     * applies [limit], so a rare type is found among many incidents of other types. The default
+     * reads every incident of the range.
+     */
+    public suspend fun listSummariesOfType(type: IncidentType, fromMs: Long, toMs: Long, limit: Int): List<Incident> {
+        require(limit >= 1) { "The limit must be 1 or more: $limit" }
+        return listSummaries(fromMs, toMs, Int.MAX_VALUE).filter { it.type == type }.take(limit)
+    }
+
+    /**
+     * The summaries (see [listSummaries]) of the incidents that name the cell [cellKey], newest first,
+     * at most [limit]. A store reads only the incidents of the cell, so a cell card does not read
+     * every incident of the phone. The default reads every incident.
+     */
+    public suspend fun incidentsForCell(cellKey: String, limit: Int): List<Incident> {
+        require(limit >= 1) { "The limit must be 1 or more: $limit" }
+        return listSummaries(0L, Long.MAX_VALUE, Int.MAX_VALUE)
+            .filter { incident -> incident.cells.any { CellKeys.fromProto(it) == cellKey } }
+            .take(limit)
+    }
 
     /** Marks the incident [id] as reviewed by the user. Does nothing when it does not exist. */
     public suspend fun markReviewed(id: IncidentId)
@@ -104,6 +143,15 @@ public interface CellStore {
 
     /** The sightings of [cellKey] from [fromMs] to [toMs] (inclusive). */
     public suspend fun history(cellKey: String, fromMs: Long, toMs: Long): List<CellSighting>
+
+    /**
+     * The oldest sighting of [cellKey], or null when the phone never saw it. [get] gives the newest
+     * sightings, so a cell with many sightings needs this call to find its first one.
+     *
+     * The default reads [history]. A database answers it with one row.
+     */
+    public suspend fun firstSighting(cellKey: String): CellSighting? =
+        history(cellKey, 0L, Long.MAX_VALUE).minByOrNull { it.tsMs }
 }
 
 /**
@@ -119,6 +167,47 @@ public interface SampleStore {
 
     /** The cell samples of [sim] from [fromMs] to [toMs]. */
     public suspend fun samples(sim: SimSlot, fromMs: Long, toMs: Long): List<CellSample>
+
+    /**
+     * The samples of [sim] from [fromMs] to [toMs] in which the network type, the NR state or the
+     * serving cell differs from the sample before it. The first sample of the range is always in.
+     * A phone writes a sample when the signal changes too, so most samples repeat the network type
+     * and the cell of the one before; a caller that builds runs of network type and cell gets the
+     * same runs from these rows and reads far fewer of them.
+     *
+     * The default reads [samples] and drops the repeats. A database drops them in SQL.
+     */
+    public suspend fun changeSamples(sim: SimSlot, fromMs: Long, toMs: Long): List<CellSample> {
+        val out = ArrayList<CellSample>()
+        var last: CellSample? = null
+        for (sample in samples(sim, fromMs, toMs)) {
+            val before = last
+            if (before == null || before.netType != sample.netType || before.cellKey != sample.cellKey ||
+                before.nrState != sample.nrState
+            ) {
+                out += sample
+            }
+            last = sample
+        }
+        return out
+    }
+
+    /**
+     * The newest sample of [sim] with a time before [beforeMs] and not older than [lookBackMs] before
+     * it, or null. A sample holds until the next one, so this sample is the state at [beforeMs].
+     * The default reads [samples], the last hour first (a signal changes within minutes, so it nearly
+     * always answers) and then the whole look-back; a database reads one row.
+     */
+    public suspend fun lastSampleBefore(sim: SimSlot, beforeMs: Long, lookBackMs: Long): CellSample? {
+        if (beforeMs <= 0L || lookBackMs <= 0L) return null
+        val oldest = (beforeMs - lookBackMs).coerceAtLeast(0L)
+        for (reach in listOf(3_600_000L, lookBackMs)) {
+            val start = maxOf(oldest, (beforeMs - reach).coerceAtLeast(0L))
+            val found = samples(sim, start, beforeMs - 1).filter { it.tsMs in start until beforeMs }.maxByOrNull { it.tsMs }
+            if (found != null || start == oldest) return found
+        }
+        return null
+    }
 
     /**
      * The samples of [sim] from [fromMs] to [toMs] in buckets of [bucketMs]. A bucket without
@@ -160,6 +249,45 @@ public interface SampleStore {
 
     /** Removes samples older than [cutoffMs]. Returns the number removed. */
     public suspend fun purgeBefore(cutoffMs: Long): Int
+
+    /**
+     * What the stored neighbour data says about the serving cell [servingCellKey] for [sim]: the
+     * newest advertised neighbour list of the cell, and the most neighbours that one measurement
+     * report of the cell listed from [fromMs] to [toMs] (inclusive). A store without neighbour data
+     * gives [NeighbourEvidence.UNKNOWN].
+     */
+    public suspend fun neighbourEvidence(
+        sim: SimSlot,
+        servingCellKey: String,
+        fromMs: Long,
+        toMs: Long,
+    ): NeighbourEvidence = NeighbourEvidence.UNKNOWN
+}
+
+/**
+ * The stored neighbour data of one serving cell.
+ *
+ * @property advertisedCount The number of neighbours in the newest advertised list (system
+ *   information) of the cell. 0 means the cell advertised no neighbours. Null when the phone has no
+ *   advertised list of the cell: Android does not give system information, so this needs modem logs.
+ * @property reportedCount The most neighbours that one measurement report of the cell listed in the
+ *   range. Null when no report of the cell is stored in the range.
+ * @since apiLevel 1
+ */
+public data class NeighbourEvidence(
+    public val advertisedCount: Int? = null,
+    public val reportedCount: Int? = null,
+) {
+    init {
+        require(advertisedCount == null || advertisedCount >= 0) { "A count cannot be negative." }
+        require(reportedCount == null || reportedCount >= 0) { "A count cannot be negative." }
+    }
+
+    /** @since apiLevel 1 */
+    public companion object {
+        /** No neighbour data. */
+        public val UNKNOWN: NeighbourEvidence = NeighbourEvidence()
+    }
 }
 
 /**

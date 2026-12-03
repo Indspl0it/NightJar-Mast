@@ -180,6 +180,19 @@ public enum class CheckResult {
 
     /** The app could not do the check, for example because a data source is not available. */
     NOT_CHECKED,
+
+    /**
+     * The phone cannot show the value that the check needs. This is a limit of the phone, not a
+     * fault of the tower: for example, the cipher of a 5G connection is visible only in modem logs.
+     * Neutral: it never counts as a failure.
+     */
+    UNAVAILABLE,
+
+    /**
+     * Seen before: the phone saw the tower for the first time today, so it has no earlier history to
+     * compare with. Neutral: it is neither a pass nor a failure.
+     */
+    FIRST_SEEN_TODAY,
 }
 
 /**
@@ -221,9 +234,10 @@ public data class TowerUse(
  * @property checks The trust checks, each check at most once.
  * @property linkedIncidents The incidents that involve this tower, newest first.
  * @property uses The spans when a SIM used this tower, in time order.
- * @property measuredDistanceM The distance from the signal timing in metres, or null when not
- *   measured (for example, 5G does not report it).
- * @property claimedDistanceM The distance that the tower claims in metres, or null when not known.
+ * @property measuredDistanceM The distance from the signal timing (timing advance) in metres, or null
+ *   when the radio gave no usable timing for this cell.
+ * @property claimedDistanceM The distance in metres from the phone position fix to the position of the
+ *   tower in the downloaded cell data, or null when the phone has no fix or the data has no position.
  * @property positionUncertaintyM The radius of the uncertainty circle around the tower position in
  *   metres, or null when the tower has no position. The screen shows it as "position +/- n km".
  * @property position The position to draw, or null when the phone has none. This is not the
@@ -232,6 +246,12 @@ public data class TowerUse(
  * @property trustReason Why the tower has its trust, or null when not known.
  * @property incidentType The type of the newest incident that names the tower, or null.
  * @property band The band as the radio reported it, or null.
+ * @property arfcn The channel number from the newest stored sample of the cell, or null when not known.
+ * @property pci The physical cell identity from the newest stored sample of the cell, or null when not known.
+ * @property neighbourCount The most neighbour cells that one stored measurement report listed with
+ *   this cell as the serving cell, near the end of the last use. The reports come from Android's cell
+ *   info and from modem logs. 0 when the phone stored samples of the cell in that time but no report
+ *   listed a neighbour. Null when nothing of that time is stored.
  * @since apiLevel 1
  */
 public data class TowerDetail(
@@ -248,9 +268,13 @@ public data class TowerDetail(
     public val trustReason: TrustReason? = null,
     public val incidentType: IncidentType? = null,
     public val band: String? = null,
+    public val arfcn: Int? = null,
+    public val pci: Int? = null,
+    public val neighbourCount: Int? = null,
 ) {
     init {
         require(checks.map { it.kind }.toSet().size == checks.size) { "Each check appears once." }
+        require(neighbourCount == null || neighbourCount >= 0) { "A count cannot be negative." }
         require(linkedIncidents.toSet().size == linkedIncidents.size) { "Each incident appears once." }
         uses.zipWithNext().forEach { (a, b) ->
             require(b.span.startMs >= a.span.startMs) { "Tower uses must be in time order." }

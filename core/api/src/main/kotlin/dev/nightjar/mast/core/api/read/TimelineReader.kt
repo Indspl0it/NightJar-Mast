@@ -200,6 +200,10 @@ public data class TimelineEvent(
  * @property events The events of the day, in time order.
  * @property blindSpans The spans when the app could not see the modem, in time order, with no
  *   overlap. The screen shows these, so that a quiet span is not taken as a safe span.
+ * @property readFailed True when the first read of this day failed. The day then has no tracks and no
+ *   events, and that does not mean that nothing happened: the screen shows the day as not read, or
+ *   shows "not available" when no day of the range was read. The next change of the data reads the
+ *   day again.
  * @since apiLevel 1
  */
 public data class TimelineDay(
@@ -207,8 +211,12 @@ public data class TimelineDay(
     public val tracks: List<SimTrack>,
     public val events: List<TimelineEvent>,
     public val blindSpans: List<TimeSpan> = emptyList(),
+    public val readFailed: Boolean = false,
 ) {
     init {
+        require(!readFailed || (tracks.isEmpty() && events.isEmpty() && blindSpans.isEmpty())) {
+            "A day that was not read has no tracks, events or blind spans."
+        }
         require(tracks.map { it.sim }.toSet().size == tracks.size) { "Each SIM has one track." }
         events.zipWithNext().forEach { (a, b) ->
             require(b.atMs >= a.atMs) { "Events must be in time order." }

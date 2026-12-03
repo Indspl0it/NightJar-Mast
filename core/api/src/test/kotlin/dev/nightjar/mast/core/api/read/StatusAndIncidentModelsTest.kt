@@ -61,7 +61,7 @@ class StatusAndIncidentModelsTest {
     )
 
     @Test
-    fun statusHoldsTheAttackDayOfTheDesignSeed() {
+    fun statusHoldsTheAttackDayOfTheMockup() {
         val summary = status()
         assertThat(summary.verdict).isEqualTo(Verdict.LIKELY_ATTACK)
         assertThat(summary.checks.map { it.kind }).containsExactly(

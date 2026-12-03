@@ -11,7 +11,7 @@
   <string name="cap_reason_unverified">This phone reports this feature, but NightJar has not confirmed it.</string>
   <string name="cap_reason_oem_absent">This feature needs software from the OEM. This phone does not have it.</string>
   <string name="cap_reason_bridge_api_mismatch">The NightJar app and its root bridge have different versions. Install the latest NightJar version and restart the phone.</string>
-  <string name="cap_reason_not_provided">No part of NightJar supplies this feature on this phone.</string>
+  <string name="cap_reason_not_provided">Unsupplied: no part of NightJar provides this feature on this phone.</string>
   <string name="cap_reason_probe_failed">NightJar tested this feature on this phone. The test failed.</string>
   <string name="cap_reason_modem_unsupported">The modem of this phone does not support this feature.</string>
   <string name="cap_reason_probe_inconclusive">NightJar tested this feature on this phone. The result is not clear.</string>

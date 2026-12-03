@@ -11,6 +11,7 @@ import dev.nightjar.mast.core.api.store.BackupManifestStore
 import dev.nightjar.mast.core.api.store.DownloadLogStore
 import dev.nightjar.mast.core.api.store.GeoBox
 import dev.nightjar.mast.core.api.store.PolicyStateStore
+import dev.nightjar.mast.core.api.store.TowerKey
 import dev.nightjar.mast.core.api.store.TowerStore
 import dev.nightjar.mast.core.api.store.TwoGPresenceStore
 import dev.nightjar.mast.core.api.store.WifiFamiliarStore
@@ -172,6 +173,30 @@ public class FakeTowerStore : TowerStore {
     }
 
     override suspend fun count(): Long = synchronized(lock) { towers.size.toLong() }
+
+    private val database = LinkedHashMap<Key, TowerRecord>()
+    private var databaseReads = 0
+
+    /** Adds a row of downloaded cell data. [databasePosition] answers from these rows only. */
+    public fun putDatabaseRecord(record: TowerRecord) {
+        synchronized(lock) { database[Key(record.radio, record.mcc, record.mnc, record.area, record.cid)] = record }
+    }
+
+    /** How many batch calls ([getAll] and [databasePositions]) the store answered, to test that a list batches. */
+    public val batchCalls: Int get() = synchronized(lock) { databaseReads }
+
+    override suspend fun databasePosition(radio: NetType, mcc: Int, mnc: Int, area: Long, cid: Long): TowerRecord? =
+        synchronized(lock) { database[Key(radio, mcc, mnc, area, cid)]?.takeIf { it.lat != null && it.lon != null } }
+
+    override suspend fun getAll(keys: Collection<TowerKey>): Map<TowerKey, TowerRecord> {
+        synchronized(lock) { databaseReads++ }
+        return super.getAll(keys)
+    }
+
+    override suspend fun databasePositions(keys: Collection<TowerKey>): Map<TowerKey, TowerRecord> {
+        synchronized(lock) { databaseReads++ }
+        return super.databasePositions(keys)
+    }
 }
 
 /**

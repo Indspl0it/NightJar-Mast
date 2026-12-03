@@ -208,7 +208,7 @@ public sealed interface Route {
 
         /**
          * The old cell filter. The map has no filter now: it shows a range. This value is always
-         * [FILTER_ALL]. It stays so that the old map screen compiles until the map screen stops using it.
+         * [FILTER_ALL]. It stays so that the old map screen compiles until the redesign replaces it.
          *
          * @since apiLevel 1
          */
@@ -216,8 +216,8 @@ public sealed interface Route {
             get() = FILTER_ALL
 
         /**
-         * The old filter values. They stay so that the old map screen compiles until it stops
-         * using them.
+         * The old filter values. They stay so that the old map screen compiles until the redesign
+         * replaces it.
          *
          * @since apiLevel 1
          */

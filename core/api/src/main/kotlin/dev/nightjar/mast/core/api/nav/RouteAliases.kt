@@ -9,7 +9,7 @@ import java.time.format.DateTimeParseException
 /**
  * Maps a route to the route that now shows the same thing.
  *
- * Some screens were renamed or merged. The old routes stay in [Route] so that old deep
+ * The redesign renamed or merged some screens. The old routes stay in [Route] so that old deep
  * links, notification intents and saved navigation state still open. The shell calls this function
  * before it navigates, so that no screen has to handle an old route.
  *

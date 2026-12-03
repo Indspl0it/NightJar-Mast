@@ -67,7 +67,7 @@ import nightjar.contract.v1.Confidence
 import nightjar.contract.v1.NetType
 
 /**
- * The synthetic data of the design reference screens, for the read fakes and the screen previews.
+ * The synthetic data of the design mockup screens, for the read fakes and the screen previews.
  *
  * The scenario of the data: on Saturday 21 November 2026 a tower that the phone never used pushed
  * SIM 1 from 5G to 2G at 14:02 and turned encryption off for 3 minutes. The app blocked 2G at

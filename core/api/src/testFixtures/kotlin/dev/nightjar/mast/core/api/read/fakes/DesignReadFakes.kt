@@ -1,8 +1,8 @@
 package dev.nightjar.mast.core.api.read.fakes
 
 /**
- * One fake for each read interface, all seeded with the design reference data, for screen previews and
- * tests. Each call to [create] returns new fakes, so tests do not share state.
+ * One fake for each read interface, all seeded with the design mockup data, for screen previews and
+ * screenshot tests. Each call to [create] returns new fakes, so tests do not share state.
  */
 public class DesignReadFakes private constructor(
     public val verdictFeed: FakeVerdictFeed,

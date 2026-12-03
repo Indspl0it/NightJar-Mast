@@ -56,7 +56,7 @@ public class FakePlaceReader(
         private const val EARTH_RADIUS_M: Double = 6_371_000.0
 
         /** A reader seeded with the home place and the office place of the seeded map. */
-        public fun seeded(): FakePlaceReader = FakePlaceReader(ReadModelSeed.places())
+        public fun seeded(): FakePlaceReader = FakePlaceReader(RedesignSeed.places())
 
         private fun toMap(places: List<PlaceSummary>): Map<String, PlaceSummary> {
             val map = places.associateBy { it.placeId }

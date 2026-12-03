@@ -21,7 +21,7 @@ import kotlinx.coroutines.test.runTest
 import nightjar.contract.v1.NetType
 import org.junit.Test
 
-/** The seeded fakes show the numbers of the design reference screens. */
+/** The seeded fakes show the numbers of the design mockup screens. */
 class DesignSeedTest {
     private val today = DesignSeed.TODAY
     private val todaySpan = TimeSpan(DesignSeed.at(today, 0, 0), DesignSeed.NOW_MS + 1)

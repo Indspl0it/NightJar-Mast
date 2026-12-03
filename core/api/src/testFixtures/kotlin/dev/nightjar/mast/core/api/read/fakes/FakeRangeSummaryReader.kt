@@ -66,7 +66,7 @@ public class FakeRangeSummaryReader(
     public companion object {
         /** A reader seeded with 30 days that end on the seeded today. */
         public fun seeded(): FakeRangeSummaryReader = FakeRangeSummaryReader(
-            days = ReadModelSeed.rangeDays(),
+            days = RedesignSeed.rangeDays(),
             blindMsPerDay = mapOf(DesignSeed.RESTART_DAY to 60_000L),
         )
 

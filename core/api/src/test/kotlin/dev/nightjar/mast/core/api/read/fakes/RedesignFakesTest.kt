@@ -33,8 +33,8 @@ import kotlinx.coroutines.test.runTest
 import nightjar.contract.v1.NetType
 import org.junit.Test
 
-/** The in-memory fakes of the screen read interfaces behave as their contracts say. */
-class DesignFakesTest {
+/** The in-memory fakes of the redesign read interfaces behave as their contracts say. */
+class RedesignFakesTest {
 
     private val sim1 = DesignSeed.SIM_1
     private val sim2 = DesignSeed.SIM_2
@@ -252,7 +252,7 @@ class DesignFakesTest {
         val seeded = FakeMapPathReader.seeded().hexes(TimeSpan(0, 1)).first()
         assertThat(seeded.cells).hasSize(3)
         assertThat(seeded.edgeMetres).isEqualTo(MapPathLimits.HEX_EDGE_METRES)
-        val big = (0 until MapPathLimits.MAX_HEXES + 5).map { ReadModelSeed.hexCell(it.toLong(), 0.0, 0.0, emptyList()) }
+        val big = (0 until MapPathLimits.MAX_HEXES + 5).map { RedesignSeed.hexCell(it.toLong(), 0.0, 0.0, emptyList()) }
         val capped = FakeMapPathReader(hexes = mapOf(null to big)).hexes(TimeSpan(0, 1)).first()
         assertThat(capped.cells).hasSize(MapPathLimits.MAX_HEXES)
         assertThat(capped.thinned).isTrue()
@@ -435,10 +435,10 @@ class DesignFakesTest {
     fun theSeedUsesNoRealPositionOrNetwork() {
         FakeMapPathReader.seeded()
         FakePlaceReader.seeded()
-        val pathPoints = ReadModelSeed.pathPoints().values.flatten()
+        val pathPoints = RedesignSeed.pathPoints().values.flatten()
         // Open sea off the equator: all seeded points sit within one degree of 0,0.
         assertThat(pathPoints.all { it.lat in -1.0..1.0 && it.lon in -1.0..1.0 }).isTrue()
-        assertThat(ReadModelSeed.places().all { it.lat in -1.0..1.0 && it.lon in -1.0..1.0 }).isTrue()
-        assertThat(ReadModelSeed.hexCells().flatMap { it.timeByNetType }).isNotEmpty()
+        assertThat(RedesignSeed.places().all { it.lat in -1.0..1.0 && it.lon in -1.0..1.0 }).isTrue()
+        assertThat(RedesignSeed.hexCells().flatMap { it.timeByNetType }).isNotEmpty()
     }
 }

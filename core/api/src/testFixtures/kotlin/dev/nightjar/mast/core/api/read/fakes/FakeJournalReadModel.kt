@@ -79,11 +79,11 @@ public class FakeJournalReadModel(
     )
 
     public companion object {
-        /** A model seeded with the Protect screen: applied, held and paused rows. */
+        /** A model seeded with the Protect screen of the redesign: applied, held and paused rows. */
         public fun seeded(): FakeJournalReadModel = FakeJournalReadModel(
-            applied = ReadModelSeed.appliedRows(),
-            allowed = ReadModelSeed.allowedNow(),
-            log = ReadModelSeed.changeLog(),
+            applied = RedesignSeed.appliedRows(),
+            allowed = RedesignSeed.allowedNow(),
+            log = RedesignSeed.changeLog(),
         )
 
         private fun checkRows(rows: List<AppliedRow>) {

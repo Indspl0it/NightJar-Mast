@@ -58,8 +58,8 @@ public class FakeBaselineReader(
     public companion object {
         /** A reader seeded with a learned identity baseline for SIM 1 and a signal baseline for the home cell. */
         public fun seeded(): FakeBaselineReader = FakeBaselineReader(
-            identity = listOf(ReadModelSeed.identityBaseline()),
-            signal = listOf(ReadModelSeed.signalBaseline()),
+            identity = listOf(RedesignSeed.identityBaseline()),
+            signal = listOf(RedesignSeed.signalBaseline()),
         )
 
         private fun learning(sim: SimSlot): IdentityRateBaseline = IdentityRateBaseline(

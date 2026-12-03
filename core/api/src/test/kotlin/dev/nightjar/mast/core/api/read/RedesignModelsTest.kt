@@ -10,8 +10,8 @@ import org.junit.Test
 import java.time.LocalDate
 import kotlin.test.assertFailsWith
 
-/** The screen read types keep their invariants. */
-class DesignModelsTest {
+/** The redesign read types keep their invariants. */
+class RedesignModelsTest {
 
     private val sim1 = SimSlot(0)
     private val cellKey = "lte:001-01:1:256"

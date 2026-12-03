@@ -92,6 +92,9 @@ public data class NeighbourCell(
  *   when the app cannot see it.
  * @property carriers The component carriers, with at most one primary carrier.
  * @property neighbours The neighbour cells, the strongest first.
+ * @property neighbourCount The number of neighbour cells that the last cell report of the serving
+ *   cell listed, at least the size of [neighbours]. 0 when the report listed none. Null when the SIM
+ *   has no serving cell.
  * @property updatedMs When the state last changed, in UTC epoch milliseconds.
  * @property stale True when the data sources stopped and this state can be old.
  * @since apiLevel 1
@@ -107,8 +110,10 @@ public data class RadioLive(
     public val neighbours: List<NeighbourCell> = emptyList(),
     public val updatedMs: Long,
     public val stale: Boolean = false,
+    public val neighbourCount: Int? = null,
 ) {
     init {
+        require(neighbourCount == null || neighbourCount >= 0) { "A count cannot be negative." }
         require(!sim.isDevice) { "Live radio data belongs to one SIM." }
         require(serving == null || serving.sim == sim) { "The serving sample belongs to this SIM." }
         require(carriers.count { it.primary } <= 1) { "A connection has at most one primary carrier." }

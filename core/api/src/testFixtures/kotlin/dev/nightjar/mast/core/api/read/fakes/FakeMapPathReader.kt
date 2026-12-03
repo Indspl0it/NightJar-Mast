@@ -76,8 +76,8 @@ public class FakeMapPathReader(
     public companion object {
         /** A reader seeded with a short walk for each SIM and the hex cells of a month. */
         public fun seeded(): FakeMapPathReader = FakeMapPathReader(
-            points = ReadModelSeed.pathPoints(),
-            hexes = mapOf(null to ReadModelSeed.hexCells()),
+            points = RedesignSeed.pathPoints(),
+            hexes = mapOf(null to RedesignSeed.hexCells()),
         )
     }
 }

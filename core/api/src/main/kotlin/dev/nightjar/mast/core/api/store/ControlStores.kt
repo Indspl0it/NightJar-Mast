@@ -156,7 +156,40 @@ public interface TowerStore {
      * where the phone was, not where the tower stands.
      */
     public suspend fun databasePosition(radio: NetType, mcc: Int, mnc: Int, area: Long, cid: Long): TowerRecord? = null
+
+    /**
+     * The records of [keys] in one call, for a list. A tower with no record is not in the map. The
+     * default calls [get] for each key. A database answers with a few grouped queries.
+     */
+    public suspend fun getAll(keys: Collection<TowerKey>): Map<TowerKey, TowerRecord> {
+        val out = LinkedHashMap<TowerKey, TowerRecord>()
+        for (key in keys) get(key.radio, key.mcc, key.mnc, key.area, key.cid)?.let { out[key] = it }
+        return out
+    }
+
+    /**
+     * The downloaded-data positions of [keys] in one call (see [databasePosition]). A tower with no
+     * such row is not in the map. The default calls [databasePosition] for each key.
+     */
+    public suspend fun databasePositions(keys: Collection<TowerKey>): Map<TowerKey, TowerRecord> {
+        val out = LinkedHashMap<TowerKey, TowerRecord>()
+        for (key in keys) databasePosition(key.radio, key.mcc, key.mnc, key.area, key.cid)?.let { out[key] = it }
+        return out
+    }
 }
+
+/**
+ * The identity of one tower in the tower store.
+ *
+ * @since apiLevel 1
+ */
+public data class TowerKey(
+    public val radio: NetType,
+    public val mcc: Int,
+    public val mnc: Int,
+    public val area: Long,
+    public val cid: Long,
+)
 
 /**
  * The store of 2G presence: on which days the phone used 2G cells of a network at a place. A place

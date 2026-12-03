@@ -38,10 +38,10 @@ import java.time.LocalDate
 import nightjar.contract.v1.NetType
 
 /**
- * The seed data of the screen read fakes. The numbers are made up: positions are in open sea, cell
+ * The seed data of the redesign fakes. The numbers are made up: positions are in open sea, cell
  * keys use the test network, and no value belongs to a real person or place.
  */
-object ReadModelSeed {
+object RedesignSeed {
     private const val HOURS_PER_DAY: Int = 24
     private const val DAYS_IN_RANGE: Long = 30
     private const val HOUR_MS: Long = 3_600_000L

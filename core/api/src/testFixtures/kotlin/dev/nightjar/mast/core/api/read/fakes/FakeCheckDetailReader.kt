@@ -44,6 +44,6 @@ public class FakeCheckDetailReader(
 
     public companion object {
         /** A reader seeded with the detail of the identity check: 4 of 6 detectors run. */
-        public fun seeded(): FakeCheckDetailReader = FakeCheckDetailReader(listOf(ReadModelSeed.identityCheck()))
+        public fun seeded(): FakeCheckDetailReader = FakeCheckDetailReader(listOf(RedesignSeed.identityCheck()))
     }
 }

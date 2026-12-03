@@ -2,6 +2,7 @@ package dev.nightjar.mast.core.api.fakes.store
 
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import dev.nightjar.mast.core.api.model.CellKeys
 import dev.nightjar.mast.core.api.model.detection.Incident
 import dev.nightjar.mast.core.api.model.detection.IncidentId
 import dev.nightjar.mast.core.api.model.detection.IncidentType
@@ -251,6 +252,67 @@ class FakeStoresTest {
         assertThat(rollups[1].medianRsrp).isNull()
         assertThat(store.rollups(sim0, 500, 600, 100)).isEmpty()
         assertFailsWith<IllegalArgumentException> { store.rollups(sim0, 0, 1, 0) }
+    }
+
+    @Test
+    fun changeSamplesDropTheRepeatsOfTheTypeAndKeepTheFirstOfARange() = runTest {
+        val store = FakeSampleStore()
+        store.appendSamples(
+            listOf(
+                sample(10, NetType.NET_TYPE_LTE, -100.0),
+                sample(20, NetType.NET_TYPE_LTE, -90.0),
+                sample(30, NetType.NET_TYPE_GSM),
+                sample(40, NetType.NET_TYPE_GSM, -70.0),
+                sample(50, NetType.NET_TYPE_LTE),
+            ),
+        )
+
+        assertThat(store.changeSamples(sim0, 0, 100).map { it.tsMs }).containsExactly(10L, 30L, 50L).inOrder()
+        assertThat(store.changeSamples(sim0, 20, 40).map { it.tsMs }).containsExactly(20L, 30L).inOrder()
+        assertThat(store.changeSamples(sim1, 0, 100)).isEmpty()
+    }
+
+    @Test
+    fun aTypeFilterOfSummariesRunsBeforeTheLimit() = runTest {
+        val store = FakeIncidentStore()
+        val rare = store.upsert(incident(startMs = 1_000).copy(type = IncidentType.SIM_COMMAND))
+        repeat(5) { store.upsert(incident(startMs = 2_000L + it)) }
+
+        val found = store.listSummariesOfType(IncidentType.SIM_COMMAND, 0, 10_000, limit = 2)
+
+        assertThat(found.map { it.id }).containsExactly(rare)
+        assertThat(store.listSummaries(0, 10_000, 3).map { it.startEpochMs }).containsExactly(2_004L, 2_003L, 2_002L).inOrder()
+        assertFailsWith<IllegalArgumentException> { store.listSummariesOfType(IncidentType.SIM_COMMAND, 0, 1, 0) }
+    }
+
+    @Test
+    fun theIncidentsOfOneCellAreFoundBySummary() = runTest {
+        val store = FakeIncidentStore()
+        val cell = requireNotNull(CellKeys.toProto("lte:001-01:1:2"))
+        val named = store.upsert(incident(startMs = 1_000).copy(cells = listOf(cell)))
+        store.upsert(incident(startMs = 2_000))
+
+        val key = requireNotNull(CellKeys.fromProto(cell))
+
+        assertThat(store.incidentsForCell(key, 5).map { it.id }).containsExactly(named)
+        assertThat(store.incidentsForCell("lte:001-01:9:9", 5)).isEmpty()
+        assertFailsWith<IllegalArgumentException> { store.incidentsForCell(key, 0) }
+    }
+
+    @Test
+    fun theLastSampleBeforeATimeLooksBackFirstAnHourThenTheWholeLookBack() = runTest {
+        val store = FakeSampleStore()
+        val hour = 3_600_000L
+        val day = 24 * hour
+        store.appendSamples(listOf(sample(10 * hour, NetType.NET_TYPE_LTE), sample(20 * hour, NetType.NET_TYPE_GSM)))
+
+        assertThat(store.lastSampleBefore(sim0, 20 * hour + 30 * 60_000L, day)?.tsMs).isEqualTo(20 * hour)
+        // Nothing in the last hour: the whole look-back answers.
+        assertThat(store.lastSampleBefore(sim0, 22 * hour, day)?.tsMs).isEqualTo(20 * hour)
+        // The sample is older than the look-back.
+        assertThat(store.lastSampleBefore(sim0, 22 * hour, hour)).isNull()
+        assertThat(store.lastSampleBefore(sim0, 0, day)).isNull()
+        assertThat(store.lastSampleBefore(sim1, 22 * hour, day)).isNull()
     }
 
     @Test

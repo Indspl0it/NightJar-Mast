@@ -14,6 +14,7 @@ import dev.nightjar.mast.core.api.store.BaselineStore
 import dev.nightjar.mast.core.api.store.CellStore
 import dev.nightjar.mast.core.api.store.GeoBox
 import dev.nightjar.mast.core.api.store.IncidentStore
+import dev.nightjar.mast.core.api.store.NeighbourEvidence
 import dev.nightjar.mast.core.api.store.SampleRollup
 import dev.nightjar.mast.core.api.store.SampleStore
 import dev.nightjar.mast.dal.api.plugin.SimSlot
@@ -205,6 +206,20 @@ public class FakeSampleStore : SampleStore {
         samples.removeAll { it.tsMs < cutoffMs }
         before - samples.size
     }
+
+    private val neighbours = HashMap<String, NeighbourEvidence>()
+
+    /** Sets what [neighbourEvidence] answers for the serving cell [servingCellKey]. */
+    public fun putNeighbourEvidence(servingCellKey: String, evidence: NeighbourEvidence) {
+        synchronized(lock) { neighbours[servingCellKey] = evidence }
+    }
+
+    override suspend fun neighbourEvidence(
+        sim: SimSlot,
+        servingCellKey: String,
+        fromMs: Long,
+        toMs: Long,
+    ): NeighbourEvidence = synchronized(lock) { neighbours[servingCellKey] } ?: NeighbourEvidence.UNKNOWN
 
     private fun median(values: List<Double>): Double? {
         if (values.isEmpty()) return null
