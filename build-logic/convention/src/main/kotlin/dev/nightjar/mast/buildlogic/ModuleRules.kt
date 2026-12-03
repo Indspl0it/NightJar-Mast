@@ -137,6 +137,11 @@ object ModuleRules {
             extraTasks = mapOf(":replay" to "test"),
         ),
         Aggregate(
+            name = "nightjarScreenshot",
+            description = "Verifies the screenshot tests of every UI module against the recorded images.",
+            memberTasks = listOf("verifyRoborazziDebug"),
+        ),
+        Aggregate(
             name = "nightjarProfileLint",
             description = "Validates every device profile against its JSON Schema.",
             memberTasks = listOf("profileLint"),

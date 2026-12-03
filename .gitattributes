@@ -35,3 +35,6 @@ bridge/**/tests/** text=auto eol=lf
 *.zip binary
 *.bin binary
 *.pb binary
+
+# Signed region manifests and their fixtures: the signature covers exact bytes.
+net/downloader/src/test/resources/regions/** -text

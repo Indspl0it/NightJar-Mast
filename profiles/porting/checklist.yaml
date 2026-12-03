@@ -1,7 +1,7 @@
 # Porting checklist: add a new Qualcomm phone.
 #
-# This file is data. A porting guide can be made from it. The steps are in this order.
-# Keep each sentence short and give one instruction in each item.
+# This file is data. The porting guide in docs/porting/ is made from it, and the guide shows the
+# steps in this order. Keep each sentence short and give one instruction in each item.
 #
 # Format:
 #   schemaVersion  The version of this format. Increase it when a field changes meaning.

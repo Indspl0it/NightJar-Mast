@@ -110,11 +110,12 @@ class ModuleRulesTest {
     }
 
     @Test
-    fun theSixAggregatesExist() {
+    fun theSevenAggregatesExist() {
         assertThat(ModuleRules.aggregates.map { it.name }).containsExactly(
             "nightjarUnit",
             "nightjarLint",
             "nightjarReplay",
+            "nightjarScreenshot",
             "nightjarProfileLint",
             "nightjarStaticChecks",
             "checkModuleDependencies",

@@ -255,6 +255,41 @@ abstract class CompatMatrixTask : DefaultTask() {
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 }
 
+/**
+ * Fails when the copy of the matrix in docs is not the same as the generated one. The checksum
+ * comes from the matrix task. Before the docs copy exists, the check has nothing to compare and
+ * passes with a note.
+ */
+abstract class CompatMatrixDocsCheck : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val generatedChecksum: RegularFileProperty
+
+    @get:Optional
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val docsFile: RegularFileProperty
+
+    @TaskAction
+    fun compare() {
+        if (!docsFile.isPresent) {
+            logger.lifecycle("The docs copy of the compatibility matrix is not there yet. Nothing to compare.")
+            return
+        }
+        val expected = generatedChecksum.get().asFile.readText().substringBefore(' ').trim()
+        val docs = docsFile.get().asFile
+        val text = docs.readText().replace("\r\n", "\n")
+        val actual = MessageDigest.getInstance("SHA-256").digest(text.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+        if (actual != expected) {
+            throw GradleException(
+                "${docs.name} is older than the generated compatibility matrix. " +
+                    "Copy profiles/build/compat/compat-matrix.md to ${docs.path}.",
+            )
+        }
+    }
+}
+
 val compatMatrix = tasks.register<CompatMatrixTask>("compatMatrix") {
     group = "documentation"
     description = "Writes the device and feature compatibility matrix to build/compat."
@@ -268,6 +303,17 @@ val compatMatrix = tasks.register<CompatMatrixTask>("compatMatrix") {
     outputDir.set(layout.buildDirectory.dir("compat"))
     assetsDir.set(layout.buildDirectory.dir("compat-assets"))
 }
+
+val compatMatrixDocsCheck = tasks.register<CompatMatrixDocsCheck>("compatMatrixDocsCheck") {
+    group = "verification"
+    description = "Fails when the docs copy of the compatibility matrix is older than the generated one."
+    generatedChecksum.set(compatMatrix.flatMap { it.outputDir.file("compat-matrix.md.sha256") })
+    val docsPath = providers.gradleProperty("nightjar.compatMatrix.docsFile").orElse("docs/compat-matrix.md").get()
+    val docs = rootProject.file(docsPath)
+    if (docs.isFile) docsFile.set(docs)
+}
+
+tasks.named("check") { dependsOn(compatMatrixDocsCheck) }
 
 androidComponents {
     onVariants { variant ->

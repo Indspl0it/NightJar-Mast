@@ -5,7 +5,7 @@ import org.gradle.api.Project
 
 /**
  * `nightjar.android.library.compose`: `nightjar.android.library` plus Jetpack Compose (compiler
- * plugin, Compose BOM, UI and Material 3, tooling in debug, Compose test libraries in unit tests).
+ * plugin, Compose BOM, UI and Material 3, tooling in debug, screenshot-test libraries in unit tests).
  */
 class AndroidLibraryComposeConventionPlugin : Plugin<Project> {
     override fun apply(target: Project): Unit = with(target) {
@@ -25,7 +25,7 @@ internal fun Project.configureCompose() {
         add("implementation", libs.bundle("compose-ui"))
         add("debugImplementation", libs.library("androidx-compose-ui-tooling"))
         add("testImplementation", platform(bom))
-        add("testImplementation", libs.bundle("compose-ui-test"))
+        add("testImplementation", libs.bundle("screenshot-test"))
         add("androidTestImplementation", platform(bom))
         add("androidTestImplementation", libs.library("androidx-compose-ui-test-junit4"))
         add("debugImplementation", libs.library("androidx-compose-ui-test-manifest"))

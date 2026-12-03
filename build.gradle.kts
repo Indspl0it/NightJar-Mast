@@ -30,6 +30,7 @@ plugins {
     alias(libs.plugins.room) apply false
     alias(libs.plugins.wire) apply false
     alias(libs.plugins.ktlint) apply false
+    alias(libs.plugins.roborazzi) apply false
     alias(libs.plugins.android.junit5) apply false
     alias(libs.plugins.baselineprofile) apply false
 }

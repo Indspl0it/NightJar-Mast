@@ -4,7 +4,7 @@
   "notes": [
     "Each per-SIM modem setting has a base file for the first SIM and a copy with the suffix _Subscription01 for the second SIM. A feature writes both, so it works for the SIM in either slot.",
     "The OEM modem code (OPLUS ghost NV, function oplus_nvio_write_mdt) writes mdt_r10_feature_disable and fdd_cap_r11 from its own MDT setting. fdd_cap_r11 is not in disable_mdt: it is the LTE Release 11 FDD capability word, the firmware has no evidence of which bit is the location bit, and the file is absent on this build. A wrong word can remove radio capabilities. Add it when a lab read gives the value that the OEM code writes.",
-    "lpp_gating stays unavailable: the allow-list marks its file on_modem_restart, and the feature ships only with a proven live restore. Android also sets the LPP profile through the GNSS HAL (setLppProfile) at each GNSS start, which can write over the file value. That route is an open question."
+    "lpp_gating stays unavailable: the allow-list marks its file on_modem_restart, and the feature ships only with a proven live restore. Android also sets the LPP profile through the GNSS HAL (setLppProfile) at each GNSS start, which can write over the file value. That route is an open question for the owner."
   ],
   "features": {
     "qcom_fake_bts_barring": [

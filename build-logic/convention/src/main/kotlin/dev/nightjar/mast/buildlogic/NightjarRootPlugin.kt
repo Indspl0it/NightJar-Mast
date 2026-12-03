@@ -14,7 +14,7 @@ import org.gradle.api.tasks.TaskProvider
 
 /**
  * `nightjar.root`: applied by the root build only. Registers the aggregate tasks listed in
- * [ModuleRules.aggregates] (`nightjarUnit`, `nightjarLint`, `nightjarReplay`,
+ * [ModuleRules.aggregates] (`nightjarUnit`, `nightjarLint`, `nightjarReplay`, `nightjarScreenshot`,
  * `nightjarProfileLint`, `nightjarStaticChecks`, `checkModuleDependencies`). Each one depends on
  * the matching task of every module that registers one, found when the task graph is built, so
  * modules never edit a shared list. With no such module, an aggregate does nothing and passes.

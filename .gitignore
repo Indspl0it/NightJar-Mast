@@ -49,6 +49,7 @@ bugreport-*.zip
 __pycache__/
 *.pyc
 
+# Stray Git LFS hook stubs written to dev/null/ by a misconfigured hooks path
+/dev/
 # Worktrees live outside the repository
 /worktrees/
-

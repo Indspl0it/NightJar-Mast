@@ -109,7 +109,7 @@ private fun Project.openJavaNioForRobolectric() {
 }
 
 /**
- * With Android resources in unit tests (needed by Robolectric tests), every Android
+ * With Android resources in unit tests (needed by Robolectric and screenshot tests), every Android
  * module's unit-test classpath holds generated R classes, so Gradle's "no tests discovered" guard
  * fails modules that have no tests yet. The guard stays on for every module that has test sources
  * under src/test and is off only while that folder is empty.
