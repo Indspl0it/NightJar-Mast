@@ -20,13 +20,13 @@
     <!-- Spoken state of a check that found nothing. -->
     <string name="design_verdict_check_clear">Clear</string>
     <!-- Spoken state of a check that could not see its data. -->
-    <string name="design_verdict_check_not_seen">Unseen</string>
+    <string name="design_verdict_check_not_seen">NA</string>
     <!-- Line of a check that could not see its data, when there is no reason. -->
-    <string name="design_verdict_check_not_seen_line">Unseen. This phone does not show this data to NightJar.</string>
+    <string name="design_verdict_check_not_seen_line">NA. This phone does not show this data to NightJar.</string>
     <!-- Spoken reason of a check that could not see its data, when there is no reason. -->
     <string name="design_verdict_check_not_seen_cause">This phone does not show this data to NightJar.</string>
     <!-- Line of a check that could not see its data. 1 = the reason, for example "Modem data is off". -->
-    <string name="design_verdict_check_not_seen_reason">Unseen · %1$s</string>
+    <string name="design_verdict_check_not_seen_reason">NA · %1$s</string>
 
     <!-- SIM eyebrow without a carrier name. 1 = SIM slot number. -->
     <string name="design_verdict_sim">SIM %1$d</string>
@@ -83,7 +83,7 @@
     <string name="design_verdict_monitoring_limited">Limited</string>
     <string name="design_verdict_monitoring_starting">Starting</string>
     <!-- Second line of a check tile that this phone does not show. -->
-    <string name="design_verdict_check_not_visible_tile">Unseen</string>
+    <string name="design_verdict_check_not_visible_tile">NA</string>
     <!-- Detail after the state word of the monitoring strip. 1 = technical line, for example "Modem log: not readable". -->
     <string name="design_verdict_strip_detail">· %1$s</string>
 </resources>

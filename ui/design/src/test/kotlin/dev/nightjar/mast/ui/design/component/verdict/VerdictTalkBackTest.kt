@@ -220,7 +220,7 @@ class VerdictTalkBackTest {
     fun notSeenCheckAlwaysStatesNotVisibleAndHasNoAction() {
         show { GoldenCheckListPartial() }
         composeRule.onNodeWithText("Paging", substring = true).assertHasNoClickAction()
-        composeRule.onAllNodes(hasText("Unseen", substring = true)).assertCountEquals(2)
+        composeRule.onAllNodes(hasText("NA", substring = true)).assertCountEquals(2)
         composeRule.onAllNodes(hasText("normal", substring = true, ignoreCase = true)).assertCountEquals(0)
     }
 

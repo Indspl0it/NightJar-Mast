@@ -15,7 +15,7 @@
     <string name="design_legend_limited_text">NightJar gets only part of the data. Some checks cannot run.</string>
     <string name="design_legend_starting">Starting</string>
     <string name="design_legend_starting_text">NightJar is starting its data sources. The first values come soon.</string>
-    <string name="design_legend_not_visible">Unseen</string>
+    <string name="design_legend_not_visible">NA</string>
     <string name="design_legend_not_visible_text">This phone does not give NightJar this data. It is a limit, not a fault.</string>
     <string name="design_legend_trusted">Trusted</string>
     <string name="design_legend_trusted_text">A cell you marked as trusted.</string>
