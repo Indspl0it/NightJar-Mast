@@ -74,8 +74,16 @@ class IncidentAlertPortTest {
     }
 
     @Test
-    fun anUnknownTitleUsesTheGeneralTexts() = runTest {
+    fun anUnknownTitleWithoutATypeUsesTheIntegrityTexts() = runTest {
         port.deliver(intent(IntentKind.SILENT, title = "incident_type_other_title"))
-        assertEquals(IncidentType.INFO_ONLY, notifier.posted.single().type)
+        assertEquals(IncidentType.DEVICE_INTEGRITY, notifier.posted.single().type)
+    }
+
+    @Test
+    fun theTypeOfTheIntentWinsOverTheTitleKey() = runTest {
+        port.deliver(
+            intent(IntentKind.SILENT, title = "incident_type_other_title").copy(incidentType = IncidentType.SIM_COMMAND),
+        )
+        assertEquals(IncidentType.SIM_COMMAND, notifier.posted.single().type)
     }
 }

@@ -23,10 +23,13 @@ import java.time.ZoneOffset
  * trigger (see [TRIGGER_TYPES]: the phone registers or the network sends its system information,
  * the phone clock or zone changes, the app resumes), never on a timer. The network sends its time
  * when the phone attaches or changes network, so these events are when a new time can arrive. A
- * value that differs from the last one is a new network time and gives one `NetworkTimeObserved`
- * event. Its `delta_to_local_ms` is the network time minus the phone's wall clock when the request
- * saw it. The first value after a start is only remembered: it can be hours old, so it would give
- * a false time difference.
+ * value that the network sent after the last one is a new network time and gives one
+ * `NetworkTimeObserved` event. Its `delta_to_local_ms` is the network time minus the phone's wall
+ * clock when the request started, which is the closest time to the receipt of the value. The first
+ * value after a start is only remembered: it can be hours old, so it would give a false time
+ * difference. A value that the modem only kept (older than the elapsed time since the last value
+ * allows, for example after a network type change or a bridge reconnect) gives no event (see
+ * [Freshness]).
  *
  * A reply without a time, a refusal (an older bridge) or a failure waits for the next trigger.
  *
@@ -51,6 +54,10 @@ internal object NitzInput {
     private const val NO_DST: Int = 0xFF
     private const val SEQ_PER_MS: Long = 1_000L
     private const val SEQ_OFFSET: Long = 300L
+    private const val NS_PER_MS: Long = 1_000_000L
+
+    /** The network time has a resolution of one second, and the two reads are not at the same instant. */
+    private const val STALE_TOLERANCE_MS: Long = 5_000L
 
     /** The SIM of the NAS client of the bridge: the primary subscription. */
     private const val PRIMARY_SIM: Int = 0
@@ -103,27 +110,100 @@ internal object NitzInput {
         }
     }
 
-    /** The event for a new network time [time] seen at wall time [nowMs] and elapsed time [nowNs]. */
-    fun event(time: NetworkTime, nowMs: Long, nowNs: Long, seq: Long): NormalizedEvent = NormalizedEvent(
+    /**
+     * The event for a new network time [time]. [receivedMs] is the phone wall time and [receivedNs]
+     * the elapsed time at which the network time was received. The time difference is the network
+     * time minus the phone wall time at that moment, never the wall time of a later read.
+     *
+     * Known limit: the caller passes the time at which it started the request, not the time at which
+     * the network time arrived. The modem gives no receipt time, so the time difference can be too
+     * small by the latency of the request (the time the bridge and the modem took to answer). The
+     * detector tolerance has to cover that latency.
+     */
+    fun event(time: NetworkTime, receivedMs: Long, receivedNs: Long, seq: Long): NormalizedEvent = NormalizedEvent(
         seq = seq,
-        ts_elapsed_ns = nowNs,
+        ts_elapsed_ns = receivedNs,
         sim = PRIMARY_SIM,
         source = Source.SOURCE_QMI,
         confidence = Confidence.CONFIDENCE_HIGH,
         backend = AppInputClaims.BACKEND,
-        ts_wall_ms = nowMs,
+        ts_wall_ms = receivedMs,
         network_time_observed = NetworkTimeObserved(
             tz_offset_quarter_hours = time.tzQuarterHours,
             dst = time.dst,
-            delta_to_local_ms = time.utcMs - nowMs,
+            delta_to_local_ms = time.utcMs - receivedMs,
         ),
     )
 
     /**
+     * Tells a network time that the network just sent from one that the modem only kept.
+     *
+     * The modem answers with the last network time it stored, not with the time of the request. A
+     * stored value can be hours old, and the modem can give another stored value after a network
+     * type change or a bridge reconnect. The time difference of such a value is its age, not a
+     * fault of the network.
+     *
+     * A value that the network sent after the last accepted value [base] has a network time of at
+     * least the network time of [base] plus the elapsed time between the read that gave [base] and
+     * the previous read (the network sent it after that read, and the network clock runs at the
+     * speed of the phone clock). A smaller value is older than that bound, so it is [Verdict.STALE]:
+     * the modem kept it. The check uses the elapsed clock only, so a change of the phone wall clock
+     * does not move the bound. One call at a time.
+     */
+    class Freshness {
+        /** The result of one read. */
+        enum class Verdict {
+            /** The first value of this tracker. It can be hours old, so it only sets the base. */
+            FIRST,
+
+            /** The same value as the last read: the network sent nothing new. */
+            REPEAT,
+
+            /** A value older than the bound: the modem kept it. It never gives an event. */
+            STALE,
+
+            /** A value that the network sent after the last accepted value. */
+            NEW,
+        }
+
+        private var base: NetworkTime? = null
+        private var baseReadNs: Long = 0L
+        private var lastValue: NetworkTime? = null
+        private var previousReadNs: Long = 0L
+
+        /** Judges [time], which a read at elapsed time [readNs] gave. */
+        fun judge(time: NetworkTime, readNs: Long): Verdict {
+            val accepted = base
+            if (accepted == null) {
+                base = time
+                baseReadNs = readNs
+                lastValue = time
+                previousReadNs = readNs
+                return Verdict.FIRST
+            }
+            val previousNs = previousReadNs
+            previousReadNs = maxOf(previousNs, readNs)
+            if (time == lastValue) return Verdict.REPEAT
+            lastValue = time
+            if (time == accepted) return Verdict.REPEAT
+            val watchedMs = (maxOf(previousNs, baseReadNs) - baseReadNs) / NS_PER_MS
+            val floorMs = accepted.utcMs + watchedMs - STALE_TOLERANCE_MS
+            if (time.utcMs < floorMs) return Verdict.STALE
+            base = time
+            baseReadNs = readNs
+            return Verdict.NEW
+        }
+    }
+
+    /**
      * Sends [request] (one `GetNetworkTime` request) at each value of [triggers] and emits an event
      * for each new network time. [triggers] gives one value at start and one at each event that
-     * can bring a new time. [seen] receives
-     * what each request showed.
+     * can bring a new time. [seen] receives what each request showed. The phone clocks are read
+     * before the request, so they are the closest time to the receipt of the network time that the
+     * request cannot pass (see [Freshness]).
+     *
+     * Known limit: the event time and the time difference use the start of the request, not the
+     * receipt of the answer. The request latency is not in the time difference (see [event]).
      */
     fun events(
         request: suspend () -> CommandOutcome,
@@ -132,21 +212,18 @@ internal object NitzInput {
         seen: (Seen) -> Unit,
         triggers: Flow<Unit>,
     ): Flow<NormalizedEvent> = flow {
-        var last: NetworkTime? = null
+        val freshness = Freshness()
         var lastSeq = 0L
         triggers.collect {
+            val askedMs = wallMs()
+            val askedNs = elapsedNs()
             when (val outcome = request()) {
                 is CommandOutcome.Success -> {
                     val time = parse(outcome.payload)
                     seen(if (time != null) Seen.TIME else Seen.NO_TIME)
-                    if (time != null && time != last) {
-                        val previous = last
-                        last = time
-                        if (previous != null) {
-                            val now = wallMs()
-                            lastSeq = maxOf(lastSeq + 1, now * SEQ_PER_MS + SEQ_OFFSET)
-                            emit(event(time, now, elapsedNs(), lastSeq))
-                        }
+                    if (time != null && freshness.judge(time, askedNs) == Freshness.Verdict.NEW) {
+                        lastSeq = maxOf(lastSeq + 1, askedMs * SEQ_PER_MS + SEQ_OFFSET)
+                        emit(event(time, askedMs, askedNs, lastSeq))
                     }
                 }
                 is CommandOutcome.Refused -> seen(Seen.REFUSED)

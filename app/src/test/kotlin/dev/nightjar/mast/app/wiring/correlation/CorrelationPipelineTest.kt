@@ -205,15 +205,15 @@ class CorrelationPipelineTest {
     }
 
     @Test
-    fun aFailedLoadKeepsFindingsButNeverRaisesAVerdict() = runTest {
+    fun aFailedLoadOpensNoIncidentAndNeverRaisesAVerdict() = runTest {
         val pipeline = pipeline(load = { error("No assets.") })
         pipeline.start(backgroundScope)
         runCurrent()
+        // Without the descriptors, the analyzer and the reason of a finding are not known. A signal of
+        // unknown evidence does not count and opens nothing, so no verdict and no alert can follow.
         submitAt(pipeline, 1, nullCipher(1), identityRequest(1))
 
-        val incident = store.all.single()
-        assertThat(incident.verdict).isEqualTo(Verdict.INFO)
-        assertThat(incident.signals).hasSize(2)
+        assertThat(store.all).isEmpty()
         assertThat(delivered).isEmpty()
         assertThat(health.last?.reasonKey).isEqualTo(CorrelationPipeline.REASON_LOAD_FAILED)
     }

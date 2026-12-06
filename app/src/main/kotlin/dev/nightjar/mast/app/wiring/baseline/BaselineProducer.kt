@@ -36,6 +36,12 @@ interface BaselineSink {
 
     /** Notes that the incident [id] on the SIM [iccidHash] closed with [verdict]. */
     fun incidentClosed(iccidHash: String, id: IncidentId, verdict: Verdict?)
+
+    /**
+     * Notes that every incident that is open now was announced. A held sample that waits for an
+     * incident that was saved before the restart and that is not open now is discarded.
+     */
+    fun incidentsReconciled()
 }
 
 /**
@@ -197,9 +203,14 @@ class BaselineProducer(
         }
     }
 
-    /** Notes the incidents that are open now, for example the stored ones at app start. */
+    /**
+     * Notes the incidents that are open now, for example the stored ones at app start. The list is
+     * complete, so the sink then drops the saved held samples of an incident that is no longer open
+     * (it closed while the app did not run).
+     */
     fun onOpenIncidents(open: List<Incident>): Unit = synchronized(lock) {
         open.filter { it.open }.forEach { opened(it) }
+        sink.incidentsReconciled()
     }
 
     private fun opened(incident: Incident) {

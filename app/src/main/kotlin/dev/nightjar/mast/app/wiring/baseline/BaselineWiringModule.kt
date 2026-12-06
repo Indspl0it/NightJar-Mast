@@ -12,9 +12,11 @@ import dev.nightjar.mast.app.wiring.resume.ResumeSignal
 import dev.nightjar.mast.app.wiring.sim.SimRegistryModule
 import dev.nightjar.mast.app.wiring.startup.AppStartScope
 import dev.nightjar.mast.app.wiring.startup.AppStartTask
+import dev.nightjar.mast.baseline.area.AreaLearning
 import dev.nightjar.mast.baseline.stats.BaselineStats
 import dev.nightjar.mast.baseline.store.BaselinePersistence
 import dev.nightjar.mast.baseline.store.BaselineStore
+import dev.nightjar.mast.baseline.store.HeldSamplePersistence
 import dev.nightjar.mast.context.state.ContextRecords
 import dev.nightjar.mast.core.api.event.EventBus
 import dev.nightjar.mast.core.api.event.EventFilter
@@ -22,15 +24,23 @@ import dev.nightjar.mast.core.api.event.EventType
 import dev.nightjar.mast.core.api.security.NjLog
 import dev.nightjar.mast.core.api.service.detection.BaselineQuery
 import dev.nightjar.mast.core.api.service.detection.IncidentFeed
+import dev.nightjar.mast.core.api.service.platform.PreferenceStore
 import dev.nightjar.mast.detection.analyzers.common.ModemSubsystems
+import dev.nightjar.mast.recorder.location.LocationPrefs
+import dev.nightjar.mast.store.api.AreaLearningDao
 import dev.nightjar.mast.store.api.BaselineBinDao
 import dev.nightjar.mast.store.api.BaselineDao
+import dev.nightjar.mast.store.api.BaselineHeldDao
 import dev.nightjar.mast.store.api.EventDao
+import dev.nightjar.mast.store.api.LocationDao
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import java.time.ZoneId
 import java.util.Optional
@@ -91,9 +101,49 @@ object BaselineWiringModule {
 
     @Provides
     @Singleton
-    fun baselineStore(stats: BaselineStats, persistence: BaselinePersistence): BaselineStore = BaselineStore(
+    fun heldSamplePersistence(dao: BaselineHeldDao): HeldSamplePersistence = DaoHeldSamplePersistence(dao)
+
+    @Provides
+    @Singleton
+    fun baselineStore(
+        stats: BaselineStats,
+        persistence: BaselinePersistence,
+        held: HeldSamplePersistence,
+    ): BaselineStore = BaselineStore(
         stats = stats,
         persistence = persistence,
+        nowMs = System::currentTimeMillis,
+        heldPersistence = held,
+    )
+
+    @Provides
+    @Singleton
+    fun areaLearning(dao: AreaLearningDao): AreaLearning = AreaLearning(
+        persistence = DaoAreaLearningPersistence(dao),
+        zone = { ZoneId.systemDefault() },
+    )
+
+    @Provides
+    @Singleton
+    fun areaPositionHolder(): AreaPositionHolder = AreaPositionHolder()
+
+    @Provides
+    @Singleton
+    fun areaLearningTracker(
+        learning: AreaLearning,
+        hashes: SimSlotHashes,
+        records: Provider<ContextRecords>,
+        position: AreaPositionHolder,
+    ): AreaLearningTracker = AreaLearningTracker(
+        learning = learning,
+        hashes = { hashes.slots.value },
+        serving = { slot ->
+            val context = records.get().simContext(slot, SystemClock.elapsedRealtimeNanos())
+            val plmn = context?.servingPlmn
+            val tac = context?.tac
+            if (plmn != null && tac != null) ServingTower(plmn.toString(), tac) else null
+        },
+        position = position::current,
         nowMs = System::currentTimeMillis,
     )
 
@@ -113,12 +163,67 @@ object BaselineWiringModule {
 
     @Provides
     @Singleton
-    fun baselineQuery(stats: BaselineStats, hashes: SimSlotHashes): BaselineQuery = BaselineStatsQuery(
+    fun baselineQuery(
+        stats: BaselineStats,
+        hashes: SimSlotHashes,
+        tracker: AreaLearningTracker,
+    ): BaselineQuery = BaselineStatsQuery(
         stats = stats,
         hashOf = hashes::hashFor,
         zone = { ZoneId.systemDefault() },
         nowMs = System::currentTimeMillis,
+        areaLearned = tracker::isLearned,
     )
+
+    /**
+     * Runs the area learning feed: the saved days of each SIM, the SIMs that leave, the position
+     * and its setting, and a note of the visit at each event that can change the answer. Each part
+     * logs its own failure and the others go on. No timer runs.
+     */
+    @Provides
+    @IntoSet
+    fun areaLearningFeedTask(
+        tracker: Provider<AreaLearningTracker>,
+        learning: Provider<AreaLearning>,
+        position: Provider<AreaPositionHolder>,
+        hashes: Provider<SimSlotHashes>,
+        locations: Provider<LocationDao>,
+        preferences: Provider<PreferenceStore>,
+        bus: Provider<EventBus>,
+        resume: ResumeSignal,
+        @AppStartScope scope: CoroutineScope,
+    ): AppStartTask = object : AppStartTask {
+        override val name: String = "area_learning_feed"
+        override val order: Int = ORDER + 1
+
+        override fun start() {
+            val holder = position.get()
+            val tracking = tracker.get()
+            guarded(scope, "The location setting could not be followed for the area learning.") {
+                preferences.get().get(LocationPrefs.USE_LOCATION).collect { holder.setAllowed(it) }
+            }
+            guarded(scope, "The position could not be followed for the area learning.") {
+                locations.get().observeLatestFix().collect { row ->
+                    holder.setFix(row?.let { AreaPosition(tsMs = it.tsMs, lat = it.lat, lon = it.lon) })
+                }
+            }
+            guarded(scope, "The SIM changes could not be applied to the area learning.") {
+                hashes.get().slots.filterNotNull().collect {
+                    learning.get().simsChanged(it.values.toSet(), System.currentTimeMillis())
+                }
+            }
+            guarded(scope, "The area learning stopped.") {
+                // Any of these can change the area or the day. The tracker does nothing when the
+                // answer is the same, and signals that come while it works are merged into one.
+                merge(
+                    hashes.get().slots.map { },
+                    holder.version.map { },
+                    resume.generation.map { },
+                    bus.get().events(CELL_CONTEXT_FILTER).map { },
+                ).conflate().collect { tracking.onSignal() }
+            }
+        }
+    }
 
     @Provides
     @IntoSet
@@ -177,7 +282,9 @@ object BaselineWiringModule {
                 bus.get().events(EventFilter(types = FEED_TYPES)).collect { samples.onEvent(it) }
             }
             guarded(scope, "The observed time of the baselines stopped.") {
-                // No timer: the observed time moves at each app event and at each bus event.
+                // No timer: the observed time moves at each app event and at each cell, registration
+                // or position event. A tick adds the whole time since the last tick, so a quiet
+                // bus loses no observed time.
                 val observe = {
                     samples.tick(
                         System.currentTimeMillis(),
@@ -189,7 +296,7 @@ object BaselineWiringModule {
                     // the phone unlocks, the bridge session comes up.
                     launch { resume.generation.collect { observe() } }
                     var lastTickMs = Long.MIN_VALUE
-                    bus.get().events(EventFilter.ALL).collect {
+                    bus.get().events(CELL_CONTEXT_FILTER).collect {
                         val now = SystemClock.elapsedRealtime()
                         // At most one tick a second, however many events come.
                         if (lastTickMs == Long.MIN_VALUE || now - lastTickMs >= MIN_TICK_SPACING_MS) {
@@ -232,6 +339,22 @@ object BaselineWiringModule {
         EventType.MODEM_CRASH,
         EventType.MONITORING_GAP,
     )
+
+    /**
+     * The events that can change the serving network, the tracking area or the position: the only
+     * events that the area learning and the observed time follow. Every other event type is not
+     * delivered to these two collectors, so a busy bus costs them nothing.
+     */
+    internal val CELL_CONTEXT_TYPES: Set<EventType> = setOf(
+        EventType.CELL_OBSERVED,
+        EventType.SYSTEM_INFO_OBSERVED,
+        EventType.NET_TYPE_CHANGED,
+        EventType.REGISTRATION_STATE,
+        EventType.SIM_CHANGED,
+        EventType.POSITION_OBSERVED,
+    )
+
+    private val CELL_CONTEXT_FILTER: EventFilter = EventFilter(types = CELL_CONTEXT_TYPES)
 
     /** The most often that bus events move the observed time: a debounce, not a poll. */
     private const val MIN_TICK_SPACING_MS: Long = 1_000L

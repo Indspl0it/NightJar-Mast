@@ -15,8 +15,9 @@ import dev.nightjar.mast.correlation.notify.NotificationIntent
  * - A silent intent (also a heads-up held back by the per-SIM limit) is posted as a quiet alert.
  * - A back-to-normal intent resolves the alert of the incident.
  *
- * The intent names the incident type only through the title key of its card, so [typeOfTitle]
- * maps it back. A key that no card has gives the general info texts.
+ * The intent carries the incident type. An intent without it names the type only through the title
+ * key of its card, so [typeOfTitle] maps it back. A key that no card has gives the texts of the
+ * integrity type.
  */
 internal class IncidentAlertPort(
     private val notifier: Notifier,
@@ -29,7 +30,7 @@ internal class IncidentAlertPort(
             IntentKind.HEADS_UP, IntentKind.SILENT -> notifier.post(
                 AlertRequest(
                     incidentId = intent.incidentId,
-                    type = typeOfTitle(intent.titleKey) ?: IncidentType.INFO_ONLY,
+                    type = intent.incidentType ?: typeOfTitle(intent.titleKey) ?: IncidentType.DEVICE_INTEGRITY,
                     verdict = intent.verdict,
                     sim = intent.sim,
                     openedMs = intent.atMs.coerceAtLeast(0L),

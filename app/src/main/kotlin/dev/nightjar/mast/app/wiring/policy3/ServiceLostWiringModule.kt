@@ -13,14 +13,18 @@ import dev.nightjar.mast.alerts.system.SelfAlertGate
 import dev.nightjar.mast.app.wiring.startup.AppStartOrder
 import dev.nightjar.mast.app.wiring.startup.AppStartScope
 import dev.nightjar.mast.app.wiring.startup.AppStartTask
+import dev.nightjar.mast.app.wiring.towers.UntrustedTowerMarks
 import dev.nightjar.mast.core.api.event.EventBus
 import dev.nightjar.mast.core.api.service.control.PolicyEngineApi
+import dev.nightjar.mast.dal.api.plugin.SimSlot
+import dev.nightjar.mast.enforcement.actions.support.ReactiveTriggerSource
 import dev.nightjar.mast.enforcement.restore.RestoreEverything
 import dev.nightjar.mast.enforcement.restore.RestoreStatus
 import dev.nightjar.mast.enforcement.runtime.RadioMechanisms
 import dev.nightjar.mast.policy.reconcile.servicelost.RadioChangeReverter
 import dev.nightjar.mast.policy.reconcile.servicelost.ServiceLostNotices
 import dev.nightjar.mast.policy.reconcile.servicelost.ServiceLostWatcher
+import dev.nightjar.mast.policy.triggers.untrusted.UntrustedTowerTrigger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import javax.inject.Provider
@@ -31,7 +35,8 @@ import javax.inject.Singleton
  * one quiet notice with the action "Put it back". NightJar repairs nothing by itself. The watch
  * starts with the app and runs only on events. The put-back runs on the tap of the user. It first
  * turns the features off in the settings of the user, then reverts them, so the reconciler does
- * not apply them again in between. A put-back that fails is reported and the notice stays.
+ * not apply them again in between. A put-back that fails is reported and the notice stays. The watch
+ * skips a cell avoid change only while the automatic tower block is the trigger in use for that SIM.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -75,7 +80,25 @@ object ServiceLostWiringModule {
     fun serviceLostWatcher(
         bus: EventBus,
         notices: ServiceLostNotices,
-    ): ServiceLostWatcher = ServiceLostWatcher(bus = bus, notices = notices)
+        marks: Provider<UntrustedTowerMarks>,
+    ): ServiceLostWatcher = ServiceLostWatcher(
+        bus = bus,
+        notices = notices,
+        ignoresChange = { featureId, sim -> isAppBlockChange(marks.get(), featureId, sim) },
+    )
+
+    /**
+     * True when the change of [featureId] on [sim] comes from the automatic tower block of the app.
+     * That block lifts itself and tells the user itself, so the cell avoid is not the cause of a
+     * loss. The mark of the user wins over the app block, so a change counts as the app block only
+     * while the trigger in use for that SIM is the app block. A loss that the own mark of the user
+     * caused still gets its notice.
+     */
+    internal fun isAppBlockChange(marks: ReactiveTriggerSource, featureId: String, sim: Int): Boolean {
+        if (featureId != UntrustedTowerTrigger.FEATURE) return false
+        val trigger = marks.active(featureId, SimSlot(sim)) ?: return false
+        return trigger.id.startsWith(UntrustedTowerMarks.APP_BLOCK_ID_PREFIX)
+    }
 
     @Provides
     @IntoSet

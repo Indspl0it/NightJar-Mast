@@ -10,11 +10,12 @@ class BaselinesConfigReaderTest {
     private val defaults = BaselineConfig()
 
     @Test
-    fun `the shipped config gives 7 learning days and a drift weight of 0 1`() {
+    fun `the shipped config gives 3 learning days and a drift weight of 0 1`() {
         val text = RepoFiles.find("core/detection/src/main/assets/${BaselinesConfigReader.ASSET}").readText()
         val read = BaselinesConfigReader.parse(text)
         assertEquals(emptyList(), read.problems)
-        assertEquals(7, read.config.learningDays)
+        assertEquals(3, read.config.learningDays)
+        assertEquals(BaselineConfig.DEFAULT_LEARNING_DAYS, read.config.learningDays)
         assertEquals(0.1, read.config.ewmaAlphaPerDay)
     }
 

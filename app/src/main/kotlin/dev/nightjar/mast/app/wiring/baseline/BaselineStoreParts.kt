@@ -26,4 +26,8 @@ class BaselineStoreSink(private val store: BaselineStore) : BaselineSink {
     override fun incidentClosed(iccidHash: String, id: IncidentId, verdict: Verdict?) {
         store.incidentClosed(iccidHash, id, verdict)
     }
+
+    override fun incidentsReconciled() {
+        store.incidentsReconciled()
+    }
 }

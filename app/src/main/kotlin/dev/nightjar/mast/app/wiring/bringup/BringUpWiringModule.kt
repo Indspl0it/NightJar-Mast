@@ -38,6 +38,9 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
+import dev.nightjar.mast.hook.host.HookHost
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Provider
 import javax.inject.Singleton
@@ -209,6 +212,8 @@ object BringUpWiringModule {
         scope = scope,
         resume = resume,
         install = installFacts.facts,
+        // A hook that installs after the first probe supplies its capability only at the next probe.
+        probeTriggers = HookHost.hub.processes.map { processes -> processes.map { it.processName to it.hookIds } }.distinctUntilChanged(),
         log = object : ProviderRunner.RunnerLog {
             override fun info(message: String) {
                 NjLog.i(TAG, message)

@@ -6,8 +6,16 @@ import dev.nightjar.mast.core.api.fakes.plugin.FakeEventBus
 import dev.nightjar.mast.core.api.fakes.store.FakeCellStore
 import dev.nightjar.mast.core.api.fakes.store.FakeIncidentStore
 import dev.nightjar.mast.core.api.fakes.store.FakeSampleStore
+import dev.nightjar.mast.core.api.fakes.store.FakeTowerStateStore
 import dev.nightjar.mast.core.api.fakes.store.FakeTowerStore
+import dev.nightjar.mast.app.wiring.towers.testFinding
+import dev.nightjar.mast.app.wiring.towers.testIncident
+import dev.nightjar.mast.core.api.model.AreaKey
 import dev.nightjar.mast.core.api.model.CellKeys
+import dev.nightjar.mast.core.api.model.detection.SignalClass
+import dev.nightjar.mast.core.api.model.tower.TowerState
+import dev.nightjar.mast.core.api.model.tower.TowerStateSetter
+import dev.nightjar.mast.core.api.read.TrustReason
 import dev.nightjar.mast.core.api.model.detection.IncidentType
 import dev.nightjar.mast.core.api.model.detection.Verdict
 import dev.nightjar.mast.core.api.model.entity.CellRole
@@ -20,6 +28,7 @@ import dev.nightjar.mast.core.api.read.TowerDetail
 import dev.nightjar.mast.core.api.read.TowerFilter
 import dev.nightjar.mast.core.api.read.TrustCheckKind
 import dev.nightjar.mast.core.api.read.fakes.DesignSeed
+import dev.nightjar.mast.core.api.store.CellStore
 import dev.nightjar.mast.core.api.store.NeighbourEvidence
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import java.time.LocalDate
@@ -51,21 +60,23 @@ class StoreTowerReaderTest {
     private val dbLat = 18.5090
     private val dbLon = 73.8000
 
-    private class Rig(scope: TestScope, now: Long) {
+    private class Rig(scope: TestScope, now: Long, zone: ZoneOffset) {
         val samples = FakeSampleStore()
-        val cells = FakeCellStore()
+        val cells = FakeCellStore(zone)
         val towers = FakeTowerStore()
         val incidents = FakeIncidentStore()
+        val states = FakeTowerStateStore()
         val radio = LiveRadioState(FakeEventBus(), scope.backgroundScope, { now })
     }
 
-    private fun TestScope.rig() = Rig(this, now)
+    private fun TestScope.rig() = Rig(this, now, zone)
 
-    private fun Rig.reader(fixes: List<PhoneFix> = emptyList()) = StoreTowerReader(
+    private fun Rig.reader(fixes: List<PhoneFix> = emptyList(), cellStore: CellStore = cells) = StoreTowerReader(
         samples = samples,
-        cells = cells,
+        cells = cellStore,
         towers = towers,
         incidents = incidents,
+        towerStates = states,
         radio = radio,
         clock = { now },
         changes = TestTableChanges(),
@@ -441,6 +452,266 @@ class StoreTowerReaderTest {
         val list = rig.reader().towers(TowerFilter.NEW, TimeSpan(startOfToday, now)).first()
 
         assertThat(list.map { it.tower.cellKey }).containsExactly(freshKey)
+    }
+
+    // ----- The state of a tower.
+
+    /** One sighting of [key] on each of the days before today in [daysAgo], with no position fix. */
+    private suspend fun Rig.sightOnDays(key: String, vararg daysAgo: Int) {
+        for (d in daysAgo) cells.upsertSighting(CellSighting(startOfToday - d * DAY_MS + HOUR_MS, sim0, key, CellRole.SERVING))
+    }
+
+    private suspend fun Rig.markUser(key: String, stage: String) = towers.upsertAll(
+        listOf(TowerRecord(radio = NetType.NET_TYPE_LTE, mcc = 1, mnc = 1, area = 1234L, cid = 5678L, trust = "{\"user\":\"$stage\"}")),
+    )
+
+    private suspend fun Rig.alertOn(key: String, verdict: Verdict, vararg classes: SignalClass) {
+        val signals = classes.mapIndexed { i, c -> testFinding(c, "signal-$i", key) }
+        incidents.upsert(testIncident(verdict, listOf(key), signals))
+    }
+
+    @Test
+    fun aTowerSeenOnThreeCalendarDaysWithoutAnyPositionFixIsKnown() = runTest {
+        val rig = rig()
+        rig.sightOnDays(lteKey, 3, 2, 1)
+
+        val detail = rig.detail(lteKey)
+
+        assertThat(detail.tower.state).isEqualTo(TowerState.KNOWN)
+        assertThat(detail.tower.stateSetBy).isEqualTo(TowerStateSetter.APP)
+        assertThat(detail.trustReason).isEqualTo(TrustReason.FAMILIAR)
+        assertThat(detail.seenDays).isEqualTo(3)
+    }
+
+    @Test
+    fun aTowerSeenOnTwoDaysIsNewAndManySightingsOnOneDayCountOnce() = runTest {
+        val rig = rig()
+        rig.sightOnDays(lteKey, 1)
+        repeat(40) { i -> rig.cells.upsertSighting(CellSighting(startOfToday + i * 1_000L, sim0, lteKey, CellRole.SERVING)) }
+
+        val detail = rig.detail(lteKey)
+
+        assertThat(detail.seenDays).isEqualTo(2)
+        assertThat(detail.tower.state).isEqualTo(TowerState.NEW)
+        assertThat(detail.trustReason).isEqualTo(TrustReason.NEW_CELL)
+    }
+
+    @Test
+    fun aTowerThePhoneNeverSawHasNoState() = runTest {
+        val rig = rig()
+        rig.sampleRun(lteKey, now - 20 * 60_000L, now - 10_000L)
+
+        val detail = rig.detail(nrKey)
+
+        assertThat(detail.tower.state).isNull()
+        assertThat(detail.trustReason).isEqualTo(TrustReason.NOT_SEEN)
+    }
+
+    @Test
+    fun oneStrongSignalMakesTheTowerSuspect() = runTest {
+        val rig = rig()
+        rig.sightOnDays(lteKey, 5, 4, 3)
+        rig.alertOn(lteKey, Verdict.WORTH_A_LOOK, SignalClass.STRONG)
+
+        val detail = rig.detail(lteKey)
+
+        assertThat(detail.tower.state).isEqualTo(TowerState.SUSPECT)
+        assertThat(detail.trustReason).isEqualTo(TrustReason.SUSPECT_EVIDENCE)
+    }
+
+    @Test
+    fun strongAndMediumSignalsMakeTheTowerUntrusted() = runTest {
+        val rig = rig()
+        rig.sightOnDays(lteKey, 5, 4, 3)
+        rig.alertOn(lteKey, Verdict.LIKELY_ATTACK, SignalClass.STRONG, SignalClass.MEDIUM)
+
+        val detail = rig.detail(lteKey)
+
+        assertThat(detail.tower.state).isEqualTo(TowerState.UNTRUSTED)
+        assertThat(detail.tower.stateSetBy).isEqualTo(TowerStateSetter.APP)
+        assertThat(detail.trustReason).isEqualTo(TrustReason.LINKED_INCIDENT)
+    }
+
+    @Test
+    fun anInfoIncidentDoesNotChangeTheState() = runTest {
+        val rig = rig()
+        rig.sightOnDays(lteKey, 5, 4, 3)
+        rig.alertOn(lteKey, Verdict.INFO, SignalClass.STRONG, SignalClass.STRONG)
+
+        assertThat(rig.detail(lteKey).tower.state).isEqualTo(TowerState.KNOWN)
+    }
+
+    @Test
+    fun theStoredAppMarkKeepsTheTowerUntrustedWhenNoEvidenceIsLeftAndShowsItsArea() = runTest {
+        val rig = rig()
+        rig.sightOnDays(lteKey, 5, 4, 3)
+        val area = AreaKey.gps(42.605, -5.603)
+        rig.states.markUntrustedByApp(lteKey, area, now - DAY_MS)
+
+        val detail = rig.detail(lteKey)
+
+        assertThat(detail.tower.state).isEqualTo(TowerState.UNTRUSTED)
+        assertThat(detail.tower.stateSetBy).isEqualTo(TowerStateSetter.APP)
+        assertThat(detail.trustReason).isEqualTo(TrustReason.APP_UNTRUSTED)
+        assertThat(detail.stateAreaKey).isEqualTo(area)
+    }
+
+    @Test
+    fun theUsersTrustedMarkWinsOverTheAppMarkAndOverEvidence() = runTest {
+        val rig = rig()
+        rig.sightOnDays(lteKey, 1)
+        rig.alertOn(lteKey, Verdict.LIKELY_ATTACK, SignalClass.STRONG, SignalClass.STRONG)
+        rig.states.markUntrustedByApp(lteKey, null, now - DAY_MS)
+        rig.markUser(lteKey, "trusted")
+
+        val detail = rig.detail(lteKey)
+
+        assertThat(detail.tower.state).isEqualTo(TowerState.KNOWN)
+        assertThat(detail.tower.stateSetBy).isEqualTo(TowerStateSetter.USER)
+        assertThat(detail.trustReason).isEqualTo(TrustReason.USER_TRUSTED)
+    }
+
+    @Test
+    fun theUsersUntrustedMarkWinsOverAKnownTower() = runTest {
+        val rig = rig()
+        rig.sightOnDays(lteKey, 5, 4, 3)
+        rig.markUser(lteKey, "untrusted")
+
+        val detail = rig.detail(lteKey)
+
+        assertThat(detail.tower.state).isEqualTo(TowerState.UNTRUSTED)
+        assertThat(detail.tower.stateSetBy).isEqualTo(TowerStateSetter.USER)
+        assertThat(detail.stateAreaKey).isNull()
+    }
+
+    @Test
+    fun theListCarriesTheStateOfEachTower() = runTest {
+        val rig = rig()
+        val known = CellKeys.global("lte", "001", "01", 1234L, 6001L)
+        val fresh = CellKeys.global("lte", "001", "01", 1234L, 6002L)
+        val bad = CellKeys.global("lte", "001", "01", 1234L, 6003L)
+        rig.sampleRun(known, now - 60 * 60_000L, now - 50 * 60_000L)
+        rig.sampleRun(fresh, now - 45 * 60_000L, now - 40 * 60_000L)
+        rig.sampleRun(bad, now - 35 * 60_000L, now - 30 * 60_000L)
+        rig.sightOnDays(known, 3, 2, 1)
+        rig.sightOnDays(fresh, 1)
+        rig.states.markUntrustedByApp(bad, null, now - 1_000L)
+
+        val list = rig.reader().towers(TowerFilter.ALL, TimeSpan(startOfToday, now)).first()
+
+        assertThat(list.associate { it.tower.cellKey to it.tower.state })
+            .containsExactly(known, TowerState.KNOWN, fresh, TowerState.NEW, bad, TowerState.UNTRUSTED)
+        assertThat(list.single { it.tower.cellKey == bad }.trustReason).isEqualTo(TrustReason.APP_UNTRUSTED)
+    }
+
+    // ----- One evidence source, one grouped read of the days.
+
+    /** A cell store that counts how the calendar days are read. */
+    private class CountingCells(private val inner: CellStore) : CellStore by inner {
+        var singleDayReads = 0
+        var groupedDayReads = 0
+
+        override suspend fun seenDays(cellKey: String): Int {
+            singleDayReads++
+            return inner.seenDays(cellKey)
+        }
+
+        override suspend fun seenDaysOf(cellKeys: Collection<String>): Map<String, Int> {
+            groupedDayReads++
+            return inner.seenDaysOf(cellKeys)
+        }
+    }
+
+    @Test
+    fun theListReadsTheDaysOfAllItsTowersWithOneGroupedRead() = runTest {
+        val rig = rig()
+        val keys = (1L..5L).map { CellKeys.global("lte", "001", "01", 1234L, 7000L + it) }
+        keys.forEachIndexed { i, key ->
+            rig.sampleRun(key, now - 60 * 60_000L + i * 60_000L, now - 50 * 60_000L + i * 60_000L)
+        }
+        rig.sightOnDays(keys[0], 3, 2, 1)
+        val counting = CountingCells(rig.cells)
+
+        val list = rig.reader(cellStore = counting).towers(TowerFilter.ALL, TimeSpan(startOfToday, now)).first()
+
+        assertThat(list).hasSize(5)
+        assertThat(counting.groupedDayReads).isEqualTo(1)
+        assertThat(counting.singleDayReads).isEqualTo(0)
+        assertThat(list.first { it.tower.cellKey == keys[0] }.tower.state).isEqualTo(TowerState.KNOWN)
+        assertThat(list.first { it.tower.cellKey == keys[1] }.tower.state).isEqualTo(TowerState.NEW)
+    }
+
+    @Test
+    fun theListCountsTheAlertIncidentsOutsideItsSpanLikeTheTowerScreenDoes() = runTest {
+        val rig = rig()
+        rig.sampleRun(lteKey, now - 60 * 60_000L, now - 50 * 60_000L)
+        rig.sightOnDays(lteKey, 5, 4, 3)
+        // The incident started long before the span of the list (testIncident starts at time 1 000).
+        rig.alertOn(lteKey, Verdict.LIKELY_ATTACK, SignalClass.STRONG, SignalClass.MEDIUM)
+
+        val list = rig.reader().towers(TowerFilter.ALL, TimeSpan(startOfToday, now)).first()
+        val detail = rig.detail(lteKey)
+
+        assertThat(list.single().tower.state).isEqualTo(TowerState.UNTRUSTED)
+        assertThat(list.single().tower.state).isEqualTo(detail.tower.state)
+        assertThat(list.single().trustReason).isEqualTo(detail.trustReason)
+    }
+
+    @Test
+    fun aUserDecisionHidesTheOlderEvidenceInTheListAndOnTheScreen() = runTest {
+        val rig = rig()
+        rig.sampleRun(lteKey, now - 60 * 60_000L, now - 50 * 60_000L)
+        rig.sightOnDays(lteKey, 5, 4, 3)
+        rig.alertOn(lteKey, Verdict.LIKELY_ATTACK, SignalClass.STRONG, SignalClass.MEDIUM)
+        rig.states.recordUserDecision(lteKey, now - HOUR_MS)
+
+        val list = rig.reader().towers(TowerFilter.ALL, TimeSpan(startOfToday, now)).first()
+        val detail = rig.detail(lteKey)
+
+        assertThat(list.single().tower.state).isEqualTo(TowerState.KNOWN)
+        assertThat(detail.tower.state).isEqualTo(TowerState.KNOWN)
+        assertThat(detail.tower.stateSetBy).isEqualTo(TowerStateSetter.APP)
+        assertThat(detail.trustReason).isEqualTo(TrustReason.FAMILIAR)
+    }
+
+    @Test
+    fun evidenceThatIsNewerThanTheUserDecisionCountsAgain() = runTest {
+        val rig = rig()
+        rig.sampleRun(lteKey, now - 60 * 60_000L, now - 50 * 60_000L)
+        rig.sightOnDays(lteKey, 5, 4, 3)
+        rig.states.recordUserDecision(lteKey, now - 2 * HOUR_MS)
+        val newer = now - HOUR_MS
+        rig.incidents.upsert(
+            testIncident(
+                Verdict.LIKELY_ATTACK,
+                listOf(lteKey),
+                listOf(
+                    testFinding(SignalClass.STRONG, "late-1", lteKey, tsEpochMs = newer),
+                    testFinding(SignalClass.STRONG, "late-2", lteKey, tsEpochMs = newer),
+                ),
+                startMs = newer,
+            ),
+        )
+
+        val list = rig.reader().towers(TowerFilter.ALL, TimeSpan(startOfToday, now)).first()
+        val detail = rig.detail(lteKey)
+
+        assertThat(list.single().tower.state).isEqualTo(TowerState.UNTRUSTED)
+        assertThat(detail.tower.state).isEqualTo(TowerState.UNTRUSTED)
+    }
+
+    @Test
+    fun aUserDecisionRowAloneNeverGivesAState() = runTest {
+        val rig = rig()
+        rig.sightOnDays(lteKey, 1)
+        rig.states.recordUserDecision(lteKey, now - HOUR_MS)
+
+        val detail = rig.detail(lteKey)
+
+        // The row is a time, not a mark: the state comes from the days and the evidence.
+        assertThat(detail.tower.state).isEqualTo(TowerState.NEW)
+        assertThat(detail.tower.stateSetBy).isEqualTo(TowerStateSetter.APP)
+        assertThat(detail.stateAreaKey).isNull()
     }
 
     private companion object {

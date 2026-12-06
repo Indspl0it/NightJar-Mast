@@ -3,11 +3,18 @@ package dev.nightjar.mast.app.wiring.readers
 import dev.nightjar.mast.app.wiring.readmodels.LiveRadioState
 import dev.nightjar.mast.app.wiring.readmodels.RadioFold
 import dev.nightjar.mast.app.wiring.readmodels.readsOnChange
-import dev.nightjar.mast.context.twog.PlaceKeys
+import dev.nightjar.mast.app.wiring.towers.TowerEvidenceCounter
+import dev.nightjar.mast.core.api.model.AreaKey
 import dev.nightjar.mast.core.api.model.CellKeys
 import dev.nightjar.mast.core.api.model.entity.CellSample
-import dev.nightjar.mast.core.api.model.entity.CellSighting
 import dev.nightjar.mast.core.api.model.entity.TowerRecord
+import dev.nightjar.mast.core.api.model.tower.TowerEvidence
+import dev.nightjar.mast.core.api.model.tower.TowerState
+import dev.nightjar.mast.core.api.model.tower.TowerStateMark
+import dev.nightjar.mast.core.api.model.tower.TowerStateResult
+import dev.nightjar.mast.core.api.model.tower.TowerStateRules
+import dev.nightjar.mast.core.api.model.tower.TowerStateSetter
+import dev.nightjar.mast.core.api.model.tower.UserTowerMark
 import dev.nightjar.mast.core.api.read.MapPosition
 import dev.nightjar.mast.core.api.read.MapTower
 import dev.nightjar.mast.core.api.read.TimeSpan
@@ -15,7 +22,6 @@ import dev.nightjar.mast.core.api.read.TowerDetail
 import dev.nightjar.mast.core.api.read.TowerFilter
 import dev.nightjar.mast.core.api.read.TowerReader
 import dev.nightjar.mast.core.api.read.TowerRef
-import dev.nightjar.mast.core.api.read.TowerTrust
 import dev.nightjar.mast.core.api.read.TowerUse
 import dev.nightjar.mast.core.api.read.TrustCheck
 import dev.nightjar.mast.core.api.read.TrustCheckKind
@@ -28,6 +34,7 @@ import dev.nightjar.mast.core.api.store.IncidentStore
 import dev.nightjar.mast.core.api.store.NeighbourEvidence
 import dev.nightjar.mast.core.api.store.SampleStore
 import dev.nightjar.mast.core.api.store.TowerKey
+import dev.nightjar.mast.core.api.store.TowerStateStore
 import dev.nightjar.mast.core.api.store.TowerStore
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.store.radio.TableChanges
@@ -95,70 +102,18 @@ internal class TowerUseFold private constructor(
     }
 }
 
-/**
- * The trust of one tower from this phone's own history. Pure, for tests.
- *
- * - The user marked it as trusted: [TowerTrust.TRUSTED]. The user's choice wins.
- * - The user marked it as untrusted: [TowerTrust.UNTRUSTED]. The user's choice wins.
- * - Named by a Suspicious or Threat incident ([linked]; an Info incident does not count): [TowerTrust.UNTRUSTED].
- * - Never seen: [TowerTrust.UNKNOWN].
- * - Familiar: seen at one place on at least [FAMILIAR_DAYS] separate days ([familiarDays]), so
- *   [TowerTrust.TRUSTED] (known). Otherwise [TowerTrust.NEW].
- */
-internal fun towerTrust(
-    userTrusted: Boolean,
-    linked: Boolean,
-    seen: Boolean,
-    familiarDays: Int,
-    userUntrusted: Boolean = false,
-): TowerTrust = when {
-    userUntrusted -> TowerTrust.UNTRUSTED
-    userTrusted -> TowerTrust.TRUSTED
-    linked -> TowerTrust.UNTRUSTED
-    !seen -> TowerTrust.UNKNOWN
-    familiarDays >= FAMILIAR_DAYS -> TowerTrust.TRUSTED
-    else -> TowerTrust.NEW
+/** The user's own mark in the trust column of a tower, or null when the user made none. */
+internal fun userMarkOf(trust: String?): UserTowerMark? = when {
+    userUntrusted(trust) -> UserTowerMark.UNTRUSTED
+    userTrusted(trust) -> UserTowerMark.TRUSTED
+    else -> null
 }
-
-/** Why [towerTrust] gives its value for the same inputs. Pure, for tests. */
-internal fun towerTrustReason(
-    userTrusted: Boolean,
-    linked: Boolean,
-    seen: Boolean,
-    familiarDays: Int,
-    userUntrusted: Boolean = false,
-): TrustReason = when {
-    userUntrusted -> TrustReason.USER_UNTRUSTED
-    userTrusted -> TrustReason.USER_TRUSTED
-    linked -> TrustReason.LINKED_INCIDENT
-    !seen -> TrustReason.NOT_SEEN
-    familiarDays >= FAMILIAR_DAYS -> TrustReason.FAMILIAR
-    else -> TrustReason.NEW_CELL
-}
-
-/**
- * The most separate days on which the phone saw the cell at one place. A place is the geohash-7
- * cell of the sighting position; a day is the calendar day in [zone]. Sightings without a
- * position do not count. Pure, for tests.
- */
-internal fun familiarDays(sightings: List<CellSighting>, zone: ZoneId): Int = sightings
-    .mapNotNull { s ->
-        val lat = s.lat ?: return@mapNotNull null
-        val lon = s.lon ?: return@mapNotNull null
-        val place = PlaceKeys.geohash(lat, lon, PlaceKeys.PRECISION) ?: return@mapNotNull null
-        place to Instant.ofEpochMilli(s.tsMs).atZone(zone).toLocalDate()
-    }
-    .groupBy({ it.first }, { it.second })
-    .maxOfOrNull { (_, days) -> days.toSet().size } ?: 0
 
 /** True when the trust column of a tower holds the user's "trusted" choice. */
 internal fun userTrusted(trust: String?): Boolean = TowerTrustJson.userTrusted(trust)
 
 /** True when the trust column of a tower holds the user's "untrusted" choice. */
 internal fun userUntrusted(trust: String?): Boolean = TowerTrustJson.userUntrusted(trust)
-
-/** A cell is familiar at a place after this many separate days there. */
-internal const val FAMILIAR_DAYS: Int = 3
 
 /** One own position fix, as the distance check needs it. */
 internal data class PhoneFix(
@@ -174,9 +129,12 @@ internal data class PhoneFix(
  *
  * - [towers]: each serving cell of the span, with its position from the own tower row when
  *   NightJar has one (the cell position step fills it from own fixes). "New" keeps cells first
- *   seen in the span, "alerts" keeps cells linked to an incident. Each tower has its trust (see
- *   [towerTrust]), so a known tower shows as known. At most [MAX_TOWERS]. The records and the cell
- *   data positions of the list are read in a few batches, not one by one.
+ *   seen in the span, "alerts" keeps cells linked to an incident. Each tower has its state (see
+ *   [TowerStateRules]): new or known by the calendar days of its sightings (with or without a position
+ *   fix), suspect or untrusted by the evidence of the incidents that name it, and the user's own mark
+ *   over all of it. An untrusted mark that the app stored stays until the user removes it. At most
+ *   [MAX_TOWERS]. The records, the stored marks and the cell data positions of the list are read in a
+ *   few batches, not one by one.
  * - [tower]: the record, the linked incidents and the uses of the last [USE_WINDOW_MS], and the
  *   trust checks (see [CellChecks]):
  *   - seen before: from the oldest sighting, so a cell with many sightings still finds its first one.
@@ -199,6 +157,7 @@ class StoreTowerReader internal constructor(
     private val cells: CellStore,
     private val towers: TowerStore,
     private val incidents: IncidentStore,
+    private val towerStates: TowerStateStore,
     private val radio: LiveRadioState,
     private val clock: () -> Long,
     private val changes: TableChanges,
@@ -208,7 +167,6 @@ class StoreTowerReader internal constructor(
     private val fixes: suspend (fromMs: Long, toMs: Long) -> List<PhoneFix> = { _, _ -> emptyList() },
 ) : TowerReader {
 
-    private val familiarCache = ConcurrentHashMap<String, Pair<Long, Int>>()
     private val firstFixCache = ConcurrentHashMap<String, Pair<Double, Double>>()
 
     override fun tower(cellKey: String): Flow<TowerDetail?> {
@@ -276,9 +234,8 @@ class StoreTowerReader internal constructor(
                 }
             }
         }
-        val spanIncidents = incidents.list(span.startMs, span.endMs, MAX_INCIDENTS)
-        val linked = linkedTypesOf(spanIncidents)
-        val strong = strongCellsOf(spanIncidents)
+        // The incidents of the span say which towers the span links to an incident. They need no findings.
+        val linked = linkedTypesOf(incidents.listSummaries(span.startMs, span.endMs, MAX_INCIDENTS))
         val kept = ArrayList<Candidate>()
         for ((key, sample) in firstSeen.entries.sortedBy { it.value.tsMs }) {
             if (kept.size >= MAX_TOWERS) break
@@ -294,7 +251,13 @@ class StoreTowerReader internal constructor(
         val towerKeys = kept.mapNotNull { towerKeyOf(it.key) }.distinct()
         val records = towers.getAll(towerKeys)
         val databases = towers.databasePositions(towerKeys)
-        val now = clock()
+        val keys = kept.map { it.key }
+        val marks = towerStates.marks(keys)
+        // One read of the calendar days for the whole list, not one for each tower.
+        val days = cells.seenDaysOf(keys)
+        // The evidence is the same as on the tower screen and in the recorder: every alert incident of the
+        // store, not only the incidents of the span. A tower with a user decision counts only newer evidence.
+        val evidence = evidenceOf(marks.values)
         val out = ArrayList<MapTower>(kept.size)
         for (candidate in kept) {
             val key = candidate.key
@@ -302,11 +265,12 @@ class StoreTowerReader internal constructor(
             val towerKey = towerKeyOf(key)
             val record = towerKey?.let { records[it] }
             val database = towerKey?.let { databases[it] }
-            val (trust, reason) = trustAndReason(key, record, key in strong, now)
+            // A cell of the list came from the samples of the span, so the phone saw it.
+            val resolved = resolveState(record, evidence[key] ?: TowerEvidence(), marks[key], days[key] ?: 0, seen = true)
             val timingType = timingTypeOf(key, sample.netType)
             val placed = placementOf(key, key, sample, record, timingType, database)
             out += MapTower(
-                tower = candidate.ref.copy(trust = trust),
+                tower = resolved.apply(candidate.ref),
                 lat = placed?.lat,
                 lon = placed?.lon,
                 rangeM = record?.rangeM?.takeIf { it >= 0 },
@@ -317,7 +281,7 @@ class StoreTowerReader internal constructor(
                 band = sample.band,
                 seenFromMs = sample.tsMs,
                 seenToMs = record?.lastSeenMs?.takeIf { it >= sample.tsMs },
-                trustReason = reason,
+                trustReason = resolved.reason,
                 incidentType = linked[key],
             )
         }
@@ -367,10 +331,12 @@ class StoreTowerReader internal constructor(
         val uses = ArrayList(usesAt(now))
         val keyType = uses.lastOrNull()?.netType ?: CellKeys.toProto(cellKey)?.net_type?.takeIf { RadioFold.known(it) }
         val ref = RadioFold.towerRef(cellKey, keyType) ?: return null
-        val linkedIncidentList = incidents.list(0L, now, MAX_INCIDENTS)
-            .filter { incident -> incident.cells.any { CellKeys.fromProto(it) == cellKey } }
+        // The incidents of this cell, with no findings: the list, the checks and the incident type need none.
+        val linkedIncidentList = incidents.incidentsForCell(cellKey, MAX_INCIDENTS)
         val linked = linkedIncidentList.map { it.id }.distinct()
-        val strongLinked = linkedIncidentList.any { it.verdict != Verdict.INFO }
+        val mark = towerStates.mark(cellKey)
+        // The same evidence source as the list and the recorder (see evidenceOf).
+        val towerEvidence = evidenceOf(listOfNotNull(mark))[cellKey] ?: TowerEvidence()
         val record = recordOf(cellKey)
         val lastUse = uses.maxByOrNull { it.span.endMs }
         // The timing unit follows the cell, not the connection: an LTE anchor cell of a 5G connection
@@ -392,7 +358,7 @@ class StoreTowerReader internal constructor(
             ),
         )
         val firstSeen = listOfNotNull(firstSeenMsOf(cellKey), record?.firstSeenMs, uses.minOfOrNull { it.span.startMs }).minOrNull()
-        val evidence = lastUse?.let { use ->
+        val neighbourEvidence = lastUse?.let { use ->
             samples.neighbourEvidence(
                 use.sim,
                 cellKey,
@@ -402,19 +368,21 @@ class StoreTowerReader internal constructor(
         } ?: NeighbourEvidence.UNKNOWN
         // Every neighbour that Android or the modem logs report becomes a stored report. Stored samples
         // of the cell with no report in the same time mean the phone saw no neighbour then.
-        val neighbourCount = CellChecks.neighbourCount(evidence, servingSampled = found.newest != null)
+        val neighbourCount = CellChecks.neighbourCount(neighbourEvidence, servingSampled = found.newest != null)
         val encryptionFailed = linkedIncidentList.any { it.type == IncidentType.ENCRYPTION_OFF && it.verdict != Verdict.INFO }
         // No band row: no profile says which bands a carrier uses, so the check would never be measured.
         val checks = listOf(
             TrustCheck(TrustCheckKind.SEEN_BEFORE, CellChecks.seenBefore(firstSeen, startOfDayMs(now))),
             TrustCheck(TrustCheckKind.DISTANCE, distance.result),
-            TrustCheck(TrustCheckKind.NEIGHBOURS, CellChecks.neighbours(evidence)),
+            TrustCheck(TrustCheckKind.NEIGHBOURS, CellChecks.neighbours(neighbourEvidence)),
             TrustCheck(TrustCheckKind.ENCRYPTION, CellChecks.encryption(ref.netType, encryptionFailed)),
         )
         val placed = placementOf(cellKey, cellKey, found.newest, record, timingType, database, found.timing)
-        val (trust, reason) = trustAndReason(cellKey, record, strongLinked, now)
+        val days = cells.seenDays(cellKey)
+        val seen = days > 0 || record?.firstSeenMs != null || cells.get(cellKey, 1).isNotEmpty()
+        val resolved = resolveState(record, towerEvidence, mark, days, seen)
         return TowerDetail(
-            tower = ref.copy(trust = trust),
+            tower = resolved.apply(ref),
             record = record,
             checks = checks,
             linkedIncidents = linked,
@@ -424,12 +392,14 @@ class StoreTowerReader internal constructor(
             positionUncertaintyM = placed?.uncertaintyM,
             position = placed?.let { MapPosition(it.lat, it.lon) },
             positionSource = placed?.source,
-            trustReason = reason,
+            trustReason = resolved.reason,
             incidentType = linkedIncidentList.maxByOrNull { it.startEpochMs }?.type,
             band = found.band,
             arfcn = found.arfcn,
             pci = found.pci,
             neighbourCount = neighbourCount,
+            seenDays = resolved.seenDays,
+            stateAreaKey = resolved.areaKey,
         )
     }
 
@@ -452,53 +422,56 @@ class StoreTowerReader internal constructor(
     }
 
     /**
-     * The cells that a Suspicious or Threat incident of the list names. An Info incident names a cell
-     * too, but it does not make the cell untrusted.
-     */
-    private fun strongCellsOf(list: List<Incident>): Set<String> {
-        val out = HashSet<String>()
-        for (incident in list) {
-            if (incident.verdict == Verdict.INFO) continue
-            incident.cells.mapNotNullTo(out, CellKeys::fromProto)
-        }
-        return out
-    }
-
-    /**
      * When the phone first saw the cell. It reads the oldest sighting, so a cell with more sightings
      * than any list limit still gives its first time.
      */
     private suspend fun firstSeenMsOf(cellKey: String): Long? = cells.firstSighting(cellKey)?.tsMs
 
-    /**
-     * The trust of [cellKey] at [nowMs]. The tower record or any stored sighting shows that the
-     * phone saw it. Familiarity counts the positioned sightings of the last [FAMILIAR_WINDOW_MS];
-     * the result is kept for [FAMILIAR_CACHE_MS], because it changes at most once a day.
-     */
-    private suspend fun trustAndReason(
-        cellKey: String,
-        record: TowerRecord?,
-        linked: Boolean,
-        nowMs: Long,
-    ): Pair<TowerTrust, TrustReason> {
-        val user = userTrusted(record?.trust)
-        val untrusted = userUntrusted(record?.trust)
-        if (user || untrusted || linked) {
-            return towerTrust(user, linked, seen = true, familiarDays = 0, userUntrusted = untrusted) to
-                towerTrustReason(user, linked, seen = true, familiarDays = 0, userUntrusted = untrusted)
-        }
-        val days = familiarDaysOf(cellKey, nowMs)
-        val seen = record?.firstSeenMs != null || days > 0 || cells.get(cellKey, 1).isNotEmpty()
-        return towerTrust(userTrusted = false, linked = false, seen = seen, familiarDays = days) to
-            towerTrustReason(userTrusted = false, linked = false, seen = seen, familiarDays = days)
+    /** The state of one tower and the facts it came from. */
+    private class Resolved(
+        val result: TowerStateResult?,
+        val seenDays: Int,
+        val areaKey: AreaKey?,
+    ) {
+        val reason: TrustReason get() = result?.reason ?: TrustReason.NOT_SEEN
+
+        /** [ref] with the state of this tower and who set it. */
+        fun apply(ref: TowerRef): TowerRef =
+            ref.copy(state = result?.state, stateSetBy = result?.setBy)
     }
 
-    private suspend fun familiarDaysOf(cellKey: String, nowMs: Long): Int {
-        familiarCache[cellKey]?.let { (atMs, days) -> if (nowMs - atMs in 0 until FAMILIAR_CACHE_MS) return days }
-        val days = familiarDays(cells.history(cellKey, (nowMs - FAMILIAR_WINDOW_MS).coerceAtLeast(0L), nowMs), zone())
-        if (familiarCache.size >= MAX_CACHED) familiarCache.clear()
-        familiarCache[cellKey] = nowMs to days
-        return days
+    /**
+     * The evidence of every tower, from the alert incidents of the store (Suspicious and Threat, the
+     * newest [MAX_INCIDENTS]). The list, the tower screen and the recorder of the app mark all count
+     * this one list in the same way (see [TowerEvidenceCounter]), so they never disagree about a tower.
+     * A tower with a user decision in [marks] counts only the evidence that is newer than the decision.
+     */
+    private suspend fun evidenceOf(marks: Collection<TowerStateMark>): Map<String, TowerEvidence> =
+        TowerEvidenceCounter.count(
+            incidents.listAlerts(0L, clock(), MAX_INCIDENTS),
+            TowerEvidenceCounter.decisionTimes(marks),
+        )
+
+    /**
+     * The state of one tower. [days] are the calendar days on which the phone saw it, one row for each
+     * day in the store, so a tower without a position fix still counts its days. [seen] is true when
+     * the phone has any record of the tower. [mark] is the row of the tower in the tower state store:
+     * an app mark stays when the evidence is gone, and only the user's own mark overrides it. A user
+     * decision row never decides a state: it only hides the older evidence (see [evidenceOf]).
+     */
+    private fun resolveState(
+        record: TowerRecord?,
+        evidence: TowerEvidence,
+        mark: TowerStateMark?,
+        days: Int,
+        seen: Boolean,
+    ): Resolved {
+        val userMark = userMarkOf(record?.trust)
+        val appUntrusted = mark != null && mark.state == TowerState.UNTRUSTED && mark.setBy == TowerStateSetter.APP
+        val result = TowerStateRules.resolve(userMark, appUntrusted, evidence, days, seen)
+        // The area of the mark shows only while the app's mark decides the state.
+        val area = mark?.areaKey?.takeIf { result?.reason == TrustReason.APP_UNTRUSTED }
+        return Resolved(result, days, area)
     }
 
     /**
@@ -586,9 +559,6 @@ class StoreTowerReader internal constructor(
         /** The same, for a fix that marks the phone as moving. */
         internal const val FIX_MOVING_GAP_MS: Long = 10_000L
 
-        /** Familiarity looks this far back. */
-        const val FAMILIAR_WINDOW_MS: Long = 90L * 24 * 3_600_000L
-        private const val FAMILIAR_CACHE_MS: Long = 3_600_000L
         private const val MAX_CACHED: Int = 4 * MAX_TOWERS
     }
 }

@@ -13,6 +13,7 @@ import dev.nightjar.mast.app.wiring.startup.AppStartScope
 import dev.nightjar.mast.app.wiring.startup.AppStartTask
 import dev.nightjar.mast.context.gates.WitnessQuery
 import dev.nightjar.mast.context.state.ContextRecord
+import dev.nightjar.mast.context.state.ContextRecords
 import dev.nightjar.mast.context.state.freshOrNull
 import dev.nightjar.mast.core.api.event.EventBus
 import dev.nightjar.mast.core.api.event.EventFilter
@@ -20,6 +21,7 @@ import dev.nightjar.mast.core.api.event.EventType
 import dev.nightjar.mast.core.api.model.detection.GateResult
 import dev.nightjar.mast.core.api.security.NjLog
 import dev.nightjar.mast.dal.api.plugin.SimSlot
+import dev.nightjar.mast.dal.api.provider.SimProvider
 import dev.nightjar.mast.detection.analyzers.second_sim_witness.SecondSimWitness
 import dev.nightjar.mast.detection.analyzers.second_sim_witness.SimView
 import kotlinx.coroutines.CancellationException
@@ -126,12 +128,124 @@ class SecondSimWitnessFeed(
 }
 
 /**
+ * Feeds the home network of each SIM from the SIM provider to the context records.
+ *
+ * The second SIM witness compares the home networks of the two SIMs, and the roaming gate compares
+ * the home network with the serving one. Without this feed the records never hold a home network,
+ * so both gates read "network unknown" on every phone, also with two active SIMs on different
+ * operators.
+ *
+ * It reads the home network of every slot at each change of the SIM provider slots, and the home
+ * network of the SIM of each registration or system information event (the SIM provider keeps the
+ * last good read in memory, so this read never blocks). A SIM that left the slot gives no home
+ * network, so its record is cleared. A read that throws keeps the old value and is counted. A failed
+ * or ended source is collected again at the next [resume] event. Nothing in here has a timer.
+ */
+class HomeNetworkFeed(
+    private val sims: () -> SimProvider,
+    private val records: () -> ContextRecords,
+    private val events: () -> Flow<NormalizedEvent>,
+    private val resume: ResumeSignal,
+) {
+    private val started = AtomicBoolean(false)
+    private val failures = AtomicLong(0L)
+
+    /** Home network reads that threw, and sources that failed or ended. */
+    val failureCount: Long get() = failures.get()
+
+    /** Starts the feed in [scope]. Returns false when it was already started. */
+    fun start(scope: CoroutineScope): Boolean {
+        if (!started.compareAndSet(false, true)) return false
+        scope.launch {
+            launch {
+                resume.runOnEachEvent(onFailure = ::noteLoss) {
+                    val provider = sims()
+                    val target = records()
+                    // The slots flow is a StateFlow: its collect never returns. The source ends only by a
+                    // cancel or a throw, and a throw reaches noteLoss through runOnEachEvent.
+                    provider.slots.collect { syncAll(provider, target) }
+                }
+            }
+            launch {
+                resume.runOnEachEvent(onFailure = ::noteLoss) {
+                    val provider = sims()
+                    val target = records()
+                    events().collect { event ->
+                        if (event.sim < 0) {
+                            syncAll(provider, target)
+                        } else {
+                            target.slots.firstOrNull { it.index == event.sim }?.let { sync(provider, target, it) }
+                        }
+                    }
+                    failures.incrementAndGet()
+                }
+            }
+        }
+        return true
+    }
+
+    private fun noteLoss(e: Exception) {
+        NjLog.w(TAG, "The home network feed lost a source.", e)
+        failures.incrementAndGet()
+    }
+
+    private suspend fun syncAll(provider: SimProvider, target: ContextRecords) {
+        for (slot in target.slots) sync(provider, target, slot)
+    }
+
+    private suspend fun sync(provider: SimProvider, target: ContextRecords, slot: SimSlot) {
+        val home = try {
+            provider.homePlmn(slot)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+            // An unreadable home network keeps the last value: unknown never clears a known value.
+            failures.incrementAndGet()
+            return
+        }
+        val record = target.record(slot)?.value ?: return
+        if (record.homePlmn != home) target.setHomePlmn(slot, home)
+    }
+
+    private companion object {
+        private const val TAG = "NightJarWitness"
+    }
+}
+
+/**
  * Wires the rule-based second SIM witness: the query of the context gates, and the event feed at
- * app start. The detection sink adds each finding (see the detection wiring).
+ * app start. The detection sink adds each finding (see the detection wiring). It also wires the
+ * feed of the home network of each SIM that the witness compares.
  */
 @Module
 @InstallIn(SingletonComponent::class)
 object SecondSimWitnessWiringModule {
+    @Provides
+    @Singleton
+    fun homeNetworkFeed(
+        sims: Provider<SimProvider>,
+        records: Provider<ContextRecords>,
+        @AnalyzerEventBus bus: Provider<EventBus>,
+        resume: ResumeSignal,
+    ): HomeNetworkFeed = HomeNetworkFeed(
+        sims = { sims.get() },
+        records = { records.get() },
+        events = { bus.get().events(SecondSimWitnessFeed.FILTER) },
+        resume = resume,
+    )
+
+    @Provides
+    @IntoSet
+    fun homeNetworkFeedTask(feed: Provider<HomeNetworkFeed>, @AppStartScope scope: CoroutineScope): AppStartTask =
+        object : AppStartTask {
+            override val name: String = HOME_FEED_TASK
+            override val order: Int = AppStartOrder.DEFAULT
+
+            override fun start() {
+                feed.get().start(scope)
+            }
+        }
+
     @Provides
     @Singleton
     fun witnessQuery(witness: SecondSimWitness): WitnessQuery =
@@ -163,4 +277,7 @@ object SecondSimWitnessWiringModule {
 
     /** The name of the feed task in logs. */
     const val FEED_TASK: String = "second_sim_witness_feed"
+
+    /** The name of the home network feed task in logs. */
+    const val HOME_FEED_TASK: String = "home_network_feed"
 }

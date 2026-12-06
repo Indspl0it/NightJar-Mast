@@ -7,6 +7,7 @@ import dev.nightjar.mast.core.api.event.EventBus
 import dev.nightjar.mast.core.api.model.detection.Incident
 import dev.nightjar.mast.core.api.model.detection.IncidentId
 import dev.nightjar.mast.core.api.model.detection.UserVerdict
+import dev.nightjar.mast.core.api.model.detection.Verdict
 import dev.nightjar.mast.core.api.model.entity.CellSample
 import dev.nightjar.mast.core.api.read.CheckKind
 import dev.nightjar.mast.core.api.read.CheckState
@@ -418,7 +419,8 @@ class StoreVerdictFeed(
             )
             val lead = ranked.firstOrNull()
             val monitoring = view.monitoring
-            val families = ranked.map { it to CheckFamilies.familyOf(it) }
+            // An Info incident names its real type and so has a family, but it never flags a check.
+            val families = ranked.filter { it.verdict != Verdict.INFO }.map { it to CheckFamilies.familyOf(it) }
             val checks = CheckKind.entries.map { kind ->
                 val flagged = families.firstOrNull { it.second == kind }?.first
                 if (flagged != null) {
@@ -472,7 +474,12 @@ class StoreVerdictFeed(
             when (kind) {
                 // The radio checks follow the radio data, which is real in every monitoring state
                 // (the framework reports it also while the bridge starts, stops or is missing).
-                CheckKind.ENCRYPTION -> sims.any { it.encrypted == true } && sims.none { it.encrypted == false }
+                // A 4G or 5G radio often names no cipher algorithm, so the state of a SIM can stay unknown
+                // while the modem data is live and the detectors run. Unknown is not a fault: the check
+                // reads clear then, and only a SIM that shows ciphering off blocks it.
+                CheckKind.ENCRYPTION ->
+                    sims.none { it.encrypted == false } &&
+                        (sims.any { it.encrypted == true } || view.modemData == SourceState.LIVE)
                 CheckKind.NETWORK_TYPE -> sims.any { it.netType != null }
                 // These families read the modem data where the phone has a modem data source. While that
                 // source starts, stops or is down, its capabilities can still be declared, so the check

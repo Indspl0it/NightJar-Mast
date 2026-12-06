@@ -1,6 +1,7 @@
 package dev.nightjar.mast.app.wiring.detectioninputs
 
 import com.google.common.truth.Truth.assertThat
+import dev.nightjar.mast.core.api.security.NjLog
 import dev.nightjar.mast.enforcement.actions.carrier_app_inventory.CarrierApp
 import dev.nightjar.mast.enforcement.actions.carrier_app_inventory.CarrierInventory
 import dev.nightjar.mast.enforcement.actions.carrier_app_inventory.PrivilegeSource
@@ -159,6 +160,49 @@ class CarrierPrivilegeInputTest {
         runCurrent()
         assertThat(refreshes).isEqualTo(2)
         job.cancel()
+    }
+
+    @Test
+    fun theSummaryLineHasCountsOnly() {
+        val two = CarrierInventory(listOf(app(), app(name = "com.example.other", slot = 1)), complete = true)
+
+        assertThat(CarrierPrivilegeInput.summaryLine(two, published = 2))
+            .isEqualTo("The carrier privilege inventory has 2 privileged app entries on 2 SIMs, complete, 2 published.")
+        assertThat(CarrierPrivilegeInput.summaryLine(CarrierInventory(emptyList(), complete = false), published = 0))
+            .isEqualTo("The carrier privilege inventory has 0 privileged app entries on 0 SIMs, incomplete, 0 published.")
+        // Two apps on the same SIM count one SIM.
+        val sameSim = CarrierInventory(listOf(app(), app(name = "com.example.other")), complete = true)
+        assertThat(CarrierPrivilegeInput.summaryLine(sameSim, published = 0)).contains("on 1 SIMs")
+    }
+
+    @Test
+    fun anInventoryWithNoPrivilegedAppIsLoggedAndPublishesNothing() = runTest {
+        val lines = mutableListOf<String>()
+        val previous = NjLog.sink
+        NjLog.sink = NjLog.Sink { _, _, message -> synchronized(lines) { lines += message } }
+        try {
+            val state = MutableStateFlow<CarrierInventory?>(null)
+            val received = mutableListOf<Any>()
+            val job = launch {
+                CarrierPrivilegeInput.events(
+                    inventory = state,
+                    refresh = { state.value = CarrierInventory(emptyList(), complete = true) },
+                    signer = { null },
+                    wallMs = { 1_000L },
+                    elapsedNs = { 2L },
+                    refreshOn = flowOf(Unit),
+                ).collect { received += it }
+            }
+            runCurrent()
+            job.cancel()
+
+            assertThat(received).isEmpty()
+            synchronized(lines) {
+                assertThat(lines.any { it.contains("0 privileged app entries") && it.contains("complete") }).isTrue()
+            }
+        } finally {
+            NjLog.sink = previous
+        }
     }
 
     @Test

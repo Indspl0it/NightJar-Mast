@@ -129,6 +129,24 @@ class ProviderRunnerTest {
     }
 
     @Test
+    fun aProbeTriggerProbesAgainAndRestartsABackendThatGainedACapability() = runTest {
+        val a = TestProvider("a", mapOf(capA to unavailable()), emptyFlow())
+        val triggers = MutableStateFlow(0)
+        val runner = runner(listOf(a), CapabilityRegistry(), RecordingBus(), MutableStateFlow(granted), probeTriggers = triggers)
+        runner.start()
+        runCurrent()
+        val before = a.probes
+
+        // A hook installed in a process: the claim changes, and the trigger asks for the probe.
+        a.claims = mapOf(capA to available())
+        triggers.value = 1
+        runCurrent()
+
+        assertThat(a.probes).isGreaterThan(before)
+        assertThat(a.starts).isEqualTo(2)
+    }
+
+    @Test
     fun aResumeEventProbesAgainAndTimeAloneDoesNot() = runTest {
         val a = TestProvider("a", emptyMap(), emptyFlow())
         val resume = ResumeSignal()
@@ -345,6 +363,7 @@ class ProviderRunnerTest {
         bus: EventBus,
         availability: MutableStateFlow<BridgeAvailability>,
         resume: ResumeSignal = ResumeSignal(),
+        probeTriggers: kotlinx.coroutines.flow.Flow<Any> = emptyFlow(),
     ) = ProviderRunner(
         providers = providers,
         registry = registry,
@@ -352,6 +371,7 @@ class ProviderRunnerTest {
         availability = availability,
         scope = backgroundScope,
         resume = resume,
+        probeTriggers = probeTriggers,
     )
 
     private fun inputsOf(registry: CapabilityRegistry): MergeInputs {

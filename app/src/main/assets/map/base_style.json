@@ -6,48 +6,25 @@
   },
   "layers": [
     { "id": "background", "type": "background", "paint": { "background-color": "@bg" } },
+    { "id": "landcover", "type": "fill", "source": "base", "source-layer": "landcover", "paint": { "fill-color": "@land", "fill-opacity": 0.6 } },
+    { "id": "park", "type": "fill", "source": "base", "source-layer": "park", "paint": { "fill-color": "@land", "fill-opacity": 0.8 } },
+    { "id": "water", "type": "fill", "source": "base", "source-layer": "water", "paint": { "fill-color": "@water" } },
+    { "id": "building", "type": "fill", "source": "base", "source-layer": "building", "minzoom": 14, "paint": { "fill-color": "@building", "fill-opacity": 0.5 } },
     {
-      "id": "earth", "type": "fill", "source": "base", "source-layer": "earth",
-      "paint": { "fill-color": "@land", "fill-opacity": 0.5 }
-    },
-    {
-      "id": "landcover", "type": "fill", "source": "base", "source-layer": "landcover",
-      "paint": { "fill-color": "@land", "fill-opacity": 0.6 }
-    },
-    {
-      "id": "landuse", "type": "fill", "source": "base", "source-layer": "landuse",
-      "filter": ["match", ["get", "kind"], ["park", "national_park", "nature_reserve", "forest", "wood", "golf_course", "cemetery", "protected_area"], true, false],
-      "paint": { "fill-color": "@land", "fill-opacity": 0.8 }
-    },
-    {
-      "id": "water", "type": "fill", "source": "base", "source-layer": "water",
-      "filter": ["==", ["geometry-type"], "Polygon"],
-      "paint": { "fill-color": "@water" }
-    },
-    {
-      "id": "waterway", "type": "line", "source": "base", "source-layer": "water",
-      "filter": ["==", ["geometry-type"], "LineString"],
-      "paint": { "line-color": "@water", "line-width": 1 }
-    },
-    {
-      "id": "building", "type": "fill", "source": "base", "source-layer": "buildings", "minzoom": 14,
-      "paint": { "fill-color": "@building", "fill-opacity": 0.5 }
-    },
-    {
-      "id": "road-minor", "type": "line", "source": "base", "source-layer": "roads",
-      "filter": ["!", ["match", ["get", "kind"], ["highway", "major_road", "rail", "ferry"], true, false]],
+      "id": "road-minor", "type": "line", "source": "base", "source-layer": "transportation",
+      "filter": ["!", ["match", ["get", "class"], ["motorway", "trunk", "primary", "secondary"], true, false]],
       "layout": { "line-cap": "round", "line-join": "round" },
       "paint": { "line-color": "@road", "line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.4, 18, 3.5] }
     },
     {
-      "id": "road-major", "type": "line", "source": "base", "source-layer": "roads",
-      "filter": ["match", ["get", "kind"], ["highway", "major_road"], true, false],
+      "id": "road-major", "type": "line", "source": "base", "source-layer": "transportation",
+      "filter": ["match", ["get", "class"], ["motorway", "trunk", "primary", "secondary"], true, false],
       "layout": { "line-cap": "round", "line-join": "round" },
       "paint": { "line-color": "@road_major", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.6, 18, 7] }
     },
     {
-      "id": "label-place-minor", "type": "symbol", "source": "base", "source-layer": "places", "minzoom": 14,
-      "filter": ["match", ["get", "kind"], ["neighbourhood", "macrohood"], true, false],
+      "id": "label-place-minor", "type": "symbol", "source": "base", "source-layer": "place", "minzoom": 14,
+      "filter": ["match", ["get", "class"], ["suburb", "neighbourhood", "quarter"], true, false],
       "layout": {
         "text-field": "@label_text", "text-font": "@label_font",
         "text-size": ["interpolate", ["linear"], ["zoom"], 14, 11, 17, 14], "text-max-width": 8
@@ -55,11 +32,8 @@
       "paint": { "text-color": "@label", "text-halo-color": "@bg", "text-halo-width": 1.2 }
     },
     {
-      "id": "label-place-major", "type": "symbol", "source": "base", "source-layer": "places",
-      "filter": ["any",
-        ["match", ["get", "kind"], ["country", "region"], true, false],
-        ["all", ["==", ["get", "kind"], "locality"], ["==", ["get", "kind_detail"], "city"]]
-      ],
+      "id": "label-place-major", "type": "symbol", "source": "base", "source-layer": "place",
+      "filter": ["match", ["get", "class"], ["country", "state", "province", "city", "continent"], true, false],
       "layout": {
         "text-field": "@label_text", "text-font": "@label_font",
         "text-size": ["interpolate", ["linear"], ["zoom"], 3, 11, 12, 18], "text-max-width": 8

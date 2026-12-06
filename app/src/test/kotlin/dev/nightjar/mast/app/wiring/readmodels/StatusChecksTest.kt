@@ -341,11 +341,22 @@ class StatusChecksTest {
 
     @Test
     fun aNoteFlagsNoCheck() {
-        val note = incident(1, IncidentType.INFO_ONLY, Verdict.INFO, 10)
+        val note = incident(1, IncidentType.DEVICE_INTEGRITY, Verdict.INFO, 10)
 
         val summary = StoreVerdictFeed.summarize(listOf(note), listOf(lte), live, 99)
 
         assertThat(summary.checks.none { it.state == CheckState.FLAGGED }).isTrue()
+    }
+
+    @Test
+    fun anInfoIncidentOfAFamilyTypeFlagsNoCheck() {
+        for (type in listOf(IncidentType.ENCRYPTION_OFF, IncidentType.SIM_COMMAND, IncidentType.NETWORK_DOWNGRADED)) {
+            val info = incident(1, type, Verdict.INFO, 10)
+
+            val summary = StoreVerdictFeed.summarize(listOf(info), listOf(lte), live, 99)
+
+            assertThat(summary.checks.none { it.state == CheckState.FLAGGED }).isTrue()
+        }
     }
 
     @Test

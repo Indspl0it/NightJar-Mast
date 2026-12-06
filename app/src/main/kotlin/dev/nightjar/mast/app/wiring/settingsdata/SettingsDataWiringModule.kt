@@ -13,12 +13,14 @@ import dev.nightjar.mast.store.api.PinRepository
 import dev.nightjar.mast.app.wiring.recorder3.EncryptedSliceFiles
 import dev.nightjar.mast.core.api.service.dispatch.IoDispatcher
 import dev.nightjar.mast.recorder.budget.RecorderStorage
-import dev.nightjar.mast.downloader.DownloaderGraph
+import dev.nightjar.mast.store.api.DataPackDao
 import dev.nightjar.mast.ui.health.vm.StorageUseSource
 import dev.nightjar.mast.ui.settings.data.HistoryStorageBreakdown
+import dev.nightjar.mast.ui.settings.data.MapCacheControl
 import dev.nightjar.mast.ui.settings.data.MapRegionSource
 import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
+import dev.nightjar.mast.downloader.DownloaderGraph
 import dev.nightjar.mast.ui.settings.data.HistoryStorageSize
 import dev.nightjar.mast.ui.settings.data.PinnedDataSource
 import javax.inject.Provider
@@ -53,8 +55,14 @@ object SettingsDataWiringModule {
     )
 
     @Provides
-    fun mapRegionSource(graph: Provider<DownloaderGraph>): MapRegionSource =
-        StoreMapRegionSource(GraphRegionDataPort(graph))
+    fun mapRegionSource(dao: DataPackDao): MapRegionSource = StoreMapRegionSource(dao.observeBoxes())
+
+    /** Clears the map regions through the downloader. The graph is built only when the user clears. */
+    @Provides
+    fun mapCacheControl(
+        graph: Provider<DownloaderGraph>,
+        @IoDispatcher io: CoroutineDispatcher,
+    ): MapCacheControl = GraphMapCacheControl(graph = { graph.get() }, io = io)
 
     @Provides
     @Singleton

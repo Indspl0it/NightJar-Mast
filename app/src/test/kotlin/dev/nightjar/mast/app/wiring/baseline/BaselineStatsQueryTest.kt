@@ -148,6 +148,71 @@ class BaselineStatsQueryTest {
     }
 
     @Test
+    fun `a learned area answers not learning whatever the baselines hold`() {
+        val empty = stats()
+        val q = BaselineStatsQuery(
+            stats = empty,
+            hashOf = { slot -> if (slot.isDevice) null else slots[slot.index] },
+            zone = { ZoneOffset.UTC },
+            nowMs = { nowMs },
+            areaLearned = { hash -> if (hash == SIM_A) true else null },
+        )
+
+        assertFalse(q.learning(SimSlot(0)), "the area is learned, the baselines are empty")
+    }
+
+    @Test
+    fun `an area that is not learned answers learning even when the baselines are ready`() {
+        val ready = stats(learningDays = 3)
+        seedExposure(ready)
+        val q = BaselineStatsQuery(
+            stats = ready,
+            hashOf = { slot -> if (slot.isDevice) null else slots[slot.index] },
+            zone = { ZoneOffset.UTC },
+            nowMs = { nowMs },
+            areaLearned = { false },
+        )
+
+        assertTrue(q.learning(SimSlot(0)), "a new area learns first")
+    }
+
+    @Test
+    fun `an unknown area falls back to the baselines and the area answer is never cached`() {
+        var area: Boolean? = null
+        val ready = stats(learningDays = 3)
+        seedExposure(ready)
+        val q = BaselineStatsQuery(
+            stats = ready,
+            hashOf = { slot -> if (slot.isDevice) null else slots[slot.index] },
+            zone = { ZoneOffset.UTC },
+            nowMs = { nowMs },
+            areaLearned = { area },
+        )
+
+        assertFalse(q.learning(SimSlot(0)), "unknown area: the ready baselines answer")
+        area = false
+        assertTrue(q.learning(SimSlot(0)), "the area answer follows at once")
+        area = true
+        assertFalse(q.learning(SimSlot(0)))
+        area = null
+        assertFalse(q.learning(SimSlot(0)))
+    }
+
+    @Test
+    fun `the area never changes the answer for a slot with no SIM`() {
+        val q = BaselineStatsQuery(
+            stats = stats(),
+            hashOf = { null },
+            zone = { ZoneOffset.UTC },
+            nowMs = { nowMs },
+            areaLearned = { true },
+        )
+
+        assertTrue(q.learning(SimSlot(0)))
+        assertTrue(q.learning(SimSlot.DEVICE))
+    }
+
+    @Test
     fun `the learning answer is kept for a minute`() {
         val stats = stats(learningDays = 3)
         val q = query(stats)

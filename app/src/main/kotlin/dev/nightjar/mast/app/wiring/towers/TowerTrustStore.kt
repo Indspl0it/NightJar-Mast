@@ -1,6 +1,7 @@
 package dev.nightjar.mast.app.wiring.towers
 
 import dev.nightjar.mast.core.api.model.CellKeys
+import dev.nightjar.mast.core.api.store.TowerStateStore
 import dev.nightjar.mast.store.api.TowerDao
 import dev.nightjar.mast.store.api.TowerRow
 import dev.nightjar.mast.ui.map.tower.TowerTrustJson
@@ -13,10 +14,32 @@ import dev.nightjar.mast.ui.map.tower.TowerTrustOverrides
  * ID cannot have a tower row, so marking it throws and the screen says that it failed.
  * "Remove my mark" takes the user stage off again and keeps every other stage. NightJar avoids the
  * towers that carry the untrusted mark ([UntrustedTowerMarks] reads them).
+ *
+ * "Mark as trusted" is the user's decision about a tower that the app marked as untrusted from
+ * evidence: it also replaces the app's stored mark by a user decision row (see
+ * [TowerStateStore.recordUserDecision]), because only the user removes that mark. The row, not a
+ * deletion, keeps the evidence that the user saw from marking the tower again: the recorder reads
+ * only evidence that is newer than the decision. The user stage is written first, so a stop between
+ * the two writes still leaves the tower trusted. "Mark as untrusted" leaves the app's mark as it is.
+ *
+ * "Remove the app's mark" ([dismissAppMark]) is the same decision without a trust choice: the app's
+ * mark goes, the tower is not marked trusted, and only newer evidence marks it again.
  */
-class StoreTowerTrustOverrides(private val towers: TowerDao) : TowerTrustOverrides {
+class StoreTowerTrustOverrides(
+    private val towers: TowerDao,
+    private val states: TowerStateStore,
+    private val clock: () -> Long = System::currentTimeMillis,
+) : TowerTrustOverrides {
 
-    override suspend fun markTrusted(cellKey: String) = mark(cellKey, TowerTrustJson::withUserTrusted)
+    override suspend fun markTrusted(cellKey: String) {
+        mark(cellKey, TowerTrustJson::withUserTrusted)
+        states.recordUserDecision(cellKey, clock())
+    }
+
+    override suspend fun dismissAppMark(cellKey: String) {
+        require(CellKeys.isValid(cellKey)) { "Only a tower with a cell key can be marked." }
+        states.recordUserDecision(cellKey, clock())
+    }
 
     override suspend fun markUntrusted(cellKey: String) = mark(cellKey, TowerTrustJson::withUserUntrusted)
 

@@ -21,8 +21,10 @@ import dev.nightjar.mast.core.api.store.CellStore
 import dev.nightjar.mast.core.api.store.IncidentStore
 import dev.nightjar.mast.core.api.store.JournalStore
 import dev.nightjar.mast.core.api.store.SampleStore
+import dev.nightjar.mast.core.api.store.TowerStateStore
 import dev.nightjar.mast.core.api.store.TowerStore
 import dev.nightjar.mast.core.api.service.dispatch.DefaultDispatcher
+import dev.nightjar.mast.store.api.EventDao
 import dev.nightjar.mast.store.api.LocationDao
 import dev.nightjar.mast.store.api.ModemHealthDao
 import dev.nightjar.mast.store.api.SampleDao
@@ -91,9 +93,11 @@ object ReadersWiringModule {
         samples: SampleStore,
         incidents: IncidentStore,
         arrivals: ArrivalStore,
+        cells: CellStore,
         radio: LiveRadioState,
         health: Provider<ModemHealthDao>,
         spans: Provider<SampleDao>,
+        eventDao: Provider<EventDao>,
         sims: SimIdLookup,
         changes: TableChanges,
         resume: ResumeSignal,
@@ -111,6 +115,9 @@ object ReadersWiringModule {
         dispatcher,
         cipherSpansOf(spans, sims),
         installedMsOf(context),
+        { key -> cells.firstSighting(key)?.tsMs },
+        { fromMs, toMs -> health.get().restarts(fromMs, toMs).map { it.tsMs } },
+        ServiceLosses.reader({ eventDao.get() }, sims::simIdForSlot),
     )
 
     @Provides
@@ -144,6 +151,7 @@ object ReadersWiringModule {
         cells: CellStore,
         towers: TowerStore,
         incidents: IncidentStore,
+        towerStates: TowerStateStore,
         radio: LiveRadioState,
         changes: TableChanges,
         resume: ResumeSignal,
@@ -154,6 +162,7 @@ object ReadersWiringModule {
         cells,
         towers,
         incidents,
+        towerStates,
         radio,
         wallClock,
         changes,

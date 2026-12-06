@@ -4,6 +4,7 @@ import dev.nightjar.mast.app.wiring.sim.SimIdLookup
 import dev.nightjar.mast.core.api.model.CellKeys
 import dev.nightjar.mast.core.api.model.detection.Finding
 import dev.nightjar.mast.core.api.model.detection.SignalClass
+import dev.nightjar.mast.core.api.security.NjLog
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.detection.runtime.exec.FindingSink
 import dev.nightjar.mast.store.api.FindingDao
@@ -34,6 +35,9 @@ internal class DetectionFindingSink(
 
     override suspend fun accept(findings: List<Finding>) {
         if (findings.isEmpty()) return
+        // One line for each batch, with the analyzers and signal classes only (no identifiers), so the phone log shows
+        // whether a detector produced a finding when the timeline has no incident.
+        NjLog.i(TAG, "Findings: " + findings.joinToString { it.analyzerId + "/" + it.signalClass.key })
         for (finding in findings) observeSafely(finding)
         val target = correlator
         if (target != null) {
@@ -67,6 +71,8 @@ internal class DetectionFindingSink(
     }
 
     companion object {
+        private const val TAG = "NightJarDetect"
+
         /** The origin of every analyzer that ships inside the app package. */
         const val ORIGIN_BUNDLED: String = "bundled"
 

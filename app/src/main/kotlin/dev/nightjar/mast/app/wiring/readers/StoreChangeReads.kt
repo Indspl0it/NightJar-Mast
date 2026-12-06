@@ -46,12 +46,13 @@ internal object ReadTables {
     )
     val JOURNAL: Set<String> = setOf("journal", "backups") + INCIDENT
     val SAMPLES: Set<String> = setOf("cell_samples", "cell_sample_rollups", "net_type_spans", "monitoring_gaps", "sims")
-    val CELLS: Set<String> = setOf("cells", "cell_sightings")
-    val TOWERS: Set<String> = setOf("towers", "tower_packs", "cells", "cell_sightings")
+    val CELLS: Set<String> = setOf("cells", "cell_sightings", "cell_days")
+    /** The tower tables, the calendar days of the cells and the stored tower states (the app's untrusted marks). */
+    val TOWERS: Set<String> = setOf("towers", "tower_packs", "cells", "cell_sightings", "cell_days", "tower_states")
     /** The map tower list: the tower and cell tables and the SIM table, not the sample tables (a sample of a listed cell changes nothing in the list). */
     val TOWER_LIST: Set<String> = TOWERS + setOf("sims")
     val WEEK: Set<String> = SAMPLES + INCIDENT + CELLS
-    val TIMELINE: Set<String> = SAMPLES + INCIDENT + setOf("arrival_entries")
+    val TIMELINE: Set<String> = SAMPLES + INCIDENT + setOf("arrival_entries", "modem_restarts")
 
     /**
      * The tables that wake the read of a day that is settled (before yesterday): the raw samples and

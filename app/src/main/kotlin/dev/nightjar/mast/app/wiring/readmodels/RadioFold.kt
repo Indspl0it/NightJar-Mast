@@ -6,9 +6,9 @@ import dev.nightjar.mast.core.api.read.ComponentCarrier
 import dev.nightjar.mast.core.api.read.NeighbourCell
 import dev.nightjar.mast.core.api.read.RadioLive
 import dev.nightjar.mast.core.api.read.TowerRef
-import dev.nightjar.mast.core.api.read.TowerTrust
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import nightjar.contract.v1.CellObserved
+import nightjar.contract.v1.CipherAlg
 import nightjar.contract.v1.NetType
 import nightjar.contract.v1.NormalizedEvent
 import nightjar.contract.v1.RegistrationState
@@ -21,8 +21,8 @@ import nightjar.contract.v1.RegistrationState
  * events are ignored. The fold is bounded: at most [MAX_SIMS] SIMs and [MAX_NEIGHBOURS]
  * neighbours per SIM, and a neighbour not reported for [NEIGHBOUR_TTL_MS] is dropped.
  *
- * Unknown stays unknown: no report means no serving cell, a security mode event without the
- * ciphering flag leaves encryption unknown, and a network type that is not set is null.
+ * Unknown stays unknown: no report means no serving cell, a security mode event with neither the
+ * ciphering flag nor an algorithm leaves encryption unknown, and a network type that is not set is null.
  *
  * Not thread safe: one collector owns it.
  */
@@ -55,13 +55,26 @@ class RadioFold {
             return true
         }
         event.security_mode_observed?.let { mode ->
-            val on = mode.ciphering_on ?: return false
+            val on = mode.ciphering_on ?: cipherOn(mode.enc_alg) ?: return false
             val sim = simState(event.sim)
             sim.encrypted = on
             sim.updatedMs = maxOf(sim.updatedMs, atMs)
             return true
         }
         return false
+    }
+
+    /**
+     * Whether a ciphering algorithm that the network chose means ciphering on. Only a radio of the
+     * 2G and 3G family names a flag; 4G and 5G name the algorithm (the null algorithms EEA0, NEA0,
+     * A5/0, GEA0 and UEA0 mean off). An algorithm that is not set or not signalled is unknown (null).
+     */
+    private fun cipherOn(alg: CipherAlg): Boolean? = when (alg) {
+        CipherAlg.CIPHER_ALG_UNSPECIFIED, CipherAlg.CIPHER_ALG_NOT_SIGNALLED -> null
+        CipherAlg.CIPHER_ALG_EEA0, CipherAlg.CIPHER_ALG_NEA0, CipherAlg.CIPHER_ALG_A5_0,
+        CipherAlg.CIPHER_ALG_GEA0, CipherAlg.CIPHER_ALG_UEA0,
+        -> false
+        else -> true
     }
 
     private fun onCell(slot: Int, cell: CellObserved, atMs: Long): Boolean {
@@ -196,7 +209,7 @@ class RadioFold {
         fun towerRef(key: String, type: NetType?): TowerRef? {
             if (type == null || !CellKeys.isValid(key)) return null
             if (CellKeys.netTypeOf(key) != CellKeys.netTypeKey(type)) return null
-            return TowerRef(cellKey = key, netType = type, trust = TowerTrust.UNKNOWN)
+            return TowerRef(cellKey = key, netType = type)
         }
 
         internal fun sampleOf(sim: SimSlot, cell: CellObserved, type: NetType, key: String?, atMs: Long): CellSample =

@@ -45,6 +45,7 @@ class BaselineStatsQuery(
     private val hashOf: (SimSlot) -> String?,
     private val zone: () -> ZoneId,
     private val nowMs: () -> Long,
+    private val areaLearned: (String) -> Boolean? = { null },
 ) : BaselineQuery {
     private class LearningCheck(val atMs: Long, val learning: Boolean)
 
@@ -87,12 +88,17 @@ class BaselineStatsQuery(
     }
 
     /**
-     * True until at least one baseline of the SIM has learned for long enough. A slot with no
-     * known SIM, the device slot and a SIM with no baseline are learning. The answer is kept for
-     * [LEARNING_CHECK_MS], so the event path does not walk every key on each call.
+     * True while the area where the phone is now is not learned: it was seen on fewer than 3
+     * calendar days. A learned area answers false at once, whatever the baselines hold. When the
+     * area is not known (no position and no tracking area, or the days are not read yet), the answer
+     * falls back to the baselines: true until at least one baseline of the SIM has learned for long
+     * enough. A slot with no known SIM, the device slot and a SIM with no baseline are learning. The
+     * baseline answer is kept for [LEARNING_CHECK_MS], so the event path does not walk every key on
+     * each call.
      */
     override fun learning(sim: SimSlot): Boolean {
         val hash = hashOf(sim) ?: return true
+        areaLearned(hash)?.let { return !it }
         val now = nowMs()
         learningCache[hash]?.let { cached ->
             val age = now - cached.atMs

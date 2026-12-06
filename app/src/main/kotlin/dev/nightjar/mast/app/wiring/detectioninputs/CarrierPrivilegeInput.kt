@@ -2,6 +2,7 @@ package dev.nightjar.mast.app.wiring.detectioninputs
 
 import android.content.pm.PackageManager
 import android.content.pm.Signature
+import dev.nightjar.mast.core.api.security.NjLog
 import dev.nightjar.mast.enforcement.actions.carrier_app_inventory.CarrierApp
 import dev.nightjar.mast.enforcement.actions.carrier_app_inventory.CarrierInventory
 import dev.nightjar.mast.enforcement.actions.carrier_app_inventory.PrivilegeSource
@@ -58,6 +59,19 @@ internal object CarrierPrivilegeInput {
 
     /** What the package manager tells about one app. */
     data class SignerFacts(val aospTestKey: Boolean, val readPrivilegedPhoneState: Boolean)
+
+    private const val TAG = "CarrierPrivilegeInput"
+
+    /**
+     * The log line for one inventory result: counts only. An inventory with no privileged app is
+     * the normal result on a phone whose SIM gives no app a privilege, and it publishes nothing.
+     * The line makes that visible, and shows an incomplete inventory (a check gave no answer).
+     */
+    fun summaryLine(inventory: CarrierInventory, published: Int): String =
+        "The carrier privilege inventory has ${inventory.apps.size} privileged app entries on " +
+            "${inventory.apps.mapTo(HashSet()) { it.slot }.size} SIMs, " +
+            (if (inventory.complete) "complete" else "incomplete") +
+            ", $published published."
 
     /** The key of one published app: package, SIM, signer and rule source. */
     fun keyOf(app: CarrierApp): String = "${app.packageName}@${app.slot}|${app.certSha256.orEmpty()}|${app.source}"
@@ -127,12 +141,14 @@ internal object CarrierPrivilegeInput {
         launch {
             // A burst of events runs the inventory once more at most.
             refreshOn.conflate().collect {
+                NjLog.d(TAG, "The carrier privilege inventory runs.")
                 try {
                     refresh()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                    // The inventory logs its own failures; the next event runs it again.
+                    // The next event runs it again.
+                    NjLog.w(TAG, "The carrier privilege inventory failed (${e::class.java.simpleName}).")
                 }
             }
         }
@@ -141,6 +157,7 @@ internal object CarrierPrivilegeInput {
         inventory.filterNotNull().collect { current ->
             val (fresh, next) = diff(current, published)
             published = next
+            NjLog.i(TAG, summaryLine(current, fresh.size))
             for (app in fresh) {
                 val facts = try {
                     signer(app.packageName)
@@ -148,6 +165,9 @@ internal object CarrierPrivilegeInput {
                     throw e
                 } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
                     null
+                }
+                if (facts == null) {
+                    NjLog.w(TAG, "The signing facts of a carrier privileged app are not readable: ${app.packageName}.")
                 }
                 val now = wallMs()
                 val base = if (now > (Long.MAX_VALUE - SEQ_OFFSET) / SEQ_PER_MS) Long.MAX_VALUE else now * SEQ_PER_MS + SEQ_OFFSET

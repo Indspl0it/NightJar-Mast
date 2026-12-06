@@ -31,6 +31,7 @@ class BaselineProducerTest {
         data class Exposure(val key: String, val fromMs: Long, val toMs: Long) : Call
         data class Opened(val hash: String, val id: Long) : Call
         data class Closed(val hash: String, val id: Long, val verdict: Verdict?) : Call
+        data object Reconciled : Call
     }
 
     private val calls = mutableListOf<Call>()
@@ -53,6 +54,10 @@ class BaselineProducerTest {
 
         override fun incidentClosed(iccidHash: String, id: IncidentId, verdict: Verdict?) {
             calls += Call.Closed(iccidHash, id.value, verdict)
+        }
+
+        override fun incidentsReconciled() {
+            calls += Call.Reconciled
         }
     }
 
@@ -263,7 +268,18 @@ class BaselineProducerTest {
         )
         calls.clear()
         p.onOpenIncidents(listOf(incident(6, open = true), incident(7, open = false)))
-        assertEquals(listOf<Call>(Call.Opened(SIM_C, 6)), calls)
+        // The open list is complete after the opens, so the sink drops the held samples of an
+        // incident that closed while the app did not run.
+        assertEquals(listOf(Call.Opened(SIM_C, 6), Call.Reconciled), calls)
+    }
+
+    @Test
+    fun anEmptyOpenListStillReconcilesSoSavedHeldSamplesOfClosedIncidentsAreDropped() {
+        val p = producer()
+
+        p.onOpenIncidents(emptyList())
+
+        assertEquals(listOf<Call>(Call.Reconciled), calls)
     }
 
     private companion object {

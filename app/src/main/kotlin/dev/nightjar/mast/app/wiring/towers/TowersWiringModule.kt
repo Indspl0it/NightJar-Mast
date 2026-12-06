@@ -6,6 +6,8 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
+import dev.nightjar.mast.app.wiring.readers.ReadTables
+import dev.nightjar.mast.app.wiring.readers.reads
 import dev.nightjar.mast.app.wiring.recorder.SimIdTable
 import dev.nightjar.mast.app.wiring.resume.ResumeSignal
 import dev.nightjar.mast.app.wiring.startup.AppStartOrder
@@ -13,10 +15,17 @@ import dev.nightjar.mast.app.wiring.startup.AppStartScope
 import dev.nightjar.mast.app.wiring.startup.AppStartTask
 import dev.nightjar.mast.core.api.event.EventBus
 import dev.nightjar.mast.core.api.security.NjLog
+import dev.nightjar.mast.core.api.store.CellStore
+import dev.nightjar.mast.core.api.store.IncidentStore
+import dev.nightjar.mast.core.api.store.TowerStateStore
+import dev.nightjar.mast.core.api.store.TowerStore
 import dev.nightjar.mast.core.api.service.platform.PreferenceStore
 import dev.nightjar.mast.core.api.trigger.Trigger
+import dev.nightjar.mast.context.state.ContextRecords
 import dev.nightjar.mast.correlation.group.ServingFixSource
+import dev.nightjar.mast.dal.api.provider.SimProvider
 import dev.nightjar.mast.enforcement.actions.support.ReactiveTriggerSource
+import dev.nightjar.mast.policy.autoblock.AutoBlockCoordinator
 import dev.nightjar.mast.policy.reconcile.schedule.ReconcileTriggerSource
 import dev.nightjar.mast.policy.triggers.untrusted.UntrustedTowerTrigger
 import dev.nightjar.mast.recorder.location.LocationSampler
@@ -24,15 +33,17 @@ import dev.nightjar.mast.store.api.CellDao
 import dev.nightjar.mast.store.api.LocationDao
 import dev.nightjar.mast.store.api.SampleDao
 import dev.nightjar.mast.store.api.TowerDao
+import dev.nightjar.mast.store.radio.TableChanges
 import dev.nightjar.mast.ui.map.tower.TowerTrustOverrides
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Provider
 import javax.inject.Singleton
@@ -44,6 +55,8 @@ import javax.inject.Singleton
  *   at each app event (the app comes to the foreground, the phone unlocks, the bridge session comes
  *   up), never on a timer;
  * - the tower trust writer behind "Mark as trusted" and "Mark as untrusted";
+ * - the recorder of the app's untrusted mark, which keeps a tower untrusted after Threat-level evidence
+ *   until the user removes the mark;
  * - the untrusted tower marks, which start the cell avoidance of the marked tower and end it when the
  *   user removes the mark;
  * - the serving fixes of each cell, for the incident location of the correlator;
@@ -55,6 +68,13 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object TowersWiringModule {
     private const val TAG = "NightJarTowers"
+
+    /**
+     * The tables that wake the recorder of the app's untrusted marks: the incident tables, and the
+     * tower table, where the user's own mark lives. A mark that the user removes then brings the
+     * app's mark back at once when the tower still has Threat evidence.
+     */
+    private val TOWER_STATE_TABLES: Set<String> = ReadTables.INCIDENT + "towers"
 
     @Provides
     @Singleton
@@ -95,21 +115,106 @@ object TowersWiringModule {
 
     @Provides
     @Singleton
-    fun towerTrustOverrides(towers: TowerDao): TowerTrustOverrides = StoreTowerTrustOverrides(towers)
+    fun towerTrustOverrides(towers: TowerDao, states: TowerStateStore): TowerTrustOverrides =
+        StoreTowerTrustOverrides(towers, states)
+
+    @Provides
+    @Singleton
+    fun towerStateRecorder(
+        incidents: IncidentStore,
+        states: TowerStateStore,
+        towers: TowerStore,
+        cells: CellStore,
+    ): TowerStateRecorder = TowerStateRecorder(incidents, states, towers, cells, System::currentTimeMillis)
+
+    /**
+     * Stores the app's untrusted mark of a tower when the evidence reaches Threat level. It runs once at
+     * start and again after each change of the incident tables or the tower table, never on a timer. A
+     * run that fails is logged and the next change runs it again, so one failure never ends the task.
+     */
+    @Provides
+    @IntoSet
+    fun towerStateTask(
+        recorder: Provider<TowerStateRecorder>,
+        changes: Provider<TableChanges>,
+        @AppStartScope scope: CoroutineScope,
+    ): AppStartTask = object : AppStartTask {
+        override val name: String = "tower_states"
+
+        // After the incident store and the recorder are up.
+        override val order: Int = AppStartOrder.RECORDER + 60
+
+        override fun start() {
+            scope.launch(Dispatchers.IO) {
+                changes.get().reads(TOWER_STATE_TABLES) {
+                    try {
+                        recorder.get().record()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        NjLog.w(TAG, "The tower states cannot be stored; the next incident or tower change tries again.", e)
+                        -1
+                    }
+                }.collect { }
+            }
+        }
+    }
 
     /**
      * The towers that the user marked as untrusted, read from the `towers` table. A read that fails
-     * keeps the marks of the last read, so a failure never ends an avoidance by itself.
+     * keeps the marks of the last read, so a failure never ends an avoidance by itself. The start
+     * value is empty and says nothing: [UserUntrustedMarks.loaded] turns true after the first real read,
+     * and the blocks wait for it.
      */
     @Provides
     @Singleton
-    fun untrustedTowerMarks(towers: TowerDao, @AppStartScope scope: CoroutineScope): UntrustedTowerMarks =
-        UntrustedTowerMarks(
+    fun userUntrustedMarks(towers: TowerDao, @AppStartScope scope: CoroutineScope): UserUntrustedMarks {
+        val marks = MutableStateFlow(emptyList<UntrustedMark>())
+        val loaded = MutableStateFlow(false)
+        scope.launch {
             towers.observeUserUntrusted()
                 .map { UntrustedTowerMarks.marksOf(it) }
-                .catch { NjLog.w(TAG, "The untrusted tower marks cannot be read. The last marks stay.", it) }
-                .stateIn(scope, SharingStarted.Eagerly, emptyList()),
-        )
+                .catch {
+                    NjLog.w(TAG, "The untrusted tower marks cannot be read. The last marks stay.", it)
+                    // The flag turns true on a failed first read too, so the blocks do not wait for ever.
+                    loaded.value = true
+                }
+                .collect {
+                    // The marks are set before the flag turns true, so a reader of the flag sees real marks.
+                    marks.value = it
+                    loaded.value = true
+                }
+        }
+        return UserUntrustedMarks(marks.asStateFlow(), loaded.asStateFlow())
+    }
+
+    /**
+     * The operators of the SIMs, for the match between an app block and a SIM. The SIM list says which
+     * SIMs are in the phone, so a SIM that is not there never holds a block while its operator is unknown.
+     */
+    @Provides
+    @Singleton
+    fun simOperators(records: Provider<ContextRecords>, sims: Provider<SimProvider>): SimOperators =
+        ContextSimOperators(records) { sims.get().slots }
+
+    /**
+     * The blocks that avoid a tower: the user's marks first, then the automatic block of the app (see
+     * the auto-block module). The blocks are held until the user's marks, the saved state of the
+     * coordinator and the marks of the app are all read, so a block that was in force before the app
+     * stopped is not ended by an empty start value.
+     */
+    @Provides
+    @Singleton
+    fun untrustedTowerMarks(
+        user: UserUntrustedMarks,
+        coordinator: AutoBlockCoordinator,
+        operators: SimOperators,
+    ): UntrustedTowerMarks = UntrustedTowerMarks(
+        marks = user.marks,
+        appBlock = coordinator.active,
+        ready = combine(user.loaded, coordinator.loaded) { userRead, coordinatorRead -> userRead && coordinatorRead },
+        operators = operators,
+    )
 
     /** Names the marked cell for the cell avoidance. */
     @Provides

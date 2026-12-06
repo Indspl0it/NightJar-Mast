@@ -53,8 +53,17 @@ internal class AppIncidentTexts(
 
     override fun reasonText(finding: Finding): String = resolver.resolve(finding).text
 
-    override fun primaryAction(type: IncidentType, verdict: Verdict, sim: SimSlot?): IncidentPrimaryAction {
-        val action = IncidentRuleCards.primaryAction(type, verdict, sim)
+    override fun primaryAction(type: IncidentType, verdict: Verdict, sim: SimSlot?): IncidentPrimaryAction =
+        primaryAction(type, verdict, sim, emptyList())
+
+    override fun primaryAction(
+        type: IncidentType,
+        verdict: Verdict,
+        sim: SimSlot?,
+        reasons: Collection<String>,
+    ): IncidentPrimaryAction {
+        // The reasons tell a SIM setting incident from a cell incident: it gets no cell action.
+        val action = IncidentRuleCards.primaryAction(type, verdict, sim, reasons)
         // A missing string or a bad format gives no label, and the screen uses its own. Never the key.
         return IncidentPrimaryAction(action.featureId, string(action.label.key, action.label.args))
     }

@@ -1,5 +1,6 @@
 // The NightJar Mast app shell. It wires every module together.
 
+import com.android.build.api.variant.BuildConfigField
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
@@ -145,8 +146,20 @@ val bundleBootModuleRelease = tasks.register<BundleBootModule>("bundleBootModule
     outputDir.set(layout.buildDirectory.dir("generated/moduleAssetsRelease"))
 }
 
+// Database encryption (BuildConfig.DB_ENCRYPTION). Every build type except debug always encrypts: the
+// property below cannot turn it off there. A debug build leaves the database as a plain SQLite file by
+// default, so a developer can read it with the sqlite3 tool; set nightjar.debugDbEncryption=true (in
+// ~/.gradle/gradle.properties, or -Pnightjar.debugDbEncryption=true) to encrypt a debug build too.
+// A file of the other mode is moved aside at the next start, never deleted (see DatabaseModeGuard).
+val debugDbEncryption = providers.gradleProperty("nightjar.debugDbEncryption").orElse("false").get().toBoolean()
+
 androidComponents {
     onVariants { variant ->
+        val encrypt = variant.buildType != "debug" || debugDbEncryption
+        variant.buildConfigFields?.put(
+            "DB_ENCRYPTION",
+            BuildConfigField("boolean", encrypt.toString(), "false only for a debug build with plain database"),
+        )
         variant.sources.assets?.addGeneratedSourceDirectory(bundleHelpDocs, BundleHelpDocs::outputDir)
         val moduleTask = if (variant.buildType == "debug") bundleBootModule else bundleBootModuleRelease
         variant.sources.assets?.addGeneratedSourceDirectory(moduleTask, BundleBootModule::outputDir)

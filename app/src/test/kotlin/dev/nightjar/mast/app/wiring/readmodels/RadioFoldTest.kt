@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import nightjar.contract.v1.CellKey
 import nightjar.contract.v1.CellObserved
+import nightjar.contract.v1.CipherAlg
 import nightjar.contract.v1.NetType
 import nightjar.contract.v1.NormalizedEvent
 import nightjar.contract.v1.RegistrationState
@@ -164,6 +165,25 @@ class RadioFoldTest {
 
         fold.apply(NormalizedEvent(sim = 0, ts_wall_ms = 6L, security_mode_observed = SecurityModeObserved(ciphering_on = false)), 6L)
         assertThat(fold.live(sim0, 6L, 60_000L)!!.encrypted).isFalse()
+    }
+
+    @Test
+    fun theAlgorithmOfA4gOr5gRadioGivesTheCipheringState() {
+        val fold = RadioFold()
+        fun smc(alg: CipherAlg, at: Long) =
+            NormalizedEvent(sim = 0, ts_wall_ms = at, security_mode_observed = SecurityModeObserved(enc_alg = alg))
+
+        assertThat(fold.apply(smc(CipherAlg.CIPHER_ALG_NOT_SIGNALLED, 5L), 5L)).isFalse()
+        assertThat(fold.live(sim0, 5L, 60_000L)).isNull()
+
+        assertThat(fold.apply(smc(CipherAlg.CIPHER_ALG_EEA2, 6L), 6L)).isTrue()
+        assertThat(fold.live(sim0, 6L, 60_000L)!!.encrypted).isTrue()
+
+        fold.apply(smc(CipherAlg.CIPHER_ALG_NEA0, 7L), 7L)
+        assertThat(fold.live(sim0, 7L, 60_000L)!!.encrypted).isFalse()
+
+        fold.apply(smc(CipherAlg.CIPHER_ALG_NEA1, 8L), 8L)
+        assertThat(fold.live(sim0, 8L, 60_000L)!!.encrypted).isTrue()
     }
 
     @Test

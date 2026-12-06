@@ -6,6 +6,7 @@ import dev.nightjar.mast.app.wiring.readmodels.RadioFold
 import dev.nightjar.mast.app.wiring.readmodels.readsOnChange
 import dev.nightjar.mast.core.api.model.detection.Incident
 import dev.nightjar.mast.core.api.model.entity.CellSample
+import dev.nightjar.mast.core.api.model.tower.TowerState
 import dev.nightjar.mast.core.api.read.DayMark
 import dev.nightjar.mast.core.api.read.NetSegment
 import dev.nightjar.mast.core.api.read.SimTrack
@@ -271,7 +272,8 @@ internal fun arrivalEvent(record: ArrivalRecord, locale: Locale = Locale.getDefa
  *   the sample before the day holds at its start. The blind spans are the stored monitoring gaps of
  *   the day, so a quiet radio never reads as blind.
  * - Events: the tower and network type changes, each arrival and each incident that started that
- *   day, in time order, at most [MAX_EVENTS].
+ *   day, in time order, at most [MAX_EVENTS]. A change to a cell that the store saw for the first time
+ *   that day is a new cell ([TowerState.NEW]), which the list shows as a row.
  * - A day is read when it is collected, when a table that it reads changes (the store tells the
  *   app), and at each [refreshOn] event (the open end of today moves with the clock). No timer
  *   runs.
@@ -291,6 +293,9 @@ class StoreTimelineReader(
     private val readContext: CoroutineContext = EmptyCoroutineContext,
     private val cipherSpans: CipherSpans = NO_CIPHER_SPANS,
     private val installedMs: () -> Long? = { null },
+    private val firstSeenMs: suspend (cellKey: String) -> Long? = { null },
+    private val modemRestarts: suspend (fromMs: Long, toMs: Long) -> List<Long> = { _, _ -> emptyList() },
+    private val serviceLosses: ServiceLossTimes = { _, _, _ -> emptyList() },
 ) : TimelineReader {
 
     override fun installedDay(): Flow<LocalDate?> =
@@ -332,6 +337,20 @@ class StoreTimelineReader(
 
     /** The settled samples of one SIM on the day: the builder holds them, [cursor] is where the next read starts. */
     private class SimDay(val builder: TrackBuilder, var cursor: Long)
+
+    /** [event] with the state NEW when it is a change to a cell that was first seen between [fromMs] and [endMs]. */
+    private suspend fun withNewCell(event: TimelineEvent, fromMs: Long, endMs: Long): TimelineEvent {
+        val tower = event.tower ?: return event
+        if (event.kind != TimelineEventKind.TOWER_CHANGE) return event
+        val first = try {
+            firstSeenMs(tower.cellKey)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+            null
+        }
+        return if (first != null && first >= fromMs && first < endMs) event.copy(tower = tower.copy(state = TowerState.NEW)) else event
+    }
 
     /**
      * The read of one day, kept between refreshes.
@@ -388,7 +407,20 @@ class StoreTimelineReader(
                 if (state.builder.samples == 0 && tail.isEmpty()) continue
                 val built = state.builder.build(toMs, tail)
                 tracks += built.track.withCipher(cipherRead(sim, fromMs, toMs))
-                events += built.events
+                events += built.events.map { withNewCell(it, fromMs, endMs) }
+            }
+            // A SIM with no samples can still lose service, so every SIM of the day is read. A failed
+            // read leaves the day without these rows; the rest of the day still shows.
+            for (sim in tracks.map { it.sim }.distinct()) {
+                val lost = try {
+                    serviceLosses(sim, fromMs, endMs)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                    emptyList()
+                }
+                events += lost.filter { it in fromMs until endMs }
+                    .map { TimelineEvent(atMs = it, kind = TimelineEventKind.SERVICE_LOST, sim = sim) }
             }
             if (tracks.isNotEmpty()) blind += mergeSpans(blindSpans(fromMs, toMs).mapNotNull { clip(it, fromMs, toMs) })
             events += incidents.listSummaries(fromMs, toMs, MAX_EVENTS).filter { it.startEpochMs in fromMs until toMs }.map(::incidentEvent)
@@ -401,6 +433,16 @@ class StoreTimelineReader(
                 emptyList()
             }
             events += arrived.map(::arrivalEvent)
+            // The same: a failed read leaves the day without its modem restarts.
+            val restarted = try {
+                modemRestarts(fromMs, endMs)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                emptyList()
+            }
+            events += restarted.filter { it in fromMs until endMs }
+                .map { TimelineEvent(atMs = it, kind = TimelineEventKind.MODEM_RESTART, sim = SimSlot.DEVICE) }
             return TimelineDay(day = day, tracks = tracks, events = events.sortedBy { it.atMs }.take(MAX_EVENTS), blindSpans = blind)
         }
     }

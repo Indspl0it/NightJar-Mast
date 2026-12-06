@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -88,6 +89,7 @@ class ProviderRunner(
     private val install: Flow<InstallFacts> = flowOf(InstallFacts.NONE),
     private val resume: ResumeSignal,
     private val probeTimeout: Duration = DEFAULT_PROBE_TIMEOUT,
+    private val probeTriggers: Flow<Any> = emptyFlow(),
 ) {
     init {
         require(probeTimeout.isPositive()) { "The probe timeout must be positive: $probeTimeout" }
@@ -104,6 +106,9 @@ class ProviderRunner(
 
     private fun startCount(id: String): MutableStateFlow<Long> = startCounts.getOrPut(id) { MutableStateFlow(0L) }
 
+    /** For each backend ID: the usable capabilities in the last logged line. */
+    private val loggedUsable = ConcurrentHashMap<String, List<String>>()
+
     private val started = AtomicBoolean(false)
     private val lifecycle = Mutex()
 
@@ -119,6 +124,11 @@ class ProviderRunner(
     fun start(): Boolean {
         if (!started.compareAndSet(false, true)) return false
         for (provider in providers) scope.launch { pump(provider) }
+        scope.launch {
+            // A change that a probe reads without an event (a hook that installed in a process) asks
+            // for the next probe, as the first event of a type does.
+            probeTriggers.collect { evidence.update { it + 1L } }
+        }
         scope.launch {
             // One line per change, so a bridge that stays down shows why.
             availability
@@ -210,6 +220,13 @@ class ProviderRunner(
             }
         }
         log.info("Probed ${inputs.size} backends, bridge state $state.")
+        // One line when the capabilities of a backend change, so a missing capability shows which backend lacked it.
+        for ((provider, input) in inputs) {
+            val ids = usable(input).map { it.value }.sorted()
+            if (loggedUsable.put(provider.meta.id, ids) != ids) {
+                log.info("Backend ${provider.backendId} (${provider.meta.id}) usable: ${ids.joinToString(",")}.")
+            }
+        }
         // Not cancellable: a start cancelled half way left the backend started but not recorded,
         // and the next round started it again with no stop (duplicate subscriptions).
         withContext(NonCancellable) {

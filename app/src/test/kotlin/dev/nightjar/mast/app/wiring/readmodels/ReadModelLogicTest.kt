@@ -106,6 +106,16 @@ class ReadModelLogicTest {
     }
 
     @Test
+    fun theEncryptionCheckReadsClearWhenTheCipherStateIsUnknownAndTheModemDataIsLive() {
+        val unknown = lteSim.copy(encrypted = null)
+        val clear = StoreVerdictFeed.summarize(emptyList(), listOf(unknown), up, 1)
+        assertThat(clear.checks.first { it.kind == CheckKind.ENCRYPTION }.state).isEqualTo(CheckState.CLEAR)
+
+        val off = StoreVerdictFeed.summarize(emptyList(), listOf(lteSim.copy(encrypted = false)), up, 1)
+        assertThat(off.checks.first { it.kind == CheckKind.ENCRYPTION }.state).isEqualTo(CheckState.NOT_SEEN)
+    }
+
+    @Test
     fun withoutTheBridgeDiagChecksAreNotSeenNeverClear() {
         val noRootAndroidLive = view(BridgeAvailability(BridgeAvailabilityState.NO_ROOT, rootCheck = RootCheck.DENIED), androidLive = true)
         val summary = StoreVerdictFeed.summarize(emptyList(), listOf(lteSim), noRootAndroidLive, 1, capable = withoutModemLog)
@@ -223,7 +233,7 @@ class ReadModelLogicTest {
     }
 
     @Test
-    fun withTheBridgeUpDiagChecksAreClearAndEncryptionWaitsForACipheringReport() {
+    fun withTheBridgeUpDiagChecksAreClearAlsoWhenNoCipheringReportCame() {
         // Two registered SIMs, no ciphering report yet: the state of the reference phone.
         val sims = listOf(
             SimStatus(sim = sim0, netType = NetType.NET_TYPE_NR_SA, encrypted = null, inService = true),
@@ -235,7 +245,8 @@ class ReadModelLogicTest {
         assertThat(summary.monitoring).isEqualTo(MonitoringState.LIVE)
         assertThat(summary.checks.first { it.kind == CheckKind.IDENTITY_REQUESTS }.state).isEqualTo(CheckState.CLEAR)
         assertThat(summary.checks.first { it.kind == CheckKind.NETWORK_TYPE }.state).isEqualTo(CheckState.CLEAR)
-        assertThat(summary.checks.first { it.kind == CheckKind.ENCRYPTION }.state).isEqualTo(CheckState.NOT_SEEN)
+        // A 4G or 5G radio often names no cipher algorithm: unknown is not a fault while the modem data is live.
+        assertThat(summary.checks.first { it.kind == CheckKind.ENCRYPTION }.state).isEqualTo(CheckState.CLEAR)
     }
 
     @Test
