@@ -27,6 +27,7 @@ class DetectionEnumsTest {
     fun incidentTypeHasExactlyTheListedTypes() {
         assertThat(IncidentType.entries.map { it.name }).containsExactly(
             "FORCED_2G",
+            "NETWORK_DOWNGRADED",
             "ENCRYPTION_OFF",
             "SIM_ID_REQUESTED",
             "UNTRUSTED_TOWER",
@@ -37,8 +38,54 @@ class DetectionEnumsTest {
             "MODEM_CRASHED",
             "SERVICE_DROPPED",
             "DEVICE_INTEGRITY",
-            "INFO_ONLY",
         ).inOrder()
+    }
+
+    @Test
+    fun incidentCategoryHasExactlyTheSevenCategoriesInChipOrder() {
+        assertThat(IncidentCategory.entries.map { it.name }).containsExactly(
+            "ENCRYPTION",
+            "IDENTITY",
+            "TOWERS",
+            "NETWORK",
+            "LOCATION",
+            "SIM_AND_CALLS",
+            "PHONE",
+        ).inOrder()
+    }
+
+    @Test
+    fun everyIncidentTypeHasTheCategoryOfTheAlertModel() {
+        assertThat(IncidentType.entries.associateWith { it.category }).containsExactly(
+            IncidentType.FORCED_2G, IncidentCategory.NETWORK,
+            IncidentType.NETWORK_DOWNGRADED, IncidentCategory.NETWORK,
+            IncidentType.ENCRYPTION_OFF, IncidentCategory.ENCRYPTION,
+            IncidentType.SIM_ID_REQUESTED, IncidentCategory.IDENTITY,
+            IncidentType.UNTRUSTED_TOWER, IncidentCategory.TOWERS,
+            IncidentType.LOCKED_OUT, IncidentCategory.NETWORK,
+            IncidentType.LOCATION_REQUESTED, IncidentCategory.LOCATION,
+            IncidentType.SIM_COMMAND, IncidentCategory.SIM_AND_CALLS,
+            IncidentType.FORWARDING_CHANGED, IncidentCategory.SIM_AND_CALLS,
+            IncidentType.MODEM_CRASHED, IncidentCategory.PHONE,
+            IncidentType.SERVICE_DROPPED, IncidentCategory.NETWORK,
+            IncidentType.DEVICE_INTEGRITY, IncidentCategory.PHONE,
+        )
+    }
+
+    @Test
+    fun everyCategoryHasAtLeastOneType() {
+        IncidentCategory.entries.forEach { category ->
+            assertThat(category.types).isNotEmpty()
+            assertThat(category.types.all { it.category == category }).isTrue()
+        }
+        assertThat(IncidentCategory.entries.flatMap { it.types }).containsExactlyElementsIn(IncidentType.entries)
+    }
+
+    @Test
+    fun verdictGivesTheLayer() {
+        assertThat(Verdict.INFO.layer).isEqualTo(AlertLayer.INFO)
+        assertThat(Verdict.WORTH_A_LOOK.layer).isEqualTo(AlertLayer.ALERT)
+        assertThat(Verdict.LIKELY_ATTACK.layer).isEqualTo(AlertLayer.ALERT)
     }
 
     @Test

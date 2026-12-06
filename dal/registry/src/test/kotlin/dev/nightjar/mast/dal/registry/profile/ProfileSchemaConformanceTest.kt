@@ -47,7 +47,6 @@ class ProfileSchemaConformanceTest {
             ProfileKeys.MODEM_CLIENT to
                 schema.at("properties", "transports", "properties", "known_modem_clients", "items"),
             ProfileKeys.DCI to schema.at("properties", "transports", "properties", "dci"),
-            ProfileKeys.NFLOG_GROUPS to schema.at("properties", "nflog_groups"),
             ProfileKeys.UNSUPPORTED_CAPABILITY to schema.at("properties", "unsupported_capabilities", "items"),
             ProfileKeys.QDB to schema.at("properties", "qdb"),
             ProfileKeys.QDB_ENTRY to schema.at("properties", "qdb", "properties", "qdbs", "items"),
@@ -60,7 +59,9 @@ class ProfileSchemaConformanceTest {
             ProfileKeys.GPS_CONF to schema.at("properties", "gps_conf", "items", "anyOf", "1"),
         )
         expected.forEach { (parserKeys, schemaNode) ->
-            assertThat(parserKeys).isEqualTo(keysOf(schemaNode))
+            // An ignored key is not part of the schema: the parser accepts it and no build reads it.
+            assertThat(parserKeys.copy(ignored = emptySet())).isEqualTo(keysOf(schemaNode))
+            assertThat(keysOf(schemaNode).allowed).containsNoneIn(parserKeys.ignored)
         }
     }
 

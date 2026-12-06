@@ -17,6 +17,7 @@ import dev.nightjar.mast.core.api.model.policy.ActiveLockdown
 import dev.nightjar.mast.core.api.model.policy.JournalState
 import dev.nightjar.mast.core.api.model.policy.Level
 import dev.nightjar.mast.core.api.model.policy.PolicyState
+import dev.nightjar.mast.core.api.model.tower.TowerState
 import dev.nightjar.mast.core.api.read.CheckKind
 import dev.nightjar.mast.core.api.read.CheckResult
 import dev.nightjar.mast.core.api.read.CheckState
@@ -48,7 +49,6 @@ import dev.nightjar.mast.core.api.read.TimelineEvent
 import dev.nightjar.mast.core.api.read.TimelineEventKind
 import dev.nightjar.mast.core.api.read.TowerDetail
 import dev.nightjar.mast.core.api.read.TowerRef
-import dev.nightjar.mast.core.api.read.TowerTrust
 import dev.nightjar.mast.core.api.read.TowerUse
 import dev.nightjar.mast.core.api.read.TowerVisit
 import dev.nightjar.mast.core.api.read.TrustCheck
@@ -225,38 +225,38 @@ public object DesignSeed {
             netType = NetType.NET_TYPE_NR_NSA,
             placeName = "Home",
             localityName = "Hill Road",
-            trust = TowerTrust.TRUSTED,
+            state = TowerState.KNOWN,
         )
         OFFICE_CELL, OFFICE_CELL_2 -> TowerRef(
             cellKey = cellKey,
             netType = NetType.NET_TYPE_NR_NSA,
             placeName = "Office",
             localityName = "Tech Park",
-            trust = TowerTrust.TRUSTED,
+            state = TowerState.KNOWN,
         )
         ATTACK_CELL -> TowerRef(
             cellKey = cellKey,
             netType = NetType.NET_TYPE_GSM,
             localityName = "Station Road",
-            trust = TowerTrust.UNTRUSTED,
+            state = TowerState.UNTRUSTED,
         )
         MORNING_CELL_2 -> TowerRef(
             cellKey = cellKey,
             netType = NetType.NET_TYPE_LTE,
             localityName = "Lake View",
-            trust = TowerTrust.TRUSTED,
+            state = TowerState.KNOWN,
         )
         TUESDAY_CELL -> TowerRef(
             cellKey = cellKey,
             netType = NetType.NET_TYPE_LTE,
             localityName = "Tech Park",
-            trust = TowerTrust.NEW,
+            state = TowerState.NEW,
         )
         EARLIER_CELL -> TowerRef(
             cellKey = cellKey,
             netType = NetType.NET_TYPE_LTE,
             localityName = "Lake View",
-            trust = TowerTrust.NEW,
+            state = TowerState.NEW,
         )
         else -> throw IllegalArgumentException("Not a seed tower: $cellKey")
     }
@@ -359,6 +359,15 @@ public object DesignSeed {
         return map to detail
     }
 
+    /** The text that the store keeps in the trust column of a seed tower with [state]. */
+    private fun storedTrustOf(state: TowerState?): String = when (state) {
+        TowerState.KNOWN -> "trusted"
+        TowerState.NEW -> "new"
+        TowerState.SUSPECT -> "suspect"
+        TowerState.UNTRUSTED -> "untrusted"
+        null -> "unknown"
+    }
+
     private fun seedTower(
         cellKey: String,
         position: Pair<Double, Double>,
@@ -382,11 +391,11 @@ public object DesignSeed {
             samples = 40,
             firstSeenMs = firstSeenMs,
             lastSeenMs = uses.maxOfOrNull { it.span.endMs } ?: firstSeenMs,
-            trust = ref.trust.name.lowercase(),
+            trust = storedTrustOf(ref.state),
         )
         // 5G does not report the signal timing, so the distance check needs 4G or 2G.
         val distance = if (ref.netType == NetType.NET_TYPE_LTE) CheckResult.PASS else CheckResult.NOT_CHECKED
-        val seenBefore = if (ref.trust == TowerTrust.TRUSTED) CheckResult.PASS else CheckResult.FAIL
+        val seenBefore = if (ref.state == TowerState.KNOWN) CheckResult.PASS else CheckResult.FAIL
         val detail = TowerDetail(
             tower = ref,
             record = record,

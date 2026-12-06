@@ -104,15 +104,17 @@ message SystemCommand {
       OP_DELETE = 5;
       OP_ATTACH_TO_OEM_OUT = 6;
       OP_DETACH_FROM_OEM_OUT = 7;
-      OP_APPEND_NFLOG = 8;
+      reserved 8;
+      reserved "OP_APPEND_NFLOG";
       OP_APPEND_REJECT_UID = 9;
     }
     Family family = 1;
     // Name of the NightJar chain.
     string chain = 2;
     Op op = 3;
-    // NFLOG group, for OP_APPEND_NFLOG.
-    uint32 nflog_group = 4;
+    // Removed field: 4 was the NFLOG group of a removed operation.
+    reserved 4;
+    reserved "nflog_group";
     // App uid, for OP_APPEND_REJECT_UID.
     uint32 uid = 5;
   }
@@ -482,8 +484,9 @@ message ModuleRequest {
     ENDPOINT_UNSPECIFIED = 0;
     // Sets or clears a configuration overlay, for example the GNSS configuration.
     ENDPOINT_OVERLAY = 1;
-    // Applies the firewall rules at boot.
-    ENDPOINT_FIREWALL = 2;
+    // Removed endpoint: 2 held the downloader grants of the removed app lock.
+    reserved 2;
+    reserved "ENDPOINT_FIREWALL";
     // Runs one action of the module allow-list.
     ENDPOINT_ACTION = 3;
   }

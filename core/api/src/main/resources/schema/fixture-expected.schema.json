@@ -61,9 +61,9 @@
         "type": {
           "description": "The incident type.",
           "enum": [
-            "FORCED_2G", "ENCRYPTION_OFF", "SIM_ID_REQUESTED", "UNTRUSTED_TOWER", "LOCKED_OUT",
-            "LOCATION_REQUESTED", "SIM_COMMAND", "FORWARDING_CHANGED", "MODEM_CRASHED",
-            "SERVICE_DROPPED", "DEVICE_INTEGRITY", "INFO_ONLY"
+            "FORCED_2G", "NETWORK_DOWNGRADED", "ENCRYPTION_OFF", "SIM_ID_REQUESTED", "UNTRUSTED_TOWER",
+            "LOCKED_OUT", "LOCATION_REQUESTED", "SIM_COMMAND", "FORWARDING_CHANGED", "MODEM_CRASHED",
+            "SERVICE_DROPPED", "DEVICE_INTEGRITY"
           ]
         },
         "verdict": { "description": "The verdict.", "enum": ["LIKELY_ATTACK", "WORTH_A_LOOK", "INFO"] },

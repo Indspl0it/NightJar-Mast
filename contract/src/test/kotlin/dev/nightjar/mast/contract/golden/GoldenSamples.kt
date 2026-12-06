@@ -4,7 +4,6 @@ import nightjar.contract.v1.AiModelActivation
 import nightjar.contract.v1.CallStateChanged
 import nightjar.contract.v1.CarrierMgmtSession
 import nightjar.contract.v1.CarrierPrivilegeObserved
-import nightjar.contract.v1.CellAuthenticityVerdict
 import nightjar.contract.v1.CellKey
 import nightjar.contract.v1.CellObserved
 import nightjar.contract.v1.CipherAlg
@@ -13,7 +12,6 @@ import nightjar.contract.v1.ContextNote
 import nightjar.contract.v1.DecoderStats
 import nightjar.contract.v1.DeviceActivityChanged
 import nightjar.contract.v1.DisallowedNetTypeHint
-import nightjar.contract.v1.EgressObserved
 import nightjar.contract.v1.EncryptedLogMeta
 import nightjar.contract.v1.EnforcementEvent
 import nightjar.contract.v1.FakeBsBlocked
@@ -101,7 +99,6 @@ internal val goldenSamples: Map<String, NormalizedEvent> = mapOf(
     "sim_file_changed" to simFileChanged(),
     "suci_provisioning" to suciProvisioning(),
     "network_time_observed" to networkTimeObserved(),
-    "cell_authenticity_verdict" to cellAuthenticityVerdict(),
     "disallowed_net_type_hint" to disallowedNetTypeHint(),
     "sensing_config" to sensingConfig(),
     "ai_model_activation" to aiModelActivation(),
@@ -109,7 +106,6 @@ internal val goldenSamples: Map<String, NormalizedEvent> = mapOf(
     "sidelink_l2_id" to sidelinkL2Id(),
     "ims_status" to imsStatus(),
     "ike_observed" to ikeObserved(),
-    "egress_observed" to egressObserved(),
     "carrier_privilege_observed" to carrierPrivilegeObserved(),
     "carrier_mgmt_session" to carrierMgmtSession(),
     "throughput_observed" to throughputObserved(),
@@ -711,33 +707,6 @@ private fun networkTimeObserved(): NormalizedEvent = NormalizedEvent(
     ),
 )
 
-private fun cellAuthenticityVerdict(): NormalizedEvent = NormalizedEvent(
-    seq = 31L,
-    ts_elapsed_ns = 31000000500L,
-    sim = 1,
-    source = Source.SOURCE_OTA,
-    confidence = Confidence.CONFIDENCE_HIGH,
-    backend = "qualcomm",
-    ts_wall_ms = 1767225631000L,
-    schema_minor = 1,
-    cell_authenticity_verdict = CellAuthenticityVerdict(
-        cell = CellKey(
-            net_type = NetType.NET_TYPE_LTE,
-            mcc = "001",
-            mnc = "01",
-            tac_or_lac = 4660,
-            cell_id = 26000017L,
-            pci = 0,
-            arfcn = 1850,
-            band = "3",
-            ntn = false,
-        ),
-        verdict = CellAuthenticityVerdict.Verdict.VERDICT_PASS,
-        scheme = "test-scheme",
-    ),
-    raw_refs = listOf(310L, 311L),
-)
-
 private fun disallowedNetTypeHint(): NormalizedEvent = NormalizedEvent(
     seq = 32L,
     ts_elapsed_ns = 32000000500L,
@@ -870,28 +839,6 @@ private fun ikeObserved(): NormalizedEvent = NormalizedEvent(
         dns_expected = true,
         known_static_key = true,
     ),
-)
-
-private fun egressObserved(): NormalizedEvent = NormalizedEvent(
-    seq = 39L,
-    ts_elapsed_ns = 39000000500L,
-    sim = -1,
-    source = Source.SOURCE_NFLOG,
-    confidence = Confidence.CONFIDENCE_HIGH,
-    backend = "app",
-    ts_wall_ms = 1767225639000L,
-    schema_minor = 1,
-    egress_observed = EgressObserved(
-        uid = 10123,
-        package_ = "com.example.app",
-        host = "example.invalid",
-        port = 443,
-        protocol = EgressObserved.Protocol.PROTOCOL_UDP,
-        bytes = 6000000042L,
-        cleartext_http = true,
-        rule = "rule-sample",
-    ),
-    raw_refs = listOf(390L, 391L),
 )
 
 private fun carrierPrivilegeObserved(): NormalizedEvent = NormalizedEvent(

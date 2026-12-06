@@ -17,7 +17,7 @@ use prost::Message;
 use v1::normalized_event::Body;
 
 /// Proto names of all members of the `body` oneof, in field-number order.
-const BODY_NAMES: [&str; 48] = [
+const BODY_NAMES: [&str; 45] = [
     "cell_observed",
     "net_type_changed",
     "identity_requested",
@@ -43,7 +43,6 @@ const BODY_NAMES: [&str; 48] = [
     "sim_file_changed",
     "suci_provisioning",
     "network_time_observed",
-    "cell_authenticity_verdict",
     "disallowed_net_type_hint",
     "sensing_config",
     "ai_model_activation",
@@ -51,7 +50,6 @@ const BODY_NAMES: [&str; 48] = [
     "sidelink_l2_id",
     "ims_status",
     "ike_observed",
-    "egress_observed",
     "carrier_privilege_observed",
     "carrier_mgmt_session",
     "throughput_observed",
@@ -96,7 +94,6 @@ fn body_name(body: &Body) -> &'static str {
         Body::SimFileChanged(_) => "sim_file_changed",
         Body::SuciProvisioning(_) => "suci_provisioning",
         Body::NetworkTimeObserved(_) => "network_time_observed",
-        Body::CellAuthenticityVerdict(_) => "cell_authenticity_verdict",
         Body::DisallowedNetTypeHint(_) => "disallowed_net_type_hint",
         Body::SensingConfig(_) => "sensing_config",
         Body::AiModelActivation(_) => "ai_model_activation",
@@ -104,7 +101,6 @@ fn body_name(body: &Body) -> &'static str {
         Body::SidelinkL2Id(_) => "sidelink_l2_id",
         Body::ImsStatus(_) => "ims_status",
         Body::IkeObserved(_) => "ike_observed",
-        Body::EgressObserved(_) => "egress_observed",
         Body::CarrierPrivilegeObserved(_) => "carrier_privilege_observed",
         Body::CarrierMgmtSession(_) => "carrier_mgmt_session",
         Body::ThroughputObserved(_) => "throughput_observed",

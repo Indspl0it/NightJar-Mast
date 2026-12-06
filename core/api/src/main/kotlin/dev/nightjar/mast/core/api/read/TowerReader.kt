@@ -1,5 +1,6 @@
 package dev.nightjar.mast.core.api.read
 
+import dev.nightjar.mast.core.api.model.AreaKey
 import dev.nightjar.mast.core.api.model.CellKeys
 import dev.nightjar.mast.core.api.model.detection.IncidentId
 import dev.nightjar.mast.core.api.model.detection.IncidentType
@@ -66,7 +67,7 @@ public enum class TowerFilter {
  * @property band The band of the tower as the radio reported it (for example "B3" or "n78"), or null.
  * @property seenFromMs When the phone first used the tower in the span, in UTC epoch milliseconds, or null.
  * @property seenToMs When the phone last used the tower, or null when not known.
- * @property trustReason Why [TowerTrust] has its value, or null when not known.
+ * @property trustReason Why [TowerRef.state] has its value, or null when not known.
  * @property incidentType The type of the incident that is linked to the tower, or null.
  * @since apiLevel 1
  */
@@ -101,7 +102,7 @@ public data class MapTower(
 }
 
 /**
- * Why a tower has its [TowerTrust]. Screens map each reason to a short phrase.
+ * Why a tower has its [TowerRef.state]. Screens map each reason to a short phrase.
  *
  * @since apiLevel 1
  */
@@ -112,13 +113,19 @@ public enum class TrustReason {
     /** The user marked the tower as untrusted. */
     USER_UNTRUSTED,
 
-    /** An incident names the tower. */
+    /** The signals of the incidents that name the tower make Threat-level evidence on this tower. */
     LINKED_INCIDENT,
 
-    /** The phone used the tower at one place on several separate days. */
+    /** The signals of the incidents that name the tower make Suspicious-level evidence on this tower. */
+    SUSPECT_EVIDENCE,
+
+    /** The app marked the tower as untrusted earlier. The mark stays until the user removes it. */
+    APP_UNTRUSTED,
+
+    /** The phone saw the tower on several separate calendar days. */
     FAMILIAR,
 
-    /** The phone saw the tower, but not often enough to call it familiar. It is not in the cell database yet. */
+    /** The phone saw the tower on fewer calendar days than it needs to know the tower. */
     NEW_CELL,
 
     /** The phone has no sighting of the tower. */
@@ -252,6 +259,10 @@ public data class TowerUse(
  *   this cell as the serving cell, near the end of the last use. The reports come from Android's cell
  *   info and from modem logs. 0 when the phone stored samples of the cell in that time but no report
  *   listed a neighbour. Null when nothing of that time is stored.
+ * @property seenDays The number of distinct calendar days on which the phone saw the tower, with or
+ *   without a position fix, or null when not known.
+ * @property stateAreaKey The area where the app marked the tower as untrusted, or null when the app
+ *   made no mark or knew no area then.
  * @since apiLevel 1
  */
 public data class TowerDetail(
@@ -271,10 +282,13 @@ public data class TowerDetail(
     public val arfcn: Int? = null,
     public val pci: Int? = null,
     public val neighbourCount: Int? = null,
+    public val seenDays: Int? = null,
+    public val stateAreaKey: AreaKey? = null,
 ) {
     init {
         require(checks.map { it.kind }.toSet().size == checks.size) { "Each check appears once." }
         require(neighbourCount == null || neighbourCount >= 0) { "A count cannot be negative." }
+        require(seenDays == null || seenDays >= 0) { "A count of days cannot be negative." }
         require(linkedIncidents.toSet().size == linkedIncidents.size) { "Each incident appears once." }
         uses.zipWithNext().forEach { (a, b) ->
             require(b.span.startMs >= a.span.startMs) { "Tower uses must be in time order." }

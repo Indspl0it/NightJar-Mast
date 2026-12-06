@@ -38,7 +38,6 @@ public enum class EventType {
     SIM_FILE_CHANGED,
     SUCI_PROVISIONING,
     NETWORK_TIME_OBSERVED,
-    CELL_AUTHENTICITY_VERDICT,
     DISALLOWED_NET_TYPE_HINT,
     SENSING_CONFIG,
     AI_MODEL_ACTIVATION,
@@ -46,7 +45,6 @@ public enum class EventType {
     SIDELINK_L2_ID,
     IMS_STATUS,
     IKE_OBSERVED,
-    EGRESS_OBSERVED,
     CARRIER_PRIVILEGE_OBSERVED,
     CARRIER_MGMT_SESSION,
     THROUGHPUT_OBSERVED,
@@ -98,7 +96,6 @@ public enum class EventType {
             event.sim_file_changed != null -> SIM_FILE_CHANGED
             event.suci_provisioning != null -> SUCI_PROVISIONING
             event.network_time_observed != null -> NETWORK_TIME_OBSERVED
-            event.cell_authenticity_verdict != null -> CELL_AUTHENTICITY_VERDICT
             event.disallowed_net_type_hint != null -> DISALLOWED_NET_TYPE_HINT
             event.sensing_config != null -> SENSING_CONFIG
             event.ai_model_activation != null -> AI_MODEL_ACTIVATION
@@ -106,7 +103,6 @@ public enum class EventType {
             event.sidelink_l2_id != null -> SIDELINK_L2_ID
             event.ims_status != null -> IMS_STATUS
             event.ike_observed != null -> IKE_OBSERVED
-            event.egress_observed != null -> EGRESS_OBSERVED
             event.carrier_privilege_observed != null -> CARRIER_PRIVILEGE_OBSERVED
             event.carrier_mgmt_session != null -> CARRIER_MGMT_SESSION
             event.throughput_observed != null -> THROUGHPUT_OBSERVED

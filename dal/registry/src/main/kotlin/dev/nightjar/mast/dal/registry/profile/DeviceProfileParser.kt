@@ -25,8 +25,15 @@ sealed interface ProfileParseResult {
  *
  * @property allowed Every key the object may have. Other keys are errors.
  * @property required The keys the object must have.
+ * @property ignored Keys that earlier builds wrote and that no build reads now. The parser skips them
+ *   without a problem, as the bridge does, so one profile file loads the same in the app and in the
+ *   bridge. They are not part of the schema.
  */
-internal data class ObjectKeys(val allowed: Set<String>, val required: Set<String>)
+internal data class ObjectKeys(
+    val allowed: Set<String>,
+    val required: Set<String>,
+    val ignored: Set<String> = emptySet(),
+)
 
 /**
  * The key sets of every object in `schema/device-profile.schema.json`. A unit test compares each
@@ -37,7 +44,7 @@ internal object ProfileKeys {
         allowed = setOf(
             "\$schema", "schemaVersion", "profile", "version", "match", "chipset", "backend", "oem_extension",
             "tier_hint", "transports", "qrtr_services", "qdb", "ota_logs", "mask_sets", "nv_allowlist",
-            "backup_partitions", "gps_conf", "mcfg_image_roots", "unsupported_requests", "qrtr_not_on_modem", "nflog_groups",
+            "backup_partitions", "gps_conf", "mcfg_image_roots", "unsupported_requests", "qrtr_not_on_modem",
             "modem_fs_partitions", "oem",
             "quirks", "modem_subsystems", "unsupported_capabilities", "uplink_setup_length",
         ),
@@ -45,6 +52,8 @@ internal object ProfileKeys {
             "schemaVersion", "profile", "version", "match", "chipset", "backend", "transports", "qrtr_services",
             "qdb", "ota_logs", "mask_sets", "nv_allowlist", "backup_partitions", "gps_conf", "oem", "quirks",
         ),
+        // Earlier profiles carry the netfilter log group numbers. No build reads them now.
+        ignored = setOf("nflog_groups"),
     )
     val MATCH: ObjectKeys = all("manufacturer", "model", "fingerprint_prefix")
     val TRANSPORTS: ObjectKeys = ObjectKeys(
@@ -57,7 +66,6 @@ internal object ProfileKeys {
         required = setOf("name", "process"),
     )
     val DCI: ObjectKeys = all("version", "port")
-    val NFLOG_GROUPS: ObjectKeys = all("observe", "reject")
     val UNSUPPORTED_CAPABILITY: ObjectKeys = all("id", "reason")
     val QDB: ObjectKeys = all("source", "path", "f3_map", "qdbs")
     val QDB_ENTRY: ObjectKeys = ObjectKeys(setOf("guid", "sha256", "build_id", "role"), setOf("guid", "sha256"))
@@ -150,8 +158,8 @@ object DeviceProfileParser {
                 c.string(v, p, pattern = TOKEN)
             }
         }
-        // Optional: request kinds the firmware refuses, services the modem node does not offer, and
-        // the NFLOG groups. Absent means none, none and the generic groups.
+        // Optional: request kinds the firmware refuses, and services the modem node does not offer.
+        // Absent means none.
         val unsupportedRequests = m["unsupported_requests"]?.let { raw ->
             c.array(raw, "/unsupported_requests", maxItems = MAX_LISTED_NAMES, unique = true) { v, p ->
                 c.enumValue(v, p, ProfileRequest.entries) { it.jsonName }
@@ -162,7 +170,6 @@ object DeviceProfileParser {
                 c.string(v, p, pattern = TOKEN)
             }
         } ?: emptyList()
-        val nflogGroups = m["nflog_groups"]?.let { parseNflogGroups(c, it) }
         val uplinkSetupLength = c.integer(m["uplink_setup_length"], "/uplink_setup_length", 1, U16_MAX)
         val unsupportedCapabilities = m["unsupported_capabilities"]?.let { parseUnsupportedCapabilities(c, it) }
             ?: emptyList()
@@ -195,7 +202,6 @@ object DeviceProfileParser {
                 modemSubsystems = modemSubsystems ?: return c.invalid(),
                 unsupportedRequests = unsupportedRequests,
                 qrtrNotOnModem = qrtrNotOnModem,
-                nflogGroups = nflogGroups,
                 uplinkSetupLength = uplinkSetupLength?.toInt(),
                 unsupportedCapabilities = unsupportedCapabilities,
             ),
@@ -219,17 +225,6 @@ object DeviceProfileParser {
             }
             ProfileUnsupportedCapability(id ?: return@array null, reason ?: return@array null)
         }
-    }
-
-    private fun parseNflogGroups(c: Checker, v: JsonValue): NflogGroups? {
-        val o = c.obj(v, "/nflog_groups", ProfileKeys.NFLOG_GROUPS) ?: return null
-        val observe = c.integer(o.members["observe"], "/nflog_groups/observe", 1, U16_MAX)
-        val reject = c.integer(o.members["reject"], "/nflog_groups/reject", 1, U16_MAX)
-        if (observe != null && observe == reject) {
-            c.fail("/nflog_groups/reject", "Must differ from the observe group.")
-            return null
-        }
-        return NflogGroups(observe?.toInt() ?: return null, reject?.toInt() ?: return null)
     }
 
     private fun parseMatch(c: Checker, v: JsonValue?): ProfileMatch? {
@@ -505,7 +500,7 @@ object DeviceProfileParser {
                 return null
             }
             for (key in v.members.keys) {
-                if (key !in keys.allowed) fail(JsonPointer.child(p, key), "This key is not allowed here.")
+                if (key !in keys.allowed && key !in keys.ignored) fail(JsonPointer.child(p, key), "This key is not allowed here.")
             }
             for (key in keys.required) {
                 if (key !in v.members) fail(p, "The required key \"$key\" is missing.")

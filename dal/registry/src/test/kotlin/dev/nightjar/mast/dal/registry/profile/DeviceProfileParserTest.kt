@@ -301,7 +301,6 @@ class DeviceProfileParserTest {
         val p = parsed(ProfileFixtures.profileJson())
         assertThat(p.unsupportedRequests).isEmpty()
         assertThat(p.qrtrNotOnModem).isEmpty()
-        assertThat(p.nflogGroups).isNull()
         assertThat(p.uplinkSetupLength).isNull()
     }
 
@@ -403,19 +402,16 @@ class DeviceProfileParserTest {
     }
 
     @Test
-    fun nflogGroupsNeedTwoDifferentGroupsInRange() {
-        val ok = parsed(edited("'quirks': []", "'quirks': [], 'nflog_groups': { 'observe': 51, 'reject': 52 }"))
-        assertThat(ok.nflogGroups).isEqualTo(NflogGroups(observe = 51, reject = 52))
-        val same = edited("'quirks': []", "'quirks': [], 'nflog_groups': { 'observe': 7, 'reject': 7 }")
-        assertThat(pointers(same)).containsExactly("/nflog_groups/reject")
-        val zero = edited("'quirks': []", "'quirks': [], 'nflog_groups': { 'observe': 0, 'reject': 7 }")
-        assertThat(pointers(zero)).containsExactly("/nflog_groups/observe")
-        val big = edited("'quirks': []", "'quirks': [], 'nflog_groups': { 'observe': 70000, 'reject': 7 }")
-        assertThat(pointers(big)).containsExactly("/nflog_groups/observe")
-        val missing = edited("'quirks': []", "'quirks': [], 'nflog_groups': { 'observe': 5 }")
-        assertThat(pointers(missing)).containsExactly("/nflog_groups")
-        val extra = edited("'quirks': []", "'quirks': [], 'nflog_groups': { 'observe': 5, 'reject': 6, 'x': 1 }")
-        assertThat(pointers(extra)).containsExactly("/nflog_groups/x")
+    fun aRemovedNflogGroupsKeyIsIgnoredAsInTheBridge() {
+        val old = edited("'quirks': []", "'quirks': [], 'nflog_groups': { 'observe': 51, 'reject': 52 }")
+        // The file parses: the key is no problem.
+        parsed(old)
+    }
+
+    @Test
+    fun anotherUnknownTopLevelKeyIsStillAProblem() {
+        val other = edited("'quirks': []", "'quirks': [], 'nflog_group_ids': [51]")
+        assertThat(pointers(other)).containsExactly("/nflog_group_ids")
     }
 
     @Test

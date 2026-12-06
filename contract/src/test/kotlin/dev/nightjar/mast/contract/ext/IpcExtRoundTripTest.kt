@@ -72,7 +72,6 @@ class IpcExtRoundTripTest {
                 family = SystemCommand.Iptables.Family.FAMILY_V6,
                 chain = "nj_out",
                 op = SystemCommand.Iptables.Op.OP_APPEND_REJECT_UID,
-                nflog_group = 3,
                 uid = 10_123,
             ),
         ),

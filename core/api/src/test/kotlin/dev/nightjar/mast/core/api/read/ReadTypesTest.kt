@@ -1,6 +1,7 @@
 package dev.nightjar.mast.core.api.read
 
 import com.google.common.truth.Truth.assertThat
+import dev.nightjar.mast.core.api.model.tower.TowerState
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import nightjar.contract.v1.NetType
 import org.junit.Test
@@ -55,18 +56,19 @@ class ReadTypesTest {
         assertFailsWith<IllegalArgumentException> { testTower(cellKey = "NET_TYPE_LTE:001-01:1:256") }
         assertFailsWith<IllegalArgumentException> { testTower(placeName = " ") }
         assertFailsWith<IllegalArgumentException> {
-            TowerRef(TEST_CELL_KEY, NetType.NET_TYPE_GSM, trust = TowerTrust.NEW)
+            TowerRef(TEST_CELL_KEY, NetType.NET_TYPE_GSM, state = TowerState.NEW)
         }
         assertFailsWith<IllegalArgumentException> {
-            TowerRef(TEST_CELL_KEY, NetType.NET_TYPE_NONE, trust = TowerTrust.NEW)
+            TowerRef(TEST_CELL_KEY, NetType.NET_TYPE_NONE, state = TowerState.NEW)
         }
         val nr = "nr:001-01:1:256"
-        assertThat(TowerRef(nr, NetType.NET_TYPE_NR_SA, trust = TowerTrust.NEW).cellKey).isEqualTo(nr)
-        assertThat(TowerRef(nr, NetType.NET_TYPE_NR_NSA, trust = TowerTrust.NEW).cellKey).isEqualTo(nr)
-        assertThat(TowerRef("lte:local:1650:412", NetType.NET_TYPE_LTE, trust = TowerTrust.UNKNOWN).trust)
-            .isEqualTo(TowerTrust.UNKNOWN)
+        assertThat(TowerRef(nr, NetType.NET_TYPE_NR_SA, state = TowerState.NEW).cellKey).isEqualTo(nr)
+        assertThat(TowerRef(nr, NetType.NET_TYPE_NR_NSA, state = TowerState.NEW).cellKey).isEqualTo(nr)
+        assertThat(TowerRef("lte:local:1650:412", NetType.NET_TYPE_LTE).state).isNull()
+        assertThat(TowerRef(nr, NetType.NET_TYPE_NR_SA, state = TowerState.SUSPECT).state)
+            .isEqualTo(TowerState.SUSPECT)
         assertFailsWith<IllegalArgumentException> {
-            TowerRef(TEST_CELL_KEY, NetType.NET_TYPE_LTE, localityName = "", trust = TowerTrust.NEW)
+            TowerRef(TEST_CELL_KEY, NetType.NET_TYPE_LTE, localityName = "", state = TowerState.NEW)
         }
     }
 

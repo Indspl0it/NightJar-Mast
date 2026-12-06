@@ -349,7 +349,6 @@
         "SimFileChanged",
         "SuciProvisioning",
         "NetworkTimeObserved",
-        "CellAuthenticityVerdict",
         "DisallowedNetTypeHint",
         "SensingConfig",
         "AiModelActivation",
@@ -357,7 +356,6 @@
         "SidelinkL2Id",
         "ImsStatus",
         "IkeObserved",
-        "EgressObserved",
         "CarrierPrivilegeObserved",
         "CarrierMgmtSession",
         "ThroughputObserved",
@@ -412,6 +410,7 @@
     "incidentType": {
       "enum": [
         "FORCED_2G",
+        "NETWORK_DOWNGRADED",
         "ENCRYPTION_OFF",
         "SIM_ID_REQUESTED",
         "UNTRUSTED_TOWER",
@@ -421,8 +420,7 @@
         "FORWARDING_CHANGED",
         "MODEM_CRASHED",
         "SERVICE_DROPPED",
-        "DEVICE_INTEGRITY",
-        "INFO_ONLY"
+        "DEVICE_INTEGRITY"
       ]
     },
     "signalMapping": {

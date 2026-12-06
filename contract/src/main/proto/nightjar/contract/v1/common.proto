@@ -19,10 +19,10 @@ package nightjar.contract.v1;
 //   FW sets MEDIUM for inferred framework signals.
 // - MEDIUM: F3, HAL3, OKL, NFW, STK, HOOK.
 // - LOW: META.
-// - HIGH for raw facts, LOW for heuristics: PROC, SYSFS, NFLOG, IMS_LOG.
+// - HIGH for raw facts, LOW for heuristics: PROC, SYSFS, IMS_LOG.
 enum Source {
-  reserved 11;
-  reserved "SOURCE_USB";
+  reserved 11, 14;
+  reserved "SOURCE_USB", "SOURCE_NFLOG";
   SOURCE_UNSPECIFIED = 0;
   // Modem debug strings, decoded through the message database.
   SOURCE_F3 = 1;
@@ -46,7 +46,6 @@ enum Source {
   // Reserved and never set: NightJar apps do not exchange events.
   SOURCE_SUITE = 12;
   SOURCE_PROC = 13;
-  SOURCE_NFLOG = 14;
   SOURCE_IMS_LOG = 15;
   SOURCE_HOOK = 16;
   SOURCE_BRIDGE = 17;

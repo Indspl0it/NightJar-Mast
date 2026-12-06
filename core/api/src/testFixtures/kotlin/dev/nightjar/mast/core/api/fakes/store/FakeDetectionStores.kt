@@ -4,6 +4,7 @@ import dev.nightjar.mast.core.api.model.detection.Finding
 import dev.nightjar.mast.core.api.model.detection.Incident
 import dev.nightjar.mast.core.api.model.detection.IncidentId
 import dev.nightjar.mast.core.api.model.detection.UserVerdict
+import dev.nightjar.mast.core.api.model.detection.Verdict
 import dev.nightjar.mast.core.api.model.entity.BaselineSnapshot
 import dev.nightjar.mast.core.api.model.entity.CellRole
 import dev.nightjar.mast.core.api.model.entity.CellSample
@@ -77,6 +78,18 @@ public class FakeIncidentStore : IncidentStore {
         }
     }
 
+    override suspend fun listAlertSummaries(fromMs: Long, toMs: Long, limit: Int): List<Incident> {
+        require(limit >= 1) { "The limit must be 1 or more: $limit" }
+        if (fromMs > toMs) return emptyList()
+        // The verdict filter runs before the limit, as in the real store.
+        return synchronized(lock) {
+            incidents.values
+                .filter { it.startEpochMs in fromMs..toMs && it.verdict != Verdict.INFO }
+                .sortedWith(NEWEST_INCIDENT_FIRST)
+                .take(limit)
+        }
+    }
+
     override suspend fun markReviewed(id: IncidentId) {
         update(id) { it.copy(reviewed = true) }
     }
@@ -106,7 +119,7 @@ public class FakeIncidentStore : IncidentStore {
  * - [queryBox] takes, for each cell, its newest sighting that has a position, and returns those in
  *   the box, newest first.
  */
-public class FakeCellStore : CellStore {
+public class FakeCellStore(private val zone: java.time.ZoneId = java.time.ZoneId.systemDefault()) : CellStore {
     private data class Key(val cellKey: String, val role: CellRole, val sim: SimSlot?, val tsMs: Long)
 
     private val lock = Any()
@@ -147,6 +160,14 @@ public class FakeCellStore : CellStore {
         return synchronized(lock) {
             sightings.values.filter { it.cellKey == cellKey && it.tsMs in fromMs..toMs }.sortedByDescending { it.tsMs }
         }
+    }
+
+    /** The distinct calendar days of the stored sightings of [cellKey] in the zone of the fake. */
+    override suspend fun seenDays(cellKey: String): Int = synchronized(lock) {
+        sightings.values.filter { it.cellKey == cellKey }
+            .map { java.time.Instant.ofEpochMilli(it.tsMs.coerceAtLeast(0L)).atZone(zone).toLocalDate() }
+            .toSet()
+            .size
     }
 }
 

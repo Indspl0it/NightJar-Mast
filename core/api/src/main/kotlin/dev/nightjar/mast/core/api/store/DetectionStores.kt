@@ -1,16 +1,25 @@
 package dev.nightjar.mast.core.api.store
 
+import dev.nightjar.mast.core.api.model.AreaKey
 import dev.nightjar.mast.core.api.model.CellKeys
+import dev.nightjar.mast.core.api.model.detection.CategoryCounts
 import dev.nightjar.mast.core.api.model.detection.Finding
 import dev.nightjar.mast.core.api.model.detection.Incident
 import dev.nightjar.mast.core.api.model.detection.IncidentId
 import dev.nightjar.mast.core.api.model.detection.IncidentType
+import dev.nightjar.mast.core.api.model.detection.InfoFold
+import dev.nightjar.mast.core.api.model.detection.InfoFolds
 import dev.nightjar.mast.core.api.model.detection.UserVerdict
+import dev.nightjar.mast.core.api.model.detection.Verdict
 import dev.nightjar.mast.core.api.model.entity.BaselineSnapshot
 import dev.nightjar.mast.core.api.model.entity.CellSample
 import dev.nightjar.mast.core.api.model.entity.CellSighting
 import dev.nightjar.mast.core.api.model.entity.RawEventRef
+import dev.nightjar.mast.core.api.model.tower.TowerStateMark
+import dev.nightjar.mast.core.api.model.tower.TowerStateSetter
 import dev.nightjar.mast.dal.api.plugin.SimSlot
+import java.time.Instant
+import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 import nightjar.contract.v1.NormalizedEvent
 
@@ -88,6 +97,29 @@ public interface IncidentStore {
     public suspend fun list(fromMs: Long, toMs: Long, limit: Int): List<Incident>
 
     /**
+     * The incidents with a Suspicious or Threat verdict (not Info) that started from [fromMs] to
+     * [toMs] (inclusive), newest first, at most [limit], with their findings. A store filters by
+     * verdict before it applies [limit], so a flood of Info incidents never pushes an alert out of
+     * the window. The default reads [list].
+     */
+    public suspend fun listAlerts(fromMs: Long, toMs: Long, limit: Int): List<Incident> {
+        require(limit >= 1) { "The limit must be 1 or more: $limit" }
+        return list(fromMs, toMs, Int.MAX_VALUE).filter { it.verdict != Verdict.INFO }.take(limit)
+    }
+
+    /**
+     * Like [listAlerts], for a caller that does not read [Incident.signals]: the incidents with a
+     * Suspicious or Threat verdict (not Info) that started from [fromMs] to [toMs] (inclusive),
+     * newest first, at most [limit], without their findings. A store filters by verdict before it
+     * applies [limit], so a flood of Info incidents never pushes an alert out of the window. The
+     * default reads [listSummaries].
+     */
+    public suspend fun listAlertSummaries(fromMs: Long, toMs: Long, limit: Int): List<Incident> {
+        require(limit >= 1) { "The limit must be 1 or more: $limit" }
+        return listSummaries(fromMs, toMs, Int.MAX_VALUE).filter { it.verdict != Verdict.INFO }.take(limit)
+    }
+
+    /**
      * Like [list], for a caller that does not read [Incident.signals]. A store can leave the
      * findings out, so the read is cheaper; the other fields are the same as in [list]. The default
      * gives the full incidents.
@@ -116,6 +148,24 @@ public interface IncidentStore {
             .filter { incident -> incident.cells.any { CellKeys.fromProto(it) == cellKey } }
             .take(limit)
     }
+
+    /**
+     * The Info rows that started from [fromMs] to [toMs] (inclusive), folded by local day in [zone]:
+     * one [InfoFold] for each day, type and SIM set, newest day first. A store joins the folds of the
+     * incidents that it still holds in full with the daily counts of the incidents that aged out
+     * (full detail stays 7 days, the daily counts 1 year). The default folds the incidents of
+     * [listSummaries] and has no daily counts.
+     */
+    public suspend fun infoFolds(fromMs: Long, toMs: Long, zone: ZoneId): List<InfoFold> =
+        InfoFolds.fold(listSummaries(fromMs, toMs, Int.MAX_VALUE), zone)
+
+    /**
+     * The row counts of each category for the incidents that started from [fromMs] to [toMs]
+     * (inclusive), for the category chips of the timeline. Alert rows count by incident, Info rows
+     * by fold (see [infoFolds]). The default reads [listSummaries] and [infoFolds].
+     */
+    public suspend fun categoryCounts(fromMs: Long, toMs: Long, zone: ZoneId): CategoryCounts =
+        CategoryCounts.of(listSummaries(fromMs, toMs, Int.MAX_VALUE), infoFolds(fromMs, toMs, zone))
 
     /** Marks the incident [id] as reviewed by the user. Does nothing when it does not exist. */
     public suspend fun markReviewed(id: IncidentId)
@@ -152,6 +202,87 @@ public interface CellStore {
      */
     public suspend fun firstSighting(cellKey: String): CellSighting? =
         history(cellKey, 0L, Long.MAX_VALUE).minByOrNull { it.tsMs }
+
+    /**
+     * The number of distinct calendar days on which the phone saw [cellKey], in the local time zone
+     * of the phone. A sighting counts with or without a position fix. The count is the base of the
+     * known-towers list: a tower is known after [dev.nightjar.mast.core.api.model.tower.TowerStateRules.KNOWN_DAYS]
+     * days. The count of a cell that the phone never saw is 0.
+     *
+     * The default reads [history]. A database keeps one row for each cell and day, so the count
+     * stays after the sightings age out.
+     */
+    public suspend fun seenDays(cellKey: String): Int =
+        history(cellKey, 0L, Long.MAX_VALUE).map { sighting ->
+            Instant.ofEpochMilli(sighting.tsMs).atZone(ZoneId.systemDefault()).toLocalDate()
+        }.toSet().size
+
+    /**
+     * The [seenDays] of many cells at once, by cell key. A cell that the phone never saw is not in the
+     * map (its count is 0). A database answers it with one grouped statement for the whole list, so a
+     * list of 500 towers costs one read, not 500.
+     *
+     * The default reads [seenDays] one by one.
+     */
+    public suspend fun seenDaysOf(cellKeys: Collection<String>): Map<String, Int> {
+        val out = LinkedHashMap<String, Int>()
+        for (key in cellKeys.distinct()) {
+            val days = seenDays(key)
+            if (days > 0) out[key] = days
+        }
+        return out
+    }
+}
+
+/**
+ * The store of tower states that the app or the user set and that stay until the user removes them.
+ *
+ * Two kinds of row live here. The app's untrusted mark ([TowerStateSetter.APP]) is stored once for
+ * each tower and never changes by itself: [markUntrustedByApp] keeps an earlier app mark as it is.
+ * A user decision row ([TowerStateSetter.USER], state known, see [recordUserDecision]) holds the time
+ * at which the user took the app's mark off or trusted the tower: the evidence from before that time
+ * stops counting for the tower. The user's own trust mark lives in the tower trust stages. Only
+ * [remove] deletes a row.
+ *
+ * @since apiLevel 1
+ */
+public interface TowerStateStore {
+    /**
+     * Stores an untrusted mark that the app made for [cellKey], when the tower has no app mark yet.
+     * Returns true when this call stored the mark, false when an app mark was already there (the
+     * earlier mark, its area and its time stay). A user decision row of the tower is replaced: the
+     * caller only calls this for evidence that is newer than the decision.
+     *
+     * @param areaKey the area where the mark is made, or null when no area is known.
+     * @param nowMs the time of the mark, in UTC epoch milliseconds.
+     */
+    public suspend fun markUntrustedByApp(cellKey: String, areaKey: AreaKey?, nowMs: Long): Boolean
+
+    /**
+     * Stores the decision of the user for [cellKey] at [nowMs]: the app's mark of the tower is gone
+     * and the evidence from before [nowMs] no longer counts. The row replaces any earlier row of the
+     * tower, an app mark too. The app marks the tower again only from evidence that is newer than
+     * [nowMs].
+     */
+    public suspend fun recordUserDecision(cellKey: String, nowMs: Long)
+
+    /** The stored mark of [cellKey], or null when the tower has none. */
+    public suspend fun mark(cellKey: String): TowerStateMark?
+
+    /** The stored marks of [cellKeys], by cell key. A tower with no mark is not in the map. */
+    public suspend fun marks(cellKeys: Collection<String>): Map<String, TowerStateMark>
+
+    /** Every stored mark, the newest first. */
+    public suspend fun allMarks(): List<TowerStateMark>
+
+    /** Emits every stored mark now and again after each change. */
+    public fun observeMarks(): Flow<List<TowerStateMark>>
+
+    /**
+     * Deletes the mark of [cellKey]. Only a user action calls this: a mark never clears by itself.
+     * Returns true when a mark was deleted.
+     */
+    public suspend fun remove(cellKey: String): Boolean
 }
 
 /**

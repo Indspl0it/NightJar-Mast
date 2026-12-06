@@ -5,6 +5,7 @@ import dev.nightjar.mast.core.api.model.detection.IncidentId
 import dev.nightjar.mast.core.api.model.detection.IncidentType
 import dev.nightjar.mast.core.api.model.detection.UserVerdict
 import dev.nightjar.mast.core.api.model.detection.Verdict
+import dev.nightjar.mast.core.api.model.tower.TowerState
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import nightjar.contract.v1.NetType
 
@@ -20,12 +21,12 @@ internal const val ATTACK_MS = 1_795_269_720_000L
 internal fun testTower(
     cellKey: String = TEST_CELL_KEY,
     placeName: String? = "Home",
-    trust: TowerTrust = TowerTrust.TRUSTED,
+    state: TowerState? = TowerState.KNOWN,
 ): TowerRef = TowerRef(
     cellKey = cellKey,
     netType = NetType.NET_TYPE_LTE,
     placeName = placeName,
-    trust = trust,
+    state = state,
 )
 
 internal fun testSimStatus(sim: SimSlot = SIM0): SimStatus = SimStatus(

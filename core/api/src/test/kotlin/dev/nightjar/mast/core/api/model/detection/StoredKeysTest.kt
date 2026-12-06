@@ -26,6 +26,7 @@ class StoredKeysTest {
     fun incidentTypeKeysMatchTheSchema() {
         val expected = mapOf(
             IncidentType.FORCED_2G to "forced_2g",
+            IncidentType.NETWORK_DOWNGRADED to "network_downgraded",
             IncidentType.ENCRYPTION_OFF to "encryption_off",
             IncidentType.SIM_ID_REQUESTED to "sim_id_asked",
             IncidentType.UNTRUSTED_TOWER to "untrusted_tower",
@@ -36,7 +37,6 @@ class StoredKeysTest {
             IncidentType.MODEM_CRASHED to "modem_crashed",
             IncidentType.SERVICE_DROPPED to "service_dropped",
             IncidentType.DEVICE_INTEGRITY to "device_integrity",
-            IncidentType.INFO_ONLY to "info",
         )
 
         assertThat(IncidentType.entries.associateWith { it.key }).isEqualTo(expected)
@@ -44,6 +44,24 @@ class StoredKeysTest {
         assertThat(IncidentType.fromKey("sim_id_requested")).isNull()
         assertThat(IncidentType.fromKey("INFO_ONLY")).isNull()
         assertThat(IncidentType.fromKey("")).isNull()
+    }
+
+    @Test
+    fun incidentCategoryKeysRoundTripAndAreNotTheEntryOrder() {
+        val expected = mapOf(
+            IncidentCategory.ENCRYPTION to "encryption",
+            IncidentCategory.IDENTITY to "identity",
+            IncidentCategory.TOWERS to "towers",
+            IncidentCategory.NETWORK to "network",
+            IncidentCategory.LOCATION to "location",
+            IncidentCategory.SIM_AND_CALLS to "sim_and_calls",
+            IncidentCategory.PHONE to "phone",
+        )
+
+        assertThat(IncidentCategory.entries.associateWith { it.key }).isEqualTo(expected)
+        expected.forEach { (category, key) -> assertThat(IncidentCategory.fromKey(key)).isEqualTo(category) }
+        assertThat(IncidentCategory.fromKey("SIM_AND_CALLS")).isNull()
+        assertThat(IncidentCategory.fromKey("")).isNull()
     }
 
     @Test
@@ -101,6 +119,9 @@ class StoredKeysTest {
     @Test
     fun anIncidentTypeKeyThatNoLongerExistsGivesNullAndNeverThrows() {
         assertThat(IncidentType.fromKey("call_untrusted_tower")).isNull()
+        assertThat(IncidentType.fromKey("unusual_paging")).isNull()
+        assertThat(IncidentType.fromKey(IncidentType.RETIRED_INFO_KEY)).isNull()
+        assertThat(IncidentType.RETIRED_INFO_KEY).isEqualTo("info")
         assertThat(IncidentType.fromKey("")).isNull()
         assertThat(IncidentType.fromKey("UNTRUSTED_TOWER")).isNull()
     }

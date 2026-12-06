@@ -1,13 +1,13 @@
 package dev.nightjar.mast.core.api.read.fakes
 
 import dev.nightjar.mast.core.api.model.CellKeys
+import dev.nightjar.mast.core.api.model.tower.TowerState
 import dev.nightjar.mast.core.api.read.MapTower
 import dev.nightjar.mast.core.api.read.ReadLimits
 import dev.nightjar.mast.core.api.read.TimeSpan
 import dev.nightjar.mast.core.api.read.TowerDetail
 import dev.nightjar.mast.core.api.read.TowerFilter
 import dev.nightjar.mast.core.api.read.TowerReader
-import dev.nightjar.mast.core.api.read.TowerTrust
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -23,7 +23,7 @@ import kotlinx.coroutines.flow.update
  * that overlaps it. They are listed by their latest use in the span, the latest first, then by
  * cell key. The filters work as follows:
  * - [TowerFilter.ALL]: every used tower.
- * - [TowerFilter.NEW]: towers with trust [TowerTrust.NEW], or with a first sighting in the span.
+ * - [TowerFilter.NEW]: towers with state [TowerState.NEW], or with a first sighting in the span.
  * - [TowerFilter.ALERTS]: towers linked to an incident.
  *
  * [tower] with a key that is not canonical emits null and never throws.
@@ -87,7 +87,7 @@ public class FakeTowerReader(
         private fun matches(filter: TowerFilter, map: MapTower, detail: TowerDetail, span: TimeSpan): Boolean =
             when (filter) {
                 TowerFilter.ALL -> true
-                TowerFilter.NEW -> detail.tower.trust == TowerTrust.NEW ||
+                TowerFilter.NEW -> detail.tower.state == TowerState.NEW ||
                     detail.record?.firstSeenMs?.let { it in span } == true
                 TowerFilter.ALERTS -> map.linkedToIncident || detail.linkedIncidents.isNotEmpty()
             }

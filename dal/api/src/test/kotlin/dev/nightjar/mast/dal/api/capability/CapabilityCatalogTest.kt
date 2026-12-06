@@ -68,7 +68,6 @@ class CapabilityCatalogTest {
         assertThat(levelOf("sys.boot_module")).isEqualTo(InstallLevel.L2)
         assertThat(levelOf("sys.priv_app")).isEqualTo(InstallLevel.L2)
         assertThat(levelOf("sys.lsposed.phone")).isEqualTo(InstallLevel.L3)
-        assertThat(levelOf("obs.egress.nflog")).isEqualTo(InstallLevel.L2)
         assertThat(levelOf("obs.audit.ril_callers")).isEqualTo(InstallLevel.L3)
         assertThat(levelOf("obs.net.dns")).isEqualTo(InstallLevel.L2)
         assertThat(levelOf("obs.okl.type70")).isEqualTo(InstallLevel.L3)
@@ -125,7 +124,6 @@ class CapabilityCatalogTest {
         val future = CapabilityCatalog.ofKind(CapabilityKind.FUTURE)
 
         assertThat(future.map { it.id.value }).containsExactly(
-            "future.cell_authenticity",
             "future.disallowed_net_type_hint",
             "future.sensing_config",
             "future.ai_model",
@@ -227,6 +225,7 @@ class CapabilityCatalogTest {
             "data.tower_db",
             "obs.usb.config",
             "ctl.usb.functions",
+            "future.cell_authenticity",
         )
 
         val EXPECTED_IDS = listOf(
@@ -248,7 +247,7 @@ class CapabilityCatalogTest {
             "obs.modem.devcoredump", "obs.modem.crash_ring", "obs.modem.build", "obs.process.crash",
             "obs.meta.rrc_nas", "obs.meta.umid", "obs.ota.plaintext", "obs.hal3.identifier_disclosure",
             "obs.hal3.security_algorithms", "obs.time.nitz", "obs.netname", "obs.audit.modem_clients",
-            "obs.audit.ril_callers", "obs.egress.nflog",
+            "obs.audit.ril_callers",
             "obs.carrier.mgmt", "obs.throughput", "obs.ntn.cell", "obs.pipeline.health",
             "obs.raw.diag", "obs.raw.qmdl_capture", "obs.efs.read", "obs.qmi.console",
             "obs.call.log", "obs.device.motion", "obs.fw.package_permissions",
@@ -270,7 +269,7 @@ class CapabilityCatalogTest {
             "data.carrier_signers", "data.cell_history", "data.trusted_wifi",
             "ctx.two_g_learned", "ctx.enforcement.own_net_type_change", "ctx.journal",
             "ctx.sim.dual_active", "obs.device.activity",
-            "future.cell_authenticity", "future.disallowed_net_type_hint", "future.sensing_config",
+            "future.disallowed_net_type_hint", "future.sensing_config",
             "future.ai_model", "future.ntn_cell", "future.sidelink_id",
         )
     }

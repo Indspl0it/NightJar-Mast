@@ -9,6 +9,7 @@ import dev.nightjar.mast.core.api.model.policy.ActiveLockdown
 import dev.nightjar.mast.core.api.model.policy.Level
 import dev.nightjar.mast.core.api.model.policy.LockdownEnd
 import dev.nightjar.mast.core.api.model.policy.PolicyState
+import dev.nightjar.mast.core.api.model.tower.TowerState
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import nightjar.contract.v1.NetType
 import org.junit.Test
@@ -223,7 +224,7 @@ class ScreenModelsTest {
     @Test
     fun towerDetailCountsFailedChecks() {
         val detail = TowerDetail(
-            tower = testTower(placeName = null, trust = TowerTrust.UNTRUSTED),
+            tower = testTower(placeName = null, state = TowerState.UNTRUSTED),
             checks = listOf(
                 TrustCheck(TrustCheckKind.SEEN_BEFORE, CheckResult.FAIL),
                 TrustCheck(TrustCheckKind.DISTANCE, CheckResult.FAIL),

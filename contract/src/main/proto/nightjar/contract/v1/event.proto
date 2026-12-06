@@ -53,8 +53,8 @@ message NormalizedEvent {
   reserved "emergency_context";
 
   // Removed body types. Their numbers and names stay reserved so that no later type reuses them.
-  reserved 19, 21, 23, 30, 36, 50, 52, 57;
-  reserved "stk_command", "mmi_dialed", "sms_observed", "wap_push_observed", "usb_config_changed", "provider_access_observed", "emergency_state_changed", "cell_broadcast";
+  reserved 19, 21, 23, 30, 36, 40, 48, 50, 52, 57;
+  reserved "stk_command", "mmi_dialed", "sms_observed", "wap_push_observed", "usb_config_changed", "provider_access_observed", "emergency_state_changed", "cell_broadcast", "egress_observed", "cell_authenticity_verdict";
 
   oneof body {
     CellObserved cell_observed = 10;
@@ -82,7 +82,6 @@ message NormalizedEvent {
     SimFileChanged sim_file_changed = 37;
     SuciProvisioning suci_provisioning = 38;
     NetworkTimeObserved network_time_observed = 39;
-    CellAuthenticityVerdict cell_authenticity_verdict = 40;
     DisallowedNetTypeHint disallowed_net_type_hint = 41;
     SensingConfig sensing_config = 42;
     AiModelActivation ai_model_activation = 43;
@@ -90,7 +89,6 @@ message NormalizedEvent {
     SidelinkL2Id sidelink_l2_id = 45;
     ImsStatus ims_status = 46;
     IkeObserved ike_observed = 47;
-    EgressObserved egress_observed = 48;
     CarrierPrivilegeObserved carrier_privilege_observed = 49;
     CarrierMgmtSession carrier_mgmt_session = 51;
     ThroughputObserved throughput_observed = 53;
@@ -841,20 +839,6 @@ message NetworkTimeObserved {
   repeated string odd_fields = 6;
 }
 
-// Reserved for future cell authenticity schemes. No producer yet.
-//
-// Consumers: none yet. Kept for future cell authentication features.
-message CellAuthenticityVerdict {
-  enum Verdict {
-    VERDICT_UNSPECIFIED = 0;
-    VERDICT_PASS = 1;
-    VERDICT_FAIL = 2;
-  }
-  CellKey cell = 1;
-  Verdict verdict = 2;
-  string scheme = 3;
-}
-
 // Reserved for future network hints about disallowed network types. No producer yet.
 //
 // Consumers: none yet. Kept for future network-type policy features.
@@ -932,25 +916,6 @@ message IkeObserved {
   repeated string dns_answers = 4;
   bool dns_expected = 5;
   bool known_static_key = 6;
-}
-
-// Network traffic from an app that matched a rule.
-//
-// Consumers: the carrier-app traffic and binary-SMS detectors and the traffic guard action.
-message EgressObserved {
-  enum Protocol {
-    PROTOCOL_UNSPECIFIED = 0;
-    PROTOCOL_TCP = 1;
-    PROTOCOL_UDP = 2;
-  }
-  int32 uid = 1;
-  string package = 2;
-  string host = 3;
-  uint32 port = 4;
-  Protocol protocol = 5;
-  uint64 bytes = 6;
-  bool cleartext_http = 7;
-  string rule = 8;
 }
 
 // An app that has carrier privileges.

@@ -35,7 +35,7 @@ class AnalyzerDescriptorReasonFieldsTest {
             raw: LOW
             incident_type: SIM_ID_REQUESTED
             gates: []
-          - { key: imei_after_security, raw: INFO, incident_type: INFO_ONLY }
+          - { key: imei_after_security, raw: INFO, incident_type: SIM_ID_REQUESTED }
     """
 
     @Test
@@ -83,7 +83,7 @@ class AnalyzerDescriptorReasonFieldsTest {
                 incident_type: SIM_ID_REQUESTED
                 strings: { title: "@string/identity_request_imsi_title" }
               - { key: imsi_in_attach_window_abroad, raw: LOW, incident_type: SIM_ID_REQUESTED }
-              - { key: imei_after_security, raw: INFO, incident_type: INFO_ONLY }
+              - { key: imei_after_security, raw: INFO, incident_type: SIM_ID_REQUESTED }
             """,
         )
 
@@ -100,7 +100,7 @@ class AnalyzerDescriptorReasonFieldsTest {
                 incident_type: SIM_ID_REQUESTED
                 strings: { title: "Plain text", summary: "@string/identity_request_imsi_summary" }
               - { key: imsi_in_attach_window_abroad, raw: LOW, incident_type: SIM_ID_REQUESTED }
-              - { key: imei_after_security, raw: INFO, incident_type: INFO_ONLY }
+              - { key: imei_after_security, raw: INFO, incident_type: SIM_ID_REQUESTED }
             """,
         )
 
@@ -114,7 +114,7 @@ class AnalyzerDescriptorReasonFieldsTest {
             signals:
               - { key: imsi_before_security, raw: HIGH, incident_type: SIM_ID_REQUESTED, gates: [no_such_gate] }
               - { key: imsi_in_attach_window_abroad, raw: LOW, incident_type: SIM_ID_REQUESTED }
-              - { key: imei_after_security, raw: INFO, incident_type: INFO_ONLY }
+              - { key: imei_after_security, raw: INFO, incident_type: SIM_ID_REQUESTED }
             """,
         )
 
@@ -131,7 +131,7 @@ class AnalyzerDescriptorReasonFieldsTest {
                 incident_type: SIM_ID_REQUESTED
                 gates: [attach_window, attach_window]
               - { key: imsi_in_attach_window_abroad, raw: LOW, incident_type: SIM_ID_REQUESTED }
-              - { key: imei_after_security, raw: INFO, incident_type: INFO_ONLY }
+              - { key: imei_after_security, raw: INFO, incident_type: SIM_ID_REQUESTED }
             """,
         )
 

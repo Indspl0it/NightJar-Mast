@@ -2,6 +2,8 @@ package dev.nightjar.mast.core.api.read
 
 import dev.nightjar.mast.core.api.model.CellKeys
 import dev.nightjar.mast.core.api.model.detection.requireKnown
+import dev.nightjar.mast.core.api.model.tower.TowerState
+import dev.nightjar.mast.core.api.model.tower.TowerStateSetter
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import nightjar.contract.v1.NetType
 import java.time.LocalDate
@@ -64,25 +66,6 @@ public data class NetSegment(
 }
 
 /**
- * How far the phone trusts a tower, from its own history and checks.
- *
- * @since apiLevel 1
- */
-public enum class TowerTrust {
-    /** The phone used the tower before and the tower passed its checks. */
-    TRUSTED,
-
-    /** The phone did not see the tower before. No check failed. */
-    NEW,
-
-    /** The tower failed one or more checks. */
-    UNTRUSTED,
-
-    /** The phone does not have enough data to decide. */
-    UNKNOWN,
-}
-
-/**
  * A short reference to one tower, with the names that the screens show for it.
  *
  * @property cellKey The tower, in the canonical cell key text form (see [CellKeys]).
@@ -91,7 +74,9 @@ public enum class TowerTrust {
  * @property placeName The name of a place that the user saved for this tower, for example "Home".
  *   Null when the tower is not at a saved place.
  * @property localityName The name of the area of the tower from offline map data, or null.
- * @property trust The trust state of the tower.
+ * @property state The state of the tower in the list of known towers (see [TowerState]), or null when
+ *   the phone has not enough data to decide. Screens show no state word for null.
+ * @property stateSetBy Who set [state]: the user with an own mark, else the app. Null when [state] is null.
  * @since apiLevel 1
  */
 public data class TowerRef(
@@ -99,7 +84,8 @@ public data class TowerRef(
     public val netType: NetType,
     public val placeName: String? = null,
     public val localityName: String? = null,
-    public val trust: TowerTrust,
+    public val state: TowerState? = null,
+    public val stateSetBy: TowerStateSetter? = null,
 ) {
     init {
         require(CellKeys.isValid(cellKey)) { "A tower needs a canonical cell key: $cellKey" }

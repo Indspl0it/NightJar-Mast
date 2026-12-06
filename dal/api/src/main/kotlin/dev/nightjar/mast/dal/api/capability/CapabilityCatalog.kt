@@ -199,7 +199,6 @@ private object CatalogRows {
         cap("obs.netname", L1, EVERY),
         cap("obs.audit.modem_clients", L1, EVERY),
         cap("obs.audit.ril_callers", L3, EVERY),
-        cap("obs.egress.nflog", L2, EVERY),
         cap("obs.carrier.mgmt", L1, EVERY),
         cap("obs.throughput", L1, EVERY),
         cap("obs.ntn.cell", L1, EVERY),
@@ -285,7 +284,6 @@ private object CatalogRows {
     )
 
     val future: List<CapabilityDescriptor> = listOf(
-        cap("future.cell_authenticity", L1, EVERY),
         cap("future.disallowed_net_type_hint", L1, EVERY),
         cap("future.sensing_config", L1, EVERY),
         cap("future.ai_model", L1, EVERY),

@@ -286,6 +286,20 @@ class FakeStoresTest {
     }
 
     @Test
+    fun theAlertSummariesFilterInfoBeforeTheLimit() = runTest {
+        val store = FakeIncidentStore()
+        val alert = store.upsert(incident(startMs = 1_000))
+        repeat(5) { store.upsert(incident(startMs = 2_000L + it).copy(verdict = Verdict.INFO)) }
+
+        val found = store.listAlertSummaries(0, 10_000, limit = 1)
+
+        assertThat(found.map { it.id }).containsExactly(alert)
+        assertThat(store.listAlertSummaries(0, 500, limit = 3)).isEmpty()
+        assertThat(store.listAlertSummaries(5, 1, limit = 3)).isEmpty()
+        assertFailsWith<IllegalArgumentException> { store.listAlertSummaries(0, 1, 0) }
+    }
+
+    @Test
     fun theIncidentsOfOneCellAreFoundBySummary() = runTest {
         val store = FakeIncidentStore()
         val cell = requireNotNull(CellKeys.toProto("lte:001-01:1:2"))

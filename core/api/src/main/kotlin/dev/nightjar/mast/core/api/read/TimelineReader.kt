@@ -110,6 +110,12 @@ public enum class TimelineEventKind {
     /** NightJar changed a setting on the phone. The journal is the source. */
     NIGHTJAR_CHANGE,
 
+    /** The SIM lost service: it went from registered to no service. */
+    SERVICE_LOST,
+
+    /** The modem restarted. It belongs to the phone, not to one SIM. */
+    MODEM_RESTART,
+
     /** The app could not see the modem for a span. The event marks where the span starts. */
     GAP,
 }
@@ -167,8 +173,10 @@ public data class TimelineEvent(
         require(isIncident == (incidentType != null)) { "Only an incident event has an incident type." }
         require(isIncident == (verdict != null)) { "Only an incident event has a verdict." }
         val isDeviceLevel = isIncident || kind == TimelineEventKind.ARRIVAL ||
-            kind == TimelineEventKind.NIGHTJAR_CHANGE || kind == TimelineEventKind.GAP
+            kind == TimelineEventKind.NIGHTJAR_CHANGE || kind == TimelineEventKind.GAP ||
+            kind == TimelineEventKind.MODEM_RESTART
         require(isDeviceLevel || !sim.isDevice) { "A tower or network change belongs to one SIM." }
+        require(kind != TimelineEventKind.MODEM_RESTART || sim.isDevice) { "A modem restart is device-wide." }
         require((kind == TimelineEventKind.TOWER_CHANGE) == (tower != null)) {
             "Only a tower change has a tower."
         }

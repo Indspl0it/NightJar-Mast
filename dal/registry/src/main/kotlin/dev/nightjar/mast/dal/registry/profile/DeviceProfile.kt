@@ -31,8 +31,6 @@ package dev.nightjar.mast.dal.registry.profile
  *   sends them. Empty when none is known. Unique.
  * @property qrtrNotOnModem Names from [qrtrServices] that this phone does not offer on the modem
  *   node, so a missing one is no drift. Empty when none is known. Unique.
- * @property nflogGroups The two NFLOG groups that Mast uses on this phone, or null for the generic
- *   groups.
  * @property uplinkSetupLength The inner length of the modem log header of the uplink connection setup
  *   message on this phone, or null when it is not known. The identity exposure analyzer counts the
  *   log headers of this length as connection setups. Without it the analyzer uses the default length
@@ -63,7 +61,6 @@ data class DeviceProfile(
     val modemSubsystems: List<String> = emptyList(),
     val unsupportedRequests: List<ProfileRequest> = emptyList(),
     val qrtrNotOnModem: List<String> = emptyList(),
-    val nflogGroups: NflogGroups? = null,
     val uplinkSetupLength: Int? = null,
     val unsupportedCapabilities: List<ProfileUnsupportedCapability> = emptyList(),
 )
@@ -102,14 +99,6 @@ enum class ProfileRequest(val jsonName: String) {
     /** The QMI NAS subscription binding. */
     NAS_SUBSCRIPTION_BIND("nas_subscription_bind"),
 }
-
-/**
- * The two NFLOG groups of Mast. They are kernel-wide numbers, so no other NightJar app may use them.
- *
- * @property observe The group of the observation rules, 1 to 65535.
- * @property reject The group of the app egress rejects, 1 to 65535. It differs from [observe].
- */
-data class NflogGroups(val observe: Int, val reject: Int)
 
 /**
  * The match block of a profile.

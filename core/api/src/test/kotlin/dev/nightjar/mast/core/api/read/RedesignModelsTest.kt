@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.core.api.model.detection.IncidentId
 import dev.nightjar.mast.core.api.model.detection.IncidentType
 import dev.nightjar.mast.core.api.model.detection.Verdict
+import dev.nightjar.mast.core.api.model.tower.TowerState
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import nightjar.contract.v1.NetType
 import org.junit.Test
@@ -76,6 +77,15 @@ class RedesignModelsTest {
         assertFailsWith<IllegalArgumentException> {
             TimelineEvent(atMs = 100, kind = TimelineEventKind.NETWORK_CHANGE, sim = sim1, change = change(100, sim1),
                 fromNetType = NetType.NET_TYPE_LTE, toNetType = NetType.NET_TYPE_GSM)
+        }
+    }
+
+    @Test
+    fun aModemRestartIsDeviceWide() {
+        assertThat(TimelineEvent(atMs = 100, kind = TimelineEventKind.MODEM_RESTART, sim = SimSlot.DEVICE).sim)
+            .isEqualTo(SimSlot.DEVICE)
+        assertFailsWith<IllegalArgumentException> {
+            TimelineEvent(atMs = 100, kind = TimelineEventKind.MODEM_RESTART, sim = sim1)
         }
     }
 
@@ -235,7 +245,7 @@ class RedesignModelsTest {
 
     @Test
     fun aTowerDetailHoldsThePositionUncertaintyAndRefusesANegativeOne() {
-        val tower = TowerRef(cellKey, NetType.NET_TYPE_LTE, trust = TowerTrust.NEW)
+        val tower = TowerRef(cellKey, NetType.NET_TYPE_LTE, state = TowerState.NEW)
         assertThat(TowerDetail(tower, checks = emptyList()).positionUncertaintyM).isNull()
         assertThat(TowerDetail(tower, checks = emptyList(), positionUncertaintyM = 600).positionUncertaintyM).isEqualTo(600)
         assertThat(TowerDetail(tower, checks = emptyList(), positionUncertaintyM = 0).positionUncertaintyM).isEqualTo(0)

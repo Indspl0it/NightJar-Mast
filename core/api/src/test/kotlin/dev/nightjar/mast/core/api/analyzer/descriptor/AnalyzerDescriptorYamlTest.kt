@@ -288,7 +288,7 @@ class AnalyzerDescriptorYamlTest {
     fun `a sequence analyzer without an implementation needs a transition that emits`() {
         val d = AnalyzerSamples.identityRequest()
         val silent = d.copy(transitions = d.transitions.map { it.copy(emit = null) }, signals = emptyList())
-            .copy(signalClass = SignalClass.WEAK, incidentType = IncidentType.INFO_ONLY)
+            .copy(signalClass = SignalClass.WEAK, incidentType = IncidentType.UNTRUSTED_TOWER)
         assertThat(silent.problems().map { it.path }).contains("transitions")
         val kotlin = silent.copy(implementation = "kotlin:dev.nightjar.mast.detection.analyzers.identity_request.Analyzer")
         assertThat(kotlin.problems()).isEmpty()
@@ -501,7 +501,7 @@ class AnalyzerDescriptorYamlTest {
         assertThat(problem.path).isEqualTo("transitions[4].emit")
         assertThat(problem.message).contains("imei_after_security")
         // The shorthand pair gives every reason an incident type.
-        assertThat(missing.copy(signalClass = SignalClass.WEAK, incidentType = IncidentType.INFO_ONLY).problems()).isEmpty()
+        assertThat(missing.copy(signalClass = SignalClass.WEAK, incidentType = IncidentType.UNTRUSTED_TOWER).problems()).isEmpty()
         // The same rule holds for a Kotlin analyzer.
         val kotlin = missing.copy(implementation = "kotlin:dev.nightjar.mast.detection.analyzers.identity_request.Analyzer")
         assertThat(kotlin.problems().map { it.path }).containsExactly("transitions[4].emit")
@@ -535,7 +535,7 @@ class AnalyzerDescriptorYamlTest {
             signals:
               - { key: imsi_before_security, raw: HIGH, class: CORROBORATION, incident_type: SIM_ID_REQUESTED }
               - { key: imsi_in_attach_window_abroad, raw: LOW, incident_type: SIM_ID_REQUESTED }
-              - { key: imei_after_security, raw: INFO, incident_type: INFO_ONLY }
+              - { key: imei_after_security, raw: INFO, incident_type: SIM_ID_REQUESTED }
             """,
         )
         assertThat(AnalyzerDescriptorYaml.decode(yaml).signalClassFor("imsi_before_security", RawSeverity.HIGH))
@@ -571,10 +571,10 @@ class AnalyzerDescriptorYamlTest {
         }
         assertThat(d.incidentTypeFor("any_reason")).isEqualTo(IncidentType.UNTRUSTED_TOWER)
 
-        val mixed = AnalyzerSamples.identityRequest().copy(signalClass = SignalClass.WEAK, incidentType = IncidentType.INFO_ONLY)
+        val mixed = AnalyzerSamples.identityRequest().copy(signalClass = SignalClass.WEAK, incidentType = IncidentType.UNTRUSTED_TOWER)
         assertThat(mixed.signalClassFor("imsi_before_security", RawSeverity.HIGH)).isEqualTo(SignalClass.STRONG)
         assertThat(mixed.signalClassFor("runtime_only", RawSeverity.HIGH)).isEqualTo(SignalClass.WEAK)
-        assertThat(mixed.incidentTypeFor("runtime_only")).isEqualTo(IncidentType.INFO_ONLY)
+        assertThat(mixed.incidentTypeFor("runtime_only")).isEqualTo(IncidentType.UNTRUSTED_TOWER)
     }
 
     @Test
