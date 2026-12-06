@@ -445,62 +445,6 @@ impl ModemClientEvent {
     }
 }
 
-/// A remote IP address. The bridge has its own type because it never uses the standard
-/// network types.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum EgressAddr {
-    /// The address is not known.
-    #[default]
-    Unknown,
-    /// An IPv4 address, in network byte order.
-    V4([u8; 4]),
-    /// An IPv6 address, in network byte order.
-    V6([u8; 16]),
-}
-
-/// What the firewall did with a logged packet.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum EgressVerdict {
-    /// The verdict is not known.
-    #[default]
-    Unknown,
-    /// The packet was logged for observation and allowed.
-    Observed,
-    /// The firewall rejected the packet.
-    Rejected,
-}
-
-/// One outgoing packet that the firewall logged. Payload bytes are never kept.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct EgressEvent {
-    /// When the bridge saw the packet.
-    pub time: RecordTime,
-    /// The Linux user ID of the app or process.
-    pub uid: u32,
-    /// The IP protocol number, for example 6 for TCP.
-    pub proto: u8,
-    /// The remote address.
-    pub dst: EgressAddr,
-    /// The remote port.
-    pub dport: u16,
-    /// The packet length in bytes.
-    pub bytes: u32,
-    /// What the firewall did.
-    pub verdict: EgressVerdict,
-}
-
-impl EgressEvent {
-    /// Makes a record with the time set and every other field empty.
-    pub fn new(time: RecordTime) -> Self {
-        Self {
-            time,
-            ..Self::default()
-        }
-    }
-}
-
 /// One internal record from any decoder.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
@@ -521,8 +465,6 @@ pub enum Record {
     Remoteproc(RemoteprocEvent),
     /// A process with a modem connection.
     ModemClient(ModemClientEvent),
-    /// An outgoing packet that the firewall logged.
-    Egress(EgressEvent),
 }
 
 impl Record {
@@ -537,7 +479,6 @@ impl Record {
             Self::Qmi(r) => r.time,
             Self::Remoteproc(r) => r.time,
             Self::ModemClient(r) => r.time,
-            Self::Egress(r) => r.time,
         }
     }
 
@@ -552,7 +493,6 @@ impl Record {
             Self::Qmi(_) => "qmi",
             Self::Remoteproc(_) => "remoteproc",
             Self::ModemClient(_) => "modem_client",
-            Self::Egress(_) => "egress",
         }
     }
 }

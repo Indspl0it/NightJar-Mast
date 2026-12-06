@@ -4,8 +4,7 @@
 //!
 //! * `AF_UNIX`, for the app socket;
 //! * `AF_QIPCRTR`, for QRTR (DIAG, QMI);
-//! * `AF_NETLINK` with protocol `NETLINK_KOBJECT_UEVENT` (remote processor events) or
-//!   `NETLINK_NETFILTER` (firewall log).
+//! * `AF_NETLINK` with protocol `NETLINK_KOBJECT_UEVENT` (remote processor events) only.
 //!
 //! The filter makes `socket()` fail with `EPERM` for every other family, so `AF_INET`,
 //! `AF_INET6` and `AF_PACKET` are refused, and for `AF_NETLINK` with any other protocol. Every
@@ -33,8 +32,6 @@ pub const AF_NETLINK: u64 = 16;
 pub const AF_PACKET: u64 = 17;
 /// `AF_QIPCRTR`.
 pub const AF_QIPCRTR: u64 = 42;
-/// `NETLINK_NETFILTER`, the netlink protocol of the firewall log.
-pub const NETLINK_NETFILTER: u64 = 12;
 /// `NETLINK_KOBJECT_UEVENT`, the netlink protocol of kernel device events.
 pub const NETLINK_KOBJECT_UEVENT: u64 = 15;
 
@@ -42,7 +39,7 @@ pub const NETLINK_KOBJECT_UEVENT: u64 = 15;
 pub const ALLOWED_FAMILIES: [u64; 3] = [AF_UNIX, AF_QIPCRTR, AF_NETLINK];
 
 /// The netlink protocols that the filter allows.
-pub const ALLOWED_NETLINK_PROTOCOLS: [u64; 2] = [NETLINK_NETFILTER, NETLINK_KOBJECT_UEVENT];
+pub const ALLOWED_NETLINK_PROTOCOLS: [u64; 1] = [NETLINK_KOBJECT_UEVENT];
 
 /// The error number that a refused `socket()` call returns (`EPERM`).
 pub const REFUSED_ERRNO: u32 = 1;
@@ -206,7 +203,7 @@ pub fn instruction_count() -> Result<usize, SeccompError> {
 /// One line for the bridge log: the allowed socket families and protocols.
 pub fn describe() -> String {
     "seccomp: socket() allowed for AF_UNIX, AF_QIPCRTR and AF_NETLINK \
-     (NETLINK_NETFILTER, NETLINK_KOBJECT_UEVENT) only; every other family gets EPERM"
+     (NETLINK_KOBJECT_UEVENT) only; every other family gets EPERM"
         .to_owned()
 }
 
@@ -219,7 +216,8 @@ mod tests {
         assert!(socket_allowed(AF_UNIX, 0));
         assert!(socket_allowed(AF_QIPCRTR, 0));
         assert!(socket_allowed(AF_NETLINK, NETLINK_KOBJECT_UEVENT));
-        assert!(socket_allowed(AF_NETLINK, NETLINK_NETFILTER));
+        // NETLINK_NETFILTER (12) is refused: the bridge no longer reads the firewall log.
+        assert!(!socket_allowed(AF_NETLINK, 12));
         assert!(!socket_allowed(AF_NETLINK, 0));
         assert!(!socket_allowed(AF_INET, 0));
         assert!(!socket_allowed(AF_INET6, 0));
@@ -234,8 +232,9 @@ mod tests {
         assert!(!socket_allowed(AF_INET | 0x1_0000_0000, 0));
         assert!(socket_allowed(
             AF_NETLINK,
-            NETLINK_NETFILTER | 0x1_0000_0000
+            NETLINK_KOBJECT_UEVENT | 0x1_0000_0000
         ));
+        assert!(!socket_allowed(AF_NETLINK, 12 | 0x1_0000_0000));
     }
 
     #[cfg(all(

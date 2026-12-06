@@ -99,9 +99,6 @@ pub struct Profile {
     /// the phone). The map drift check does not report them as missing. Empty in the generic
     /// profile.
     pub qrtr_not_on_modem: Vec<String>,
-    /// The NFLOG groups this phone uses for Mast. `None` means the generic groups
-    /// ([`GENERIC_NFLOG_GROUPS`]).
-    pub nflog_groups: Option<NflogGroups>,
     /// The log and crash uploader packages that this phone's OEM data lists, with evidence, for
     /// the log-upload shield. Empty in the generic profile: the shield then has no package to disable.
     pub log_uploader_packages: Vec<String>,
@@ -149,21 +146,6 @@ pub const REQUEST_NAS_SUBSCRIPTION_BIND: &str = "nas_subscription_bind";
 /// The request kinds that a profile may list in `unsupported_requests`.
 pub const KNOWN_REQUESTS: [&str; 1] = [REQUEST_NAS_SUBSCRIPTION_BIND];
 
-/// The two NFLOG groups of Mast. Kernel-wide numbers, so no other NightJar app may use them.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct NflogGroups {
-    /// The group of the observation rules.
-    pub observe: u16,
-    /// The group of the app egress rejects.
-    pub reject: u16,
-}
-
-/// The groups used when the profile names none: the generic fallback.
-pub const GENERIC_NFLOG_GROUPS: NflogGroups = NflogGroups {
-    observe: 41,
-    reject: 42,
-};
-
 impl Profile {
     /// True when this profile lists `request` as refused by the firmware. The answer is advice:
     /// a consumer may still send the request one time and trust a real refusal over this list.
@@ -174,11 +156,6 @@ impl Profile {
     /// True when `name` is a service that this phone does not offer on the modem node.
     pub fn qrtr_service_not_on_modem(&self, name: &str) -> bool {
         self.qrtr_not_on_modem.iter().any(|n| n == name)
-    }
-
-    /// The NFLOG groups of this profile, or the generic groups.
-    pub fn nflog_groups_or_generic(&self) -> NflogGroups {
-        self.nflog_groups.unwrap_or(GENERIC_NFLOG_GROUPS)
     }
 }
 
@@ -221,7 +198,6 @@ impl Profile {
             mcfg_image_roots: Vec::new(),
             unsupported_requests: Vec::new(),
             qrtr_not_on_modem: Vec::new(),
-            nflog_groups: None,
             log_uploader_packages: Vec::new(),
             modem_fs_partitions: Vec::new(),
             provider_row_reverts: Vec::new(),

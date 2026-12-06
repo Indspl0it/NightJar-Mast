@@ -881,11 +881,7 @@ dependencies = [
 name = "nj-netfilter"
 version = "0.1.0"
 dependencies = [
- "log",
- "nj-core",
  "nj-exec",
- "nj-proto",
- "rustix",
  "thiserror",
 ]
 
@@ -994,7 +990,6 @@ dependencies = [
  "log",
  "nj-core",
  "nj-exec",
- "nj-netfilter",
  "nj-writer",
  "serde_json",
  "sha2",
@@ -1039,6 +1034,7 @@ dependencies = [
 name = "nj-sockaudit"
 version = "0.1.0"
 dependencies = [
+ "log",
  "nj-core",
  "nj-proto",
  "rustix",

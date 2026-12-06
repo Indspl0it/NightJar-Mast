@@ -14,8 +14,7 @@
 //! The real socket ([`QrtrSocket`]) exists on Linux and Android only. Everything else works
 //! through the [`DatagramSocket`] trait, so tests run with an in-memory socket.
 //!
-//! The crate opens only `AF_QIPCRTR` sockets and, in [`netlink`], one `AF_NETLINK` socket with
-//! protocol `NETLINK_NETFILTER` for the NFLOG reader, and in [`uevent`], one `AF_NETLINK` socket
+//! The crate opens only `AF_QIPCRTR` sockets and, in [`uevent`], one `AF_NETLINK` socket
 //! with protocol `NETLINK_KOBJECT_UEVENT` so that threads can block until a device changes. It
 //! never opens a network socket.
 #![deny(unsafe_code)]
@@ -31,8 +30,6 @@ pub mod lookup;
 pub mod map;
 #[cfg(any(target_os = "linux", target_os = "android"))]
 pub mod mapping;
-#[cfg(any(target_os = "linux", target_os = "android"))]
-pub mod netlink;
 #[cfg(target_os = "android")]
 pub mod props;
 pub mod socket;

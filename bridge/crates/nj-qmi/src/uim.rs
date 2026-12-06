@@ -6,7 +6,9 @@
 
 use nj_core::{BridgeError, Transport};
 
-use crate::catalog::{UIM_GET_CARD_STATUS, UIM_READ_RECORD, UIM_READ_TRANSPARENT};
+use crate::catalog::{
+    UIM_GET_CARD_STATUS, UIM_READ_RECORD, UIM_READ_TRANSPARENT, UIM_REGISTER_EVENTS,
+};
 use crate::client::QmiClient;
 use crate::error::QmiError;
 use crate::response::QmiResponse;
@@ -135,6 +137,38 @@ pub fn ef_suci_calc_info() -> UimFile {
         path: [0x3F00, 0x7FFF, 0x5FC0, 0, 0, 0, 0, 0],
         depth: 3,
     }
+}
+
+/// `EF_UST` (`6F38`) in the USIM application: the USIM service table. One bit for each
+/// service, service 1 is bit 1 of byte 1.
+pub fn ef_ust() -> UimFile {
+    UimFile {
+        file_id: 0x6F38,
+        path: [0x3F00, 0x7FFF, 0, 0, 0, 0, 0, 0],
+        depth: 2,
+    }
+}
+
+/// USIM service 124 (TS 31.102): subscription identifier privacy support. The SIM holds the
+/// SUCI settings (`EF_SUCI_Calc_Info`).
+pub const UST_SERVICE_SUCI_PRIVACY: u16 = 124;
+
+/// USIM service 125 (TS 31.102): the SIM itself calculates the SUCI. When the service is off
+/// and service 124 is on, the phone calculates the SUCI from the settings on the SIM.
+pub const UST_SERVICE_SUCI_ON_USIM: u16 = 125;
+
+/// Tells whether a service of the USIM service table is available.
+///
+/// Service numbers start at 1. A table that is too short for the service says "not available",
+/// as TS 31.102 requires for services past the end of the file. Service 0 is never available.
+pub fn ust_service_available(ust: &[u8], service: u16) -> bool {
+    let Some(index) = service.checked_sub(1) else {
+        return false;
+    };
+    let byte = usize::from(index.wrapping_shr(3));
+    let bit = u32::from(index & 7);
+    ust.get(byte)
+        .is_some_and(|b| b & 1_u8.wrapping_shl(bit) != 0)
 }
 
 /// The value of the session TLV: `u8 session_type | u8 aid_len | aid`.
@@ -380,6 +414,89 @@ impl SuciCalcInfo {
     pub fn null_scheme_only(&self) -> bool {
         self.schemes.iter().all(|(s, _)| *s == SUCI_NULL_SCHEME)
     }
+
+    /// The scheme that the phone uses: the first scheme in priority order that it can use.
+    /// The null scheme can always be used. Any other scheme needs its home network public key
+    /// (see [`Self::key_usable`]). A scheme without a usable key is skipped.
+    ///
+    /// Returns `None` when no scheme can be used, for example for an empty list. The result is
+    /// then unknown: it is never read as the null scheme.
+    pub fn effective(&self) -> Option<SuciEffective> {
+        self.schemes.iter().find_map(|&(scheme_id, key_index)| {
+            if scheme_id == SUCI_NULL_SCHEME {
+                return Some(SuciEffective {
+                    scheme_id,
+                    key_index,
+                    key_present: false,
+                });
+            }
+            self.key_usable(key_index).then_some(SuciEffective {
+                scheme_id,
+                key_index,
+                key_present: true,
+            })
+        })
+    }
+
+    /// True when the key index of a scheme entry points to a key that is not empty.
+    ///
+    /// TS 31.102 gives the key index of a scheme entry as the 1-based position of the key in the
+    /// home network public key list, so the key is looked up by position (index minus one). The
+    /// home network public key identifier of a key (tag `80`) is the number that the network
+    /// knows the key by, and it can differ from the position. A key that the position does not
+    /// reach is looked up by identifier. Either way, a key that is there and not empty counts:
+    /// a wrong "no key" would read as the null scheme, which is a claim that the identity is sent
+    /// in clear.
+    ///
+    /// Not verified on a SIM that has an identifier different from its position: the position rule
+    /// follows the reading of the TS 31.102 text, and the identifier fallback covers a SIM that
+    /// follows the other reading.
+    pub fn key_usable(&self, key_index: u8) -> bool {
+        let by_position = usize::from(key_index)
+            .checked_sub(1)
+            .and_then(|position| self.keys.get(position))
+            .is_some_and(|(_, key)| !key.is_empty());
+        by_position
+            || self
+                .keys
+                .iter()
+                .any(|(id, key)| *id == key_index && !key.is_empty())
+    }
+}
+
+/// The scheme that a SIM gives the phone for the concealment of the identity.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SuciEffective {
+    /// The protection scheme. 0 is the null scheme (no protection).
+    pub scheme_id: u8,
+    /// The key index of the scheme entry.
+    pub key_index: u8,
+    /// True when a usable home network public key is on the SIM for this scheme. Always false
+    /// for the null scheme.
+    pub key_present: bool,
+}
+
+/// Request TLV of `RegisterEvents`: the event mask, a little-endian `u32`.
+pub const REGISTER_EVENTS_MASK_TLV: u8 = 0x01;
+
+/// The `RegisterEvents` mask with only the card status bit (bit 0).
+pub const EVENT_MASK_CARD_STATUS: u32 = 0x0000_0001;
+
+/// Turns the card status indication on for this client. The selection belongs to the client
+/// and ends with it. It changes no state of the modem or the SIM.
+///
+/// The response is returned also when its result is a failure.
+///
+/// # Errors
+/// See [`QmiClient::request`].
+pub fn register_card_status<T: Transport>(
+    client: &mut QmiClient<T>,
+) -> Result<QmiResponse, QmiError> {
+    let mask = EVENT_MASK_CARD_STATUS.to_le_bytes();
+    client.request(
+        UIM_REGISTER_EVENTS,
+        &[Tlv::new(REGISTER_EVENTS_MASK_TLV, &mask)],
+    )
 }
 
 /// The tag of the protection scheme list.
@@ -471,6 +588,15 @@ fn ber_len(r: &mut Reader<'_>) -> Result<usize, BridgeError> {
         }),
     }
 }
+
+/// The session index value that means "no provisioning session".
+pub const NO_SESSION_INDEX: u16 = 0xFFFF;
+
+/// The application type of a USIM.
+pub const APP_TYPE_USIM: u8 = 2;
+
+/// The application state "ready".
+pub const APP_STATE_READY: u8 = 7;
 
 /// The largest number of cards or applications a card status may list.
 pub const MAX_CARD_STATUS_ENTRIES: usize = 16;
@@ -570,6 +696,47 @@ impl CardStatus {
             index_gw_secondary,
             cards,
         })
+    }
+
+    /// The raw index of the provisioning session of a subscription (0 first SIM, 1 second SIM).
+    /// `None` when the subscription has no session, or the subscription number is not 0 or 1.
+    pub fn session_index(&self, subscription: u8) -> Option<u16> {
+        let index = match subscription {
+            0 => self.index_gw_primary,
+            1 => self.index_gw_secondary,
+            _ => return None,
+        };
+        (index != NO_SESSION_INDEX).then_some(index)
+    }
+
+    /// A key for the "a USIM of this subscription is ready" state, or `None` when it is not.
+    ///
+    /// The key holds the session index, and the card number and application ID of the USIM
+    /// application that the session index points to. A caller that reads a SIM file when the
+    /// state turns ready compares the key with the last one. A removed card turns the state to
+    /// `None`, so a swapped SIM with the same application ID still gives a new key after the
+    /// removal.
+    ///
+    /// Only the application of this subscription counts. A SIM change on another slot, or an
+    /// application of another subscription, leaves the key of this subscription as it was.
+    ///
+    /// Unverified assumption: the high byte of the session index is the card number and the low
+    /// byte is the application number on that card (the card status lists the cards and the
+    /// applications in this order). An index that points to no card or no application gives
+    /// `None`.
+    pub fn usim_ready_key(&self, subscription: u8) -> Option<Vec<u8>> {
+        let index = self.session_index(subscription)?;
+        let card_number = index.wrapping_shr(8);
+        let app_number = index & 0x00FF;
+        let card = self.cards.get(usize::from(card_number))?;
+        let app = card.apps.get(usize::from(app_number))?;
+        if app.app_type != APP_TYPE_USIM || app.app_state != APP_STATE_READY {
+            return None;
+        }
+        let mut key = index.to_le_bytes().to_vec();
+        key.push(u8::try_from(card_number).unwrap_or(u8::MAX));
+        key.extend_from_slice(&app.aid);
+        Some(key)
     }
 
     /// Decodes the card status of an OK `GetCardStatus` response.

@@ -107,7 +107,7 @@ pub const KEEP: &[KeptCap] = &[
     },
     KeptCap {
         number: 12,
-        reason: "net_admin: NFLOG netlink and the NightJar firewall chains",
+        reason: "net_admin: the NightJar firewall chains",
     },
     KeptCap {
         number: 13,

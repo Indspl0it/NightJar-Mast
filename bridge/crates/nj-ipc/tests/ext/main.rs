@@ -89,7 +89,6 @@ fn system_commands() -> Vec<SystemCommand> {
                 family: system_command::iptables::Family::V6 as i32,
                 chain: "njmast_out".to_owned(),
                 op: system_command::iptables::Op::AppendRejectUid as i32,
-                nflog_group: 3,
                 uid: 10_123,
             }),
         ),

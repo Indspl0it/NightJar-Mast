@@ -121,8 +121,7 @@ pub enum Job {
     RawRead(RawFrameRead),
     /// Write a modem log window from the raw data ring.
     Qmdl(QmdlWindowRequest),
-    /// Call one endpoint of the boot module: an overlay, a downloader firewall grant or an
-    /// action.
+    /// Call one endpoint of the boot module: an overlay or an action.
     Module(ModuleRequest),
     /// Run one fixed system command with typed arguments.
     System(SystemCommand),
@@ -562,9 +561,7 @@ fn on_module(module: ModuleRequest, active: bool) -> Vec<Step> {
         return answer(ExtStatus::Error, "invalid_id");
     }
     match module_request::Endpoint::try_from(module.endpoint).unwrap_or_default() {
-        module_request::Endpoint::Overlay
-        | module_request::Endpoint::Firewall
-        | module_request::Endpoint::Action => {}
+        module_request::Endpoint::Overlay | module_request::Endpoint::Action => {}
         module_request::Endpoint::Unspecified => {
             return answer(ExtStatus::Unsupported, "unknown_endpoint");
         }
@@ -1307,7 +1304,6 @@ mod tests {
         let mut session = active_session(now);
         for endpoint in [
             module_request::Endpoint::Overlay,
-            module_request::Endpoint::Firewall,
             module_request::Endpoint::Action,
         ] {
             let steps = session.on_frame(module(endpoint, 3), now, RingRange::default());
@@ -1340,6 +1336,30 @@ mod tests {
         assert_eq!(
             module_status(&steps),
             Some((ExtStatus::Refused, "setup_incomplete".to_owned()))
+        );
+    }
+
+    #[test]
+    fn a_module_request_for_the_removed_firewall_endpoint_is_unknown() {
+        let now = Instant::now();
+        let mut session = active_session(now);
+        // Endpoint number 2 once carried the downloader grants. It is reserved and not served.
+        let request = ModuleRequest {
+            request_id: 8,
+            version: 1,
+            txn_id: 9,
+            endpoint: 2,
+            name: "download_allow".to_owned(),
+            ..ModuleRequest::default()
+        };
+        let steps = session.on_frame(
+            body(frame::Body::ModuleRequest(request)),
+            now,
+            RingRange::default(),
+        );
+        assert_eq!(
+            module_status(&steps),
+            Some((ExtStatus::Unsupported, "unknown_endpoint".to_owned()))
         );
     }
 

@@ -232,7 +232,6 @@ fn every_state_changing_command_is_refused_and_never_started() -> TestResult {
         IptablesOp::Delete,
         IptablesOp::AttachToOemOut,
         IptablesOp::DetachFromOemOut,
-        IptablesOp::AppendNflog { group: 3 },
         IptablesOp::AppendRejectUid {
             uid: AppUid::new(10_200)?,
         },

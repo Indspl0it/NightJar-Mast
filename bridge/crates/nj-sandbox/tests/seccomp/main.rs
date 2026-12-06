@@ -11,11 +11,13 @@
 
 use nj_sandbox::seccomp::{
     AF_INET, AF_INET6, AF_NETLINK, AF_PACKET, AF_QIPCRTR, AF_UNIX, NETLINK_KOBJECT_UEVENT,
-    NETLINK_NETFILTER, install_current_thread, socket_allowed,
+    install_current_thread, socket_allowed,
 };
 
 /// `NETLINK_ROUTE`: a netlink protocol that the bridge never uses.
 const NETLINK_ROUTE: u64 = 0;
+/// `NETLINK_NETFILTER`: the bridge does not read the firewall log, so the filter refuses it.
+const NETLINK_NETFILTER: u64 = 12;
 
 /// What one `socket()` call gave.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,6 +63,7 @@ fn network_families_get_eperm_under_the_filter() -> Result<(), String> {
             try_socket(AF_INET6, libc::SOCK_DGRAM, 0),
             try_socket(AF_PACKET, libc::SOCK_RAW, 0),
             try_socket(AF_NETLINK, libc::SOCK_RAW, NETLINK_ROUTE),
+            try_socket(AF_NETLINK, libc::SOCK_RAW, NETLINK_NETFILTER),
         ]
     })?;
     for outcome in outcomes {
@@ -75,11 +78,10 @@ fn bridge_families_are_not_refused_by_the_filter() -> Result<(), String> {
         [
             try_socket(AF_UNIX, libc::SOCK_STREAM, 0),
             try_socket(AF_NETLINK, libc::SOCK_RAW, NETLINK_KOBJECT_UEVENT),
-            try_socket(AF_NETLINK, libc::SOCK_RAW, NETLINK_NETFILTER),
             try_socket(AF_QIPCRTR, libc::SOCK_DGRAM, 0),
         ]
     })?;
-    let [unix, uevent, netfilter, qrtr] = outcomes;
+    let [unix, uevent, qrtr] = outcomes;
     assert_eq!(unix, Outcome::Opened);
     // The kernel may still refuse these for its own reasons (no permission for a non-root test
     // user, no QRTR module on a host), but never with the filter's EPERM where the kernel would
@@ -88,10 +90,6 @@ fn bridge_families_are_not_refused_by_the_filter() -> Result<(), String> {
         (
             uevent,
             try_socket(AF_NETLINK, libc::SOCK_RAW, NETLINK_KOBJECT_UEVENT),
-        ),
-        (
-            netfilter,
-            try_socket(AF_NETLINK, libc::SOCK_RAW, NETLINK_NETFILTER),
         ),
         (qrtr, try_socket(AF_QIPCRTR, libc::SOCK_DGRAM, 0)),
     ] {

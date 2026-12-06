@@ -192,11 +192,6 @@ pub enum IptablesOp {
     AttachToOemOut,
     /// Remove the jump from `oem_out` to the chain.
     DetachFromOemOut,
-    /// Append a rule that copies every packet to an NFLOG group.
-    AppendNflog {
-        /// NFLOG group number.
-        group: u16,
-    },
     /// Append a rule that rejects packets from one app uid.
     AppendRejectUid {
         /// The app uid.
@@ -808,7 +803,6 @@ fn iptables_args(
         | IptablesOp::Delete
         | IptablesOp::AttachToOemOut
         | IptablesOp::DetachFromOemOut
-        | IptablesOp::AppendNflog { .. }
         | IptablesOp::AppendRejectUid { .. } => None,
     };
     if let Some((verb, rule)) = rule_op {
@@ -830,14 +824,6 @@ fn iptables_args(
         IptablesOp::DetachFromOemOut => {
             vec![owned("-D"), owned(NETD_OEM_OUT_CHAIN), owned("-j"), chain]
         }
-        IptablesOp::AppendNflog { group } => vec![
-            owned("-A"),
-            chain,
-            owned("-j"),
-            owned("NFLOG"),
-            owned("--nflog-group"),
-            group.to_string(),
-        ],
         IptablesOp::AppendRejectUid { uid } => vec![
             owned("-A"),
             chain,
@@ -898,9 +884,6 @@ fn rule_args(family: IpFamily, rule: FirewallRule) -> Result<Vec<String>, FieldE
         RuleAction::Reject => args.push(owned("REJECT")),
         RuleAction::Drop => args.push(owned("DROP")),
         RuleAction::Return => args.push(owned("RETURN")),
-        RuleAction::Nflog { group } => {
-            args.extend([owned("NFLOG"), owned("--nflog-group"), group.to_string()])
-        }
     }
     Ok(args)
 }
@@ -1050,11 +1033,6 @@ mod tests {
                 IpFamily::V4,
                 IptablesOp::DetachFromOemOut,
                 "/system/bin/iptables -w -D oem_out -j njmast_out",
-            ),
-            (
-                IpFamily::V4,
-                IptablesOp::AppendNflog { group: 5 },
-                "/system/bin/iptables -w -A njmast_out -j NFLOG --nflog-group 5",
             ),
             (
                 IpFamily::V6,
@@ -1447,7 +1425,6 @@ mod tests {
             IptablesOp::Delete,
             IptablesOp::AttachToOemOut,
             IptablesOp::DetachFromOemOut,
-            IptablesOp::AppendNflog { group: 1 },
             IptablesOp::AppendRejectUid {
                 uid: AppUid::new(10_001)?,
             },
@@ -1557,7 +1534,7 @@ mod tests {
     fn rule_command(family: IpFamily, op: IptablesOp) -> Result<FixedCommand, FieldError> {
         Ok(FixedCommand::Iptables {
             family,
-            chain: NjChain::new("njmast_app_allow")?,
+            chain: NjChain::new("njmast_tel")?,
             op,
         })
     }
@@ -1575,7 +1552,7 @@ mod tests {
         ];
         for (op, verb) in cases {
             let command = rule_command(IpFamily::V4, op)?;
-            let expected = format!("/system/bin/iptables -w {verb} njmast_app_allow {tail}");
+            let expected = format!("/system/bin/iptables -w {verb} njmast_tel {tail}");
             assert_eq!(line(&command)?, words(&expected));
         }
 
@@ -1586,7 +1563,7 @@ mod tests {
         assert_eq!(
             line(&command)?,
             words(concat!(
-                "/system/bin/ip6tables -w -A njmast_app_allow -p tcp --dport 443",
+                "/system/bin/ip6tables -w -A njmast_tel -p tcp --dport 443",
                 " -d 2001:db8:0:0:0:0:0:9/128 -m owner --uid-owner 10123 -j ACCEPT",
             ))
         );
@@ -1600,7 +1577,6 @@ mod tests {
             (RuleAction::Reject, "REJECT"),
             (RuleAction::Drop, "DROP"),
             (RuleAction::Return, "RETURN"),
-            (RuleAction::Nflog { group: 41 }, "NFLOG --nflog-group 41"),
         ];
         for (action, target) in actions {
             let rule = FirewallRule::new(None, RuleProto::Any, None, None, action)?;
@@ -1610,7 +1586,7 @@ mod tests {
                 (IpFamily::V6, "/system/bin/ip6tables"),
             ] {
                 let command = rule_command(family, IptablesOp::AppendRule { rule })?;
-                let expected = format!("{program} -w -A njmast_app_allow -j {target}");
+                let expected = format!("{program} -w -A njmast_tel -j {target}");
                 assert_eq!(line(&command)?, words(&expected));
             }
         }
@@ -1624,7 +1600,7 @@ mod tests {
         let command = rule_command(IpFamily::V4, IptablesOp::DeleteRule { rule: udp })?;
         assert_eq!(
             line(&command)?,
-            words("/system/bin/iptables -w -D njmast_app_allow -p udp --dport 53 -j REJECT")
+            words("/system/bin/iptables -w -D njmast_tel -p udp --dport 53 -j REJECT")
         );
         Ok(())
     }

@@ -12,7 +12,10 @@
 //! - [`SockAuditTransport`] runs the scans and gives one frame ([`wire`]) per new finding.
 //!   [`SockAuditDecoder`] makes the record and [`SockAuditNormalizer`] the `ModemClientSeen`
 //!   event.
-//! - [`AuditStatus::global`] keeps the method that worked, for the health report.
+//! - [`AuditStatus::global`] keeps the method that worked and the counts of the last scan, for the
+//!   health report. Each scan with a new result also writes one log line of counts (processes read,
+//!   unreadable, sockets, QRTR holders, findings), so an empty list of findings can be told from a
+//!   scan that saw nothing.
 //!
 //! The audit is read-only. It opens no socket, runs no command and writes no file.
 

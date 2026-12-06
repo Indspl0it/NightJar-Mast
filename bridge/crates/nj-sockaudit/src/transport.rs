@@ -25,7 +25,7 @@ use std::sync::{Arc, OnceLock};
 
 use nj_core::{BridgeError, ChangeHub, Frame, Transport, Wait};
 
-use crate::scan::{Finding, KnownClients, ScanConfig, ScanMethod, scan};
+use crate::scan::{Finding, KnownClients, ScanConfig, ScanMethod, ScanReport, scan};
 use crate::wire;
 
 /// The transport name.
@@ -79,6 +79,12 @@ pub struct AuditStatus {
     pub known_skipped: AtomicU64,
     /// Scans that did not run because the bridge had no device profile yet.
     pub waited_for_profile: AtomicU64,
+    /// Processes with a QRTR socket in the last scan, known clients included.
+    qrtr_holders: AtomicU64,
+    /// Processes whose descriptor directory could not be read in the last scan.
+    unreadable: AtomicU64,
+    /// Processes read in the last scan.
+    processes: AtomicU64,
 }
 
 static GLOBAL_STATUS: AuditStatus = AuditStatus::new();
@@ -93,6 +99,9 @@ impl AuditStatus {
             dropped: AtomicU64::new(0),
             known_skipped: AtomicU64::new(0),
             waited_for_profile: AtomicU64::new(0),
+            qrtr_holders: AtomicU64::new(0),
+            unreadable: AtomicU64::new(0),
+            processes: AtomicU64::new(0),
         }
     }
 
@@ -106,11 +115,40 @@ impl AuditStatus {
         ScanMethod::from_code(self.method.load(Ordering::Relaxed))
     }
 
-    fn record_scan(&self, method: ScanMethod, dropped: u64, known_skipped: u64) {
-        self.method.store(method as u8, Ordering::Relaxed);
+    /// The number of processes with a QRTR socket in the last scan, known clients included. A
+    /// phone with a modem has some, so zero after a scan means the audit cannot see them.
+    pub fn qrtr_holders(&self) -> u64 {
+        self.qrtr_holders.load(Ordering::Relaxed)
+    }
+
+    /// The number of processes read in the last scan.
+    pub fn processes(&self) -> u64 {
+        self.processes.load(Ordering::Relaxed)
+    }
+
+    /// The number of processes in the last scan whose descriptor directory could not be read.
+    /// Equal to [`Self::processes`] when the scan was blind.
+    pub fn unreadable(&self) -> u64 {
+        self.unreadable.load(Ordering::Relaxed)
+    }
+
+    fn record_scan(&self, report: &ScanReport, dropped: u64) {
+        self.method.store(report.method as u8, Ordering::Relaxed);
         bump(&self.scans, 1);
         bump(&self.dropped, dropped);
-        bump(&self.known_skipped, known_skipped);
+        bump(&self.known_skipped, report.known_skipped);
+        self.qrtr_holders.store(
+            u64::try_from(report.qrtr_holders).unwrap_or(u64::MAX),
+            Ordering::Relaxed,
+        );
+        self.unreadable.store(
+            u64::try_from(report.unreadable).unwrap_or(u64::MAX),
+            Ordering::Relaxed,
+        );
+        self.processes.store(
+            u64::try_from(report.processes).unwrap_or(u64::MAX),
+            Ordering::Relaxed,
+        );
     }
 }
 
@@ -170,7 +208,13 @@ pub struct SockAuditTransport {
     /// The hub epoch of the last scan. `None` until the first scan.
     scanned_epoch: Option<u64>,
     open: bool,
+    /// The last line written to the log, so that a scan with the same result is not logged
+    /// again.
+    last_logged: String,
 }
+
+/// The log line for a scan that did not run because the bridge has no device profile yet.
+const WAITING_LINE: &str = "scan waits for the device profile";
 
 impl std::fmt::Debug for SockAuditTransport {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -191,7 +235,22 @@ impl SockAuditTransport {
             seen: BTreeSet::new(),
             scanned_epoch: None,
             open: false,
+            last_logged: String::new(),
         }
+    }
+
+    /// Writes `line` to the log when it differs from the last line written. A scan runs at an
+    /// event, so the log stays short, and a scan with the same result adds nothing.
+    fn log_once(&mut self, blind: bool, line: String) {
+        if self.last_logged == line {
+            return;
+        }
+        if blind {
+            log::warn!("sockaudit: {line}");
+        } else {
+            log::info!("sockaudit: {line}");
+        }
+        self.last_logged = line;
     }
 
     /// The number of findings that wait for a read.
@@ -208,15 +267,21 @@ impl SockAuditTransport {
         let Some(known) = (self.config.known)() else {
             // No device profile yet: every daemon would look unknown, so nothing is reported.
             bump(&self.config.status.waited_for_profile, 1);
+            self.log_once(false, WAITING_LINE.to_owned());
             return;
         };
-        let report = scan(&self.config.scan, &known);
+        let mut report = scan(&self.config.scan, &known);
+        // The line of the scan has counts only. A scan that read no descriptor directory, or that
+        // saw sockets but no QRTR socket, is the case that an empty list of findings hides.
+        let blind = report.is_blind() || (report.sockets > 0 && report.qrtr_holders == 0);
+        let line = format!("scan {}", report.summary());
+        self.log_once(blind, line);
         let current: BTreeSet<SeenKey> = report.findings.iter().map(seen_key).collect();
         // Forget what is gone, so that a channel opened again is reported again.
         self.seen.retain(|key| current.contains(key));
         let mut dropped = report.dropped;
         let mut reported = 0u64;
-        for finding in report.findings {
+        for finding in std::mem::take(&mut report.findings) {
             let key = seen_key(&finding);
             if self.seen.contains(&key) {
                 continue;
@@ -225,14 +290,20 @@ impl SockAuditTransport {
                 dropped = dropped.saturating_add(1);
                 continue;
             }
+            // A process name is a path of a program, not personal data.
+            log::info!(
+                "sockaudit: unknown modem client pid={} uid={} channel={:?} exe={}",
+                finding.pid,
+                finding.uid,
+                finding.kind,
+                finding.exe
+            );
             self.seen.insert(key);
             self.queue.push_back(finding);
             reported = reported.saturating_add(1);
         }
         bump(&self.config.status.reported, reported);
-        self.config
-            .status
-            .record_scan(report.method, dropped, report.known_skipped);
+        self.config.status.record_scan(&report, dropped);
     }
 }
 

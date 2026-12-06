@@ -16,7 +16,6 @@ path = "src/lib.rs"
 nj-core = { path = "../nj-core" }
 nj-writer = { path = "../nj-writer" }
 nj-exec = { path = "../nj-exec" }
-nj-netfilter = { path = "../nj-netfilter" }
 serde_json.workspace = true
 sha2.workspace = true
 thiserror.workspace = true

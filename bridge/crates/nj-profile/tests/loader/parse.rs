@@ -2,8 +2,8 @@
 //! back to the generic profile with writes disabled.
 
 use nj_profile::model::{
-    Applies, GENERIC_NFLOG_GROUPS, GENERIC_PROFILE_ID, GpsConf, GpsConfRole, NflogGroups, QdbRole,
-    QdbSource, QrtrEndpoint, REQUEST_NAS_SUBSCRIPTION_BIND, Revert, SsidRange,
+    Applies, GENERIC_PROFILE_ID, GpsConf, GpsConfRole, QdbRole, QdbSource, QrtrEndpoint,
+    REQUEST_NAS_SUBSCRIPTION_BIND, Revert, SsidRange,
 };
 use nj_profile::parse::parse_verified;
 use nj_profile::{Origin, Profile};
@@ -578,10 +578,6 @@ fn a_profile_without_device_lists_uses_the_generic_values() -> TestResult {
     assert!(p.unsupported_requests.is_empty());
     assert!(!p.is_request_unsupported(REQUEST_NAS_SUBSCRIPTION_BIND));
     assert!(p.qrtr_not_on_modem.is_empty());
-    assert_eq!(p.nflog_groups, None);
-    assert_eq!(p.nflog_groups_or_generic(), GENERIC_NFLOG_GROUPS);
-    assert_eq!(GENERIC_NFLOG_GROUPS.observe, 41);
-    assert_eq!(GENERIC_NFLOG_GROUPS.reject, 42);
     Ok(())
 }
 
@@ -622,35 +618,13 @@ fn qrtr_not_on_modem_keeps_only_listed_services() -> TestResult {
 }
 
 #[test]
-fn nflog_groups_are_read_and_bad_pairs_fall_back() -> TestResult {
+fn a_profile_with_an_old_nflog_groups_field_still_loads_without_a_problem() -> TestResult {
+    // Profiles of earlier builds carry the field. The bridge ignores it: no problem note.
     let mut value = profile_json();
     value["nflog_groups"] = json!({ "observe": 51, "reject": 52 });
     let active = parse_verified(&bytes(&value)?);
     assert_eq!(active.origin, Origin::Signed, "{:?}", active.problems);
-    assert_eq!(
-        active.profile.nflog_groups_or_generic(),
-        NflogGroups {
-            observe: 51,
-            reject: 52
-        }
-    );
-    for bad in [
-        json!({ "observe": 51 }),
-        json!({ "observe": 7, "reject": 7 }),
-        json!({ "observe": 0, "reject": 9 }),
-        json!({ "observe": 70000, "reject": 9 }),
-    ] {
-        let mut value = profile_json();
-        value["nflog_groups"] = bad;
-        let active = parse_verified(&bytes(&value)?);
-        assert_eq!(active.origin, Origin::Signed, "{:?}", active.problems);
-        assert_eq!(active.profile.nflog_groups, None);
-        assert_eq!(
-            active.profile.nflog_groups_or_generic(),
-            GENERIC_NFLOG_GROUPS
-        );
-        assert_eq!(active.problems.len(), 1, "{:?}", active.problems);
-    }
+    assert!(active.problems.is_empty(), "{:?}", active.problems);
     Ok(())
 }
 

@@ -378,11 +378,6 @@ pub enum RuleAction {
     Reject,
     /// Drop the packet silently (`-j DROP`).
     Drop,
-    /// Copy the packet header to an NFLOG group (`-j NFLOG --nflog-group`).
-    Nflog {
-        /// NFLOG group number.
-        group: u16,
-    },
     /// Leave the NightJar chain and go on with the next rule of the calling chain
     /// (`-j RETURN`). The packet then still passes the netd chains.
     Return,
@@ -1005,10 +1000,7 @@ mod tests {
     #[test]
     fn chain_names_are_nightjar_only() -> TestResult {
         assert_eq!(NjChain::new("njmast_out")?.as_str(), "njmast_out");
-        assert_eq!(
-            NjChain::new("njmast_egress_log2")?.as_str(),
-            "njmast_egress_log2"
-        );
+        assert_eq!(NjChain::new("njmast_chain2")?.as_str(), "njmast_chain2");
         let longest = format!("njmast_{}", "a".repeat(21));
         assert_eq!(longest.len(), MAX_CHAIN_NAME_LEN);
         assert_eq!(NjChain::new(&longest)?.as_str(), longest);
@@ -1016,7 +1008,7 @@ mod tests {
             "",
             "njmast_",
             "nj_out",
-            "nj_app_allow",
+            "nj_chain",
             "oem_out",
             "OUTPUT",
             "fw_OUTPUT",

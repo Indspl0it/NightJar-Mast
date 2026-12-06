@@ -61,9 +61,8 @@
 //! the same checks, and get a `ProbeResult` or `BackupResult` with one item for each partition.
 //! `FirewallCommand` goes to the telemetry firewall ([`super::wiring_firewall`]) and gets a
 //! `FirewallResult`. `RestoreAll` also removes every telemetry rule that NightJar added.
-//! `ModuleRequest` goes to the boot module endpoints ([`super::wiring_module`]): GNSS overlays,
-//! downloader grants and the system update action. `RestoreAll` and the end of a connection
-//! close every downloader grant.
+//! `ModuleRequest` goes to the boot module endpoints ([`super::wiring_module`]): GNSS overlays
+//! and the system update action.
 //!
 //! The worker thread of a connection runs one request at a time, so a `RestoreAll` waits behind
 //! a running probe, hash or `BackupRequest`. The time limits are therefore short: at most
@@ -206,8 +205,6 @@ fn make_sink(ctx: &SinkContext) -> Result<Box<dyn EventSink>, BridgeError> {
         .ok()
         .or_else(|| read_pin_file(&ctx.state_dir.join(CERT_PIN_FILE)));
     let auth_config = auth_config(app_uid, pin_text.as_deref())?;
-    // The authenticator updates this value when a reinstall gives the app a new UID.
-    let live_uid = auth_config.live_uid.clone();
     let authenticator = PeerAuthenticator::new(auth_config);
     // The stored profile is loaded and checked again before the app can connect, so a
     // Configure never meets an unloaded cache.
@@ -218,7 +215,6 @@ fn make_sink(ctx: &SinkContext) -> Result<Box<dyn EventSink>, BridgeError> {
             log::warn!("ipc: stored profile refused, writes stay disabled: {reason}");
         }
     }
-    super::wiring_module::publish_nflog_groups(&ctx.state_dir);
     let (ring, report) =
         Ring::open(&ctx.state_dir, RingConfig::default()).map_err(|err| BridgeError::Io {
             op: "ring open",
@@ -251,7 +247,7 @@ fn make_sink(ctx: &SinkContext) -> Result<Box<dyn EventSink>, BridgeError> {
         reads: ReadService::daemon(),
         writer: &WRITER,
         firewall: shared(super::wiring_firewall::daemon_service(&ctx.state_dir)),
-        module: shared(super::wiring_module::daemon_service(live_uid)),
+        module: shared(super::wiring_module::daemon_service()),
         probe_slot: wiring_probe::daemon_slot(),
         ext: super::wiring_ext_state::ExtState::daemon(),
         unsent_through_ms: 0,
@@ -515,7 +511,7 @@ struct BridgeHandler {
     writer: &'static dyn Writer,
     /// The telemetry firewall. The daemon uses the real runner; tests use a fake firewall.
     firewall: Shared<dyn FirewallService>,
-    /// The boot module endpoints: overlays, downloader grants and the system update action.
+    /// The boot module endpoints: overlays and the system update action.
     module: Shared<dyn ModuleService>,
     /// The one-probe slot. The daemon uses the process slot; tests use their own.
     probe_slot: &'static AtomicBool,
@@ -546,7 +542,6 @@ struct JournalRestorer {
     profile: &'static ProfileService,
     writer: &'static dyn Writer,
     firewall: Shared<dyn FirewallService>,
-    module: Shared<dyn ModuleService>,
 }
 
 impl Restorer for JournalRestorer {
@@ -555,7 +550,6 @@ impl Restorer for JournalRestorer {
         // The telemetry rules go too: restore everything means the stock firewall. They are not
         // mutation log entries, so the report has no item for them.
         lock_service(&self.firewall).clear_all();
-        lock_service(&self.module).revoke_all();
         bound_restore_report(RestoreReport {
             request_id: request.request_id,
             items: restore_items(&self.state_dir, self.writer, &profile),
@@ -571,7 +565,6 @@ impl BridgeHandler {
             profile: self.profile,
             writer: self.writer,
             firewall: Arc::clone(&self.firewall),
-            module: Arc::clone(&self.module),
         }
     }
 
@@ -1150,8 +1143,6 @@ impl RequestHandler for BridgeHandler {
         nj_ipc::raw::global().notify_research_change();
         // The bytes of a file that was not finished belong to the connection that sent them.
         self.ext.offline.clear();
-        // A downloader grant belongs to the connection that asked for it.
-        lock_service(&self.module).revoke_all();
     }
 
     fn subscribed(&mut self, request: &Subscribe) {
@@ -1171,8 +1162,6 @@ impl RequestHandler for BridgeHandler {
         match self.profile.configure(request) {
             Ok(ConfigureOutcome::Applied(_)) => {
                 log::info!("ipc: new profile applied");
-                // The boot module takes the NFLOG groups from the new profile.
-                super::wiring_module::publish_nflog_groups(&self.state_dir);
                 // The known-client list comes from the profile: scan with the new list.
                 nj_sockaudit::scan_hub().notify();
                 Ok(())
@@ -1579,7 +1568,7 @@ mod tests {
                 crate::wiring::wiring_firewall::NoFirewall,
             )),
             module: shared::<dyn ModuleService>(Box::new(
-                crate::wiring::wiring_module::DaemonModule::new(dir.join("no-module"), None),
+                crate::wiring::wiring_module::DaemonModule::new(dir.join("no-module")),
             )),
             probe_slot: Box::leak(Box::new(AtomicBool::new(false))),
             ext: crate::wiring::wiring_ext_state::ExtState::with_sources(std::sync::Arc::new(

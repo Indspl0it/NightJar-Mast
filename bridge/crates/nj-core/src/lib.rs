@@ -37,10 +37,9 @@ pub use frame::{Frame, MAX_FRAME_LEN};
 pub use journal_lock::{JournalGuard, lock_journal};
 pub use normalize::{Normalize, NormalizeContext};
 pub use record::{
-    EgressAddr, EgressEvent, EgressVerdict, F3Record, LogPacketRecord, MetaGapRecord, MetaRecord,
-    ModemClientEvent, ModemClientKind, OtaDirection, OtaMessage, OtaNetType, OtaProtocol,
-    OtaRecord, QmiIndication, Record, RecordTime, RejectProcedure, RemoteprocEvent,
-    RemoteprocState, ReselectionPriority,
+    F3Record, LogPacketRecord, MetaGapRecord, MetaRecord, ModemClientEvent, ModemClientKind,
+    OtaDirection, OtaMessage, OtaNetType, OtaProtocol, OtaRecord, QmiIndication, Record,
+    RecordTime, RejectProcedure, RemoteprocEvent, RemoteprocState, ReselectionPriority,
 };
 pub use transport::{Transport, TransportFactory, WakeFn};
 

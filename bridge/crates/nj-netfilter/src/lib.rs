@@ -1,4 +1,4 @@
-//! Chain commands for njmast_* firewall chains and NFLOG reader.
+//! Chain commands for the njmast_* firewall chains.
 #![deny(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -7,7 +7,6 @@
 )]
 #![forbid(unsafe_code)]
 
-pub mod nflog;
 pub mod rules;
 
 #[cfg(test)]

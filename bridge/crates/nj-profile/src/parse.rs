@@ -23,9 +23,8 @@ use sha2::{Digest, Sha256};
 use crate::model::{
     ActiveProfile, Applies, DciEndpoint, F3Map, GpsConf, GpsConfRole, KNOWN_REQUESTS, LogCodeRange,
     MAX_PROBLEMS, MAX_RECIPE_COLUMNS, MAX_RECIPE_TEXT, MaskSet, MaskSets, ModemClient,
-    MtraceClientLevel, NflogGroups, NvEntry, Origin, Profile, ProviderRowRecipe, QdbConfig,
-    QdbEntry, QdbRole, QdbSource, QrtrEndpoint, RECIPE_ITEM_PREFIX, Revert, Ssid, SsidRange,
-    Transports,
+    MtraceClientLevel, NvEntry, Origin, Profile, ProviderRowRecipe, QdbConfig, QdbEntry, QdbRole,
+    QdbSource, QrtrEndpoint, RECIPE_ITEM_PREFIX, Revert, Ssid, SsidRange, Transports,
 };
 
 /// The profile schema version this bridge reads.
@@ -219,19 +218,11 @@ struct RawProfile {
     unsupported_requests: Option<Vec<String>>,
     // Optional: names from `qrtr_services` that the modem node does not offer.
     qrtr_not_on_modem: Option<Vec<String>>,
-    // Optional: the NFLOG groups of Mast. See [`parse_nflog_groups`].
-    nflog_groups: Option<RawNflogGroups>,
     // Optional: the modem file system partitions of the backup gate. See
     // [`parse_modem_fs_partitions`].
     modem_fs_partitions: Option<Vec<String>>,
     // Optional: the OEM data blocks, by OEM name. Only the uploader package list is read here.
     oem: Option<BTreeMap<String, Value>>,
-}
-
-#[derive(Deserialize)]
-struct RawNflogGroups {
-    observe: Option<u32>,
-    reject: Option<u32>,
 }
 
 #[derive(Deserialize)]
@@ -454,7 +445,6 @@ fn validate(raw: RawProfile, problems: &mut Problems) -> Option<Profile> {
         raw.unsupported_requests.unwrap_or_default(),
         &mut *check.problems,
     );
-    let nflog_groups = parse_nflog_groups(raw.nflog_groups, &mut *check.problems);
     let provider_row_reverts = parse_provider_row_reverts(raw.oem.as_ref(), &mut *check.problems);
     let log_uploader_packages = parse_log_uploader_packages(raw.oem, &mut *check.problems);
     let qrtr_not_on_modem = parse_qrtr_not_on_modem(
@@ -507,7 +497,6 @@ fn validate(raw: RawProfile, problems: &mut Problems) -> Option<Profile> {
         mcfg_image_roots,
         unsupported_requests,
         qrtr_not_on_modem,
-        nflog_groups,
         log_uploader_packages,
         modem_fs_partitions,
         provider_row_reverts,
@@ -680,24 +669,6 @@ fn parse_qrtr_not_on_modem(
         }
     }
     out
-}
-
-/// The NFLOG groups. Both must be given, in 1 to 65535, and differ. Anything else is left out
-/// with a problem note and the generic groups apply.
-fn parse_nflog_groups(raw: Option<RawNflogGroups>, problems: &mut Problems) -> Option<NflogGroups> {
-    let raw = raw?;
-    let group = |value: Option<u32>| {
-        value
-            .and_then(|v| u16::try_from(v).ok())
-            .filter(|v| *v != 0)
-    };
-    match (group(raw.observe), group(raw.reject)) {
-        (Some(observe), Some(reject)) if observe != reject => Some(NflogGroups { observe, reject }),
-        _ => {
-            problems.push("nflog_groups needs two different groups in 1 to 65535 and is left out");
-            None
-        }
-    }
 }
 
 /// Most `mcfg_image_roots` entries kept. Later entries are left out.

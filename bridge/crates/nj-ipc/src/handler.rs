@@ -204,8 +204,8 @@ pub trait RequestHandler: Send {
         }]
     }
 
-    /// Calls one endpoint of the boot module: sets or clears an overlay, or opens or closes a
-    /// downloader firewall grant. The default answers that this bridge does not serve module requests.
+    /// Calls one endpoint of the boot module: sets or clears an overlay, or runs a module action.
+    /// The default answers that this bridge does not serve module requests.
     fn module(&mut self, request: &ModuleRequest) -> ModuleResult {
         ModuleResult {
             request_id: request.request_id,

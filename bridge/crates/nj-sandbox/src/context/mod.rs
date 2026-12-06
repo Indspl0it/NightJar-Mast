@@ -3,7 +3,7 @@
 //! The bridge runs in the domain of the root provider that started it. On the stock domains of
 //! Magisk, KernelSU and APatch the domain may use every class and is permissive, and those
 //! providers already let apps connect to a Unix stream socket of that domain. So the bridge needs
-//! no extra SELinux rule for its modem sockets, the NFLOG netlink socket, its files under
+//! no extra SELinux rule for its modem sockets, the uevent netlink socket, its files under
 //! `/data/adb` or the abstract app socket.
 //!
 //! A user can move root to a custom domain (a KernelSU App Profile, an APatch per-app context).

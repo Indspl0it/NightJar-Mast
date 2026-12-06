@@ -1,3 +1,0 @@
-# Golden frames are hex text. Keep the line ends as LF so include_str! gives the same text everywhere.
-*.hex text eol=lf
-*.txt text eol=lf

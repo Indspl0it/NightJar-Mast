@@ -4,11 +4,10 @@
 use std::collections::VecDeque;
 
 use nj_core::{
-    BridgeError, ClockFit, Decoder, EgressAddr, EgressEvent, EgressVerdict, F3Record, Frame,
-    LogPacketRecord, MAX_FRAME_LEN, MetaGapRecord, MetaRecord, ModemClientEvent, ModemClientKind,
-    Normalize, NormalizeContext, OtaMessage, OtaNetType, OtaProtocol, OtaRecord, ProtocolCodec,
-    QmiIndication, Record, RecordTime, RejectProcedure, RemoteprocEvent, RemoteprocState,
-    Transport, TransportFactory,
+    BridgeError, ClockFit, Decoder, F3Record, Frame, LogPacketRecord, MAX_FRAME_LEN, MetaGapRecord,
+    MetaRecord, ModemClientEvent, ModemClientKind, Normalize, NormalizeContext, OtaMessage,
+    OtaNetType, OtaProtocol, OtaRecord, ProtocolCodec, QmiIndication, Record, RecordTime,
+    RejectProcedure, RemoteprocEvent, RemoteprocState, Transport, TransportFactory,
 };
 
 const DELIMITER: u8 = 0x7E;
@@ -399,7 +398,6 @@ fn every_record_kind_reports_its_time_and_name() {
             Record::ModemClient(ModemClientEvent::new(time)),
             "modem_client",
         ),
-        (Record::Egress(EgressEvent::new(time)), "egress"),
     ];
     for (record, kind) in &records {
         assert_eq!(record.time(), time);
@@ -458,12 +456,6 @@ fn decoder_crates_can_fill_every_record_field() {
     client.exe = "/vendor/bin/example".to_owned();
     client.kind = ModemClientKind::Qrtr;
 
-    let mut egress = EgressEvent::new(time);
-    egress.proto = 6;
-    egress.dst = EgressAddr::V4([192, 0, 2, 1]);
-    egress.dport = 443;
-    egress.verdict = EgressVerdict::Rejected;
-
     let mut qmi = QmiIndication::new(time);
     qmi.service = 3;
     qmi.txn = 9;
@@ -476,7 +468,6 @@ fn decoder_crates_can_fill_every_record_field() {
         Record::Ota(ota),
         Record::Remoteproc(proc_event),
         Record::ModemClient(client),
-        Record::Egress(egress),
         Record::Qmi(qmi),
     ];
     assert!(records.iter().all(|r| r.time() == time));

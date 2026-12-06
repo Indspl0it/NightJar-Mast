@@ -417,6 +417,91 @@ fn no_scan_reports_before_the_device_profile_is_there() -> TestResult {
 }
 
 #[test]
+fn a_scan_counts_what_it_could_see() -> TestResult {
+    let proc = FakeProc::new("counts")?;
+    proc.standard()?;
+    // A process whose descriptor directory is not there: it ended, or the reader has no access.
+    fs::create_dir_all(proc.path().join("500"))?;
+    let calls = Arc::new(AtomicU64::new(0));
+    let config = proc.config(fake_namer(calls, Arc::new(AtomicBool::new(true))), 1);
+    let report = scan(&config, &KnownClients::new([QRTR_NS]));
+    assert_eq!(report.processes, 5);
+    assert_eq!(report.unreadable, 1);
+    assert_eq!(report.sockets, 4);
+    // The known client with a QRTR socket counts as a holder, so a silent audit is not a blind one.
+    assert_eq!(report.qrtr_holders, 2);
+    assert!(!report.is_blind());
+    assert_eq!(
+        report.summary(),
+        "method=sockprotoname processes=5 unreadable=1 sockets=4 qrtr_holders=2 findings=3 \
+         known_skipped=1 dropped=0"
+    );
+    // The line has counts only: no process name, so it is safe in the log.
+    assert!(!report.summary().contains("probe"));
+    Ok(())
+}
+
+#[test]
+fn a_scan_that_reads_no_descriptor_directory_is_blind() -> TestResult {
+    let proc = FakeProc::new("blind")?;
+    fs::create_dir_all(proc.path().join("10"))?;
+    fs::create_dir_all(proc.path().join("11"))?;
+    let config = proc.config(no_namer(), 1);
+    let report = scan(&config, &KnownClients::new([QRTR_NS]));
+    assert_eq!(report.processes, 2);
+    assert_eq!(report.unreadable, 2);
+    assert!(report.is_blind());
+    assert!(report.findings.is_empty());
+    assert_eq!(report.method, ScanMethod::None);
+    // A tree with no process is not blind: there was nothing to read.
+    let empty = FakeProc::new("blind-empty")?;
+    let report = scan(&empty.config(no_namer(), 1), &KnownClients::default());
+    assert_eq!(report.processes, 0);
+    assert!(!report.is_blind());
+    Ok(())
+}
+
+#[test]
+fn sockets_without_a_qrtr_socket_show_zero_holders() -> TestResult {
+    let proc = FakeProc::new("no-qrtr-socket")?;
+    proc.standard()?;
+    let calls = Arc::new(AtomicU64::new(0));
+    // The namer knows the sockets but names none of them QRTR.
+    let config = proc.config(fake_namer(calls, Arc::new(AtomicBool::new(false))), 1);
+    let report = scan(&config, &KnownClients::new([QRTR_NS]));
+    assert_eq!(report.method, ScanMethod::SockProtoName);
+    assert_eq!(report.sockets, 4);
+    assert_eq!(report.qrtr_holders, 0);
+    assert!(!report.is_blind());
+    Ok(())
+}
+
+#[test]
+fn the_status_keeps_the_counts_of_the_last_scan() -> TestResult {
+    let proc = FakeProc::new("status-counts")?;
+    proc.standard()?;
+    fs::create_dir_all(proc.path().join("500"))?;
+    let mut h = harness(&proc);
+    assert_eq!(h.status.qrtr_holders(), 0);
+    h.transport.open()?;
+    // The first read scans once and queues three findings.
+    for _ in 0..3 {
+        read_finding(&mut h.transport)?;
+    }
+    assert_eq!(h.status.scans.load(Ordering::SeqCst), 1);
+    assert_eq!(h.status.qrtr_holders(), 2);
+    assert_eq!(h.status.processes(), 5);
+    assert_eq!(h.status.unreadable(), 1);
+    // The process with the unreadable directory gets a readable one. The next scan shows it,
+    // and finds nothing new.
+    fs::create_dir_all(proc.path().join("500").join("fd"))?;
+    assert_eq!(scan_on_request(&mut h), None);
+    assert_eq!(h.status.scans.load(Ordering::SeqCst), 2);
+    assert_eq!(h.status.unreadable(), 0);
+    Ok(())
+}
+
+#[test]
 fn golden_frame_decodes_to_a_record_and_an_event() -> TestResult {
     let mut bytes = vec![1u8, 1];
     bytes.extend_from_slice(&200u32.to_le_bytes());

@@ -328,6 +328,40 @@ pub struct ScanReport {
     pub dropped: u64,
     /// Processes skipped because they are on the known-client list.
     pub known_skipped: u64,
+    /// Processes whose descriptor directory could not be read, for example because the process
+    /// ended during the scan or the reader has no access. When this equals [`Self::processes`]
+    /// the scan is blind and an empty list of findings says nothing.
+    pub unreadable: usize,
+    /// Socket descriptors read, of all families.
+    pub sockets: usize,
+    /// Processes with a QRTR socket, known clients included. A phone with a modem always has
+    /// some, so a value above zero shows that the audit sees the modem clients. Zero with a
+    /// non-zero [`Self::sockets`] means that the QRTR check found no socket.
+    pub qrtr_holders: usize,
+}
+
+impl ScanReport {
+    /// True when every process that the scan tried to read had an unreadable descriptor
+    /// directory, so the scan could not see any channel.
+    pub fn is_blind(&self) -> bool {
+        self.processes > 0 && self.unreadable >= self.processes
+    }
+
+    /// One line for the bridge log. It has counts and a method name only, no process name.
+    pub fn summary(&self) -> String {
+        format!(
+            "method={} processes={} unreadable={} sockets={} qrtr_holders={} findings={} \
+             known_skipped={} dropped={}",
+            self.method.name(),
+            self.processes,
+            self.unreadable,
+            self.sockets,
+            self.qrtr_holders,
+            self.findings.len(),
+            self.known_skipped,
+            self.dropped,
+        )
+    }
 }
 
 /// What a scan reads.
@@ -482,6 +516,7 @@ pub fn scan(config: &ScanConfig, known: &KnownClients) -> ScanReport {
         report.processes = report.processes.saturating_add(1);
         let fd_dir = root.join(pid.to_string()).join("fd");
         let Ok(entries) = fs::read_dir(&fd_dir) else {
+            report.unreadable = report.unreadable.saturating_add(1);
             continue;
         };
         for (index, entry) in entries.filter_map(Result::ok).enumerate() {
@@ -510,6 +545,8 @@ pub fn scan(config: &ScanConfig, known: &KnownClients) -> ScanReport {
             }
         }
     }
+
+    report.sockets = sockets.len();
 
     // Pass two: which sockets are QRTR sockets.
     let qrtr_order = kind_order(ModemClientKind::Qrtr);
@@ -542,6 +579,11 @@ pub fn scan(config: &ScanConfig, known: &KnownClients) -> ScanReport {
             }
         }
     }
+
+    report.qrtr_holders = kinds
+        .values()
+        .filter(|orders| orders.contains(&qrtr_order))
+        .count();
 
     // Findings for the processes that are not known clients.
     for (pid, orders) in kinds {

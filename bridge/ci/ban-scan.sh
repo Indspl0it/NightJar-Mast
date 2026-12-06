@@ -38,7 +38,6 @@ UNSAFE_CRATES = ("crates/nj-qrtr/",)
 # The only files that may allow the `unsafe_code` lint below the crate level.
 UNSAFE_ALLOW_FILES = {
     "crates/nj-qrtr/src/mapping.rs",
-    "crates/nj-qrtr/src/netlink.rs",
     "crates/nj-qrtr/src/props.rs",
     "crates/nj-qrtr/src/sys.rs",
     "crates/nj-qrtr/src/uevent.rs",

@@ -38,8 +38,8 @@ pub mod verify;
 pub use cache::{BootOutcome, ConfigureOutcome, ProfileCache};
 pub use error::ProfileError;
 pub use model::{
-    ActiveProfile, GENERIC_NFLOG_GROUPS, KNOWN_REQUESTS, NflogGroups, Origin, Profile,
-    ProviderRowRecipe, RECIPE_ITEM_PREFIX, REQUEST_NAS_SUBSCRIPTION_BIND,
+    ActiveProfile, KNOWN_REQUESTS, Origin, Profile, ProviderRowRecipe, RECIPE_ITEM_PREFIX,
+    REQUEST_NAS_SUBSCRIPTION_BIND,
 };
 pub use store::{AppBinding, ProfileStore};
 pub use verify::{DATA_SIGNING_PUBLIC_KEY, MAX_PROFILE_BYTES, ProfileVerifier};

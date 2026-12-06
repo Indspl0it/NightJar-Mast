@@ -95,8 +95,8 @@ pub struct KeyedFirewallRunner<B: ExecBackend, C: Clock> {
 }
 
 impl<B: ExecBackend> KeyedFirewallRunner<B, SystemClock> {
-    /// A keyed runner for other NightJar chains, for example the downloader grants in
-    /// `njmast_app_allow`. `None` when the writer key of the process is not available.
+    /// A keyed runner for other NightJar chain commands, for example the clean-up of the chains of
+    /// older module versions. `None` when the writer key of the process is not available.
     pub fn keyed(runner: Runner<B, SystemClock>) -> Option<Self> {
         let key = writer_key()?;
         Some(Self { runner, key })
@@ -334,8 +334,8 @@ impl<P: FirewallPort> TelemetryFirewall<P> {
         })
     }
 
-    /// Removes every NightJar chain ([`ManagedChain::ALL`]), also the chains of the boot module,
-    /// for IPv4 and IPv6. This is for the clean-up after the app is uninstalled, when the module
+    /// Removes every NightJar chain ([`ManagedChain::cleanup_chains`]), also the chains of the
+    /// boot module and the chains that older module versions made, for IPv4 and IPv6. This is for the clean-up after the app is uninstalled, when the module
     /// is going away too. For each family it removes every jump from `oem_out` to a NightJar
     /// chain (at most [`MAX_DETACH`] copies each), then flushes every chain, then deletes every
     /// chain. Flushing all chains first also removes the jumps between NightJar chains, so the
@@ -348,10 +348,7 @@ impl<P: FirewallPort> TelemetryFirewall<P> {
         let mut failure = None;
         for family in FAMILIES {
             let mut present = Vec::new();
-            let current = ManagedChain::ALL
-                .into_iter()
-                .filter_map(|managed| managed.chain().ok());
-            for chain in current {
+            for chain in ManagedChain::cleanup_chains() {
                 let list = FixedCommand::Iptables {
                     family,
                     chain: chain.clone(),
@@ -964,9 +961,10 @@ mod tests {
     fn teardown_all_removes_every_nightjar_chain_of_both_families() -> TestResult {
         let mut tables = AllChains::default();
         for code in [4u8, 6] {
-            for managed in ManagedChain::ALL {
-                tables.chains.insert((code, managed.name().to_owned()));
-                tables.full.insert((code, managed.name().to_owned()));
+            // The chains of this version and the chains that older module versions made.
+            for chain in ManagedChain::cleanup_chains() {
+                tables.chains.insert((code, chain.as_str().to_owned()));
+                tables.full.insert((code, chain.as_str().to_owned()));
             }
             tables.jumps.insert((code, "njmast_out".to_owned()), 2);
         }

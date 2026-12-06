@@ -26,10 +26,10 @@ fn https_accept(addr: IpAddress) -> Result<FirewallRule, FieldError> {
     )
 }
 
-fn on_app_allow(family: IpFamily, op: IptablesOp) -> Result<FixedCommand, FieldError> {
+fn on_tel_chain(family: IpFamily, op: IptablesOp) -> Result<FixedCommand, FieldError> {
     Ok(FixedCommand::Iptables {
         family,
-        chain: NjChain::new("njmast_app_allow")?,
+        chain: NjChain::new("njmast_tel")?,
         op,
     })
 }
@@ -43,8 +43,8 @@ fn the_rule_check_runs_with_a_fixed_argv() -> TestResult {
     );
     let v4 = https_accept(IpAddress::V4([192, 0, 2, 7]))?;
     let v6 = https_accept(IpAddress::V6([0x2001, 0xdb8, 0, 0, 0, 0, 0, 7]))?;
-    let check_v4 = on_app_allow(IpFamily::V4, IptablesOp::CheckRule { rule: v4 })?;
-    let check_v6 = on_app_allow(IpFamily::V6, IptablesOp::CheckRule { rule: v6 })?;
+    let check_v4 = on_tel_chain(IpFamily::V4, IptablesOp::CheckRule { rule: v4 })?;
+    let check_v6 = on_tel_chain(IpFamily::V6, IptablesOp::CheckRule { rule: v6 })?;
 
     let present = runner.run(&check_v4)?;
     let absent = runner.run(&check_v6)?;
@@ -53,11 +53,11 @@ fn the_rule_check_runs_with_a_fixed_argv() -> TestResult {
         runner.backend().lines(),
         [
             concat!(
-                "/system/bin/iptables -w -C njmast_app_allow -p tcp --dport 443 -d 192.0.2.7/32",
+                "/system/bin/iptables -w -C njmast_tel -p tcp --dport 443 -d 192.0.2.7/32",
                 " -m owner --uid-owner 10123 -j ACCEPT",
             ),
             concat!(
-                "/system/bin/ip6tables -w -C njmast_app_allow -p tcp --dport 443",
+                "/system/bin/ip6tables -w -C njmast_tel -p tcp --dport 443",
                 " -d 2001:db8:0:0:0:0:0:7/128 -m owner --uid-owner 10123 -j ACCEPT",
             ),
         ]
@@ -76,7 +76,7 @@ fn rule_changes_are_refused_on_the_plain_path() -> TestResult {
         IptablesOp::AppendRule { rule },
         IptablesOp::DeleteRule { rule },
     ] {
-        let command = on_app_allow(IpFamily::V4, op)?;
+        let command = on_tel_chain(IpFamily::V4, op)?;
         assert_eq!(
             runner.run(&command),
             Err(ExecError::NeedsWriterGate(command.kind()))
@@ -91,7 +91,7 @@ fn a_rule_address_of_the_other_family_starts_nothing() -> TestResult {
     let clock = FakeClock::new();
     let runner = runner(&clock, vec![Script::exits(0, b"", b"")]);
     let rule = https_accept(IpAddress::V4([192, 0, 2, 7]))?;
-    let command = on_app_allow(IpFamily::V6, IptablesOp::CheckRule { rule })?;
+    let command = on_tel_chain(IpFamily::V6, IptablesOp::CheckRule { rule })?;
     assert_eq!(
         runner.run(&command),
         Err(ExecError::Field(FieldError::AddressFamilyMismatch))

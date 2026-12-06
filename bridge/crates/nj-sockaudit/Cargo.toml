@@ -13,6 +13,7 @@ workspace = true
 path = "src/lib.rs"
 
 [dependencies]
+log.workspace = true
 nj-core = { path = "../nj-core" }
 nj-proto = { path = "../nj-proto" }
 thiserror.workspace = true
