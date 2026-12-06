@@ -46,7 +46,9 @@ MODULES_UPDATE = "/data/adb/modules_update"
 DATA_DIR = "/data/adb/nightjar-mast"
 BRIDGE = f"{DATA_DIR}/bin/nightjar-mast-bridge"
 PUSH_PATH = "/data/local/tmp/nj_matrix_module.zip"
-FW_CHAINS = ("njmast_out", "njmast_app_allow", "njmast_tel", "njmast_obs")
+FW_CHAINS = ("njmast_out", "njmast_tel")
+# Chains of older module versions. The module deletes them where it finds them.
+LEGACY_FW_CHAINS = ("njmast_app_allow", "njmast_obs")
 PRIVAPP_DIR = "/system/priv-app/NightJarMast"
 PRIVAPP_XML = "/system/etc/permissions/privapp-permissions-dev.nightjar.mast.xml"
 
@@ -196,6 +198,10 @@ def check_boot(phone: Phone, result: PhoneResult, app_installed: bool) -> None:
     for chain in FW_CHAINS:
         result.add(stage, f"chain {chain} exists (IPv4 and IPv6)",
                    phone.ok(f"iptables -w -S {chain} >/dev/null && ip6tables -w -S {chain} >/dev/null"))
+    for chain in LEGACY_FW_CHAINS:
+        result.add(stage, f"chain {chain} of an older version does not exist",
+                   not phone.ok(f"iptables -w -S {chain} >/dev/null 2>&1")
+                   and not phone.ok(f"ip6tables -w -S {chain} >/dev/null 2>&1"))
     sepolicy = key_values(phone.read(f"{DATA_DIR}/sepolicy"))
     result.add(stage, "the SELinux rules are recorded for the bridge domain",
                sepolicy.get("state") == "written" and bool(sepolicy.get("domain")), str(sepolicy))
@@ -222,7 +228,7 @@ def check_removal(phone: Phone, result: PhoneResult) -> None:
     result.add(stage, "the uninstall report is written",
                phone.wait_for(lambda: phone.ok(f"ls {DATA_DIR}/restore/uninstall-*.json >/dev/null 2>&1"),
                               UNINSTALL_WAIT_S))
-    for chain in FW_CHAINS:
+    for chain in FW_CHAINS + LEGACY_FW_CHAINS:
         result.add(stage, f"chain {chain} is removed",
                    not phone.ok(f"iptables -w -S {chain} >/dev/null 2>&1")
                    and not phone.ok(f"ip6tables -w -S {chain} >/dev/null 2>&1"))

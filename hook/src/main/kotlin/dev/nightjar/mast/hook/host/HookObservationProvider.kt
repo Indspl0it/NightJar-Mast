@@ -76,7 +76,7 @@ class HookObservationProvider(
         version = 1,
         apiLevels = CORE_API_LEVEL..CORE_API_LEVEL,
         requires = setOf(LSPOSED_PHONE),
-        provides = setOf(LSPOSED_PHONE),
+        provides = setOf(LSPOSED_PHONE) + HookCapabilities.ALL,
     )
 
     override val health: StateFlow<ProviderHealth> = mutableHealth.asStateFlow()
@@ -87,7 +87,8 @@ class HookObservationProvider(
     }
 
     /**
-     * The hooks in the phone process are available when that process registered. Without a
+     * Each hook that installed in a hooked process supplies its capability ([HookCapabilities]). The
+     * hooks in the phone process are available when that process registered. Without a
      * registration the reason is the missing LSPosed module. Below install level 3 LSPosed is
      * not part of the install, so the capability needs that level.
      */
@@ -113,7 +114,18 @@ class HookObservationProvider(
                 AvailabilityConfidence.PROBED,
             )
         }
-        return mapOf(LSPOSED_PHONE to availability)
+        // A hook that installed in any hooked process supplies the capability of its events. The
+        // hook-free probe of the framework can find that closed and name the LSPosed module as the
+        // way to get it: this claim is that way, and it wins when the hook is there.
+        val fromHooks = HookCapabilities.of(hub.processes.value.flatMap { it.hookIds }).associateWith { capability ->
+            Availability(
+                AvailabilityStatus.AVAILABLE,
+                CapabilityCatalog.descriptionKeyFor(capability),
+                null,
+                AvailabilityConfidence.PROBED,
+            )
+        }
+        return fromHooks + (LSPOSED_PHONE to availability)
     }
 
     /** Starts publishing. A second start ends the open stream and starts a new one. */

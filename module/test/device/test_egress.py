@@ -1,17 +1,16 @@
-"""Device test of the egress firewall: the app reaches its download hosts and nothing else.
+"""Device test of the egress firewall: the app is not restricted by the module.
 
 It runs only on a lab phone with root, the boot module and a debug or release build of the app.
 Set NJ_LAB_SERIAL to the adb serial of the lab phone. Without it every test is skipped, so the
-daily phone is never used. The test changes no setting: it runs the app's own download jobs and
-one connection attempt as the app user.
+daily phone is never used. The test changes no setting: it reads the chains and makes one
+connection attempt as the app user.
 
 What it proves:
-  1. The module chains are attached: oem_out jumps to njmast_out, and njmast_out sends the app user to
-     njmast_app_allow, whose tail logs to NFLOG group 42 and rejects.
-  2. A download by the app succeeds: after the app runs its download jobs, the packet counter of
-     a TCP 443 allow rule in njmast_app_allow goes up.
-  3. A connection from the app user to a host that is not on the allow-list fails, and the log
-     rule (NFLOG group 42) of the app user counts it.
+  1. The module chains are attached: oem_out jumps to njmast_out, njmast_out returns the core
+     system users (uid 0 to 9999) first and sends all other traffic to njmast_tel.
+  2. The chains of older module versions (njmast_app_allow and njmast_obs) do not exist, for IPv4
+     and IPv6, and no NightJar rule names the app user.
+  3. A connection from the app user to any host is not refused by a NightJar rule.
 """
 
 from __future__ import annotations
@@ -19,8 +18,6 @@ from __future__ import annotations
 import os
 import re
 import sys
-import time
-from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
@@ -29,12 +26,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "quality" / "host" 
 import adb  # noqa: E402  (the shared helper of the host tests)
 
 PACKAGE = "dev.nightjar.mast"
-# A host that is not on the downloader allow-list. Only the TCP handshake is tried.
-BLOCKED_HOST = "example.com"
-# The longest wait for the app's download, in seconds.
-DOWNLOAD_WAIT_S = int(os.environ.get("NJ_EGRESS_DOWNLOAD_WAIT_S", "180"))
-POLL_S = 5
-NFLOG_APP_GROUP = 42
+# Only the TCP handshake is tried.
+PROBE_HOST = "example.com"
+LEGACY_CHAINS = ("njmast_app_allow", "njmast_obs")
 
 
 def lab_serial() -> str:
@@ -55,23 +49,6 @@ def serial() -> str:
     return found
 
 
-@dataclass(frozen=True)
-class Rule:
-    packets: int
-    text: str
-
-
-def chain_rules(serial: str, chain: str) -> list[Rule]:
-    """The rules of an IPv4 filter chain with exact packet counters."""
-    out = adb.root_shell(f"iptables -w -t filter -L {chain} -v -n -x", serial)
-    rules = []
-    for line in out.splitlines()[2:]:
-        parts = line.split()
-        if parts and parts[0].isdigit():
-            rules.append(Rule(int(parts[0]), line))
-    return rules
-
-
 def app_uid(serial: str) -> int:
     out = adb.root_shell(f"stat -c %u /data/data/{PACKAGE}", serial, check=False).strip()
     if not out.isdigit():
@@ -79,77 +56,51 @@ def app_uid(serial: str) -> int:
     return int(out)
 
 
-def allow_packets(serial: str) -> int:
-    """The packets of every TCP 443 allow rule in njmast_app_allow."""
-    return sum(
-        r.packets for r in chain_rules(serial, "njmast_app_allow")
-        if "dpt:443" in r.text and ("ACCEPT" in r.text or "RETURN" in r.text)
-    )
-
-
-def log_packets(serial: str, uid: int) -> int:
-    """The packets of the NFLOG group 42 tail rule of the app user."""
-    return sum(
-        r.packets for r in chain_rules(serial, "njmast_app_allow")
-        if "NFLOG" in r.text and f"nflog-group {NFLOG_APP_GROUP}" in r.text and f"owner UID match {uid}" in r.text
-    )
-
-
-def run_app_jobs(serial: str) -> int:
-    """Runs every job of the app now. The app's download jobs are among them. Returns the count."""
-    dump = adb.shell(f"dumpsys jobscheduler {PACKAGE}", serial, check=False)
-    ids = sorted({int(m) for m in re.findall(rf"JOB #u\d+a\d+/(\d+): \S+ {re.escape(PACKAGE)}/", dump)})
-    for job in ids:
-        adb.shell(f"cmd jobscheduler run -f {PACKAGE} {job}", serial, check=False)
-    return len(ids)
-
-
-def test_the_module_chains_send_the_app_to_its_allow_chain(serial: str) -> None:
-    uid = app_uid(serial)
-
+def test_the_module_chains_send_other_traffic_to_the_telemetry_chain(serial: str) -> None:
     oem_out = adb.root_shell("iptables -w -S oem_out", serial)
     njmast_out = adb.root_shell("iptables -w -S njmast_out", serial)
-    allow = adb.root_shell("iptables -w -S njmast_app_allow", serial)
 
     assert "-A oem_out -j njmast_out" in oem_out
-    assert f"--uid-owner {uid} -j njmast_app_allow" in njmast_out
-    assert f"--uid-owner {uid} -j NFLOG --nflog-group {NFLOG_APP_GROUP}" in allow
-    assert f"--uid-owner {uid} -j REJECT" in allow
+    rules = [line for line in njmast_out.splitlines() if line.startswith("-A njmast_out ")]
+    assert len(rules) == 2, njmast_out
+    assert "--uid-owner 0-9999" in rules[0] and rules[0].endswith("-j RETURN")
+    assert rules[1] == "-A njmast_out -j njmast_tel"
 
 
-def test_a_download_by_the_app_passes_the_firewall(serial: str) -> None:
-    app_uid(serial)
-    before = allow_packets(serial)
+def test_no_chain_of_an_older_version_exists_and_no_rule_names_the_app(serial: str) -> None:
+    uid = app_uid(serial)
 
-    jobs = run_app_jobs(serial)
-    assert jobs > 0, "the app has no scheduled job; open the map once on the lab phone"
-
-    deadline = time.monotonic() + DOWNLOAD_WAIT_S
-    after = before
-    while time.monotonic() < deadline:
-        after = allow_packets(serial)
-        if after > before:
-            break
-        time.sleep(POLL_S)
-    assert after > before, (
-        f"no packet passed an allow rule in {DOWNLOAD_WAIT_S} s; "
-        "the app needs a location fix and a network for its map download"
-    )
+    for tool in ("iptables", "ip6tables"):
+        for chain in LEGACY_CHAINS:
+            result = adb.run(["shell", f"su -c '{tool} -w -S {chain}'"], serial, timeout=30, check=False)
+            assert result.returncode != 0, f"{tool} still has the chain {chain}"
+        for chain in ("njmast_out", "njmast_tel"):
+            rules = adb.root_shell(f"{tool} -w -S {chain}", serial)
+            assert f"--uid-owner {uid} " not in rules + " ", f"{tool} {chain} names the app user"
+        assert "NFLOG" not in adb.root_shell(f"{tool} -w -S", serial), f"{tool} has an NFLOG rule"
 
 
-def test_a_connection_to_a_host_off_the_allow_list_fails_and_is_logged(serial: str) -> None:
+def test_a_connection_by_the_app_user_is_not_refused_by_the_firewall(serial: str) -> None:
     uid = app_uid(serial)
     has_curl = adb.root_shell("command -v curl", serial, check=False).strip() != ""
     probe = (
-        f"curl -sS -o /dev/null -m 10 https://{BLOCKED_HOST}/"
+        f"curl -sS -o /dev/null -m 10 https://{PROBE_HOST}/"
         if has_curl
-        else f"echo | toybox nc -w 10 {BLOCKED_HOST} 443"
+        else f"echo | toybox nc -w 10 {PROBE_HOST} 443"
     )
-    before = log_packets(serial, uid)
 
     result = adb.run(["shell", f"su {uid} -c '{probe}; echo exit=$?'"], serial, timeout=60, check=False)
 
     match = re.search(r"exit=(\d+)", result.stdout)
     assert match is not None, result.stdout + result.stderr
-    assert match.group(1) != "0", "the connection to a host off the allow-list must fail"
-    assert log_packets(serial, uid) > before, "the app tail rule must log the refused packet"
+    if match.group(1) != "0":
+        # A failure with no REJECT packet in the NightJar chains is a network problem of the lab
+        # phone, not a firewall refusal.
+        counters = adb.root_shell("iptables -w -t filter -L njmast_tel -v -n -x", serial)
+        refused = any(
+            line.split()[0].isdigit() and int(line.split()[0]) > 0 and "REJECT" in line
+            for line in counters.splitlines()[2:]
+            if line.split()
+        )
+        assert not refused, "a NightJar rule refused the connection of the app user"
+        pytest.skip("The lab phone has no network for the probe.")

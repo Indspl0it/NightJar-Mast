@@ -107,6 +107,11 @@ fi
 if command -v nj_privapp_install >/dev/null 2>&1; then
   nj_privapp_install "$MODPATH" || ui_print "- The privileged app copy is not placed. The next boot tries again."
 fi
+# An update removes the chains of older versions (traffic log and download lock) from a phone that
+# still has them. A fresh install finds none and changes nothing.
+if command -v nj_fw_install >/dev/null 2>&1; then
+  nj_fw_install || ui_print "- A firewall chain of an older version stays. The next boot removes it."
+fi
 
 # The user asked for this install or update, so the module must run after it. A "disable" or
 # "remove" flag that an earlier module left (in the new folder or in the installed one) would

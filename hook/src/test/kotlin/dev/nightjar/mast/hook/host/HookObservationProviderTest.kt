@@ -34,6 +34,22 @@ class HookObservationProviderTest {
     }
 
     @Test
+    fun anInstalledHookSuppliesItsCapabilityAndAHookThatDidNotInstallDoesNot() = runTest {
+        val nfw = HookCapabilities.NFW_LOCATION
+        val ctx = ProbeContext(installLevel = InstallLevel.L3, sims = emptyList(), profile = null, timeout = kotlin.time.Duration.parse("5s"))
+
+        assertTrue(nfw !in provider.probe(ctx))
+
+        hub.register(SYSTEM_UID, FakeControl(), "system_server", arrayOf("aosp_nfw_location"))
+        val claim = provider.probe(ctx)[nfw]
+        assertEquals(AvailabilityStatus.AVAILABLE, claim?.status)
+        assertTrue(nfw in provider.meta.provides)
+
+        // A hook that is not in the table supplies no capability.
+        assertTrue(HookCapabilities.of(listOf("oplus_keylog", "process_ready")).isEmpty())
+    }
+
+    @Test
     fun eventsFromTheHubArriveNumberedFromTheConfig() = runTest {
         registerPhone()
         provider.start(config(fromSeq = 100))

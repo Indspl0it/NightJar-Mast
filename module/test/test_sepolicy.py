@@ -78,7 +78,7 @@ TEMPLATE = (
     "# a test template\n"
     "\n"
     "  allow untrusted_app @BRIDGE_DOMAIN@ unix_stream_socket { connectto getopt }  \n"
-    "allow @BRIDGE_DOMAIN@ @BRIDGE_DOMAIN@ netlink_netfilter_socket { create bind read }\n"
+    "allow @BRIDGE_DOMAIN@ @BRIDGE_DOMAIN@ netlink_kobject_uevent_socket { create bind read }\n"
 )
 
 
@@ -111,7 +111,7 @@ def test_template_rules_get_the_domain_of_the_detected_root_manager(tmp_path: Pa
         assert proc.returncode == 0, proc.stdout + proc.stderr
         assert box.rules() == HEADER.format(domain=domain) + (
             f"allow untrusted_app {domain} unix_stream_socket {{ connectto getopt }}\n"
-            f"allow {domain} {domain} netlink_netfilter_socket {{ create bind read }}\n"
+            f"allow {domain} {domain} netlink_kobject_uevent_socket {{ create bind read }}\n"
         )
         assert box.status()["rules"] == "2"
         assert box.status()["domain"] == domain
@@ -225,7 +225,7 @@ def test_the_boot_stage_writes_the_rules_again_after_a_change_of_root_manager(tm
     box.context("u:r:ksu:s0")
     box.boot(KERNELSU)
     assert box.status()["domain"] == "ksu"
-    assert "allow ksu ksu netlink_netfilter_socket" in (box.rules() or "")
+    assert "allow ksu ksu netlink_kobject_uevent_socket" in (box.rules() or "")
 
 
 def test_the_boot_stage_does_nothing_for_a_disabled_module(tmp_path: Path) -> None:

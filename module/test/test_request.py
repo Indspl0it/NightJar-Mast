@@ -161,7 +161,6 @@ def firewall_env(tmp_path: Path) -> dict[str, str]:
     data = tmp_path / "data"
     return {
         "NJ_FW_IPTABLES": (tmp_path / "no-iptables").as_posix(),
-        "NJ_FW_PACKAGES_LIST": (tmp_path / "packages.list").as_posix(),
         # The new watch finds that the shell cannot wait, writes its status and ends.
         "NJ_FW_WAIT": "false",
         "NJ_FW_LOCK_FILE": (data / "run" / "firewall.lock").as_posix(),

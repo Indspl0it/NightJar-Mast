@@ -13,7 +13,7 @@
 # - KernelSU: the ksu domain may use every class, and every domain may connect to its Unix
 #   sockets (KernelSU kernel/selinux/rules.c).
 # - The app connects to the bridge on an abstract Unix socket, so no socket file needs a label.
-#   The bridge writes the diag_mdlog output and opens the NFLOG netlink socket in its own
+#   The bridge writes the diag_mdlog output and opens the uevent netlink socket in its own
 #   domain.
 # - The reference phone (Magisk) runs the bridge with no extra rule and logs no denial for it.
 #
