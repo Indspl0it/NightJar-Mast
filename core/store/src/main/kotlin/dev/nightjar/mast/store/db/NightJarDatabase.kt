@@ -23,8 +23,10 @@ import dev.nightjar.mast.store.activity.WipeLogEntity
 import dev.nightjar.mast.store.api.SchemaMetaRow
 import dev.nightjar.mast.store.control.AnalyzerHistoryEntity
 import dev.nightjar.mast.store.control.AnalyzerStateEntity
+import dev.nightjar.mast.store.control.AreaLearningEntity
 import dev.nightjar.mast.store.control.BackupEntity
 import dev.nightjar.mast.store.control.BaselineEntity
+import dev.nightjar.mast.store.control.BaselineHeldEntity
 import dev.nightjar.mast.store.control.DesiredStateEntity
 import dev.nightjar.mast.store.control.JournalEntity
 import dev.nightjar.mast.store.control.PolicyOverrideEntity
@@ -32,8 +34,10 @@ import dev.nightjar.mast.store.control.PolicyStateEntity
 import dev.nightjar.mast.store.control.PolicyTriggerEntity
 import dev.nightjar.mast.store.control.RoomAnalyzerHistoryDao
 import dev.nightjar.mast.store.control.RoomAnalyzerStateDao
+import dev.nightjar.mast.store.control.RoomAreaLearningDao
 import dev.nightjar.mast.store.control.RoomBackupDao
 import dev.nightjar.mast.store.control.RoomBaselineDao
+import dev.nightjar.mast.store.control.RoomBaselineHeldDao
 import dev.nightjar.mast.store.control.RoomJournalDao
 import dev.nightjar.mast.store.control.RoomPolicyDao
 import dev.nightjar.mast.store.crypto.StoreKeys
@@ -55,8 +59,10 @@ import dev.nightjar.mast.store.incidents.IncidentEntity
 import dev.nightjar.mast.store.incidents.IncidentGateEntity
 import dev.nightjar.mast.store.incidents.IncidentSimEntity
 import dev.nightjar.mast.store.incidents.IncidentTimelineDao
+import dev.nightjar.mast.store.incidents.InfoDailyCountEntity
 import dev.nightjar.mast.store.incidents.RoomFindingDao
 import dev.nightjar.mast.store.incidents.RoomIncidentDao
+import dev.nightjar.mast.store.incidents.RoomInfoDailyCountDao
 import dev.nightjar.mast.store.publicdata.DataPackEntity
 import dev.nightjar.mast.store.publicdata.DownloadEntity
 import dev.nightjar.mast.store.publicdata.MapRegionEntity
@@ -89,6 +95,9 @@ import dev.nightjar.mast.store.radio.SibNeighbourListEntity
 import dev.nightjar.mast.store.radio.TwoGPresenceEntity
 import dev.nightjar.mast.store.radio.WifiFamiliarEntity
 import dev.nightjar.mast.store.travel.ArrivalEntity
+import dev.nightjar.mast.store.towers.CellDayEntity
+import dev.nightjar.mast.store.towers.RoomTowerStateDao
+import dev.nightjar.mast.store.towers.TowerStateEntity
 import dev.nightjar.mast.store.travel.RoomArrivalDao
 
 /**
@@ -171,6 +180,14 @@ import dev.nightjar.mast.store.travel.RoomArrivalDao
         AnalyzerHistoryEntity::class,
         // map region files (schema version 6)
         MapRegionEntity::class,
+        // daily counts of aged-out Info incidents (schema version 7)
+        InfoDailyCountEntity::class,
+        // area learning and held baseline samples (schema version 8)
+        AreaLearningEntity::class,
+        BaselineHeldEntity::class,
+        // known towers (schema version 9)
+        CellDayEntity::class,
+        TowerStateEntity::class,
     ],
     version = NightJarDatabase.VERSION,
     exportSchema = true,
@@ -186,6 +203,7 @@ abstract class NightJarDatabase : RoomDatabase() {
     abstract fun incidentDao(): RoomIncidentDao
     abstract fun findingDao(): RoomFindingDao
     abstract fun incidentTimelineDao(): IncidentTimelineDao
+    abstract fun infoDailyCountDao(): RoomInfoDailyCountDao
 
     // radio history
     abstract fun cellDao(): RoomCellDao
@@ -206,6 +224,8 @@ abstract class NightJarDatabase : RoomDatabase() {
     abstract fun baselineDao(): RoomBaselineDao
     abstract fun analyzerStateDao(): RoomAnalyzerStateDao
     abstract fun analyzerHistoryDao(): RoomAnalyzerHistoryDao
+    abstract fun areaLearningDao(): RoomAreaLearningDao
+    abstract fun baselineHeldDao(): RoomBaselineHeldDao
     abstract fun policyDao(): RoomPolicyDao
     abstract fun journalDao(): RoomJournalDao
     abstract fun backupDao(): RoomBackupDao
@@ -221,6 +241,9 @@ abstract class NightJarDatabase : RoomDatabase() {
     // travel (schema version 2)
     abstract fun arrivalDao(): RoomArrivalDao
 
+    // known towers (schema version 9)
+    abstract fun towerStateDao(): RoomTowerStateDao
+
     companion object {
         /**
          * Schema version. Version 1 is the frozen schema text (`schema-v1.sql`). Version 2 adds the
@@ -231,8 +254,12 @@ abstract class NightJarDatabase : RoomDatabase() {
          * to it. Version 5 adds the `analyzer_history` table (`schema-v5.sql`); [StoreMigrations]
          * moves a version 4 file to it and changes no row. Version 6 adds the `map_regions` table
          * (`schema-v6.sql`); [StoreMigrations] moves a version 5 file to it and changes no row.
+         * Version 7 adds the `info_daily_counts` table (`schema-v7.sql`); [StoreMigrations] moves a
+         * version 6 file to it and gives each Info incident its real incident type.
+         * Version 9 adds the `cell_days` and `tower_states` tables (`schema-v9.sql`); [StoreMigrations]
+         * moves a version 8 file to it and fills `cell_days` from the stored sightings.
          */
-        const val VERSION: Int = 6
+        const val VERSION: Int = 9
 
         /**
          * Builds the store database in the app database folder under [StoreKeys.DATABASE_NAME].

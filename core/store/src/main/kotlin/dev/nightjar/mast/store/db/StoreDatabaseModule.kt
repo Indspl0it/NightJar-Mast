@@ -10,7 +10,9 @@ import dagger.hilt.components.SingletonComponent
 import dev.nightjar.mast.store.api.AnalyzerHistoryDao
 import dev.nightjar.mast.store.api.AnalyzerStateDao
 import dev.nightjar.mast.store.api.BackupDao
+import dev.nightjar.mast.store.api.AreaLearningDao
 import dev.nightjar.mast.store.api.BaselineBinDao
+import dev.nightjar.mast.store.api.BaselineHeldDao
 import dev.nightjar.mast.store.api.BaselineDao
 import dev.nightjar.mast.store.api.CellDao
 import dev.nightjar.mast.store.api.CellHistoryDao
@@ -39,6 +41,9 @@ import dev.nightjar.mast.store.api.TimelineDao
 import dev.nightjar.mast.store.api.TowerDao
 import dev.nightjar.mast.store.api.TwoGPresenceDao
 import dev.nightjar.mast.store.api.WifiFamiliarDao
+import dev.nightjar.mast.store.crypto.DatabaseEncryption
+import dev.nightjar.mast.store.crypto.DatabaseModeGuard
+import dev.nightjar.mast.store.crypto.PlainOpenHelperFactory
 import dev.nightjar.mast.store.crypto.SqlCipherOpenHelperFactory
 import dev.nightjar.mast.store.crypto.StoreHealthSink
 import dev.nightjar.mast.store.crypto.StoreKeys
@@ -46,13 +51,15 @@ import dev.nightjar.mast.store.radio.RoomCellHistoryDao
 import dev.nightjar.mast.store.radio.RoomTimelineDao
 import dev.nightjar.mast.store.radio.tableChanges
 import dev.nightjar.mast.store.recovery.PreOpenRotation
+import javax.inject.Provider
 import javax.inject.Singleton
 
 /**
  * Provides the store database, every public DAO, the pin repository and the store health.
  *
- * - The database opens through the [SqlCipherOpenHelperFactory] that the crypto module provides.
- *   This module does not make a second factory.
+ * - The database opens through the [SqlCipherOpenHelperFactory] that the crypto module provides, or,
+ *   when the build turns encryption off ([DatabaseEncryption], a debug build only), through the
+ *   [PlainOpenHelperFactory]. This module does not make a second SQLCipher factory.
  * - [StoreHealthMonitor] is both the [StoreHealthSink] the crypto layer reports to and the
  *   [StoreHealth] the app reads, so a report shows at once.
  * - Room makes each DAO once per database, so the DAO providers are not scoped.
@@ -79,10 +86,17 @@ abstract class StoreDatabaseModule {
         @Singleton
         fun database(
             @ApplicationContext context: Context,
-            openHelperFactory: SqlCipherOpenHelperFactory,
+            encryption: DatabaseEncryption,
+            cipherFactory: Provider<SqlCipherOpenHelperFactory>,
+            health: StoreHealthSink,
         ): NightJarDatabase {
-            PreOpenRotation(context.getDatabasePath(StoreKeys.DATABASE_NAME)).run()
-            return NightJarDatabase.build(context, openHelperFactory)
+            val file = context.getDatabasePath(StoreKeys.DATABASE_NAME)
+            PreOpenRotation(file).run()
+            // A file of the other mode (a debug build with a plain database next to an encrypted file,
+            // or the reverse) moves aside, so the open never meets the wrong mode.
+            DatabaseModeGuard(file, encryption.enabled).run()
+            val factory = if (encryption.enabled) cipherFactory.get() else PlainOpenHelperFactory(health)
+            return NightJarDatabase.build(context, factory)
         }
 
         // core, events and raw evidence
@@ -122,6 +136,10 @@ abstract class StoreDatabaseModule {
         @Provides fun baselineDao(db: NightJarDatabase): BaselineDao = db.baselineDao()
 
         @Provides fun baselineBinDao(db: NightJarDatabase): BaselineBinDao = db.baselineDao()
+
+        @Provides fun areaLearningDao(db: NightJarDatabase): AreaLearningDao = db.areaLearningDao()
+
+        @Provides fun baselineHeldDao(db: NightJarDatabase): BaselineHeldDao = db.baselineHeldDao()
 
         @Provides fun analyzerStateDao(db: NightJarDatabase): AnalyzerStateDao = db.analyzerStateDao()
         @Provides fun analyzerHistoryDao(db: NightJarDatabase): AnalyzerHistoryDao = db.analyzerHistoryDao()

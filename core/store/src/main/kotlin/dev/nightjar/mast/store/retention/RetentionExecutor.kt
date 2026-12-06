@@ -2,11 +2,14 @@ package dev.nightjar.mast.store.retention
 
 import android.database.SQLException
 import androidx.sqlite.db.SupportSQLiteDatabase
+import dev.nightjar.mast.core.api.model.detection.IncidentType
+import dev.nightjar.mast.core.api.model.detection.InfoFolds
 import dev.nightjar.mast.store.api.IncidentState
 import dev.nightjar.mast.store.api.RetentionRule
 import dev.nightjar.mast.store.db.SchemaRetention
 import dev.nightjar.mast.store.db.TableRetention
 import java.io.File
+import java.time.ZoneId
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -21,14 +24,18 @@ import kotlin.coroutines.cancellation.CancellationException
  * - For each rule with a finite window: the rows older than the window.
  * - For each rule with a size cap: the oldest rows until the rows that may be deleted are under the
  *   cap. Kept rows do not count toward the cap.
+ * - Each closed Info incident that never rose above info and that nobody opened, judged or pinned,
+ *   [SchemaRetention.INFO_DETAIL_DAYS] days after its last activity: first it joins the daily count
+ *   of its day in `info_daily_counts`, then it is deleted. The daily counts follow the rule of
+ *   their table (1 year).
  * - When a [StorageBudget] is set and the app data nears [TotalCap]: first the oldest capture slices
  *   of kind `qmdl`, then rows of the rule tables and other capture slices, oldest first across all
  *   of them.
  *
  * What it never deletes:
  * - A table that the schema does not age or cap ([SchemaRetention]), such as the journal, the
- *   backups, the policy tables, the desired state, the SIMs and the incidents. A rule for such a
- *   table is skipped.
+ *   backups, the policy tables, the desired state, the SIMs and the incidents (the closed Info
+ *   incidents above are the one exception, by their own step). A rule for such a table is skipped.
  * - Rows inside a pin, events pinned to an incident and slices of an incident. A rule is pin-aware
  *   when the rule or the schema says so, and the total cap trim always is.
  * - Rows after the start of an open incident, rows that belong to an open incident and events that
@@ -63,6 +70,8 @@ class RetentionExecutor(
     private val maxPendingFiles: Int = MAX_PENDING_FILES,
     /** Called after each batch that deleted rows, so observers of the tables see the change. */
     private val afterBatch: () -> Unit = {},
+    /** The time zone that gives the local calendar day of an Info incident when it joins a daily count. */
+    private val zone: () -> ZoneId = { ZoneId.systemDefault() },
 ) {
     init {
         require(batchRows in 1..MAX_BATCH_ROWS) { "Batch size must be from 1 to $MAX_BATCH_ROWS rows: $batchRows" }
@@ -123,6 +132,15 @@ class RetentionExecutor(
         val link: IncidentLink,
         val extra: Condition? = null,
     )
+
+    /** One incident that the quiet rule is about to end. */
+    private class QuietRow(val id: Long, val kind: String, val openedMs: Long, val lastMs: Long, val foldCount: Long)
+
+    /** The key of one row of `info_daily_counts`. */
+    private data class DayKey(val day: String, val kind: String, val sims: String)
+
+    /** The sum of the incidents that one row of `info_daily_counts` takes in. */
+    private class DayTotal(var findings: Long, var startMs: Long, var endMs: Long)
 
     /** The state of one run. It lives on one thread of [dispatcher]. */
     private inner class Run(private val db: SupportSQLiteDatabase) {
@@ -317,19 +335,29 @@ class RetentionExecutor(
         // ---- Quiet incidents ----------------------------------------------------------------
 
         /**
-         * Deletes the closed incidents that never rose above info, that the user never opened, never
-         * gave a verdict and never pinned, and that saw no activity for [QUIET_INCIDENT_DAYS] days.
-         * An open incident stays: the correlator still holds its ID and adds rows to it. Its
-         * findings, links and evidence go with it (the foreign keys cascade). Events and raw rows
-         * age by their own rules. An incident that a hold or a pin overlaps stays. Without this
-         * rule every shadow incident stays for the life of the install.
+         * Ends the full detail of the closed incidents that never rose above info, that the user never
+         * opened, never gave a verdict and never pinned, and that saw no activity for
+         * [SchemaRetention.INFO_DETAIL_DAYS] days.
+         *
+         * Each such incident is first added to its row of `info_daily_counts` (one row for each local
+         * day, incident type and SIM set), then deleted. The add and the delete commit in one
+         * transaction, so a process kill or a power loss never loses a count and never counts an
+         * incident twice. The findings, links and evidence go with the incident (the foreign keys
+         * cascade). Events and raw rows age by their own rules. An open incident stays: the correlator
+         * still holds its ID and adds rows to it. An incident that a hold or a pin overlaps stays.
+         * An incident of a type that this app does not know is deleted without a count.
+         *
+         * Without the count table or the SIM tables the count could not be kept, so nothing is deleted.
          */
         private suspend fun purgeQuietIncidents(now: Long): RuleResult {
             val shape = shape(INCIDENTS) ?: return RuleResult(INCIDENTS, LAST_MS, skipped = SkipReason.TABLE_MISSING)
             if (!shape.columns.containsAll(QUIET_COLUMNS)) {
                 return RuleResult(INCIDENTS, LAST_MS, skipped = SkipReason.TIME_COLUMN_MISSING)
             }
-            val cutoff = now - QUIET_INCIDENT_DAYS * MS_PER_DAY
+            if (shape(INFO_DAILY_COUNTS) == null || shape(INCIDENT_SIMS) == null || shape(SIMS) == null) {
+                return RuleResult(INCIDENTS, LAST_MS, skipped = SkipReason.TABLE_MISSING)
+            }
+            val cutoff = now - SchemaRetention.INFO_DETAIL_DAYS * MS_PER_DAY
             var total = 0L
             var guard = 0
             while (guard++ < MAX_BATCHES_PER_STEP) {
@@ -344,28 +372,16 @@ class RetentionExecutor(
                         args += range.last
                     }
                     args += batchRows
+                    val zoneId = zone()
                     meta.transaction {
-                        val statement = db.compileStatement(
-                            "DELETE FROM incidents WHERE id IN (SELECT i.id FROM incidents i " +
-                                "WHERE i.verdict_max = 0 AND i.reviewed_ms IS NULL AND i.user_verdict IS NULL " +
-                                "AND i.state <> '${IncidentState.OPEN}' " +
-                                "AND i.last_ms < ? " +
-                                "AND NOT EXISTS (SELECT 1 FROM pinned_events pe WHERE pe.incident_id = i.id) " +
-                                "AND NOT EXISTS (SELECT 1 FROM pins p WHERE p.from_ms <= i.last_ms AND p.to_ms >= i.opened_ms)" +
-                                "$held ORDER BY i.last_ms, i.id LIMIT ?)",
-                        )
-                        try {
-                            args.forEachIndexed { index, value ->
-                                when (value) {
-                                    is Long -> statement.bindLong(index + 1, value)
-                                    is Int -> statement.bindLong(index + 1, value.toLong())
-                                }
-                            }
-                            val count = statement.executeUpdateDelete().toLong()
-                            if (count > 0) meta.add(RetentionMeta.DELETED_ROWS, count)
-                            count
-                        } finally {
-                            statement.close()
+                        val batch = readQuietBatch(args, held)
+                        if (batch.isEmpty()) {
+                            0L
+                        } else {
+                            addToDailyCounts(batch, zoneId)
+                            deleteIncidents(batch.map { it.id })
+                            meta.add(RetentionMeta.DELETED_ROWS, batch.size.toLong())
+                            batch.size.toLong()
                         }
                     }
                 }
@@ -375,6 +391,104 @@ class RetentionExecutor(
                 if (removed < batchRows) break
             }
             return RuleResult(INCIDENTS, LAST_MS, deletedByAge = total)
+        }
+
+        /** The next batch of quiet incidents, oldest first. [held] is the SQL for the held ranges. */
+        private fun readQuietBatch(args: List<Any?>, held: String): List<QuietRow> {
+            val sql = "SELECT i.id, i.kind, i.opened_ms, i.last_ms, i.fold_count FROM incidents i " +
+                "WHERE i.verdict_max = 0 AND i.reviewed_ms IS NULL AND i.user_verdict IS NULL " +
+                "AND i.state <> '${IncidentState.OPEN}' " +
+                "AND i.last_ms < ? " +
+                "AND NOT EXISTS (SELECT 1 FROM pinned_events pe WHERE pe.incident_id = i.id) " +
+                "AND NOT EXISTS (SELECT 1 FROM pins p WHERE p.from_ms <= i.last_ms AND p.to_ms >= i.opened_ms)" +
+                "$held ORDER BY i.last_ms, i.id LIMIT ?"
+            val rows = ArrayList<QuietRow>()
+            db.query(sql, args.toTypedArray()).use { cursor ->
+                while (cursor.moveToNext()) {
+                    rows += QuietRow(
+                        id = cursor.getLong(0),
+                        kind = cursor.getString(1),
+                        openedMs = cursor.getLong(2),
+                        lastMs = cursor.getLong(3),
+                        foldCount = cursor.getLong(4),
+                    )
+                }
+            }
+            return rows
+        }
+
+        /**
+         * Adds [batch] to `info_daily_counts`. The day is the local day of the start of the incident
+         * in [zoneId]. Runs inside the caller's transaction.
+         */
+        private fun addToDailyCounts(batch: List<QuietRow>, zoneId: ZoneId) {
+            val simsOf = simSlotsOf(batch.map { it.id })
+            val totals = LinkedHashMap<DayKey, DayTotal>()
+            for (row in batch) {
+                if (IncidentType.fromKey(row.kind) == null) continue
+                val opened = row.openedMs.coerceAtLeast(0L)
+                val key = DayKey(
+                    day = InfoFolds.dayOf(opened, zoneId).toString(),
+                    kind = row.kind,
+                    sims = simsOf[row.id].orEmpty(),
+                )
+                val total = totals.getOrPut(key) { DayTotal(0L, Long.MAX_VALUE, Long.MIN_VALUE) }
+                total.findings = saturatingAdd(total.findings, row.foldCount.coerceAtLeast(1L))
+                total.startMs = minOf(total.startMs, opened)
+                total.endMs = maxOf(total.endMs, row.lastMs.coerceAtLeast(opened))
+            }
+            for ((key, total) in totals) mergeDailyCount(key, total)
+        }
+
+        /** Joins [total] with the stored row of [key], or inserts the row. */
+        private fun mergeDailyCount(key: DayKey, total: DayTotal) {
+            var findings = total.findings
+            var startMs = total.startMs
+            var endMs = total.endMs
+            db.query(
+                "SELECT finding_count, start_ms, end_ms FROM info_daily_counts WHERE day = ? AND kind = ? AND sims = ?",
+                arrayOf<Any?>(key.day, key.kind, key.sims),
+            ).use { cursor ->
+                if (cursor.moveToFirst()) {
+                    findings = saturatingAdd(findings, cursor.getLong(0))
+                    startMs = minOf(startMs, cursor.getLong(1))
+                    endMs = maxOf(endMs, cursor.getLong(2))
+                }
+            }
+            db.execSQL(
+                "INSERT OR REPLACE INTO info_daily_counts (day, kind, sims, finding_count, start_ms, end_ms) " +
+                    "VALUES (?, ?, ?, ?, ?, ?)",
+                arrayOf<Any?>(key.day, key.kind, key.sims, findings, startMs, endMs),
+            )
+        }
+
+        /**
+         * The SIM set of each incident of [ids] as stored text: the slot numbers in ascending order,
+         * joined by commas. An incident with no SIM of a known slot has no entry: it is device-wide.
+         */
+        private fun simSlotsOf(ids: List<Long>): Map<Long, String> {
+            val slots = HashMap<Long, MutableSet<Int>>()
+            for (chunk in ids.chunked(MAX_SQL_ARGS)) {
+                val marks = chunk.joinToString(",") { "?" }
+                db.query(
+                    "SELECT x.incident_id, s.slot FROM incident_sims x JOIN sims s ON s.id = x.sim_id " +
+                        "WHERE s.slot IS NOT NULL AND x.incident_id IN ($marks)",
+                    chunk.toTypedArray<Any?>(),
+                ).use { cursor ->
+                    while (cursor.moveToNext()) {
+                        slots.getOrPut(cursor.getLong(0)) { java.util.TreeSet() } += cursor.getInt(1)
+                    }
+                }
+            }
+            return slots.mapValues { (_, set) -> set.filter { it >= 0 }.joinToString(",") }
+        }
+
+        /** Deletes the incidents of [ids] with their children (the foreign keys cascade). */
+        private fun deleteIncidents(ids: List<Long>) {
+            for (chunk in ids.chunked(MAX_SQL_ARGS)) {
+                val marks = chunk.joinToString(",") { "?" }
+                db.execSQL("DELETE FROM incidents WHERE id IN ($marks)", chunk.toTypedArray<Any?>())
+            }
         }
 
         // ---- Total cap ----------------------------------------------------------------------
@@ -626,10 +740,12 @@ class RetentionExecutor(
         private const val INCIDENTS = "incidents"
         private const val LAST_MS = "last_ms"
         private const val MS_PER_DAY = 24L * 60 * 60 * 1000
-        private val QUIET_COLUMNS = setOf("id", "state", "verdict_max", "reviewed_ms", "user_verdict", "last_ms", "opened_ms")
-
-        /** An incident of info level that nobody opened is deleted after this many days without activity. */
-        const val QUIET_INCIDENT_DAYS: Long = 90L
+        private const val INFO_DAILY_COUNTS = "info_daily_counts"
+        private const val INCIDENT_SIMS = "incident_sims"
+        private const val SIMS = "sims"
+        private val QUIET_COLUMNS = setOf(
+            "id", "kind", "state", "verdict_max", "reviewed_ms", "user_verdict", "last_ms", "opened_ms", "fold_count",
+        )
         private const val QMDL = "qmdl"
 
         internal const val STATUS_RUNNING = "running"

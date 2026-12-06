@@ -62,6 +62,7 @@ class RetentionExecutorTest {
         totalCap: TotalCap = TotalCap(),
         batchRows: Int = RetentionExecutor.MAX_BATCH_ROWS,
         maxPendingFiles: Int = RetentionExecutor.MAX_PENDING_FILES,
+        zone: java.time.ZoneId = java.time.ZoneOffset.UTC,
     ) = RetentionExecutor(
         database = { db },
         slicesDir = slicesDir,
@@ -72,6 +73,7 @@ class RetentionExecutorTest {
         totalCap = totalCap,
         batchRows = batchRows,
         maxPendingFiles = maxPendingFiles,
+        zone = { zone },
     )
 
     private fun budget(used: suspend () -> Long?): StorageBudget = object : StorageBudget {
@@ -210,26 +212,52 @@ class RetentionExecutorTest {
         userVerdict: String? = null,
         verdictMax: Int = 0,
         state: String = IncidentState.CLOSED,
+        kind: String = "sim_command",
+        openedMs: Long = lastMs,
+        foldCount: Int = 1,
     ): Long {
         val closedMs = if (state == IncidentState.OPEN) null else lastMs
         db.execSQL(
             "INSERT INTO incidents (kind, verdict, verdict_max, verdict_pre_gate, state, signature_hash, opened_ms, " +
-                "last_ms, closed_ms, reviewed_ms, user_verdict, rule_version) VALUES ('info', 0, ?, 0, ?, 'sig', ?, ?, ?, ?, ?, '1')",
-            arrayOf<Any?>(verdictMax, state, lastMs, lastMs, closedMs, reviewedMs, userVerdict),
+                "last_ms, closed_ms, fold_count, reviewed_ms, user_verdict, rule_version) " +
+                "VALUES (?, 0, ?, 0, ?, 'sig', ?, ?, ?, ?, ?, ?, '1')",
+            arrayOf<Any?>(kind, verdictMax, state, openedMs, lastMs, closedMs, foldCount, reviewedMs, userVerdict),
         )
         return db.query("SELECT last_insert_rowid()").use { c -> c.moveToFirst(); c.getLong(0) }
     }
 
+    /** Links [incidentId] to a SIM row of [slot] (the SIM row is made when it is missing). */
+    private fun linkSim(incidentId: Long, slot: Int) {
+        db.execSQL(
+            "INSERT OR IGNORE INTO sims (id, iccid_hash, slot, chip_color, first_seen_ms, last_seen_ms, active) " +
+                "VALUES (?, ?, ?, 'sim_a', 0, 0, 1)",
+            arrayOf<Any?>(100L + slot, "hash-$slot", slot),
+        )
+        db.execSQL("INSERT INTO incident_sims (incident_id, sim_id) VALUES (?, ?)", arrayOf<Any?>(incidentId, 100L + slot))
+    }
+
+    private data class DailyCount(val kind: String, val sims: String, val findings: Long, val startMs: Long, val endMs: Long)
+
+    private fun dailyCounts(day: String): List<DailyCount> =
+        db.query(
+            "SELECT kind, sims, finding_count, start_ms, end_ms FROM info_daily_counts WHERE day = ? ORDER BY kind, sims",
+            arrayOf<Any?>(day),
+        ).use { c ->
+            val out = ArrayList<DailyCount>()
+            while (c.moveToNext()) out += DailyCount(c.getString(0), c.getString(1), c.getLong(2), c.getLong(3), c.getLong(4))
+            out
+        }
+
     @Test
-    fun anInfoIncidentThatNobodyOpenedIsDeletedAfterNinetyDaysWithItsFindings() = runTest {
-        val quiet = infoIncident(NOW - 100 * DAY)
-        val finding = fx.finding(quiet, NOW - 100 * DAY)
-        val recent = infoIncident(NOW - 80 * DAY)
-        val opened = infoIncident(NOW - 100 * DAY, reviewedMs = NOW - 99 * DAY)
-        val judged = infoIncident(NOW - 100 * DAY, userVerdict = "useful")
-        val raised = infoIncident(NOW - 100 * DAY, verdictMax = 1)
-        val pinned = infoIncident(NOW - 100 * DAY)
-        fx.pinEvent(pinned, fx.event(NOW - 100 * DAY))
+    fun anInfoIncidentThatNobodyOpenedIsDeletedAfterSevenDaysWithItsFindings() = runTest {
+        val quiet = infoIncident(NOW - 10 * DAY)
+        val finding = fx.finding(quiet, NOW - 10 * DAY)
+        val recent = infoIncident(NOW - 5 * DAY)
+        val opened = infoIncident(NOW - 10 * DAY, reviewedMs = NOW - 9 * DAY)
+        val judged = infoIncident(NOW - 10 * DAY, userVerdict = "useful")
+        val raised = infoIncident(NOW - 10 * DAY, verdictMax = 1)
+        val pinned = infoIncident(NOW - 10 * DAY)
+        fx.pinEvent(pinned, fx.event(NOW - 10 * DAY))
         // A fresh row: without recent data the clock guard treats the wall clock as far ahead.
         fx.event(NOW)
 
@@ -241,6 +269,142 @@ class RetentionExecutorTest {
             assertEquals(1, fx.count("incidents", "id = $kept"), "incident $kept")
         }
         assertEquals(1, report.rules.single { it.table == "incidents" }.deletedByAge)
+    }
+
+    @Test
+    fun anInfoIncidentThatAgedOutJoinsTheDailyCountOfItsDayTypeAndSimSet() = runTest {
+        val day = DAY * 900 // a whole UTC day: 1972-06-19
+        val a = infoIncident(lastMs = day + 5_000, openedMs = day + 1_000, foldCount = 3)
+        val b = infoIncident(lastMs = day + 9_000, openedMs = day + 2_000, foldCount = 2)
+        val otherType = infoIncident(lastMs = day + 4_000, openedMs = day + 3_000, kind = "forwarding_changed")
+        val simOne = infoIncident(lastMs = day + 6_000, openedMs = day + 4_000)
+        val nextDay = infoIncident(lastMs = day + DAY + 100, openedMs = day + DAY + 50)
+        linkSim(simOne, slot = 1)
+        // Two links of the same SIM set count once, and the slot order does not matter.
+        val twoSims = infoIncident(lastMs = day + 7_000, openedMs = day + 5_000)
+        linkSim(twoSims, slot = 1)
+        linkSim(twoSims, slot = 0)
+        fx.event(NOW)
+
+        executor().run(listOf(events7))
+
+        for (id in listOf(a, b, otherType, simOne, nextDay, twoSims)) assertEquals(0, fx.count("incidents", "id = $id"), "incident $id")
+        assertEquals(
+            listOf(
+                DailyCount("forwarding_changed", "", 1, day + 3_000, day + 4_000),
+                DailyCount("sim_command", "", 5, day + 1_000, day + 9_000),
+                DailyCount("sim_command", "0,1", 1, day + 5_000, day + 7_000),
+                DailyCount("sim_command", "1", 1, day + 4_000, day + 6_000),
+            ),
+            dailyCounts("1972-06-19"),
+        )
+        assertEquals(1L, fx.count("info_daily_counts", "day = '1972-06-20'"))
+    }
+
+    @Test
+    fun theDayOfADailyCountIsTheLocalDayOfTheStart() = runTest {
+        // 23:30 UTC on a day is the next day at +05:30.
+        val start = DAY * 900 + 23 * 60 * 60 * 1000L + 30 * 60 * 1000L
+        infoIncident(lastMs = start + 1_000, openedMs = start)
+        fx.event(NOW)
+
+        executor(zone = java.time.ZoneId.of("Asia/Kolkata")).run(listOf(events7))
+
+        assertEquals(0L, fx.count("info_daily_counts", "day = '1972-06-19'"))
+        assertEquals(1L, fx.count("info_daily_counts", "day = '1972-06-20'"))
+    }
+
+    @Test
+    fun aSecondRunAddsToTheCountOfTheSameDay() = runTest {
+        val day = DAY * 900
+        infoIncident(lastMs = day + 5_000, openedMs = day + 1_000, foldCount = 4)
+        fx.event(NOW)
+        executor().run(listOf(events7))
+        infoIncident(lastMs = day + 8_000, openedMs = day + 500, foldCount = 6)
+
+        executor().run(listOf(events7))
+
+        assertEquals(listOf(DailyCount("sim_command", "", 10, day + 500, day + 8_000)), dailyCounts("1972-06-19"))
+    }
+
+    @Test
+    fun aCountSaturatesAndNeverOverflows() = runTest {
+        val day = DAY * 900
+        db.execSQL(
+            "INSERT INTO info_daily_counts (day, kind, sims, finding_count, start_ms, end_ms) " +
+                "VALUES ('1972-06-19', 'sim_command', '', ${Long.MAX_VALUE - 1}, ${day + 1}, ${day + 2})",
+        )
+        infoIncident(lastMs = day + 5_000, openedMs = day + 1_000, foldCount = 9)
+        fx.event(NOW)
+
+        executor().run(listOf(events7))
+
+        assertEquals(Long.MAX_VALUE, dailyCounts("1972-06-19").single().findings)
+    }
+
+    @Test
+    fun anIncidentOfAnUnknownTypeIsDeletedWithoutACount() = runTest {
+        val unknown = infoIncident(NOW - 10 * DAY, kind = "type_from_a_newer_app")
+        fx.event(NOW)
+
+        executor().run(listOf(events7))
+
+        assertEquals(0, fx.count("incidents", "id = $unknown"))
+        assertEquals(0L, fx.count("info_daily_counts"))
+    }
+
+    @Test
+    fun aHeldInfoIncidentStaysAndIsNotCounted() = runTest {
+        val held = infoIncident(NOW - 10 * DAY)
+        fx.event(NOW)
+        val executor = executor()
+        val hold = holds.hold(NOW - 10 * DAY - 1, NOW - 10 * DAY + 1)
+
+        executor.run(listOf(events7))
+        assertEquals(1, fx.count("incidents", "id = $held"))
+        assertEquals(0L, fx.count("info_daily_counts"))
+
+        hold.close()
+        executor.run(listOf(events7))
+        assertEquals(0, fx.count("incidents", "id = $held"))
+        assertEquals(1L, fx.count("info_daily_counts"))
+    }
+
+    @Test
+    fun aPinnedRangeKeepsAnInfoIncidentAndItsCount() = runTest {
+        val pinnedByRange = infoIncident(NOW - 10 * DAY)
+        fx.pin(fromMs = NOW - 11 * DAY, toMs = NOW - 9 * DAY)
+        fx.event(NOW)
+
+        executor().run(listOf(events7))
+
+        assertEquals(1, fx.count("incidents", "id = $pinnedByRange"))
+        assertEquals(0L, fx.count("info_daily_counts"))
+    }
+
+    @Test
+    fun theCountAndTheDeleteAreOneStepWhenTheCountTableIsMissing() = runTest {
+        val quiet = infoIncident(NOW - 10 * DAY)
+        fx.event(NOW)
+        db.execSQL("DROP TABLE info_daily_counts")
+
+        val report = executor().run(listOf(events7))
+
+        // The count cannot be kept, so the incident stays.
+        assertEquals(1, fx.count("incidents", "id = $quiet"))
+        assertEquals(SkipReason.TABLE_MISSING, report.rules.single { it.table == "incidents" }.skipped)
+    }
+
+    @Test
+    fun manyInfoIncidentsAreCountedInBatchesWithoutLoss() = runTest {
+        val day = DAY * 900
+        repeat(25) { infoIncident(lastMs = day + it, openedMs = day + it, foldCount = 2) }
+        fx.event(NOW)
+
+        executor(batchRows = 4).run(listOf(events7))
+
+        assertEquals(0L, fx.count("incidents", "kind = 'sim_command'"))
+        assertEquals(50L, dailyCounts("1972-06-19").single().findings)
     }
 
     @Test

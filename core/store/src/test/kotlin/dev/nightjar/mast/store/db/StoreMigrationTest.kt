@@ -198,10 +198,11 @@ class StoreMigrationTest {
             assertThat(it.getLong(0)).isEqualTo(7L)
             assertThat(it.getString(1)).isEqualTo("forced_2g")
             assertThat(it.getString(2)).isEqualTo("r1")
-            // The removed unusual-paging type becomes information: the row stays.
+            // The removed unusual-paging type becomes information at step 6, and the removed information
+            // type becomes the device integrity type at step 7: the row stays.
             it.moveToNext()
             assertThat(it.getLong(0)).isEqualTo(8L)
-            assertThat(it.getString(1)).isEqualTo("info")
+            assertThat(it.getString(1)).isEqualTo("device_integrity")
         }
         sqlite.query("SELECT id, incident_id, reason_key, replay_run_id FROM findings").use {
             assertThat(it.count).isEqualTo(1)
@@ -431,7 +432,7 @@ class StoreMigrationTest {
         sqlite.query("SELECT start_ms FROM monitoring_gaps").use { assertThat(it.count).isEqualTo(1) }
         sqlite.query("SELECT value FROM schema_meta WHERE key = '${SchemaMetaRow.KEY_SCHEMA_VERSION}'").use {
             it.moveToFirst()
-            assertThat(it.getString(0)).isEqualTo("6")
+            assertThat(it.getString(0)).isEqualTo(NightJarDatabase.VERSION.toString())
         }
         sqlite.query("SELECT value FROM schema_meta WHERE key = '${SchemaMetaRow.KEY_CREATED_MS}'").use {
             it.moveToFirst()
@@ -446,6 +447,287 @@ class StoreMigrationTest {
         sqlite.execSQL(String.format(insert, "20270101", "20270101"))
         val duplicate = runCatching { sqlite.execSQL(String.format(insert, "20261201", "20261201")) }
         assertThat(duplicate.isFailure).isTrue()
+    }
+
+    private fun insertIncident(old: SQLiteDatabase, id: Long, kind: String, verdict: Int = 0) {
+        old.execSQL(
+            "INSERT INTO incidents (id, kind, verdict, verdict_max, verdict_pre_gate, state, signature_hash, " +
+                "opened_ms, last_ms, closed_ms, fold_count, rule_version) VALUES (?, ?, ?, ?, ?, 'closed', 'sig', 100, 200, 200, 3, '1')",
+            arrayOf<Any?>(id, kind, verdict, verdict, verdict),
+        )
+    }
+
+    private fun insertFinding(old: SQLiteDatabase, incidentId: Long, analyzer: String, strength: String, tsMs: Long) {
+        old.execSQL(
+            "INSERT INTO findings (incident_id, analyzer_id, analyzer_version, analyzer_origin, signal_id, severity, " +
+                "strength, reason_key, ts_ms, gates_evaluated) VALUES (?, ?, 1, 'bundled', 's', 'low', ?, 'r', ?, '[]')",
+            arrayOf<Any?>(incidentId, analyzer, strength, tsMs),
+        )
+    }
+
+    private fun kindOf(sqlite: SupportSQLiteDatabase, id: Long): String =
+        sqlite.query("SELECT kind FROM incidents WHERE id = $id").use {
+            assertThat(it.moveToFirst()).isTrue()
+            it.getString(0)
+        }
+
+    @Test
+    fun versionSixMovesToSevenWithTheDailyCountTableAndGivesEveryInfoIncidentARealType() = runTest {
+        makeOldFile(version = 6) { old ->
+            // One info incident for each analyzer that wrote info findings.
+            val byAnalyzer = listOf(
+                "call_forwarding_watchdog" to 1L,
+                "carrier_remote_mgmt_log" to 2L,
+                "sim_swap" to 3L,
+                "crash_correlator" to 4L,
+                "network_downgrade" to 5L,
+                "identity_request" to 6L,
+                "auth_failure_burst" to 7L,
+                "suci_weakness" to 8L,
+                "imsi_forcing_reject" to 9L,
+                "sim_invalid_lockout" to 10L,
+                "session_cipher_log" to 11L,
+                "modem_client_audit" to 12L,
+                "pipeline_health" to 13L,
+                "vowifi_untrusted_wifi" to 14L,
+                "unknown_future_analyzer" to 15L,
+            )
+            for ((analyzer, id) in byAnalyzer) {
+                insertIncident(old, id, "info")
+                insertFinding(old, id, analyzer, "weak", tsMs = 150)
+            }
+            // The strongest finding names the type, the newest wins a tie.
+            insertIncident(old, 20L, "info")
+            insertFinding(old, 20L, "pipeline_health", "weak", tsMs = 300)
+            insertFinding(old, 20L, "call_forwarding_watchdog", "strong", tsMs = 100)
+            insertFinding(old, 20L, "sim_swap", "corroboration", tsMs = 400)
+            insertIncident(old, 21L, "info")
+            insertFinding(old, 21L, "sim_swap", "medium", tsMs = 100)
+            insertFinding(old, 21L, "crash_correlator", "medium", tsMs = 200)
+            // An info incident with no finding.
+            insertIncident(old, 22L, "info")
+            // Other incidents keep their type and their verdict.
+            insertIncident(old, 30L, "forced_2g", verdict = 2)
+            insertFinding(old, 30L, "network_downgrade", "strong", tsMs = 150)
+            insertIncident(old, 31L, "untrusted_tower", verdict = 1)
+        }
+        val db = openWithForeignKeys()
+        val sqlite = db.openHelper.writableDatabase
+        assertThat(sqlite.version).isEqualTo(NightJarDatabase.VERSION)
+        val schema = SchemaInspector { sqlite.query(it) }
+        assertThat(schema.tables()).containsAtLeast("info_daily_counts", "area_learning", "baseline_held")
+        assertThat(schema.primaryKey("info_daily_counts")).containsExactly("day", "kind", "sims").inOrder()
+        assertThat(schema.columnTypes("info_daily_counts").keys).containsExactly(
+            "day", "kind", "sims", "finding_count", "start_ms", "end_ms",
+        )
+        sqlite.query("SELECT COUNT(*) FROM info_daily_counts").use {
+            it.moveToFirst()
+            assertThat(it.getInt(0)).isEqualTo(0)
+        }
+
+        val expected = mapOf(
+            1L to "forwarding_changed",
+            2L to "sim_command",
+            3L to "sim_command",
+            4L to "modem_crashed",
+            5L to "network_downgraded",
+            6L to "sim_id_asked",
+            7L to "sim_id_asked",
+            8L to "sim_id_asked",
+            9L to "locked_out",
+            10L to "locked_out",
+            11L to "encryption_off",
+            12L to "device_integrity",
+            13L to "device_integrity",
+            14L to "device_integrity",
+            15L to "device_integrity",
+            20L to "forwarding_changed",
+            21L to "modem_crashed",
+            22L to "device_integrity",
+            30L to "forced_2g",
+            31L to "untrusted_tower",
+        )
+        for ((id, kind) in expected) assertWithMessage("kind of incident $id").that(kindOf(sqlite, id)).isEqualTo(kind)
+        sqlite.query("SELECT COUNT(*) FROM incidents WHERE kind = 'info'").use {
+            it.moveToFirst()
+            assertThat(it.getInt(0)).isEqualTo(0)
+        }
+        // No incident, finding, verdict, count or time changed.
+        sqlite.query("SELECT COUNT(*) FROM incidents").use {
+            it.moveToFirst()
+            assertThat(it.getInt(0)).isEqualTo(expected.size)
+        }
+        sqlite.query("SELECT COUNT(*) FROM findings").use {
+            it.moveToFirst()
+            assertThat(it.getInt(0)).isEqualTo(15 + 3 + 2 + 1)
+        }
+        sqlite.query("SELECT verdict, verdict_max, fold_count, opened_ms, last_ms FROM incidents WHERE id = 30").use {
+            it.moveToFirst()
+            assertThat(it.getInt(0)).isEqualTo(2)
+            assertThat(it.getInt(1)).isEqualTo(2)
+            assertThat(it.getInt(2)).isEqualTo(3)
+            assertThat(it.getLong(3)).isEqualTo(100L)
+            assertThat(it.getLong(4)).isEqualTo(200L)
+        }
+        sqlite.query("SELECT verdict FROM incidents WHERE id = 1").use {
+            it.moveToFirst()
+            assertThat(it.getInt(0)).isEqualTo(0)
+        }
+        sqlite.query("SELECT start_ms FROM monitoring_gaps").use { assertThat(it.count).isEqualTo(1) }
+        sqlite.query("SELECT value FROM schema_meta WHERE key = '${SchemaMetaRow.KEY_SCHEMA_VERSION}'").use {
+            it.moveToFirst()
+            // The file moves on through version 8 in the same open.
+            assertThat(it.getString(0)).isEqualTo(NightJarDatabase.VERSION.toString())
+        }
+        sqlite.query("SELECT value FROM schema_meta WHERE key = '${SchemaMetaRow.KEY_CREATED_MS}'").use {
+            it.moveToFirst()
+            assertThat(it.getString(0)).isEqualTo("1234")
+        }
+        // The new table works: the same day, type and SIM set is one row.
+        val insert = "INSERT INTO info_daily_counts (day, kind, sims, finding_count, start_ms, end_ms) " +
+            "VALUES ('2026-12-01', 'sim_command', '0', 4, 1, 2)"
+        sqlite.execSQL(insert)
+        assertThat(runCatching { sqlite.execSQL(insert) }.isFailure).isTrue()
+    }
+
+    @Test
+    fun versionSixWithMoreInfoIncidentsThanOneStatementHoldsKeepsEveryRow() = runTest {
+        val count = 1_200L
+        makeOldFile(version = 6) { old ->
+            old.beginTransaction()
+            try {
+                for (id in 1..count) {
+                    insertIncident(old, id, "info")
+                    insertFinding(old, id, "identity_request", "weak", tsMs = 150)
+                }
+                old.setTransactionSuccessful()
+            } finally {
+                old.endTransaction()
+            }
+        }
+        val sqlite = open().openHelper.writableDatabase
+        sqlite.query("SELECT COUNT(*) FROM incidents WHERE kind = 'sim_id_asked'").use {
+            it.moveToFirst()
+            assertThat(it.getLong(0)).isEqualTo(count)
+        }
+        sqlite.query("SELECT COUNT(*) FROM incidents WHERE kind = 'info'").use {
+            it.moveToFirst()
+            assertThat(it.getLong(0)).isEqualTo(0L)
+        }
+    }
+
+    @Test
+    fun versionSevenMovesToEightWithOnlyTheAreaLearningAndHeldSampleTablesAndKeepsEveryRow() = runTest {
+        makeOldFile(version = 7) { old ->
+            old.execSQL(
+                "INSERT INTO analyzer_history (sim_slot, analyzer_id, codec_version, payload, updated_at_ms) " +
+                    "VALUES (0, 'sim_swap', 1, X'01', 5)",
+            )
+        }
+        val db = openWithForeignKeys()
+        val sqlite = db.openHelper.writableDatabase
+        assertThat(sqlite.version).isEqualTo(NightJarDatabase.VERSION)
+        val schema = SchemaInspector { sqlite.query(it) }
+        assertThat(schema.tables()).containsAtLeast("area_learning", "baseline_held")
+        assertThat(schema.primaryKey("area_learning")).containsExactly("iccid_hash", "area_key", "day").inOrder()
+        assertThat(schema.columnTypes("area_learning").keys).containsExactly("iccid_hash", "area_key", "day")
+        assertThat(schema.primaryKey("baseline_held")).containsExactly("id")
+        assertThat(schema.columnTypes("baseline_held").keys).containsExactly(
+            "id", "iccid_hash", "kind", "plmn", "metric", "cluster", "value_a", "value_b", "value_c", "tainted",
+            "waiting_for",
+        )
+        sqlite.query("SELECT COUNT(*) FROM area_learning").use {
+            it.moveToFirst()
+            assertThat(it.getInt(0)).isEqualTo(0)
+        }
+        sqlite.query("SELECT COUNT(*) FROM baseline_held").use {
+            it.moveToFirst()
+            assertThat(it.getInt(0)).isEqualTo(0)
+        }
+        // No other row changed.
+        sqlite.query("SELECT COUNT(*) FROM analyzer_history").use {
+            it.moveToFirst()
+            assertThat(it.getInt(0)).isEqualTo(1)
+        }
+        sqlite.query("SELECT value FROM schema_meta WHERE key = '${SchemaMetaRow.KEY_SCHEMA_VERSION}'").use {
+            it.moveToFirst()
+            assertThat(it.getString(0)).isEqualTo(NightJarDatabase.VERSION.toString())
+        }
+        sqlite.query("SELECT value FROM schema_meta WHERE key = '${SchemaMetaRow.KEY_CREATED_MS}'").use {
+            it.moveToFirst()
+            assertThat(it.getString(0)).isEqualTo("1234")
+        }
+        // The new tables work. A day is one row for each SIM, area and day. A held sample has its own ID.
+        val day = "INSERT INTO area_learning (iccid_hash, area_key, day) VALUES ('sim-a', 'gps:ezs42', 20000)"
+        sqlite.execSQL(day)
+        assertThat(runCatching { sqlite.execSQL(day) }.isFailure).isTrue()
+        val held = "INSERT INTO baseline_held (id, iccid_hash, kind, plmn, metric, cluster, value_a, value_b, " +
+            "value_c, tainted, waiting_for) VALUES (%d, 'sim-a', 0, '001-01', 'si_rereads_per_hour', NULL, 1, 2, 0, " +
+            "0, '7,8')"
+        sqlite.execSQL(String.format(held, 1))
+        sqlite.execSQL(String.format(held, 2))
+        assertThat(runCatching { sqlite.execSQL(String.format(held, 1)) }.isFailure).isTrue()
+    }
+
+    @Test
+    fun versionEightMovesToNineWithTheCellDayAndTowerStateTablesAndFillsTheDays() = runTest {
+        val savedZone = java.util.TimeZone.getDefault()
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("UTC"))
+        try {
+            val day = 24 * 3_600_000L
+            makeOldFile(version = 8) { old ->
+                val insert = "INSERT INTO cell_sightings (ts_ms, cell_key, role) VALUES (%d, '%s', 'serving')"
+                // Cell A: two sightings on day 100, one on day 101. Cell B: one on day 100. One row before the epoch.
+                old.execSQL(String.format(insert, 100 * day + 5_000L, "lte:001-01:1:100"))
+                old.execSQL(String.format(insert, 100 * day + 9_000L, "lte:001-01:1:100"))
+                old.execSQL(String.format(insert, 101 * day + 1_000L, "lte:001-01:1:100"))
+                old.execSQL(String.format(insert, 100 * day + 7_000L, "lte:001-01:1:200"))
+                old.execSQL(String.format(insert, -5L, "lte:001-01:1:300"))
+            }
+            val db = openWithForeignKeys()
+            val sqlite = db.openHelper.writableDatabase
+            assertThat(sqlite.version).isEqualTo(NightJarDatabase.VERSION)
+            val schema = SchemaInspector { sqlite.query(it) }
+            assertThat(schema.tables()).containsAtLeast("cell_days", "tower_states")
+            assertThat(schema.primaryKey("cell_days")).containsExactly("cell_key", "day").inOrder()
+            assertThat(schema.columnTypes("cell_days").keys).containsExactly("cell_key", "day", "ts_ms")
+            assertThat(schema.primaryKey("tower_states")).containsExactly("cell_key")
+            assertThat(schema.columnTypes("tower_states").keys)
+                .containsExactly("cell_key", "state", "set_by", "area_key", "set_ms")
+            // The days come from the stored sightings: two for cell A, one for cell B, none before the epoch.
+            sqlite.query("SELECT cell_key, day, ts_ms FROM cell_days ORDER BY cell_key, day").use {
+                assertThat(it.count).isEqualTo(3)
+                it.moveToFirst()
+                assertThat(it.getString(0)).isEqualTo("lte:001-01:1:100")
+                assertThat(it.getLong(1)).isEqualTo(100L)
+                assertThat(it.getLong(2)).isEqualTo(100 * day + 5_000L)
+                it.moveToNext()
+                assertThat(it.getLong(1)).isEqualTo(101L)
+                it.moveToNext()
+                assertThat(it.getString(0)).isEqualTo("lte:001-01:1:200")
+            }
+            sqlite.query("SELECT COUNT(*) FROM tower_states").use {
+                it.moveToFirst()
+                assertThat(it.getInt(0)).isEqualTo(0)
+            }
+            // No other row changed.
+            sqlite.query("SELECT COUNT(*) FROM cell_sightings").use {
+                it.moveToFirst()
+                assertThat(it.getInt(0)).isEqualTo(5)
+            }
+            sqlite.query("SELECT start_ms FROM monitoring_gaps").use { assertThat(it.count).isEqualTo(1) }
+            sqlite.query("SELECT value FROM schema_meta WHERE key = '${SchemaMetaRow.KEY_SCHEMA_VERSION}'").use {
+                it.moveToFirst()
+                assertThat(it.getString(0)).isEqualTo(NightJarDatabase.VERSION.toString())
+            }
+            // The tower state is written once for each cell.
+            val state = "INSERT INTO tower_states (cell_key, state, set_by, area_key, set_ms) " +
+                "VALUES ('lte:001-01:1:100', 'untrusted', 'app', NULL, 1)"
+            sqlite.execSQL(state)
+            assertThat(runCatching { sqlite.execSQL(state) }.isFailure).isTrue()
+        } finally {
+            java.util.TimeZone.setDefault(savedZone)
+        }
     }
 
     @Test

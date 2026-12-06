@@ -8,9 +8,12 @@ import dev.nightjar.mast.store.api.SchemaMetaRow
  * The schema migrations of the store. Version 2 only adds. Version 3 removes the shadow-mode tables
  * and columns and the paging tables, and keeps every other row. Version 4 removes the emergency
  * column of the events and keeps every row. Version 5 only adds the analyzer history table. Version 6
- * only adds the map region table. The migrated file and a new file have the same shape (the
- * migration test compares them with the schema text: `schema-v1.sql`, then `schema-v2.sql`,
- * `schema-v3.sql`, `schema-v4.sql`, `schema-v5.sql` and `schema-v6.sql`).
+ * only adds the map region table. Version 7 adds the daily count table of Info incidents and gives
+ * each incident of the removed type `info` a real type. Version 9 adds the calendar days of cell
+ * sightings and the stored tower states, and fills the days from the stored sightings. The migrated
+ * file and a new file have the same shape (the migration test compares them with the schema text: `schema-v1.sql`, then
+ * `schema-v2.sql`, `schema-v3.sql`, `schema-v4.sql`, `schema-v5.sql`, `schema-v6.sql`,
+ * `schema-v7.sql`, `schema-v8.sql` and `schema-v9.sql`).
  */
 internal object StoreMigrations {
 
@@ -146,6 +149,179 @@ internal object StoreMigrations {
         }
     }
 
+    /**
+     * Version 7 adds the `info_daily_counts` table and removes the incident type `info`.
+     *
+     * Every incident of the removed type `info` gets the real type of its findings, so that each
+     * row has a type and a category. The type comes from the analyzer of the strongest finding of
+     * the incident (the newest on a tie), see [typeKeyOfAnalyzer]. An incident with no finding, or
+     * with a finding of an unknown analyzer, becomes `device_integrity`: the rows of the removed
+     * unusual-paging detector are among them. No incident is deleted, and no verdict, count, time or
+     * link changes.
+     *
+     * The update runs on the incident rows only, so no foreign key cascades.
+     */
+    val MIGRATION_6_7: Migration = object : Migration(6, 7) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `info_daily_counts` (" +
+                    "`day` TEXT NOT NULL, " +
+                    "`kind` TEXT NOT NULL, " +
+                    "`sims` TEXT NOT NULL, " +
+                    "`finding_count` INTEGER NOT NULL, " +
+                    "`start_ms` INTEGER NOT NULL, " +
+                    "`end_ms` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`day`, `kind`, `sims`))",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `idx_info_daily_end` ON `info_daily_counts` (`end_ms`)")
+            retypeInfoIncidents(db)
+            db.execSQL(
+                "UPDATE schema_meta SET value = ? WHERE `key` = ?",
+                arrayOf<Any?>("7", SchemaMetaRow.KEY_SCHEMA_VERSION),
+            )
+        }
+    }
+
+    /**
+     * Version 8 adds the `area_learning` table (the days on which a SIM was seen in each area) and
+     * the `baseline_held` table (the samples that the baseline store holds aside during an open
+     * incident). It only creates the two tables. No row of any other table changes, no table is
+     * copied, and no data is dropped. The learned baselines stay. The days of the areas start
+     * empty, so every area is learned again from the next day, over 3 calendar days.
+     */
+    val MIGRATION_7_8: Migration = object : Migration(7, 8) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `area_learning` (" +
+                    "`iccid_hash` TEXT NOT NULL, " +
+                    "`area_key` TEXT NOT NULL, " +
+                    "`day` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`iccid_hash`, `area_key`, `day`))",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `baseline_held` (" +
+                    "`id` INTEGER NOT NULL, " +
+                    "`iccid_hash` TEXT NOT NULL, " +
+                    "`kind` INTEGER NOT NULL, " +
+                    "`plmn` TEXT NOT NULL, " +
+                    "`metric` TEXT NOT NULL, " +
+                    "`cluster` TEXT, " +
+                    "`value_a` INTEGER NOT NULL, " +
+                    "`value_b` INTEGER NOT NULL, " +
+                    "`value_c` INTEGER NOT NULL, " +
+                    "`tainted` INTEGER NOT NULL, " +
+                    "`waiting_for` TEXT NOT NULL, " +
+                    "PRIMARY KEY(`id`))",
+            )
+            db.execSQL(
+                "UPDATE schema_meta SET value = ? WHERE `key` = ?",
+                arrayOf<Any?>("8", SchemaMetaRow.KEY_SCHEMA_VERSION),
+            )
+        }
+    }
+
+    /**
+     * Version 9 adds the `cell_days` and `tower_states` tables for the known-towers list.
+     *
+     * `cell_days` holds one row for each cell and local calendar day on which the phone saw the cell.
+     * The migration fills it from the stored sightings, with the time zone offset of the phone now
+     * (the sightings hold no zone). A day is counted with or without a position fix. `tower_states`
+     * starts empty: the app makes its first mark from the evidence that it reads after the update.
+     * No row of another table changes.
+     */
+    val MIGRATION_8_9: Migration = object : Migration(8, 9) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `cell_days` (" +
+                    "`cell_key` TEXT NOT NULL, " +
+                    "`day` INTEGER NOT NULL, " +
+                    "`ts_ms` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`cell_key`, `day`))",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `idx_cell_days_ts` ON `cell_days` (`ts_ms`)")
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `tower_states` (" +
+                    "`cell_key` TEXT NOT NULL, " +
+                    "`state` TEXT NOT NULL, " +
+                    "`set_by` TEXT NOT NULL, " +
+                    "`area_key` TEXT, " +
+                    "`set_ms` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`cell_key`))",
+            )
+            val offsetMs = java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()).toLong()
+            db.execSQL(
+                "INSERT OR IGNORE INTO `cell_days` (`cell_key`, `day`, `ts_ms`) " +
+                    "SELECT `cell_key`, CAST((`ts_ms` + $offsetMs) / 86400000 AS INTEGER), MIN(`ts_ms`) " +
+                    "FROM `cell_sightings` WHERE `ts_ms` >= 0 " +
+                    "GROUP BY `cell_key`, CAST((`ts_ms` + $offsetMs) / 86400000 AS INTEGER)",
+            )
+            db.execSQL(
+                "UPDATE schema_meta SET value = ? WHERE `key` = ?",
+                arrayOf<Any?>("9", SchemaMetaRow.KEY_SCHEMA_VERSION),
+            )
+        }
+    }
+
+    /** The stored key of the removed incident type. */
+    private const val RETIRED_INFO_KIND = "info"
+
+    /** The type of an `info` incident without a usable finding. It is in the category Phone. */
+    private const val FALLBACK_KIND = "device_integrity"
+
+    /** The most incident IDs in one `UPDATE ... IN (...)` statement. */
+    private const val UPDATE_CHUNK = 500
+
+    /**
+     * The incident type key for an `info` incident whose strongest finding came from [analyzerId].
+     * The table is frozen at this migration: it names the analyzers that wrote `info` findings. It
+     * does not read the current analyzer list, so a later change of that list cannot change what
+     * this migration did.
+     */
+    internal fun typeKeyOfAnalyzer(analyzerId: String): String = when (analyzerId) {
+        "call_forwarding_watchdog" -> "forwarding_changed"
+        "carrier_remote_mgmt_log", "sim_swap" -> "sim_command"
+        "crash_correlator" -> "modem_crashed"
+        "network_downgrade" -> "network_downgraded"
+        "identity_request", "auth_failure_burst", "suci_weakness" -> "sim_id_asked"
+        "imsi_forcing_reject", "sim_invalid_lockout" -> "locked_out"
+        "session_cipher_log" -> "encryption_off"
+        else -> FALLBACK_KIND
+    }
+
+    private fun retypeInfoIncidents(db: SupportSQLiteDatabase) {
+        val idsByKind = LinkedHashMap<String, MutableList<Long>>()
+        db.query(
+            "SELECT i.id, f.analyzer_id FROM incidents i JOIN findings f ON f.incident_id = i.id " +
+                "WHERE i.kind = '$RETIRED_INFO_KIND' ORDER BY i.id, " +
+                "CASE f.strength WHEN 'strong' THEN 3 WHEN 'medium' THEN 2 WHEN 'weak' THEN 1 ELSE 0 END DESC, " +
+                "f.ts_ms DESC, f.id DESC",
+        ).use { cursor ->
+            var lastId = Long.MIN_VALUE
+            while (cursor.moveToNext()) {
+                val id = cursor.getLong(0)
+                // The first row of an incident is its strongest, newest finding.
+                if (id == lastId) continue
+                lastId = id
+                val analyzer = if (cursor.isNull(1)) "" else cursor.getString(1)
+                idsByKind.getOrPut(typeKeyOfAnalyzer(analyzer)) { ArrayList() } += id
+            }
+        }
+        for ((kind, ids) in idsByKind) {
+            for (chunk in ids.chunked(UPDATE_CHUNK)) {
+                // The IDs are numbers that this migration read, so they go into the statement as text.
+                db.execSQL(
+                    "UPDATE `incidents` SET `kind` = ? WHERE `kind` = '$RETIRED_INFO_KIND' " +
+                        "AND `id` IN (${chunk.joinToString(",")})",
+                    arrayOf<Any?>(kind),
+                )
+            }
+        }
+        db.execSQL(
+            "UPDATE `incidents` SET `kind` = ? WHERE `kind` = '$RETIRED_INFO_KIND'",
+            arrayOf<Any?>(FALLBACK_KIND),
+        )
+    }
+
     private fun dropColumn(db: SupportSQLiteDatabase, table: String, column: String) {
         if (supportsDropColumn(db)) {
             db.execSQL("ALTER TABLE `$table` DROP COLUMN `$column`")
@@ -199,5 +375,14 @@ internal object StoreMigrations {
     }
 
     /** Every migration, in order. */
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+    val ALL: Array<Migration> = arrayOf(
+        MIGRATION_1_2,
+        MIGRATION_2_3,
+        MIGRATION_3_4,
+        MIGRATION_4_5,
+        MIGRATION_5_6,
+        MIGRATION_6_7,
+        MIGRATION_7_8,
+        MIGRATION_8_9,
+    )
 }

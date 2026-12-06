@@ -2,11 +2,14 @@ package dev.nightjar.mast.store.repo
 
 import androidx.room.withTransaction
 import androidx.sqlite.db.SimpleSQLiteQuery
+import dev.nightjar.mast.core.api.model.detection.CategoryCounts
 import dev.nightjar.mast.core.api.model.detection.Finding
 import dev.nightjar.mast.core.api.model.detection.GateId
 import dev.nightjar.mast.core.api.model.detection.Incident
 import dev.nightjar.mast.core.api.model.detection.IncidentId
 import dev.nightjar.mast.core.api.model.detection.IncidentType
+import dev.nightjar.mast.core.api.model.detection.InfoFold
+import dev.nightjar.mast.core.api.model.detection.InfoFolds
 import dev.nightjar.mast.core.api.model.detection.RawSeverity
 import dev.nightjar.mast.core.api.model.detection.SignalClass
 import dev.nightjar.mast.core.api.model.detection.UserVerdict
@@ -27,6 +30,7 @@ import dev.nightjar.mast.store.api.IncidentGateRow
 import dev.nightjar.mast.store.api.IncidentRow
 import dev.nightjar.mast.store.api.IncidentState
 import dev.nightjar.mast.store.db.NightJarDatabase
+import dev.nightjar.mast.store.incidents.InfoDailyCountEntity
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -35,6 +39,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.mapLatest
 import nightjar.contract.v1.Confidence
 import java.security.MessageDigest
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeParseException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -60,8 +67,10 @@ import javax.inject.Singleton
  * - `findings` holds each finding. The fields without a column go into the gate column, see
  *   [FindingCodec]. `finding_evidence` links the `events` rows of each evidence sequence number
  *   near the finding time, so retention keeps the evidence events. A sequence number is unique
- *   only per source and boot, so every match in the window is linked. An event that is not yet
- *   committed when the finding is written stays unlinked; the sequence numbers stay in the detail.
+ *   only per source and boot, so one row is linked for each number: of the rows in the window that
+ *   belong to the SIM of the finding (or to no SIM), the nearest to the finding time. The
+ *   triggering event matches on its source and backend too. An event that is not yet committed
+ *   when the finding is written stays unlinked; the sequence numbers stay in the detail.
  *
  * The tables hold no elapsed real time. [Incident.startNs], [Incident.endNs] and
  * [Finding.tsElapsedNs] come back recomputed from the wall-clock times against the current boot,
@@ -125,6 +134,23 @@ class RoomIncidentStore @Inject constructor(
     override suspend fun listSummaries(fromMs: Long, toMs: Long, limit: Int): List<Incident> =
         listIncidents(fromMs, toMs, limit, withFindings = false)
 
+    override suspend fun listAlerts(fromMs: Long, toMs: Long, limit: Int): List<Incident> =
+        listAlertRows(fromMs, toMs, limit, withFindings = true)
+
+    override suspend fun listAlertSummaries(fromMs: Long, toMs: Long, limit: Int): List<Incident> =
+        listAlertRows(fromMs, toMs, limit, withFindings = false)
+
+    private suspend fun listAlertRows(fromMs: Long, toMs: Long, limit: Int, withFindings: Boolean): List<Incident> {
+        require(limit >= 1) { "The limit must be 1 or more: $limit" }
+        if (fromMs > toMs) return emptyList()
+        // The verdict filter runs before the limit, so Info incidents never push an alert out of the window.
+        val ids = db.incidentDao().incidentIds(
+            SimpleSQLiteQuery(LIST_ALERT_IDS_LIMIT_SQL, arrayOf<Any>(Verdict.INFO.code, fromMs, toMs, limit)),
+        )
+        val rows = db.incidentDao().incidentsByIds(ids)
+        return loadAll(rows, ClockReading.of(clock), withFindings = withFindings).sortedWith(NEWEST_FIRST)
+    }
+
     override suspend fun incidentsForCell(cellKey: String, limit: Int): List<Incident> {
         require(limit >= 1) { "The limit must be 1 or more: $limit" }
         val ids = db.incidentDao().incidentIds(SimpleSQLiteQuery(LIST_IDS_OF_CELL_SQL, arrayOf<Any>(cellKey, limit)))
@@ -134,6 +160,53 @@ class RoomIncidentStore @Inject constructor(
 
     override suspend fun listSummariesOfType(type: IncidentType, fromMs: Long, toMs: Long, limit: Int): List<Incident> =
         listIncidents(fromMs, toMs, limit, withFindings = false, kind = type.key)
+
+    /**
+     * The live Info incidents of the range (read by the verdict column, so incidents of other
+     * verdicts are not loaded), folded by local day, joined with the daily counts of Info
+     * incidents that retention already aged out. A damaged count row (a bad date, an unknown type,
+     * a damaged SIM text or a count below 1) is left out.
+     */
+    override suspend fun infoFolds(fromMs: Long, toMs: Long, zone: ZoneId): List<InfoFold> {
+        if (fromMs > toMs) return emptyList()
+        val ids = db.incidentDao().incidentIds(
+            SimpleSQLiteQuery(LIST_INFO_IDS_SQL, arrayOf<Any>(Verdict.INFO.code, fromMs, toMs)),
+        )
+        val live = loadAll(db.incidentDao().incidentsByIds(ids), ClockReading.of(clock), withFindings = false)
+        val fromDay = InfoFolds.dayOf(fromMs.coerceIn(0L, MAX_EPOCH_MS), zone).toString()
+        val toDay = InfoFolds.dayOf(toMs.coerceIn(0L, MAX_EPOCH_MS), zone).toString()
+        val rolled = db.infoDailyCountDao().between(fromDay, toDay).mapNotNull { it.toFold() }
+        return InfoFolds.fold(live, zone, rolled)
+    }
+
+    override suspend fun categoryCounts(fromMs: Long, toMs: Long, zone: ZoneId): CategoryCounts {
+        if (fromMs > toMs) return CategoryCounts.EMPTY
+        val ids = db.incidentDao().incidentIds(
+            SimpleSQLiteQuery(LIST_ALERT_IDS_SQL, arrayOf<Any>(Verdict.INFO.code, fromMs, toMs)),
+        )
+        val alerts = loadAll(db.incidentDao().incidentsByIds(ids), ClockReading.of(clock), withFindings = false)
+        return CategoryCounts.of(alerts, infoFolds(fromMs, toMs, zone))
+    }
+
+    /** The fold of one daily count row, or null when the row is damaged. */
+    private fun InfoDailyCountEntity.toFold(): InfoFold? {
+        val date = try {
+            LocalDate.parse(day)
+        } catch (_: DateTimeParseException) {
+            return null
+        }
+        val type = IncidentType.fromKey(kind) ?: return null
+        val slots = InfoFolds.decodeSims(sims) ?: return null
+        if (findingCount < 1 || startMs < 0) return null
+        return InfoFold(
+            day = date,
+            type = type,
+            sims = slots,
+            count = findingCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+            firstMs = startMs,
+            lastMs = maxOf(startMs, endMs),
+        )
+    }
 
     private suspend fun listIncidents(
         fromMs: Long,
@@ -318,8 +391,8 @@ class RoomIncidentStore @Inject constructor(
                 replayRunId = null,
             ),
         )
-        val evidence = finding.evidenceSeqs.distinct().flatMapIndexed { index, seq ->
-            eventIdsFor(seq, finding.tsEpochMs).map { eventId ->
+        val evidence = finding.evidenceSeqs.distinct().mapIndexedNotNull { index, seq ->
+            eventIdFor(seq, finding, simId)?.let { eventId ->
                 FindingEvidenceRow(findingId = findingId, eventId = eventId, seq = index)
             }
         }
@@ -334,22 +407,45 @@ class RoomIncidentStore @Inject constructor(
     }.distinct()
 
     /**
-     * The `events` row IDs of the event sequence number [seq] near the finding time [findingMs]:
-     * from [EVIDENCE_LOOKBACK_MS] before it to [EVIDENCE_LOOKAHEAD_MS] after it. A sequence number is
-     * unique only per source and boot, so every match in the window is linked; keeping one event
-     * too many is safe, losing evidence is not.
+     * The `events` row ID of the evidence event with the sequence number [seq] of [finding], or null
+     * when no row fits. A sequence number is unique only per boot and source, so a match on the
+     * number alone can name an event of another source. A row must pass these tests:
+     * - It lies from [EVIDENCE_LOOKBACK_MS] before the finding time to [EVIDENCE_LOOKAHEAD_MS] after it.
+     * - It belongs to the SIM of the finding, or to no SIM (a device-wide event, which every SIM
+     *   lane also sees). A device-wide finding takes only rows of no SIM. [simId] is the SIM row of
+     *   the finding.
+     * - For the triggering event of the finding, whose source and backend the finding names, the
+     *   source and the backend must be the same. Such an event that is not committed yet stays
+     *   unlinked, and no event of another source takes its place.
+     *
+     * Of the rows that remain, the row nearest to the finding time wins, then the newest row. One
+     * row is linked for one number. A number with no fitting row stays unlinked; the finding keeps
+     * the number itself, so the evidence list never loses it.
      */
-    private fun eventIdsFor(seq: Long, findingMs: Long): List<Long> {
-        val args = arrayOf<Any?>(
-            seq,
-            saturatingSubtract(findingMs, EVIDENCE_LOOKBACK_MS),
-            saturatingAdd(findingMs, EVIDENCE_LOOKAHEAD_MS),
-        )
-        val ids = ArrayList<Long>()
-        db.openHelper.writableDatabase.query(EVENT_IDS_SQL, args).use { cursor ->
-            while (cursor.moveToNext()) ids += cursor.getLong(0)
+    private fun eventIdFor(seq: Long, finding: Finding, simId: Long?): Long? {
+        val args = ArrayList<Any?>(MAX_EVIDENCE_ARGS)
+        val sql = StringBuilder(EVENT_ID_SQL)
+        args += seq
+        args += saturatingSubtract(finding.tsEpochMs, EVIDENCE_LOOKBACK_MS)
+        args += saturatingAdd(finding.tsEpochMs, EVIDENCE_LOOKAHEAD_MS)
+        if (simId == null) {
+            sql.append(" AND sim_id IS NULL")
+        } else {
+            sql.append(" AND (sim_id IS NULL OR sim_id = ?)")
+            args += simId
         }
-        return ids
+        val source = finding.sourceEventSource
+        val backend = finding.sourceEventBackend
+        if (finding.sourceEventSeq == seq && source != null && backend != null) {
+            sql.append(" AND source = ? AND backend = ?")
+            args += source
+            args += backend
+        }
+        sql.append(" ORDER BY ABS(ts_ms - ?) ASC, id DESC LIMIT 1")
+        args += finding.tsEpochMs
+        return db.openHelper.writableDatabase.query(sql.toString(), args.toTypedArray()).use { cursor ->
+            if (cursor.moveToFirst()) cursor.getLong(0) else null
+        }
     }
 
     // ----- Read path (no transaction) -----
@@ -624,17 +720,32 @@ class RoomIncidentStore @Inject constructor(
             "SELECT id FROM incidents WHERE kind = ? AND opened_ms >= ? AND opened_ms <= ? " +
                 "ORDER BY opened_ms DESC, id DESC LIMIT ?"
 
+        private const val LIST_INFO_IDS_SQL =
+            "SELECT id FROM incidents WHERE verdict = ? AND opened_ms >= ? AND opened_ms <= ? " +
+                "ORDER BY opened_ms DESC, id DESC"
+
+        private const val LIST_ALERT_IDS_SQL =
+            "SELECT id FROM incidents WHERE verdict <> ? AND opened_ms >= ? AND opened_ms <= ? " +
+                "ORDER BY opened_ms DESC, id DESC"
+
+        private const val LIST_ALERT_IDS_LIMIT_SQL =
+            "SELECT id FROM incidents WHERE verdict <> ? AND opened_ms >= ? AND opened_ms <= ? " +
+                "ORDER BY opened_ms DESC, id DESC LIMIT ?"
+
+        /** The last millisecond of year 9999: the latest day that an ISO date text can hold. */
+        private const val MAX_EPOCH_MS = 253_402_300_799_999L
+
         private const val LIST_IDS_OF_CELL_SQL =
             "SELECT id FROM incidents WHERE id IN (SELECT incident_id FROM incident_cells WHERE cell_key = ?) " +
                 "ORDER BY opened_ms DESC, id DESC LIMIT ?"
 
         private const val JOURNAL_HAS_SQL = "SELECT 1 FROM journal WHERE txn_id = ? LIMIT 1"
 
-        /** The most `events` rows linked for one sequence number. */
-        const val MAX_EVIDENCE_MATCHES: Int = 16
+        // The most bind arguments of the evidence lookup: seq, from, to, SIM, source, backend, time.
+        private const val MAX_EVIDENCE_ARGS = 7
 
-        private const val EVENT_IDS_SQL = "SELECT id FROM events WHERE seq = ? AND ts_ms >= ? AND ts_ms <= ? " +
-            "ORDER BY id LIMIT $MAX_EVIDENCE_MATCHES"
+        // The fixed start of the evidence lookup. The caller adds the SIM and source tests and the order.
+        private const val EVENT_ID_SQL = "SELECT id FROM events WHERE seq = ? AND ts_ms >= ? AND ts_ms <= ?"
 
         private const val EVENT_SEQ_SQL = "SELECT seq FROM events WHERE id = ?"
 

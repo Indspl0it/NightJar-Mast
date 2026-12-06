@@ -76,7 +76,9 @@ class ExportedSchemaTest {
             assertWithMessage("primary key of $table").that(columns).isEqualTo(ddlSchema.primaryKey(table))
             // Only a single INTEGER key named `id` is a row id that the database assigns. A natural
             // INTEGER key, such as `policy_state.sim_id` (-1 is the global row), is set by the caller.
-            val rowId = columns == listOf("id") && ddlSchema.columnTypes(table)["id"] == "INTEGER"
+            // `baseline_held.id` is the exception: the baseline store chooses it, so it is a plain key.
+            val rowId = columns == listOf("id") && ddlSchema.columnTypes(table)["id"] == "INTEGER" &&
+                table != "baseline_held"
             assertWithMessage("autoGenerate of $table").that(key.getBoolean("autoGenerate")).isEqualTo(rowId)
         }
     }

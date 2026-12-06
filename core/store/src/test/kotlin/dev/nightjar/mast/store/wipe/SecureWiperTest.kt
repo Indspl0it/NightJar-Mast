@@ -250,6 +250,11 @@ class SecureWiperTest {
             "INSERT INTO analyzer_history (sim_slot, analyzer_id, codec_version, payload, updated_at_ms) " +
                 "VALUES (1, 'sim_swap', 1, X'00', 1)",
         )
+        db.execSQL("INSERT INTO area_learning (iccid_hash, area_key, day) VALUES ('sim-a', 'gps:ezs42', 20000)")
+        db.execSQL(
+            "INSERT INTO baseline_held (id, iccid_hash, kind, plmn, metric, cluster, value_a, value_b, value_c, " +
+                "tainted, waiting_for) VALUES (1, 'sim-a', 0, '001-01', 'si_rereads_per_hour', NULL, 1, 2, 0, 0, '7')",
+        )
         val incident = fx.incident(NOW - DAY)
         fx.pin(1_000, 2_000, incidentId = incident)
         val event = fx.event(NOW - DAY)
@@ -276,6 +281,8 @@ class SecureWiperTest {
             "raw_slices",
             "analyzer_state",
             "analyzer_history",
+            "area_learning",
+            "baseline_held",
         )
         for (table in emptied) {
             assertEquals(0L, fx.count(table), table)

@@ -9,6 +9,7 @@ import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
 import dev.nightjar.mast.store.events.SimEntity
+import dev.nightjar.mast.store.towers.CellDayEntity
 import kotlinx.coroutines.flow.map
 
 /**
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.map
         SimEntity::class,
         CellEntity::class,
         CellSightingEntity::class,
+        CellDayEntity::class,
         CellSampleEntity::class,
         CellSampleRollupEntity::class,
         NeighbourReportEntity::class,
@@ -55,7 +57,7 @@ abstract class RadioTestDatabase : RoomDatabase() {
 
     companion object {
         val TABLES: Set<String> = setOf(
-            "sims", "cells", "cell_sightings", "cell_samples", "cell_sample_rollups", "neighbour_reports",
+            "sims", "cells", "cell_sightings", "cell_days", "cell_samples", "cell_sample_rollups", "neighbour_reports",
             "sib_neighbour_lists", "location_fixes", "modem_rates",
             "modem_rate_rollups", "modem_restarts", "monitoring_gaps", "net_type_spans", "two_g_presence",
             "wifi_familiar",

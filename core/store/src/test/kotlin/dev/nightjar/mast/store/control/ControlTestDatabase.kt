@@ -24,6 +24,8 @@ import org.robolectric.RuntimeEnvironment
         DesiredStateEntity::class,
         JournalEntity::class,
         BackupEntity::class,
+        AreaLearningEntity::class,
+        BaselineHeldEntity::class,
     ],
     version = 1,
     exportSchema = false,
@@ -35,6 +37,8 @@ abstract class ControlTestDatabase : RoomDatabase() {
     abstract fun policyDao(): RoomPolicyDao
     abstract fun journalDao(): RoomJournalDao
     abstract fun backupDao(): RoomBackupDao
+    abstract fun areaLearningDao(): RoomAreaLearningDao
+    abstract fun baselineHeldDao(): RoomBaselineHeldDao
 
     /** Adds a `sims` row with a synthetic hash, so rows that reference the SIM can be inserted. */
     fun insertSim(id: Long) {

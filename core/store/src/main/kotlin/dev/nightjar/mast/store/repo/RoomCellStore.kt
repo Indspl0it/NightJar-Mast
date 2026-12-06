@@ -74,6 +74,10 @@ class RoomCellStore internal constructor(
     override suspend fun firstSighting(cellKey: String): CellSighting? =
         query(FIRST_SQL, arrayOf<Any?>(cellKey)).firstOrNull()
 
+    override suspend fun seenDays(cellKey: String): Int = cells.seenDays(cellKey)
+
+    override suspend fun seenDaysOf(cellKeys: Collection<String>): Map<String, Int> = cells.seenDaysOf(cellKeys)
+
     override suspend fun queryBox(box: GeoBox, limit: Int): List<CellSighting> {
         require(limit >= 1) { "The limit must be 1 or more: $limit" }
         val sql = if (box.west <= box.east) BOX_SQL else BOX_WRAPPED_SQL

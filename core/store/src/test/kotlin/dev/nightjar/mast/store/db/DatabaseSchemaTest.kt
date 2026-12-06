@@ -13,7 +13,7 @@ import org.robolectric.annotation.Config
 
 /**
  * The database that Room makes from the entities equals the frozen schema text
- * (`core/store/schemas/schema-v1.sql` plus `schema-v2.sql`, `schema-v3.sql`, `schema-v4.sql` and `schema-v5.sql`) column for column and
+ * (`core/store/schemas/schema-v1.sql` plus `schema-v2.sql` to `schema-v9.sql`, in order) column for column and
  * index for index, for every table.
  * [SchemaInspector] lists the only allowed differences.
  */
@@ -40,7 +40,7 @@ class DatabaseSchemaTest {
     }
 
     @Test
-    fun theSchemaTextHasAllFiftyTwoTables() {
+    fun theSchemaTextHasAllFiftyFiveTables() {
         assertThat(ddlSchema.tables()).hasSize(EXPECTED_TABLE_COUNT)
         assertThat(ddlSchema.namedIndexes()).hasSize(EXPECTED_NAMED_INDEX_COUNT)
     }
@@ -134,7 +134,7 @@ class DatabaseSchemaTest {
     }
 
     private companion object {
-        const val EXPECTED_TABLE_COUNT = 52
-        const val EXPECTED_NAMED_INDEX_COUNT = 47
+        const val EXPECTED_TABLE_COUNT = 57
+        const val EXPECTED_NAMED_INDEX_COUNT = 49
     }
 }

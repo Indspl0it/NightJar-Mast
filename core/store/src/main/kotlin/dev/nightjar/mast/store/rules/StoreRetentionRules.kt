@@ -22,9 +22,12 @@ import kotlin.time.Duration.Companion.days
  * - `raw_frames`: 7 days by `ts_ms`.
  * - `cells`: 90 days by `last_seen_ms`. Cells that an incident names stay.
  * - `cell_sightings`: 90 days by `ts_ms`.
+ * - `cell_days`: 1 year by `ts_ms`. One row for each cell and calendar day, so a known tower stays known.
  * - `towers`: 90 days by `last_seen_ms`. Only rows of source `own` have this time: rows from a
  *   data pack have no own sighting time, so the rule never deletes them (a pack leaves with its
  *   pack). Towers that an incident names stay.
+ * - `info_daily_counts`: 1 year by `end_ms`. The retention executor adds an Info incident to a row
+ *   here when the 7 days of its full detail end.
  * - `notifications`, `research_audit`: 90 days by `ts_ms`.
  * - `replay_runs`: 90 days by `created_ms`.
  * - `arrival_entries`, `downloads`: 90 days by `ts_ms`. Without a rule the arrival rows (place names)
@@ -37,12 +40,14 @@ object StoreRetentionRules {
         "raw_frames",
         "cells",
         "cell_sightings",
+        "cell_days",
         "towers",
         "notifications",
         "replay_runs",
         "research_audit",
         "arrival_entries",
         "downloads",
+        "info_daily_counts",
     )
 
     /**

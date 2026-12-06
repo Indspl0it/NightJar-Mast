@@ -91,6 +91,10 @@ class StoreRetentionRulesTest {
                 "INSERT INTO cell_sightings (ts_ms, cell_key, role) VALUES (?, ?, 'serving')",
                 arrayOf<Any?>(tsMs, "lte:001-01:1:$ref"),
             )
+            "cell_days" -> db.execSQL(
+                "INSERT INTO cell_days (cell_key, day, ts_ms) VALUES (?, ?, ?)",
+                arrayOf<Any?>("lte:001-01:1:$ref", ref, tsMs),
+            )
             "towers" -> return fx.tower(mcc = 1, mnc = 1, area = 1, cid = ref, lastSeenMs = tsMs)
             "notifications" -> db.execSQL(
                 "INSERT INTO notifications (ts_ms, kind) VALUES (?, 'alert')",
@@ -113,6 +117,11 @@ class StoreRetentionRulesTest {
                 "INSERT INTO downloads (ts_ms, job_id, purpose, host, path, method, bytes_in, bytes_out) " +
                     "VALUES (?, 'j', 'tiles', 'example.org', '/t', 'GET', 0, 0)",
                 arrayOf<Any?>(tsMs),
+            )
+            "info_daily_counts" -> db.execSQL(
+                "INSERT INTO info_daily_counts (day, kind, sims, finding_count, start_ms, end_ms) " +
+                    "VALUES (?, 'sim_command', '0', 1, ?, ?)",
+                arrayOf<Any?>("day-$ref", tsMs, tsMs),
             )
             else -> error("No insert for table $table")
         }
@@ -160,6 +169,9 @@ class StoreRetentionRulesTest {
     fun cellSightingsKeepPinnedRows() = pinnedRowsSurvive("cell_sightings")
 
     @Test
+    fun cellDaysKeepPinnedRows() = pinnedRowsSurvive("cell_days")
+
+    @Test
     fun ownTowersKeepPinnedRows() = pinnedRowsSurvive("towers")
 
     @Test
@@ -176,6 +188,9 @@ class StoreRetentionRulesTest {
 
     @Test
     fun downloadsKeepPinnedRows() = pinnedRowsSurvive("downloads")
+
+    @Test
+    fun infoDailyCountsKeepPinnedRows() = pinnedRowsSurvive("info_daily_counts")
 
     @Test
     fun eventsPinnedToAnIncidentSurviveOutsideEveryPinRange() = runTest {
@@ -242,6 +257,12 @@ class StoreRetentionRulesTest {
         for (table in listOf("cells", "cell_sightings", "towers", "notifications", "replay_runs", "research_audit", "arrival_entries", "downloads")) {
             assertEquals(90L, days[table], table)
         }
+        // The daily counts of Info incidents stay 1 year, by the time of their last finding.
+        assertEquals(365L, days["info_daily_counts"])
+        assertEquals("end_ms", StoreRetentionRules.ruleFor("info_daily_counts")?.timeColumn)
+        // The calendar days of a cell stay 1 year, so a known tower stays known.
+        assertEquals(365L, days["cell_days"])
+        assertEquals("ts_ms", StoreRetentionRules.ruleFor("cell_days")?.timeColumn)
     }
 
     @Test

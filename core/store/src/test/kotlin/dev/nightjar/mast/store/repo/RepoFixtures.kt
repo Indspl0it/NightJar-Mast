@@ -105,6 +105,7 @@ suspend fun NightJarDatabase.addEvent(
     source: Int = 1,
     bootId: String = "test-boot",
     simId: Long? = null,
+    backend: String = "test",
 ): Long = eventDao().insertEvents(
     listOf(
         EventRow(
@@ -115,7 +116,7 @@ suspend fun NightJarDatabase.addEvent(
             tsMs = tsMs,
             simId = simId,
             confidence = 1,
-            backend = "test",
+            backend = backend,
             type = 0,
             schemaVersion = 0,
             payload = Blob.EMPTY,
@@ -139,6 +140,9 @@ fun finding(
     signalKey: String = "forced_2g_redirect",
     evidenceSeqs: List<Long> = listOf(11L, 12L),
     clusterKey: String = "cluster-a",
+    sourceEventSeq: Long? = null,
+    sourceEventSource: Int? = null,
+    sourceEventBackend: String? = null,
 ) = Finding(
     analyzerId = "network_downgrade",
     analyzerVersion = 3,
@@ -172,6 +176,9 @@ fun finding(
         FindingFormatArg.NetworkType(NetType.NET_TYPE_GSM),
         FindingFormatArg.Masked("***0001"),
     ),
+    sourceEventSeq = sourceEventSeq,
+    sourceEventSource = sourceEventSource,
+    sourceEventBackend = sourceEventBackend,
 )
 
 /** An incident that the store can hold exactly, with the default [FixedRepoClock]. */

@@ -30,6 +30,32 @@ interface CellDao {
     suspend fun insertSightings(rows: List<CellSightingRow>): List<Long>
 
     suspend fun sightings(cellKey: String, fromMs: Long, toMs: Long): List<CellSightingRow>
+
+    /**
+     * The number of distinct local calendar days on which the phone saw the cell, with or without a
+     * position fix. The default counts the days of the stored sightings. A database keeps one row for
+     * each cell and day, so the count stays after the sightings age out.
+     */
+    suspend fun seenDays(cellKey: String): Int {
+        val zone = java.time.ZoneId.systemDefault()
+        return sightings(cellKey, 0L, Long.MAX_VALUE)
+            .map { java.time.Instant.ofEpochMilli(it.tsMs.coerceAtLeast(0L)).atZone(zone).toLocalDate() }
+            .toSet()
+            .size
+    }
+
+    /**
+     * The [seenDays] of many cells, by cell key. A cell with no day is not in the map. A database
+     * counts them all with one grouped statement; the default asks for each cell.
+     */
+    suspend fun seenDaysOf(cellKeys: Collection<String>): Map<String, Int> {
+        val out = LinkedHashMap<String, Int>()
+        for (key in cellKeys.distinct()) {
+            val days = seenDays(key)
+            if (days > 0) out[key] = days
+        }
+        return out
+    }
 }
 
 /** Serving-cell samples, rollups, neighbour lists and network-type spans. */

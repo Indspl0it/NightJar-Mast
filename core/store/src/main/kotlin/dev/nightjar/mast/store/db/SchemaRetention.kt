@@ -59,6 +59,15 @@ object SchemaRetention {
     private const val SHORT_DAYS = 7
     private const val LONG_DAYS = 90
 
+    /** How long the daily count of aged-out Info incidents stays: 1 year. */
+    const val INFO_DAILY_COUNT_DAYS = 365
+
+    /** How long the calendar days of a cell stay: 1 year. */
+    const val CELL_DAYS_DAYS = 365
+
+    /** How long the full detail of an Info incident stays: 7 days. */
+    const val INFO_DETAIL_DAYS = 7
+
     /** Size cap of unpinned capture slices: 500 MiB. */
     const val RAW_SLICE_CAP_BYTES: Long = 500L * 1024 * 1024
 
@@ -76,7 +85,11 @@ object SchemaRetention {
         "pins" to TableRetention.UntilUserDeletes,
         "pinned_events" to TableRetention.UntilUserDeletes,
         // incidents and findings (replay findings go with their replay run)
+        // An incident stays until the user deletes it. The one exception is an Info incident that was
+        // never above info: the retention executor keeps its detail for 7 days, then adds it to a row
+        // of `info_daily_counts` and deletes it. That row stays 1 year.
         "incidents" to TableRetention.UntilUserDeletes,
+        "info_daily_counts" to TableRetention.Window("end_ms", INFO_DAILY_COUNT_DAYS),
         "incident_sims" to TableRetention.UntilUserDeletes,
         "incident_cells" to TableRetention.UntilUserDeletes,
         "incident_gates" to TableRetention.UntilUserDeletes,
@@ -86,6 +99,8 @@ object SchemaRetention {
         // radio history
         "cells" to TableRetention.Window("last_seen_ms", LONG_DAYS, keepsIncidentLinked = true),
         "cell_sightings" to long("ts_ms"),
+        // One row for each cell and calendar day. The known-towers count needs a year of days.
+        "cell_days" to TableRetention.Window("ts_ms", CELL_DAYS_DAYS),
         "cell_samples" to short("ts_ms"),
         "cell_sample_rollups" to long("minute_ms"),
         "neighbour_reports" to short("ts_ms"),
@@ -101,12 +116,16 @@ object SchemaRetention {
         // public data
         "tower_packs" to TableRetention.NeverWritten,
         "towers" to TableRetention.Window("last_seen_ms", LONG_DAYS, keepsIncidentLinked = true),
+        // The app's untrusted mark never clears by itself. Only the user removes it.
+        "tower_states" to TableRetention.Persistent,
         "data_packs" to TableRetention.UntilUserDeletes,
         "tile_boxes" to TableRetention.UntilUserDeletes,
         "map_regions" to TableRetention.UntilUserDeletes,
         "downloads" to long("ts_ms"),
         // control state
         "baselines" to TableRetention.Persistent,
+        "baseline_held" to TableRetention.Persistent,
+        "area_learning" to TableRetention.Persistent,
         "analyzer_state" to TableRetention.Persistent,
         "analyzer_history" to TableRetention.Persistent,
         "policy_state" to TableRetention.Persistent,

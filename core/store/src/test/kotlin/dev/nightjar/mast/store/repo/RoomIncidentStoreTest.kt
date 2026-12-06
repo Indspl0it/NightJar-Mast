@@ -138,6 +138,51 @@ class RoomIncidentStoreTest {
     }
 
     @Test
+    fun listAlertsLeavesOutInfoBeforeTheLimitAndLoadsTheFindings() = runTest {
+        val base = FixedRepoClock.WALL_MS - 100_000L
+        val alertOld = store.upsert(
+            incident(startEpochMs = base, endEpochMs = base, signals = listOf(finding(signalKey = "old"))),
+        )
+        val alertNew = store.upsert(
+            incident(startEpochMs = base + 10L, endEpochMs = base + 10L, signals = listOf(finding(signalKey = "new"))),
+        )
+        // Newer Info incidents must not push the alerts out of a window of two.
+        store.upsert(incident(startEpochMs = base + 20L, endEpochMs = base + 20L, verdict = Verdict.INFO))
+        store.upsert(incident(startEpochMs = base + 30L, endEpochMs = base + 30L, verdict = Verdict.INFO))
+
+        val alerts = store.listAlerts(base, base + 100L, limit = 2)
+
+        assertEquals(listOf(alertNew, alertOld), alerts.map { it.id })
+        assertTrue(alerts.all { it.verdict != Verdict.INFO })
+        assertEquals(listOf("new"), alerts.first().signals.map { it.signalKey })
+        assertEquals(listOf(alertNew), store.listAlerts(base, base + 100L, limit = 1).map { it.id })
+        assertTrue(store.listAlerts(base + 100L, base, limit = 5).isEmpty())
+        assertFailsWith<IllegalArgumentException> { store.listAlerts(base, base, limit = 0) }
+    }
+
+    @Test
+    fun listAlertSummariesLeavesOutInfoBeforeTheLimitAndLoadsNoFindings() = runTest {
+        val base = FixedRepoClock.WALL_MS - 100_000L
+        val alertOld = store.upsert(
+            incident(startEpochMs = base, endEpochMs = base, signals = listOf(finding(signalKey = "old"))),
+        )
+        val alertNew = store.upsert(
+            incident(startEpochMs = base + 10L, endEpochMs = base + 10L, signals = listOf(finding(signalKey = "new"))),
+        )
+        store.upsert(incident(startEpochMs = base + 20L, endEpochMs = base + 20L, verdict = Verdict.INFO))
+        store.upsert(incident(startEpochMs = base + 30L, endEpochMs = base + 30L, verdict = Verdict.INFO))
+
+        val alerts = store.listAlertSummaries(base, base + 100L, limit = 2)
+
+        assertEquals(listOf(alertNew, alertOld), alerts.map { it.id })
+        assertTrue(alerts.all { it.verdict != Verdict.INFO })
+        assertTrue(alerts.all { it.signals.isEmpty() })
+        assertEquals(listOf(alertNew), store.listAlertSummaries(base, base + 100L, limit = 1).map { it.id })
+        assertTrue(store.listAlertSummaries(base + 100L, base, limit = 5).isEmpty())
+        assertFailsWith<IllegalArgumentException> { store.listAlertSummaries(base, base, limit = 0) }
+    }
+
+    @Test
     fun aListLoadsEveryIncidentWithItsPartsLikeGet() = runTest {
         db.addSim(slot = 0)
         db.addJournalTxn(TxnId(5L).toText())
@@ -392,21 +437,106 @@ class RoomIncidentStoreTest {
     }
 
     @Test
-    fun evidenceLinksTheEventRowsOfEachSequenceNumberNearTheFinding() = runTest {
+    fun evidenceLinksOneEventRowForEachSequenceNumberNearestToTheFinding() = runTest {
         val at = FixedRepoClock.WALL_MS - 30_000L
-        val first = db.addEvent(seq = 30L, tsMs = at - 1_000L)
+        db.addEvent(seq = 30L, tsMs = at - 1_000L)
         val second = db.addEvent(seq = 31L, tsMs = at - 500L)
-        val otherSource = db.addEvent(seq = 30L, tsMs = at - 200L, source = 2)
+        val nearest = db.addEvent(seq = 30L, tsMs = at - 200L, source = 2)
+        // Too old: outside the window.
         db.addEvent(seq = 30L, tsMs = at - RoomIncidentStore.EVIDENCE_LOOKBACK_MS - 1L, source = 3)
 
         val id = store.upsert(incident(signals = listOf(finding(tsEpochMs = at, evidenceSeqs = listOf(30L, 31L, 30L)))))
 
         val findingId = db.findingDao().findingsForIncident(id.value).single().id
         assertEquals(
-            setOf(first, second, otherSource),
+            setOf(nearest, second),
             db.findingDao().evidence(findingId).map { it.eventId }.toSet(),
         )
         assertEquals(listOf(30L, 31L, 30L), store.get(id)?.signals?.single()?.evidenceSeqs)
+    }
+
+    @Test
+    fun theTriggeringEventLinksOnItsSourceAndBackendNotOnTheNumberAlone() = runTest {
+        val at = FixedRepoClock.WALL_MS - 30_000L
+        val trigger = db.addEvent(seq = 40L, tsMs = at - 5_000L, source = 1, backend = "aosp")
+        // Same number, nearer to the finding, from another source and from another backend.
+        db.addEvent(seq = 40L, tsMs = at - 100L, source = 2, backend = "aosp")
+        db.addEvent(seq = 40L, tsMs = at - 50L, source = 1, backend = "qualcomm")
+
+        val id = store.upsert(
+            incident(
+                signals = listOf(
+                    finding(
+                        tsEpochMs = at,
+                        evidenceSeqs = listOf(40L),
+                        sourceEventSeq = 40L,
+                        sourceEventSource = 1,
+                        sourceEventBackend = "aosp",
+                    ),
+                ),
+            ),
+        )
+
+        val findingId = db.findingDao().findingsForIncident(id.value).single().id
+        assertEquals(listOf(trigger), db.findingDao().evidence(findingId).map { it.eventId })
+    }
+
+    @Test
+    fun aTriggeringEventThatIsNotCommittedYetLinksNoEventOfAnotherSource() = runTest {
+        val at = FixedRepoClock.WALL_MS - 30_000L
+        db.addEvent(seq = 40L, tsMs = at - 100L, source = 2, backend = "aosp")
+
+        val id = store.upsert(
+            incident(
+                signals = listOf(
+                    finding(
+                        tsEpochMs = at,
+                        evidenceSeqs = listOf(40L),
+                        sourceEventSeq = 40L,
+                        sourceEventSource = 1,
+                        sourceEventBackend = "aosp",
+                    ),
+                ),
+            ),
+        )
+
+        val findingId = db.findingDao().findingsForIncident(id.value).single().id
+        assertTrue(db.findingDao().evidence(findingId).isEmpty())
+        assertEquals(listOf(40L), store.get(id)?.signals?.single()?.evidenceSeqs)
+    }
+
+    @Test
+    fun evidenceOfASimFindingLinksOnlyEventsOfThatSimOrOfNoSim() = runTest {
+        val at = FixedRepoClock.WALL_MS - 30_000L
+        val sim0 = db.addSim(slot = 0)
+        val sim1 = db.addSim(slot = 1)
+        db.addEvent(seq = 50L, tsMs = at - 100L, source = 2, simId = sim1)
+        val own = db.addEvent(seq = 50L, tsMs = at - 400L, source = 3, simId = sim0)
+        db.addEvent(seq = 51L, tsMs = at - 100L, source = 2, simId = sim1)
+        val deviceWide = db.addEvent(seq = 51L, tsMs = at - 300L, source = 3, simId = null)
+
+        val id = store.upsert(incident(signals = listOf(finding(tsEpochMs = at, evidenceSeqs = listOf(50L, 51L)))))
+
+        val findingId = db.findingDao().findingsForIncident(id.value).single().id
+        assertEquals(setOf(own, deviceWide), db.findingDao().evidence(findingId).map { it.eventId }.toSet())
+    }
+
+    @Test
+    fun evidenceOfADeviceFindingLinksOnlyEventsOfNoSim() = runTest {
+        val at = FixedRepoClock.WALL_MS - 30_000L
+        val sim0 = db.addSim(slot = 0)
+        db.addEvent(seq = 60L, tsMs = at - 100L, source = 2, simId = sim0)
+        val deviceWide = db.addEvent(seq = 60L, tsMs = at - 900L, source = 3, simId = null)
+
+        val id = store.upsert(
+            incident(
+                sims = setOf(SimSlot.DEVICE),
+                signals = listOf(finding(tsEpochMs = at, sim = SimSlot.DEVICE, evidenceSeqs = listOf(60L))),
+            ),
+        )
+
+        val findingId = db.findingDao().findingsForIncident(id.value).single().id
+        assertEquals(listOf(deviceWide), db.findingDao().evidence(findingId).map { it.eventId })
     }
 
     @Test

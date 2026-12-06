@@ -6,6 +6,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dev.nightjar.mast.core.api.store.ArrivalStore
 import dev.nightjar.mast.core.api.store.CellStore
+import dev.nightjar.mast.core.api.store.TowerStateStore
 import dev.nightjar.mast.store.travel.RoomArrivalStore
 import dev.nightjar.mast.core.api.store.EventStore
 import dev.nightjar.mast.core.api.store.IncidentStore
@@ -36,6 +37,9 @@ abstract class StoreRepositoryModule {
 
     @Binds
     abstract fun cellStore(store: RoomCellStore): CellStore
+
+    @Binds
+    abstract fun towerStateStore(store: RoomTowerStateStore): TowerStateStore
 
     @Binds
     abstract fun sampleStore(store: RoomSampleStore): SampleStore

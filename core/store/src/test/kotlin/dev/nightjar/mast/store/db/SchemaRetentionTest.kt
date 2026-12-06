@@ -75,6 +75,15 @@ class SchemaRetentionTest {
     }
 
     @Test
+    fun theDailyInfoCountsStayOneYearByTheirLastTime() {
+        val retention = SchemaRetention.byTable.getValue("info_daily_counts") as TableRetention.Window
+        assertThat(retention.days).isEqualTo(365)
+        assertThat(retention.timeColumn).isEqualTo("end_ms")
+        assertThat(retention.pinAware).isTrue()
+        assertThat(SchemaRetention.INFO_DETAIL_DAYS).isEqualTo(7)
+    }
+
+    @Test
     fun incidentLinkedCellsAndTowersAreKept() {
         listOf("cells", "towers").forEach { table ->
             val retention = SchemaRetention.byTable.getValue(table) as TableRetention.Window
@@ -95,8 +104,9 @@ class SchemaRetentionTest {
     @Test
     fun controlStateAndLearnedHistoryArePersistent() {
         listOf(
-            "baselines", "analyzer_state", "analyzer_history", "policy_state", "policy_overrides",
-            "policy_triggers", "desired_state", "journal", "backups", "sims", "schema_meta", "two_g_presence",
+            "baselines", "baseline_held", "area_learning", "analyzer_state", "analyzer_history", "policy_state",
+            "policy_overrides",
+            "tower_states", "policy_triggers", "desired_state", "journal", "backups", "sims", "schema_meta", "two_g_presence",
             "wifi_familiar",
         ).forEach { assertWithMessage(it).that(SchemaRetention.byTable[it]).isEqualTo(TableRetention.Persistent) }
     }
@@ -112,8 +122,9 @@ class SchemaRetentionTest {
     @Test
     fun everyAgeAndSizeEntryIsPinAware() {
         val bounded = SchemaRetention.byTable.filterValues { it is TableRetention.Window || it is TableRetention.SizeCap }
-        // 20 age windows (the arrival rows included) and the capture-slice size cap.
-        assertThat(bounded).hasSize(21)
+        // 22 age windows (the arrival rows, the daily Info counts and the cell days included) and the
+        // capture-slice size cap.
+        assertThat(bounded).hasSize(23)
         bounded.forEach { (table, retention) ->
             val pinAware = when (retention) {
                 is TableRetention.Window -> retention.pinAware
