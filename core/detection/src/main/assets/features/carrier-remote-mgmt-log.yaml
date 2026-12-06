@@ -24,6 +24,6 @@ shield:
   visible: false
   group: common
   order: 2
-analyzer_ids: [carrier_remote_mgmt_log, egress_observation]
+analyzer_ids: [carrier_remote_mgmt_log]
 safety_radio_write: false
 honest_limit: "@string/feature_carrier_remote_mgmt_log_honest_limit"

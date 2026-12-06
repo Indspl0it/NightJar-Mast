@@ -12,6 +12,7 @@ import dev.nightjar.mast.core.api.model.detection.SimContext
 import dev.nightjar.mast.dal.api.capability.CapabilityId
 import dev.nightjar.mast.dal.api.plugin.CORE_API_LEVEL
 import dev.nightjar.mast.dal.api.plugin.PluginMeta
+import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.detection.analyzers.common.AnalyzerSupport.rank
 import nightjar.contract.v1.CarrierPrivilegeObserved
 import nightjar.contract.v1.Confidence
@@ -36,7 +37,10 @@ import javax.inject.Inject
  *
  * SIM events of a slot go to the lane of that slot. A device-wide carrier privilege event goes
  * only to the lane of the lowest SIM. A device-wide modem crash reaches every lane, and each lane
- * checks the SIM change of its own slot.
+ * checks the SIM change of its own slot. The analyzer is not a device event reporter: every lane
+ * gets the crash, so a SIM change on any slot followed by a crash is reported. A lane keeps only
+ * the SIM change of its own slot, so one crash gives one finding for each SIM that changed, and
+ * the finding names that SIM.
  */
 class SimEuiccTrustAnalyzer @Inject constructor() : Analyzer {
     override val meta: PluginMeta = PluginMeta(
@@ -172,7 +176,10 @@ class SimEuiccTrustAnalyzer @Inject constructor() : Analyzer {
         return Finding(
             analyzerId = ID,
             analyzerVersion = VERSION,
-            sim = ctx.sim,
+            // A device-wide carrier privilege event (SIM -1) is about the device, not about SIM 1.
+            // A modem crash is device-wide too, but the reason is about the SIM that changed: the
+            // finding keeps the SIM of its lane.
+            sim = if (event.sim == DEVICE_SIM && reason != REASON_CRASH) SimSlot.DEVICE else ctx.sim,
             rawSeverity = if (strong) RawSeverity.HIGH else RawSeverity.LOW,
             signalClass = if (strong) SignalClass.STRONG else SignalClass.MEDIUM,
             incidentType = IncidentType.SIM_COMMAND,
@@ -196,7 +203,7 @@ class SimEuiccTrustAnalyzer @Inject constructor() : Analyzer {
 
     companion object {
         const val ID: String = "sim_euicc_trust"
-        const val VERSION: Int = 3
+        const val VERSION: Int = 4
         const val REASON_TEST_KEY: String = "carrier_priv_test_key"
         const val REASON_CRASH: String = "sim_change_then_crash"
         const val REASON_TEST_PROFILE_ENABLED: String = "euicc_test_profile_enabled"

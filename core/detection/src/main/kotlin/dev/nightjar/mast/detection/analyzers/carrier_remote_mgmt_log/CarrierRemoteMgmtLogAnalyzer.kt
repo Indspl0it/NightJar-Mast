@@ -14,9 +14,9 @@ import dev.nightjar.mast.dal.api.capability.CapabilityId
 import dev.nightjar.mast.dal.api.plugin.CORE_API_LEVEL
 import dev.nightjar.mast.dal.api.plugin.PluginMeta
 import dev.nightjar.mast.detection.analyzers.common.AnalyzerSupport
+import dev.nightjar.mast.detection.runtime.checkpoint.HistoryAnalyzer
 import nightjar.contract.v1.CarrierMgmtSession
 import nightjar.contract.v1.Confidence
-import nightjar.contract.v1.EgressObserved
 import nightjar.contract.v1.ImsStatus
 import nightjar.contract.v1.NormalizedEvent
 import javax.inject.Inject
@@ -35,15 +35,18 @@ import javax.inject.Inject
  * - [REASON_RCS_UNTRUSTED]: an RCS auto-configuration fetch that the producer does not mark as on
  *   a trusted network, while the phone roams on a foreign network or IMS runs over a Wi-Fi network
  *   that is not familiar (used on fewer than 3 separate days). When neither is known, no row.
- * - [REASON_CLEARTEXT_HTTP]: port 80 or cleartext HTTP traffic from the system UID, the radio UID
- *   or a carrier-privileged package (in any Android user). The row keeps the host. Needs the boot
- *   module for traffic data.
  * - OMA CP and visual voicemail sessions make no row: those parts are withdrawn.
  * - An unknown session kind or UID makes no row. Rows below medium confidence are not made.
  * - Repeated rows are de-duplicated by key: one configuration row per [CONFIG_WINDOW_NS], other rows
  *   one per key per [ROW_WINDOW_NS]. A time jump backwards clears this memory.
+ *
+ * The recent rows are history ([HistoryAnalyzer]). They are saved apart from the checkpoint, as the
+ * age of each row, and they come back after a lane reset (a monitoring gap, a lost SIM context) and
+ * after a restart of the phone. A window then goes on from where it stopped: the time of the gap is
+ * not counted. A row older than its window is not kept. The Wi-Fi state is machine state and starts
+ * again.
  */
-class CarrierRemoteMgmtLogAnalyzer @Inject constructor() : Analyzer {
+class CarrierRemoteMgmtLogAnalyzer @Inject constructor() : Analyzer, HistoryAnalyzer {
     override val meta: PluginMeta = PluginMeta(
         id = ID,
         version = VERSION,
@@ -56,24 +59,28 @@ class CarrierRemoteMgmtLogAnalyzer @Inject constructor() : Analyzer {
 
     override fun initialState(): ByteArray = CarrierRemoteMgmtLogState().encode()
 
+    override val historyVersion: Int = HISTORY_VERSION
+
+    override fun exportHistory(state: ByteArray): ByteArray? = historyOf(state)
+
+    override fun importHistory(history: ByteArray): ByteArray? = historyOf(history)
+
+    // The history is a state with the ages of the recent rows and no other memory, so one function
+    // reads both. A state that does not parse, or that holds no row inside its window, gives null.
+    private fun historyOf(bytes: ByteArray): ByteArray? =
+        CarrierRemoteMgmtLogState.decode(bytes).historyOnly().takeIf { it.recent.isNotEmpty() }?.encode()
+
     override fun onEvent(event: NormalizedEvent, ctx: SimContext, state: ByteArray, nowNs: Long): AnalyzerStep {
         val session = event.carrier_mgmt_session
-        val egress = event.egress_observed
-        val privilege = event.carrier_privilege_observed
         val ims = event.ims_status
-        if (session == null && egress == null && privilege == null && ims == null) return AnalyzerStep.unchanged(state)
+        if (session == null && ims == null) return AnalyzerStep.unchanged(state)
         val now = event.ts_elapsed_ns
-        val decoded = CarrierRemoteMgmtLogState.decode(state)
+        // A state that is only history holds ages: the first event gives them a time.
+        val decoded = CarrierRemoteMgmtLogState.decode(state).rebasedAt(now)
         val jumped = decoded.lastNs != Long.MIN_VALUE && now < decoded.lastNs
         val old = (if (jumped) decoded.copy(recent = emptyList()) else decoded).copy(lastNs = now)
         return when {
             session != null -> onSession(old, session, event, ctx)
-            egress != null -> onEgress(old, egress, event, ctx)
-            privilege != null -> {
-                val name = privilege.package_.trim()
-                val next = if (name.isEmpty() || name.length > CarrierRemoteMgmtLogState.MAX_TEXT_CHARS) old else old.withCarrierPackage(name)
-                AnalyzerStep(next.encode())
-            }
             ims != null -> AnalyzerStep(old.copy(unfamiliarWifi = unfamiliarWifi(ims)).encode())
             else -> AnalyzerStep(old.encode())
         }
@@ -95,29 +102,10 @@ class CarrierRemoteMgmtLogAnalyzer @Inject constructor() : Analyzer {
             // OMA CP and visual voicemail are withdrawn. An unknown kind makes no row.
             else -> return AnalyzerStep(old.encode())
         }
-        val window = if (reason == REASON_CONFIG_CHANGED) CONFIG_WINDOW_NS else ROW_WINDOW_NS
+        val window = windowOf(reason)
         val tags = if (reason == REASON_CONFIG_CHANGED) changedKeyTags(session) else emptyList()
         val key = if (tags.isEmpty()) reason else "$reason:${changeSignature(session)}"
         return row(old, reason, key, window, listOf(token(ACTOR_CARRIER), token(setting)), event, ctx, tags)
-    }
-
-    private fun onEgress(old: CarrierRemoteMgmtLogState, egress: EgressObserved, event: NormalizedEvent, ctx: SimContext): AnalyzerStep {
-        val http = egress.cleartext_http || (egress.port == HTTP_PORT && egress.protocol != EgressObserved.Protocol.PROTOCOL_UDP)
-        if (!http || egress.uid < 0) return AnalyzerStep(old.encode())
-        val packageName = egress.package_.trim()
-        val actor = when (egress.uid % PER_USER_RANGE) {
-            SYSTEM_APP_ID -> token(ACTOR_SYSTEM)
-            RADIO_APP_ID -> token(ACTOR_RADIO)
-            else -> if (packageName.isNotEmpty() && packageName in old.carrierPackages) {
-                tokenOf(packageName) ?: token(ACTOR_CARRIER)
-            } else {
-                return AnalyzerStep(old.encode())
-            }
-        }
-        val host = egress.host.trim().lowercase().take(MAX_HOST_CHARS)
-        val key = "$REASON_CLEARTEXT_HTTP:${egress.uid}:$host"
-        val args = listOf(actor, tokenOf(host) ?: token(UNKNOWN_HOST))
-        return row(old, REASON_CLEARTEXT_HTTP, key, ROW_WINDOW_NS, args, event, ctx)
     }
 
     private fun row(
@@ -141,7 +129,7 @@ class CarrierRemoteMgmtLogAnalyzer @Inject constructor() : Analyzer {
             sim = ctx.sim,
             rawSeverity = if (reason in LOW_REASONS) RawSeverity.LOW else RawSeverity.INFO,
             signalClass = SignalClass.WEAK,
-            incidentType = IncidentType.INFO_ONLY,
+            incidentType = IncidentType.SIM_COMMAND,
             reason = reason,
             signalKey = "$ID.$reason",
             phenomenon = "$ID.$reason",
@@ -191,11 +179,13 @@ class CarrierRemoteMgmtLogAnalyzer @Inject constructor() : Analyzer {
 
     companion object {
         const val ID: String = "carrier_remote_mgmt_log"
-        const val VERSION: Int = 4
+        const val VERSION: Int = 6
+
+        /** The version of the history bytes. */
+        const val HISTORY_VERSION: Int = 1
         const val REASON_CONFIG_CHANGED: String = "carrier_config_changed"
         const val REASON_OMA_DM: String = "oma_dm_session"
         const val REASON_RCS_UNTRUSTED: String = "rcs_reprovision_untrusted"
-        const val REASON_CLEARTEXT_HTTP: String = "cleartext_http_system_uid"
 
         /** Repeated configuration change broadcasts within one minute make one row. */
         const val CONFIG_WINDOW_NS: Long = 60_000_000_000L
@@ -203,7 +193,14 @@ class CarrierRemoteMgmtLogAnalyzer @Inject constructor() : Analyzer {
         /** Other rows with the same key make one row per hour. */
         const val ROW_WINDOW_NS: Long = 3_600_000_000_000L
 
-        private val LOW_REASONS = setOf(REASON_RCS_UNTRUSTED, REASON_CLEARTEXT_HTTP)
+        private val LOW_REASONS = setOf(REASON_RCS_UNTRUSTED)
+
+        /**
+         * The window of a de-duplication [key]: [CONFIG_WINDOW_NS] for the key of a configuration
+         * row (the reason, or the reason with a change signature), [ROW_WINDOW_NS] for any other key.
+         */
+        internal fun windowOf(key: String): Long =
+            if (key == REASON_CONFIG_CHANGED || key.startsWith("$REASON_CONFIG_CHANGED:")) CONFIG_WINDOW_NS else ROW_WINDOW_NS
 
         /** The most changed-key tags on one row. */
         const val MAX_KEY_TAGS: Int = 32
@@ -216,53 +213,11 @@ class CarrierRemoteMgmtLogAnalyzer @Inject constructor() : Analyzer {
         /** The longest value text kept in a change signature. */
         private const val MAX_VALUE_CHARS = 64
 
-        private const val HTTP_PORT = 80
-        private const val PER_USER_RANGE = 100_000
-        private const val SYSTEM_APP_ID = 1000
-        private const val RADIO_APP_ID = 1001
-        private const val MAX_HOST_CHARS = 253
-
         const val ACTOR_CARRIER: String = "carrier"
-        const val ACTOR_SYSTEM: String = "system"
-        const val ACTOR_RADIO: String = "radio"
         const val SETTING_CONFIG: String = "carrier_config"
         const val SETTING_DM: String = "device_management"
         const val SETTING_RCS: String = "rcs_configuration"
-        const val UNKNOWN_HOST: String = "unknown_host"
 
         private fun token(value: String) = FindingFormatArg.Token(value)
-
-        /**
-         * [text] as a finding token, or null when no valid token can be made. A long name keeps its
-         * last dot-separated parts that fit, characters that a token cannot hold become `_`, and a
-         * digit run longer than [FindingFormatArg.MAX_DIGIT_RUN] is cut.
-         */
-        internal fun tokenOf(text: String): FindingFormatArg.Token? {
-            val clean = buildString {
-                var digits = 0
-                for (c in text) {
-                    val ok = c in 'A'..'Z' || c in 'a'..'z' || c in '0'..'9' || c == '_' || c == '-' || c == '.'
-                    val ch = if (ok) c else '_'
-                    digits = if (ch in '0'..'9') digits + 1 else 0
-                    if (digits <= FindingFormatArg.MAX_DIGIT_RUN) append(ch)
-                }
-            }.trim('.')
-            if (clean.isEmpty()) return null
-            var kept = clean
-            if (clean.length > FindingFormatArg.MAX_TOKEN_CHARS) {
-                val parts = clean.split('.').filter { it.isNotEmpty() }
-                kept = parts.last().takeLast(FindingFormatArg.MAX_TOKEN_CHARS)
-                for (part in parts.dropLast(1).asReversed()) {
-                    val longer = "$part.$kept"
-                    if (longer.length > FindingFormatArg.MAX_TOKEN_CHARS) break
-                    kept = longer
-                }
-            }
-            return try {
-                FindingFormatArg.Token(kept)
-            } catch (_: IllegalArgumentException) {
-                null
-            }
-        }
     }
 }

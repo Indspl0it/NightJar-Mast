@@ -1,6 +1,6 @@
 findings:
   - analyzer: cloned_cell
-    version: 3
+    version: 5
     reason: cloned_cell
     severity: HIGH
     evidence_seqs: [1, 2]

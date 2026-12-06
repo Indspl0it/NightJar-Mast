@@ -1,6 +1,0 @@
-findings:
-  - analyzer: nitz_jump
-    version: 2
-    reason: network_time_jump
-    severity: LOW
-    evidence_seqs: [3]

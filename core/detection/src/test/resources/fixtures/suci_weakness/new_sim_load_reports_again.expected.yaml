@@ -2,12 +2,12 @@
 # SIM has a scheme but no home network key, which is "ID hiding: off" too.
 findings:
   - analyzer: suci_weakness
-    version: 4
+    version: 5
     reason: suci_null_scheme
     severity: INFO
     evidence_seqs: [1]
   - analyzer: suci_weakness
-    version: 4
+    version: 5
     reason: suci_null_scheme
     severity: INFO
     evidence_seqs: [3]

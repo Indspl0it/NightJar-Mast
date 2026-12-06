@@ -112,7 +112,7 @@ class CallForwardingWatchdogAnalyzerTest {
 
         assertThat(baseline.reason).isEqualTo(CallForwardingWatchdogAnalyzer.REASON_BASELINE)
         assertThat(baseline.rawSeverity).isEqualTo(RawSeverity.INFO)
-        assertThat(baseline.incidentType).isEqualTo(IncidentType.INFO_ONLY)
+        assertThat(baseline.incidentType).isEqualTo(IncidentType.FORWARDING_CHANGED)
         assertThat(quiet).isEmpty()
     }
 
@@ -125,7 +125,7 @@ class CallForwardingWatchdogAnalyzerTest {
             assertThat(finding.reason).isEqualTo(CallForwardingWatchdogAnalyzer.REASON_BY_USER)
             assertThat(finding.rawSeverity).isEqualTo(RawSeverity.INFO)
             assertThat(finding.signalClass).isEqualTo(SignalClass.WEAK)
-            assertThat(finding.incidentType).isEqualTo(IncidentType.INFO_ONLY)
+            assertThat(finding.incidentType).isEqualTo(IncidentType.FORWARDING_CHANGED)
         }
         assertThat(dialer).hasSize(1)
         assertThat(settings).hasSize(1)

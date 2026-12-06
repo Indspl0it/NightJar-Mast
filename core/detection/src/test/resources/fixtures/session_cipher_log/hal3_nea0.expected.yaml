@@ -1,7 +1,0 @@
-# T4 radio HAL 3 SecurityAlgorithmUpdate with encryption NEA0. One null_cipher finding.
-findings:
-  - analyzer: session_cipher_log
-    version: 4
-    reason: session_logged
-    severity: INFO
-    evidence_seqs: [1]

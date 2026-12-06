@@ -64,7 +64,8 @@ class SecondSimWitnessTest {
 
     @Test
     fun theBundledConfigParses() {
-        assertThat(rules.rules.map { it.id }).containsExactly("network_wide_service", "network_wide_cell_change", "targeted_protocol_evidence").inOrder()
+        assertThat(rules.rules.map { it.id }).containsExactly("network_wide_service", "network_wide_cell_change", "both_sims_lost_service", "targeted_protocol_evidence").inOrder()
+        assertThat(rules.ruleFor("dereg_good_radio")?.lowers).isFalse()
         assertThat(rules.ruleFor("dropped_to_2g")?.windowNs).isEqualTo(120 * SECOND)
         assertThat(rules.ruleFor("sib_flip_flop")?.windowNs).isEqualTo(600 * SECOND)
         assertThat(rules.ruleFor("null_security")?.lowers).isFalse()
@@ -148,7 +149,7 @@ class SecondSimWitnessTest {
     fun anOtherSimThatLostServiceIsSameEvenThoughItIsNotRegisteredNow() {
         witness.observe(registration(1, 90, NetType.NET_TYPE_LTE, RegistrationState.State.STATE_NO_SERVICE))
 
-        val result = witness.query(finding("no_service_good_signal", 0, 100), sim1, sim2.copy(registered = false), 300 * SECOND)
+        val result = witness.query(finding("dereg_good_radio", 0, 100), sim1, sim2.copy(registered = false), 300 * SECOND)
 
         assertThat(result.outcome).isEqualTo(WitnessOutcome.SAME)
     }

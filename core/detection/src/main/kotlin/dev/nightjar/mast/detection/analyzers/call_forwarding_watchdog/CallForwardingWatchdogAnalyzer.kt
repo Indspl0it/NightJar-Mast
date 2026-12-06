@@ -110,7 +110,7 @@ class CallForwardingWatchdogAnalyzer @Inject constructor() : Analyzer {
             sim = ctx.sim,
             rawSeverity = if (changed) RawSeverity.HIGH else RawSeverity.INFO,
             signalClass = if (changed) SignalClass.STRONG else SignalClass.WEAK,
-            incidentType = if (changed) IncidentType.FORWARDING_CHANGED else IncidentType.INFO_ONLY,
+            incidentType = IncidentType.FORWARDING_CHANGED,
             reason = reason,
             signalKey = "$ID.$reason",
             phenomenon = "$ID.$reason",

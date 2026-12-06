@@ -28,9 +28,8 @@ import dev.nightjar.mast.detection.analyzers.common.AnalyzerSupport.rank
  * - [REASON_SIM_INVALID]: the reject cause marks the SIM as not valid (3, 6, 7, 8). Raw HIGH,
  *   class MEDIUM.
  * - [REASON_DENIED]: another cause, or a reject whose protection is not known. Raw LOW, class WEAK.
- * - [REASON_NOT_SEEN]: the state with good signal, but this SIM never got a reject event, so the
- *   modem reject source is missing (firmware-only phones). Raw INFO, information only.
- * - No finding: a protected reject; no service or searching; a SIM change, a radio power change
+ * - No finding: no unprotected reject in the 60 seconds before the state (a missing reject is not
+ *   a finding: the modem reject source may be absent, for example on a firmware-only phone); a protected reject; no service or searching; a SIM change, a radio power change
  *   or a NightJar action in the 60 seconds before the state; no RSRP in those 60 seconds or an
  *   RSRP below -100 dBm; an unspecified state; an event for the whole device instead of a SIM.
  * - One finding per lockout: the next one needs a registration or a SIM change first.
@@ -80,13 +79,12 @@ class SimInvalidLockoutAnalyzer @Inject constructor() : Analyzer {
     override fun nextDeadlineNs(state: ByteArray, nowNs: Long): Long? = null
 
     private fun onReject(old: SimInvalidLockoutState, reject: RejectReceived, event: NormalizedEvent): SimInvalidLockoutState {
-        val seen = old.copy(rejectSeen = true)
         val cause = when (protectionOf(reject)) {
-            true -> return seen.copy(reject = null)
+            true -> return old.copy(reject = null)
             false -> reject.cause.toInt()
             null -> UNKNOWN_PROTECTION
         }
-        return seen.copy(reject = Seen(event.seq, event.ts_elapsed_ns, rank(event.confidence), cause))
+        return old.copy(reject = Seen(event.seq, event.ts_elapsed_ns, rank(event.confidence), cause))
     }
 
     private fun onRegistration(
@@ -110,28 +108,24 @@ class SimInvalidLockoutAnalyzer @Inject constructor() : Analyzer {
         if (old.exclusionNs != null && (now - old.exclusionNs) in 0..WINDOW_NS) return AnalyzerStep(old.encode())
         val rsrp = old.rsrp?.takeIf { (now - it.atNs) in 0..WINDOW_NS && it.value >= MIN_RSRP_DBM }
             ?: return AnalyzerStep(old.encode())
+        // No reject in the window: nothing explains the state, so there is no finding.
         val reject = old.reject?.takeIf { (now - it.atNs) in 0..WINDOW_NS }
+            ?: return AnalyzerStep(old.encode())
         val reason = when {
-            reject == null && !old.rejectSeen -> REASON_NOT_SEEN
-            reject == null -> return AnalyzerStep(old.encode())
             reject.value in SIM_INVALID_CAUSES -> REASON_SIM_INVALID
             else -> REASON_DENIED
         }
-        val evidence = listOfNotNull(reject, rsrp).map { it.seq } + event.seq
-        val confidence = (listOfNotNull(reject, rsrp).map { it.confidence } + rank(event.confidence)).min()
+        val evidence = listOf(reject.seq, rsrp.seq, event.seq)
+        val confidence = minOf(reject.confidence, rsrp.confidence, rank(event.confidence))
         val next = old.copy(lockedOut = true, reject = null)
         if (confidence < rank(Confidence.CONFIDENCE_MEDIUM)) return AnalyzerStep(next.encode())
         val finding = Finding(
             analyzerId = ID,
             analyzerVersion = VERSION,
             sim = ctx.sim,
-            rawSeverity = when (reason) {
-                REASON_SIM_INVALID -> RawSeverity.HIGH
-                REASON_DENIED -> RawSeverity.LOW
-                else -> RawSeverity.INFO
-            },
+            rawSeverity = if (reason == REASON_SIM_INVALID) RawSeverity.HIGH else RawSeverity.LOW,
             signalClass = if (reason == REASON_SIM_INVALID) SignalClass.MEDIUM else SignalClass.WEAK,
-            incidentType = if (reason == REASON_NOT_SEEN) IncidentType.INFO_ONLY else IncidentType.LOCKED_OUT,
+            incidentType = IncidentType.LOCKED_OUT,
             reason = reason,
             signalKey = "$ID.$reason",
             phenomenon = PHENOMENON,
@@ -144,7 +138,7 @@ class SimInvalidLockoutAnalyzer @Inject constructor() : Analyzer {
             cellKey = ctx.cellKey,
             tsElapsedNs = now,
             tsEpochMs = event.ts_wall_ms.coerceAtLeast(0L),
-            formatArgs = reject?.value?.takeIf { it >= 0 }?.let { listOf(FindingFormatArg.Number(it.toLong())) }.orEmpty(),
+            formatArgs = reject.value.takeIf { it >= 0 }?.let { listOf(FindingFormatArg.Number(it.toLong())) }.orEmpty(),
         )
         return AnalyzerStep(next.encode(), listOf(finding))
     }
@@ -165,10 +159,9 @@ class SimInvalidLockoutAnalyzer @Inject constructor() : Analyzer {
 
     companion object {
         const val ID: String = "sim_invalid_lockout"
-        const val VERSION: Int = 3
+        const val VERSION: Int = 4
         const val REASON_SIM_INVALID: String = "sim_invalid_after_reject"
         const val REASON_DENIED: String = "denied_after_reject"
-        const val REASON_NOT_SEEN: String = "denied_reject_not_seen"
         const val PHENOMENON: String = "sim_invalid_lockout.locked_out"
 
         /** Reject causes that mark the SIM as not valid: illegal UE, illegal ME, EPS not allowed, both not allowed. */

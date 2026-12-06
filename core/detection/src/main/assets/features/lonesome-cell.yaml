@@ -4,7 +4,7 @@ category: fake_bs
 title: "@string/feature_lonesome_cell_title"
 summary: "@string/feature_lonesome_cell_summary"
 requires:
-  all: [obs.cell.neighbours, ctx.enforcement.own_net_type_change]
+  all: [obs.sib.content, ctx.enforcement.own_net_type_change]
 min_install_level: L1
 tiers: [T1, T2, T3, T4, T5]
 status: feasible

@@ -13,6 +13,7 @@ import dev.nightjar.mast.core.api.model.detection.SimContext
 import dev.nightjar.mast.dal.api.capability.CapabilityId
 import dev.nightjar.mast.dal.api.plugin.CORE_API_LEVEL
 import dev.nightjar.mast.dal.api.plugin.PluginMeta
+import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.detection.runtime.checkpoint.HistoryAnalyzer
 import dev.nightjar.mast.detection.analyzers.common.ModemSubsystems
 import dev.nightjar.mast.detection.analyzers.common.AnalyzerSupport.addOpenTxn
@@ -23,6 +24,7 @@ import dev.nightjar.mast.detection.analyzers.common.AnalyzerSupport.openTxnActiv
 import dev.nightjar.mast.detection.analyzers.common.AnalyzerSupport.rank
 import dev.nightjar.mast.detection.analyzers.common.AnalyzerSupport.saturatingAdd
 import dev.nightjar.mast.detection.analyzers.common.AnalyzerSupport.saturatingSub
+import dev.nightjar.mast.detection.runtime.exec.DeviceEventReporter
 import nightjar.contract.v1.CellKey
 import nightjar.contract.v1.Confidence
 import nightjar.contract.v1.EnforcementEvent
@@ -66,7 +68,7 @@ import javax.inject.Inject
  */
 class CrashCorrelatorAnalyzer @Inject constructor(
     private val modemSubsystems: Optional<ModemSubsystems>,
-) : Analyzer, HistoryAnalyzer {
+) : Analyzer, HistoryAnalyzer, DeviceEventReporter {
     override val meta: PluginMeta = PluginMeta(
         id = ID,
         version = VERSION,
@@ -300,7 +302,7 @@ class CrashCorrelatorAnalyzer @Inject constructor(
                 atNs = at,
                 wallMs = event.ts_wall_ms.coerceAtLeast(0L),
                 ctx = ctx,
-                incidentType = IncidentType.INFO_ONLY,
+                incidentType = IncidentType.MODEM_CRASHED,
             )
             return next
         }
@@ -408,7 +410,7 @@ class CrashCorrelatorAnalyzer @Inject constructor(
         wallMs = event.ts_wall_ms.coerceAtLeast(0L),
         ctx = ctx,
         formatArgs = listOf(FindingFormatArg.Count(count.toLong().coerceAtMost(FindingFormatArg.MAX_PLAIN_NUMBER))),
-        incidentType = IncidentType.INFO_ONLY,
+        incidentType = IncidentType.MODEM_CRASHED,
     )
 
     private fun infoRow(reason: String, pending: PendingRestart, ctx: SimContext): Finding = finding(
@@ -427,7 +429,7 @@ class CrashCorrelatorAnalyzer @Inject constructor(
         atNs = pending.atNs,
         wallMs = pending.wallMs,
         ctx = ctx,
-        incidentType = IncidentType.INFO_ONLY,
+        incidentType = IncidentType.MODEM_CRASHED,
     )
 
     private fun finding(
@@ -447,7 +449,9 @@ class CrashCorrelatorAnalyzer @Inject constructor(
     ): Finding = Finding(
         analyzerId = ID,
         analyzerVersion = VERSION,
-        sim = ctx.sim,
+        // Every finding is about a modem restart or crash, or a crash of the NightJar process. Those
+        // events are device-wide (SIM -1), so the finding is about the device, not about SIM 1.
+        sim = SimSlot.DEVICE,
         rawSeverity = raw,
         signalClass = signalClass,
         incidentType = incidentType,
@@ -521,7 +525,7 @@ class CrashCorrelatorAnalyzer @Inject constructor(
         const val REASON_APP: String = "telephony_app_crash"
         const val REASON_RATE: String = "restart_rate_high"
 
-        /** Info rows: class CORROBORATION, incident type INFO_ONLY, so they never raise a verdict. */
+        /** Info rows: class CORROBORATION, incident type MODEM_CRASHED, so they never raise a verdict. */
         const val REASON_SELF: String = "restart_self"
 
         /**

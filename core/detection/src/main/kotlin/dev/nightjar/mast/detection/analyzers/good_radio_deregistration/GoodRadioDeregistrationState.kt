@@ -53,7 +53,11 @@ internal data class PendingLoss(
  * @property detachCause the cause of that detach, or null when it had no cause (0).
  * @property powerNs the last radio power change (airplane mode).
  * @property simNs the last SIM change.
+ * @property radioOff true while airplane mode is on or the radio is off. No loss qualifies then.
  * @property enforcementNs the last NightJar action from the journal.
+ * @property openTxns the open NightJar enforcement transactions, oldest first, at most
+ *   [MAX_OPEN_TXNS]. An open transaction is a change in progress: no loss qualifies while one is
+ *   open, until the journal is silent for the maximum age of an open transaction.
  * @property ownNetTypeNs the last network type change made by the user or by NightJar.
  * @property lastNs the time of the last event, to see a time jump backwards.
  * @property pending the loss that waits for its minimum duration, or null.
@@ -67,7 +71,9 @@ internal data class GoodRadioDeregistrationState(
     val detachCause: Int? = null,
     val powerNs: Long = NONE,
     val simNs: Long = NONE,
+    val radioOff: Boolean = false,
     val enforcementNs: Long = NONE,
+    val openTxns: List<Long> = emptyList(),
     val ownNetTypeNs: Long = NONE,
     val lastNs: Long = NONE,
     val pending: PendingLoss? = null,
@@ -90,7 +96,11 @@ internal data class GoodRadioDeregistrationState(
             out.writeInt(detachCause ?: -1)
             out.writeLong(powerNs)
             out.writeLong(simNs)
+            out.writeBoolean(radioOff)
             out.writeLong(enforcementNs)
+            val txns = openTxns.takeLast(MAX_OPEN_TXNS)
+            out.writeInt(txns.size)
+            for (txn in txns) out.writeLong(txn)
             out.writeLong(ownNetTypeNs)
             out.writeLong(lastNs)
             out.writeBoolean(pending != null)
@@ -109,9 +119,12 @@ internal data class GoodRadioDeregistrationState(
     }
 
     companion object {
-        // Format 2 adds the pending loss. A format 1 state does not parse and starts over, with the
-        // first-minute rule, so no finding comes from a half-known state.
-        private const val FORMAT = 2
+        // Format 3 adds the radio-off flag and the open transactions. An older state does not parse
+        // and starts over, with the first-minute rule, so no finding comes from a half-known state.
+        private const val FORMAT = 3
+
+        /** The most open transactions kept. */
+        const val MAX_OPEN_TXNS: Int = 16
 
         /** The "never" value of the times. */
         const val NONE: Long = Long.MIN_VALUE
@@ -135,6 +148,12 @@ internal data class GoodRadioDeregistrationState(
             val raw = ByteArray(size)
             input.readFully(raw)
             return CellKey.ADAPTER.decode(raw)
+        }
+
+        private fun readTxns(input: DataInputStream): List<Long> {
+            val count = input.readInt()
+            require(count in 0..MAX_OPEN_TXNS)
+            return List(count) { input.readLong() }
         }
 
         private fun readPending(input: DataInputStream): PendingLoss? {
@@ -171,7 +190,9 @@ internal data class GoodRadioDeregistrationState(
                     detachCause = input.readInt().takeIf { it > 0 },
                     powerNs = input.readLong(),
                     simNs = input.readLong(),
+                    radioOff = input.readBoolean(),
                     enforcementNs = input.readLong(),
+                    openTxns = readTxns(input),
                     ownNetTypeNs = input.readLong(),
                     lastNs = input.readLong(),
                     pending = readPending(input),

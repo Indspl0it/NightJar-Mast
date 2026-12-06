@@ -109,14 +109,25 @@ class SimInvalidLockoutAnalyzerTest {
     }
 
     @Test
-    fun withoutAnyRejectSourceTheStateIsInformationOnly() {
-        val finding = run(listOf(signal(1, -85), state(12, State.STATE_DENIED))).single()
-        val sourceSeen = run(listOf(signal(1, -85), reject(2, 3, Protection.PROTECTION_PROTECTED), signal(100, -85), state(120, State.STATE_DENIED)))
+    fun aDeniedStateWithNoRejectBeforeItGivesNoFinding() {
+        // A phone with no modem reject source never sees a reject. The state alone proves no lockout.
+        val noSource = run(listOf(signal(1, -85), state(12, State.STATE_DENIED)))
+        val limited = run(listOf(signal(1, -85), state(12, State.STATE_LIMITED_SERVICE), state(20, State.STATE_EMERGENCY_ONLY)))
+        // A protected reject, an old reject and a state after the window also give nothing.
+        val protectedReject = run(listOf(signal(1, -85), reject(2, 3, Protection.PROTECTION_PROTECTED), signal(100, -85), state(120, State.STATE_DENIED)))
+        val oldReject = run(listOf(signal(1, -85), reject(2, 3), signal(100, -85), state(120, State.STATE_DENIED)))
 
-        assertThat(finding.reason).isEqualTo(SimInvalidLockoutAnalyzer.REASON_NOT_SEEN)
-        assertThat(finding.rawSeverity).isEqualTo(RawSeverity.INFO)
-        assertThat(finding.incidentType).isEqualTo(IncidentType.INFO_ONLY)
-        assertThat(sourceSeen).isEmpty()
+        assertThat(noSource).isEmpty()
+        assertThat(limited).isEmpty()
+        assertThat(protectedReject).isEmpty()
+        assertThat(oldReject).isEmpty()
+    }
+
+    @Test
+    fun theRemovedNotSeenReasonIsGone() {
+        assertThat(analyzer.descriptor.signals.map { it.key })
+            .containsExactly(SimInvalidLockoutAnalyzer.REASON_SIM_INVALID, SimInvalidLockoutAnalyzer.REASON_DENIED)
+        assertThat(analyzer.descriptor.severityOut).containsExactly(RawSeverity.HIGH, RawSeverity.LOW)
     }
 
     @Test
@@ -163,7 +174,7 @@ class SimInvalidLockoutAnalyzerTest {
 
     @Test
     fun theStateRoundTripsAndABrokenStateStartsOver() {
-        val state = SimInvalidLockoutState(Seen(1, 2, 3, 3), Seen(4, 5, 2, -85), 6, lockedOut = true, rejectSeen = true)
+        val state = SimInvalidLockoutState(Seen(1, 2, 3, 3), Seen(4, 5, 2, -85), 6, lockedOut = true)
 
         assertThat(SimInvalidLockoutState.decode(state.encode())).isEqualTo(state)
         assertThat(SimInvalidLockoutState.decode(byteArrayOf(7))).isEqualTo(SimInvalidLockoutState())

@@ -1,0 +1,10 @@
+# A phone with two SIMs on different operators (001-01 and 001-02). SIM 1 loses service at strong
+# signal and the other SIM (slot 1) is without service too, so this is not one network outage. The
+# loss lasts 65 s: the return to service at seq 6 is the first event at least 60 s later, so it
+# decides. One dereg_good_radio finding. The replay world says the other SIM has no service.
+findings:
+  - analyzer: good_radio_deregistration
+    version: 7
+    reason: dereg_good_radio
+    severity: LOW
+    evidence_seqs: [2, 3, 4, 5]

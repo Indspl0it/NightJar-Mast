@@ -40,11 +40,11 @@ min_confidence: MEDIUM
 default_enabled: true
 severity_out: [INFO]
 signals:
-  - { key: unexpected_modem_client, raw: INFO, class: WEAK, incident_type: INFO_ONLY }
+  - { key: unexpected_modem_client, raw: INFO, class: WEAK, incident_type: DEVICE_INTEGRITY }
   - key: unexpected_ril_caller
     raw: INFO
     class: WEAK
-    incident_type: INFO_ONLY
+    incident_type: DEVICE_INTEGRITY
     strings:
       title: "@string/modem_client_audit_ril_title"
       summary: "@string/modem_client_audit_ril_summary"

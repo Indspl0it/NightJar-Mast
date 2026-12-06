@@ -14,6 +14,6 @@
     <!-- Reasons why the check cannot run, or runs with less data. -->
     <string name="sim_invalid_lockout_unavailable_no_source">Service state and signal strength not exposed on this phone. Check cannot run.</string>
     <string name="sim_invalid_lockout_unavailable_permission">Needs phone state and location permissions</string>
-    <string name="sim_invalid_lockout_unavailable_reduced">Service state visible, modem rejects not. Informational only.</string>
+    <string name="sim_invalid_lockout_unavailable_reduced">Service state visible, modem rejects missing. Lockout cannot be found.</string>
     <string name="sim_invalid_lockout_unavailable_unverified">Data source not tested on this phone. Results can be less accurate.</string>
 </resources>

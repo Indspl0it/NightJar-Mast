@@ -1,5 +1,5 @@
 # Settings of the learned baselines. The baseline engine keeps, for each SIM and home operator, a
-# weekday x hour baseline of each metric below, learns for 7 days, follows slow drift and exports
+# weekday x hour baseline of each metric below, learns for 3 days, follows slow drift and exports
 # and imports the baselines with the profile. Rate signals (for example the reject and identity
 # exposure detectors) compare their counts with these baselines.
 #
@@ -12,7 +12,8 @@
 #
 # Rules:
 # - A key is learning until it holds data on learning_days distinct days. While a key is learning,
-#   a rate signal is capped at information level and the screens show the learning text.
+#   a rate signal is capped at information level and the screens show the learning text. The
+#   learning text takes two arguments: the days with data so far, then learning_days.
 # - above baseline: the count is at least min_multiplier times the baseline median, and the
 #   Poisson tail probability of the count under the baseline is below p_threshold. Both are
 #   needed, so a single event never counts as above a near-zero baseline.
@@ -26,7 +27,7 @@ version: 1
 key: [sim_iccid_hash, home_plmn]
 bins: weekday_x_hour
 history_days: 28
-learning_days: 7
+learning_days: 3
 # Drift: an exponential average of the bin medians. Each day weighs 0.1, so a change in the normal
 # is about two thirds absorbed after 10 days.
 drift: { method: ewma, alpha_per_day: 0.1, reset_on: [operator_change, sim_change] }

@@ -135,7 +135,7 @@ class IdentityRequestReplayTest {
 
         assertThat(finding.reason).isEqualTo("no_followup")
         assertThat(finding.signalClass).isEqualTo(SignalClass.WEAK)
-        assertThat(finding.incidentType).isEqualTo(IncidentType.INFO_ONLY)
+        assertThat(finding.incidentType).isEqualTo(IncidentType.SIM_ID_REQUESTED)
     }
 
     @Test

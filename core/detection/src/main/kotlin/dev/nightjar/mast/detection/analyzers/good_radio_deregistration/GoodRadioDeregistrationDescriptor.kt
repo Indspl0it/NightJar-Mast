@@ -8,7 +8,7 @@ package dev.nightjar.mast.detection.analyzers.good_radio_deregistration
 internal object GoodRadioDeregistrationDescriptor {
     const val YAML: String = """
 id: good_radio_deregistration
-version: 5
+version: 7
 feature_id: jamming
 kind: consistency
 implementation: kotlin:dev.nightjar.mast.detection.analyzers.good_radio_deregistration.GoodRadioDeregistrationAnalyzer
@@ -47,5 +47,7 @@ changelog:
   - { version: 3, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
   - { version: 4, date: "2026-11-27", change: "A modem restart, a modem crash or a monitoring gap now clears the signal history and holds back a loss of service finding for a short time, because the loss is then caused by the restart." }
   - { version: 5, date: "2026-11-30", change: "A loss of service counts only when it lasts at least 15 s, judged by event time at the next event of the SIM. A short loss during a normal move between network types gives no finding." }
+  - { version: 6, date: "2026-12-05", change: "A loss of service counts only when it lasts at least 60 s. On a phone with two active SIMs the other SIM must be without service too, on any operator. A radio that is off, an open NightJar transaction and a move to a 2G or 3G cell also give no finding. The jamming detector no longer reports a single SIM that lost service." }
+  - { version: 7, date: "2026-12-05", change: "The other SIM is also read when it is out of service, so the other_sim_out tag names a state that was read. A phone with one SIM is told from a phone whose second SIM has no service." }
 """
 }

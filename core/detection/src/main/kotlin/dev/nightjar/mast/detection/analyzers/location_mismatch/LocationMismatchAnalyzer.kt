@@ -33,9 +33,11 @@ import javax.inject.Inject
  * checkpoint. The checks do not see each other's memory, so one cannot change the result of the
  * other.
  *
- * History ([HistoryAnalyzer]): only the learned places of the tower check. They are saved apart from
- * the checkpoint and come back after a restart of the phone. The position check keeps only machine
- * state (an open disagreement), which a restart of the phone drops.
+ * History ([HistoryAnalyzer]): only the history of the tower check, which is the learned places and
+ * the age of the last report of each place. It is saved apart from the checkpoint and comes back
+ * after a lane reset (a monitoring gap, a lost SIM context) and after a restart of the phone, so a
+ * reported place stays quiet over a gap. The position check keeps only machine state (an open
+ * disagreement), which a lane reset and a restart of the phone drop.
  */
 class LocationMismatchAnalyzer @Inject constructor() : Analyzer, HistoryAnalyzer {
 
@@ -60,13 +62,13 @@ class LocationMismatchAnalyzer @Inject constructor() : Analyzer, HistoryAnalyzer
 
     override fun importHistory(history: ByteArray): ByteArray? = historyOf(history)
 
-    // The history is a state with the places of the tower check and a new position memory, so one
-    // function reads both. Bytes that do not parse, or a tower memory with no places, give null.
+    // The history is a state with the history of the tower check (the places and the ages of their
+    // reports) and a new position memory, so one function reads both. Bytes that do not parse, or a
+    // tower memory with no places, give null.
     private fun historyOf(bytes: ByteArray): ByteArray? {
         val memory = LocationMismatchState.decode(bytes) ?: return null
-        val places = LocationInconsistentCellState.decode(memory.tower)
-        if (places.places.isEmpty()) return null
-        return LocationMismatchState(places.historyOnly().encode(), position.initialState()).encode()
+        val towerHistory = tower.exportHistory(memory.tower) ?: return null
+        return LocationMismatchState(towerHistory, position.initialState()).encode()
     }
 
     override fun onEvent(event: NormalizedEvent, ctx: SimContext, state: ByteArray, nowNs: Long): AnalyzerStep {
@@ -118,9 +120,12 @@ class LocationMismatchAnalyzer @Inject constructor() : Analyzer, HistoryAnalyzer
         const val ID: String = "location_mismatch"
 
         /** The descriptor version. */
-        const val VERSION: Int = 2
+        const val VERSION: Int = 3
 
-        /** The version of the history bytes. */
+        /**
+         * The version of the history bytes. It stays at 1: the places in a history of the earlier
+         * format are still read, so the learned places stay over the update.
+         */
         const val HISTORY_VERSION: Int = 1
 
         /** The ID of the former tower check. Its checkpoint carries over to this analyzer. */

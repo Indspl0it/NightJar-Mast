@@ -109,11 +109,11 @@ class DescriptorVersionLintTest {
 
     @Test
     fun `a lower version than the previous release fails, a higher one or a new analyzer passes`() {
-        val previous = mapOf("null_cipher" to 2, "silent_call" to 1, "removed" to 4)
+        val previous = mapOf("null_cipher" to 2, "sib_flip_flop" to 1, "removed" to 4)
 
         assertThat(DescriptorVersionLint.lowerVersions(mapOf("null_cipher" to 1), previous))
             .containsExactly("null_cipher: version 1 is lower than 2 in the previous release")
-        assertThat(DescriptorVersionLint.lowerVersions(mapOf("null_cipher" to 2, "silent_call" to 3, "new_one" to 1), previous))
+        assertThat(DescriptorVersionLint.lowerVersions(mapOf("null_cipher" to 2, "sib_flip_flop" to 3, "new_one" to 1), previous))
             .isEmpty()
     }
 

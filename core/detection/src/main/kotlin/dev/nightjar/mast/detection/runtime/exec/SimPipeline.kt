@@ -1,5 +1,6 @@
 package dev.nightjar.mast.detection.runtime.exec
 
+import dev.nightjar.mast.core.api.analyzer.descriptor.AnalyzerKind
 import dev.nightjar.mast.core.api.analyzer.descriptor.EventTypeNames
 import dev.nightjar.mast.core.api.event.EventType
 import dev.nightjar.mast.core.api.model.detection.Finding
@@ -9,6 +10,7 @@ import dev.nightjar.mast.core.api.service.control.CallContext
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.detection.dsl.GuardContext
 import dev.nightjar.mast.detection.runtime.compile.CompiledAnalyzer
+import dev.nightjar.mast.detection.runtime.compile.CompiledKotlin
 import kotlinx.coroutines.CancellationException
 import nightjar.contract.v1.Confidence
 import nightjar.contract.v1.NormalizedEvent
@@ -118,7 +120,9 @@ data class PipelineOutput(val findings: List<Finding>, val health: List<Normaliz
  *
  * Rules:
  * - Events are handled in the order given. For each event, every inline analyzer that consumes
- *   its type runs, in analyzer ID order. So two runs over the same events, context snapshots and
+ *   its type runs, in analyzer ID order. A device-wide event that is not a context event reaches
+ *   the Kotlin analyzers of a SIM lane only: the declarative analyzers handle it on the device
+ *   lane, so no analyzer handles it more than one time. So two runs over the same events, context snapshots and
  *   states give the same findings in the same order.
  * - Each analyzer has a thread-CPU budget per batch: the descriptor `budget_ms`, held between
  *   1 ms and [SchedulerConfig.maxBudgetMs]. A batch that takes more is an overrun.
@@ -127,8 +131,9 @@ data class PipelineOutput(val findings: List<Finding>, val health: List<Normaliz
  *   a throttled analyzer keep their order and the context snapshot of their arrival.
  * - When a throttled queue is full, the queued events and the new one are dropped and counted,
  *   the analyzer state starts again (so no machine continues over missing events), the analyzer
- *   is marked degraded and one health event is made. Nothing ever waits, so the bus is never
- *   blocked.
+ *   is marked degraded and one health event is made. When the queue is empty again, the analyzer
+ *   is throttled again, not degraded, and one health event with the state OK is made. Nothing
+ *   ever waits, so the bus is never blocked.
  * - A step that throws keeps the old state and makes no finding. After
  *   [SchedulerConfig.maxStepFailures] failures the analyzer is disabled on this SIM and one health
  *   event is made.
@@ -136,10 +141,19 @@ data class PipelineOutput(val findings: List<Finding>, val health: List<Normaliz
  *   its tick only when its queue is empty, so a tick never passes a queued event.
  * - A context read that throws counts as "not known".
  * - A monitoring gap event means events were missed, so every analyzer state, its evidence and
- *   its throttled queue are forgotten before the gap event is handled. [resetAll] does the same
- *   when the lane input queue dropped events. No machine continues over missing events.
+ *   its throttled queue are forgotten before the gap event is handled. When the lane input queue
+ *   dropped events, [resetFor] does the same for the analyzers that consume a dropped type only.
+ *   No machine continues over missing events.
  *
  * Not thread-safe: one coroutine on the dispatcher of this SIM calls it.
+ *
+ * @param deviceEventsKotlinOnly true for a live SIM lane and for a replay: a device-wide event that
+ *   is not a context event then reaches the Kotlin analyzers of this lane, and the state machines
+ *   of this lane as a state-only step (they move their state and make no finding). The other
+ *   declarative analyzers handled it on the device lane. A state machine of a SIM needs the
+ *   attach, security and registration events that the modem log cannot tie to one SIM: without
+ *   them an identity request after a normal attach would look like a request with no attach.
+ *   False (the default) gives it to every analyzer, for a test that runs one analyzer on one SIM lane.
  */
 class SimPipeline(
     val sim: SimSlot,
@@ -151,8 +165,15 @@ class SimPipeline(
     private val cpuClock: ThreadCpuClock,
     private val healthSeq: AtomicLong,
     private val callContext: CallContext = CallContext.NONE,
+    private val deviceEventsKotlinOnly: Boolean = false,
 ) {
-    private class Queued(val event: NormalizedEvent, val typeName: String, val input: StepInput)
+    /** [stateOnly]: the step moves the state of the analyzer, and its findings are not kept. */
+    private class Queued(
+        val event: NormalizedEvent,
+        val typeName: String,
+        val input: StepInput,
+        val stateOnly: Boolean = false,
+    )
 
     private class Slot(val runner: AnalyzerRunner, val budgetNs: Long) {
         var mode: AnalyzerMode = AnalyzerMode.INLINE
@@ -171,6 +192,15 @@ class SimPipeline(
         var belowConfidence: Long = 0L
         var contextResets: Long = 0L
         val minRank: Int = ActivationPlanner.rank(runner.descriptor.minConfidence)
+
+        // A Kotlin analyzer reads a SIM context, so only a SIM lane can run it.
+        val needsSimContext: Boolean = runner.compiled is CompiledKotlin
+
+        // A reporter makes findings from device-wide fan-out events, so it gets them on one lane only.
+        val reportsDeviceEvents: Boolean = (runner.compiled as? CompiledKotlin)?.analyzer is DeviceEventReporter
+
+        // A state machine of one SIM follows a procedure over events that the log may not tie to a SIM.
+        val isStateMachine: Boolean = runner.descriptor.kind == AnalyzerKind.SEQUENCE
 
         /**
          * True when the analyzer gets [event] of type [typeName]: a context event always, any
@@ -234,8 +264,14 @@ class SimPipeline(
         }
     }
 
-    /** Handles one batch of events, then runs a bounded share of the throttled work. */
-    fun onEvents(batch: List<NormalizedEvent>): PipelineOutput {
+    /**
+     * Handles one batch of events, then runs a bounded share of the throttled work.
+     *
+     * @param stateOnly the sequence numbers of the events in [batch] that are state-only copies of a
+     *   device-wide fan-out event (see [DeviceEventRouting.isStateOnlyCopy]). An analyzer that is a
+     *   [DeviceEventReporter] does not get such a copy: the reporting lane gives it the event.
+     */
+    fun onEvents(batch: List<NormalizedEvent>, stateOnly: Set<Long> = emptySet()): PipelineOutput {
         val out = Out()
         for (event in batch) {
             val typeName = EventType.of(event)?.let(EventTypeNames::nameOf)
@@ -248,17 +284,26 @@ class SimPipeline(
                 gapResets = saturatingAdd(gapResets, 1)
             }
             var input: StepInput? = null
+            val stateCopy = event.seq in stateOnly
+            // A device-wide event that is not a context event is reported one time: a declarative
+            // analyzer reported it on the device lane. This SIM lane gives it to Kotlin analyzers, and to
+            // the state machines as a state-only step, so their state of this SIM stays complete.
+            val sharedDeviceEvent = deviceEventsKotlinOnly && !sim.isDevice &&
+                event.sim == SimSlot.DEVICE.index && typeName !in CONTEXT_EVENT_TYPES
             for (slot in slots.values) {
                 if (slot.mode == AnalyzerMode.DISABLED || !slot.runner.compiled.accepts(typeName)) continue
+                val deviceCopy = sharedDeviceEvent && !slot.needsSimContext
+                if (deviceCopy && !slot.isStateMachine) continue
+                if (stateCopy && slot.reportsDeviceEvents) continue
                 if (!slot.confident(event, typeName)) {
                     slot.belowConfidence = saturatingAdd(slot.belowConfidence, 1)
                     continue
                 }
                 val stepInput = input ?: inputFor(event).also { input = it }
                 if (slot.isThrottled) {
-                    enqueue(slot, Queued(event, typeName, stepInput), out)
+                    enqueue(slot, Queued(event, typeName, stepInput, stateOnly = deviceCopy), out)
                 } else {
-                    val spent = run(slot, out, stepInput) { slot.runner.onEvent(event, typeName, stepInput) }
+                    val spent = run(slot, out, stepInput, deviceCopy) { slot.runner.onEvent(event, typeName, stepInput) }
                     slot.batchCpuNs = saturatingAdd(slot.batchCpuNs, spent)
                 }
             }
@@ -279,12 +324,30 @@ class SimPipeline(
         laneDropResets = saturatingAdd(laneDropResets, 1)
     }
 
-    private fun forgetAll() {
+    /**
+     * Forgets the state, the evidence and the throttled queue of each analyzer that consumes one of
+     * the event types [lostTypes], because the lane input queue dropped events of those types. An
+     * analyzer that consumes none of them saw every event of its types, so no machine of it
+     * continues over a gap, and it keeps its state and its memory of what it already reported. The
+     * modes, the budgets and the counters stay. The scheduler calls it at the gap: after the events
+     * from before the drop, just before the first event after it. Counted as one lane drop reset
+     * also when no analyzer consumes a lost type.
+     */
+    fun resetFor(lostTypes: Set<String>) {
         for (slot in slots.values) {
-            slot.throttledDropped = saturatingAdd(slot.throttledDropped, slot.queue.size.toLong())
-            slot.queue.clear()
-            slot.runner.reset()
+            if (lostTypes.any { slot.runner.compiled.accepts(it) }) forget(slot)
         }
+        laneDropResets = saturatingAdd(laneDropResets, 1)
+    }
+
+    private fun forgetAll() {
+        for (slot in slots.values) forget(slot)
+    }
+
+    private fun forget(slot: Slot) {
+        slot.throttledDropped = saturatingAdd(slot.throttledDropped, slot.queue.size.toLong())
+        slot.queue.clear()
+        slot.runner.reset()
     }
 
     /** True when a throttled queue holds events. */
@@ -377,7 +440,9 @@ class SimPipeline(
                 if (steps >= maxSteps) break
                 if (!slot.isThrottled) continue
                 val next = slot.queue.removeFirstOrNull() ?: continue
-                val spent = run(slot, out, next.input) { slot.runner.onEvent(next.event, next.typeName, next.input) }
+                val spent = run(slot, out, next.input, next.stateOnly) {
+                    slot.runner.onEvent(next.event, next.typeName, next.input)
+                }
                 // A throttled analyzer stays throttled. Its overruns are still counted.
                 if (spent > slot.budgetNs) slot.overruns = saturatingAdd(slot.overruns, 1)
                 steps++
@@ -385,6 +450,19 @@ class SimPipeline(
             }
             if (!progressed) break
         }
+        // A fault ends when the queue is empty, also when the overflow itself emptied it.
+        for (slot in slots.values) endQueueFault(slot, out)
+    }
+
+    /**
+     * Ends the full-queue fault of [slot] when its queue is empty: the analyzer has caught up, so it
+     * is throttled again, not degraded, and one health event with the state OK follows. A DISABLED
+     * analyzer never gets here. The analyzer never goes back to the inline lane by itself.
+     */
+    private fun endQueueFault(slot: Slot, out: Out) {
+        if (slot.mode != AnalyzerMode.DEGRADED || slot.queue.isNotEmpty()) return
+        slot.mode = AnalyzerMode.THROTTLED
+        out.health += healthEvent(slot.runner.descriptor.id, PipelineHealth.State.STATE_OK, DETAIL_QUEUE_DRAINED)
     }
 
     private fun enqueue(slot: Slot, queued: Queued, out: Out) {
@@ -403,8 +481,11 @@ class SimPipeline(
         }
     }
 
-    /** Runs one step of [slot] and returns the CPU time it took. */
-    private fun run(slot: Slot, out: Out, input: StepInput, block: () -> StepResult): Long {
+    /**
+     * Runs one step of [slot] and returns the CPU time it took. With [stateOnly] the step moves the
+     * state and its findings are not kept.
+     */
+    private fun run(slot: Slot, out: Out, input: StepInput, stateOnly: Boolean = false, block: () -> StepResult): Long {
         val cpuBefore = cpuClock.threadCpuNanos()
         val wallBefore = clock.elapsedNanos()
         val result = block()
@@ -416,11 +497,18 @@ class SimPipeline(
             // No thread CPU clock: the elapsed time is never less than the CPU time.
             (wallAfter - wallBefore).coerceAtLeast(0L)
         }
-        record(slot, result, out, input.emergencyCall, input.callActive)
+        record(slot, result, out, input.emergencyCall, input.callActive, stateOnly)
         return spent
     }
 
-    private fun record(slot: Slot, result: StepResult, out: Out, emergencyCall: Boolean, callActive: Boolean) {
+    private fun record(
+        slot: Slot,
+        result: StepResult,
+        out: Out,
+        emergencyCall: Boolean,
+        callActive: Boolean,
+        stateOnly: Boolean = false,
+    ) {
         if (result.skippedNoContext) {
             slot.skippedNoContext = saturatingAdd(slot.skippedNoContext, 1)
             slot.contextResets = saturatingAdd(slot.contextResets, result.contextResets.toLong())
@@ -453,8 +541,11 @@ class SimPipeline(
             result.findings
         }
         val quieted = result.findings.size - kept.size
-        out.findings += kept
-        slot.findings = saturatingAdd(slot.findings, kept.size.toLong())
+        // A state-only step (a device-wide event that the device lane reported) keeps no finding.
+        if (!stateOnly) {
+            out.findings += kept
+            slot.findings = saturatingAdd(slot.findings, kept.size.toLong())
+        }
         slot.droppedEmissions = saturatingAdd(slot.droppedEmissions, result.drops.size.toLong() + quieted)
         slot.unknownRateTests = saturatingAdd(slot.unknownRateTests, result.unknownRateTests.toLong())
         slot.stateResets = saturatingAdd(slot.stateResets, result.stateResets.toLong())
@@ -532,6 +623,9 @@ class SimPipeline(
 
         /** The health detail code of a throttled queue that overflowed. */
         const val DETAIL_QUEUE_FULL: String = "throttled_queue_full"
+
+        /** The health detail code of a throttled queue that is empty again after it overflowed. */
+        const val DETAIL_QUEUE_DRAINED: String = "throttled_queue_drained"
 
         /** The health detail code of an analyzer disabled after failed steps. */
         const val DETAIL_FAILURES: String = "step_failures"

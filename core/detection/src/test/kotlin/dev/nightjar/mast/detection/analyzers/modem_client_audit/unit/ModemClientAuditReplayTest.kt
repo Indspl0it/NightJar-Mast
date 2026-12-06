@@ -35,7 +35,7 @@ class ModemClientAuditReplayTest {
             val result = replayFixture(compiled, ModemClientAuditAnalyzer.ID, name)
             for (finding in result.findings) {
                 assertThat(finding.signalClass).isEqualTo(SignalClass.WEAK)
-                assertThat(finding.incidentType).isEqualTo(IncidentType.INFO_ONLY)
+                assertThat(finding.incidentType).isEqualTo(IncidentType.DEVICE_INTEGRITY)
             }
         }
     }

@@ -45,6 +45,7 @@ import nightjar.contract.v1.Confidence
 import nightjar.contract.v1.NetType
 import org.junit.Test
 import java.io.File
+import java.time.ZoneOffset
 
 /**
  * Drives the real correlator (grouper, signal classifier and merger, verdict rules and incident
@@ -106,12 +107,17 @@ class CorrelationEngineConformanceTest {
 
     @Test
     fun `uncorroborated signs stay information only`() = runTest {
-        for (single in listOf(LOCATION, LONESOME)) {
-            val correlator = Correlator(config)
-            correlator.feed(finding(single, minute = 0.0))
-            assertThat(correlator.incidents().single().verdict).isEqualTo(Verdict.INFO)
-            assertThat(correlator.manager.status.value.verdict).isEqualTo(StatusVerdict.ALL_CLEAR)
-        }
+        val lone = Correlator(config)
+        lone.feed(finding(LOCATION, minute = 0.0))
+        assertThat(lone.incidents().single().verdict).isEqualTo(Verdict.INFO)
+        assertThat(lone.manager.status.value.verdict).isEqualTo(StatusVerdict.ALL_CLEAR)
+        // A weak sign alone opens an Info incident and never a higher one: it only joins an alert-level
+        // incident that a medium or strong sign opened.
+        val weakOnly = Correlator(config)
+        weakOnly.feed(finding(LONESOME, minute = 0.0))
+        assertThat(weakOnly.incidents().single().verdict).isEqualTo(Verdict.INFO)
+        assertThat(weakOnly.manager.heldBackGroupCount()).isEqualTo(0L)
+        assertThat(weakOnly.manager.status.value.verdict).isEqualTo(StatusVerdict.ALL_CLEAR)
         // Two medium signs are suspicious; a medium and a weak one on the same tower too.
         val twoMedium = Correlator(config)
         twoMedium.feed(finding(LOCATION, minute = 0.0))
@@ -248,6 +254,7 @@ class CorrelationEngineConformanceTest {
             classify = SignalClassifier(LOOKUP)::classify,
             clock = WallClock { BASE_MS + nowNs / NS_PER_MS },
             config = incidentConfig(config),
+            zone = { ZoneOffset.UTC },
         )
 
         /** Takes [finding] as the pipeline does: the grouper first, then every changed group. */

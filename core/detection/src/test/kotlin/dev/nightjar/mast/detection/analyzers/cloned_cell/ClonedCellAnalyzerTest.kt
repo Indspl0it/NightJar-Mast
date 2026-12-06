@@ -67,7 +67,7 @@ class ClonedCellAnalyzerTest {
     )
 
     @Test
-    fun `one NCI on a second physical cell ID within the window is a strong finding`() {
+    fun `one NCI on a second physical cell ID within the window is a medium finding`() {
         val lane = Lane(analyzer)
         val first = record(BASE_NS, pci = 618, arfcn = 627_360)
         val second = record(BASE_NS + 180 * SECOND_NS, pci = 401, arfcn = 627_360)
@@ -75,7 +75,8 @@ class ClonedCellAnalyzerTest {
         val finding = lane.feed(second).single()
         assertThat(finding.reason).isEqualTo(ClonedCellAnalyzer.REASON)
         assertThat(finding.rawSeverity).isEqualTo(RawSeverity.HIGH)
-        assertThat(finding.signalClass).isEqualTo(SignalClass.STRONG)
+        // A framework can report a stale cell ID with a new physical cell ID: never STRONG alone.
+        assertThat(finding.signalClass).isEqualTo(SignalClass.MEDIUM)
         assertThat(finding.incidentType).isEqualTo(IncidentType.UNTRUSTED_TOWER)
         assertThat(finding.evidenceSeqs).containsExactly(first.seq, second.seq).inOrder()
         assertThat(finding.cellKey?.pci).isEqualTo(401)
@@ -206,6 +207,8 @@ class ClonedCellAnalyzerTest {
         assertThat(own.signals.map { Triple(it.key, it.raw, it.resolvedClass) })
             .isEqualTo(asset.signals.map { Triple(it.key, it.raw, it.resolvedClass) })
         assertThat(own.tiers).isEqualTo(asset.tiers)
+        assertThat(asset.signals.single().resolvedClass).isEqualTo(SignalClass.MEDIUM)
+        assertThat(asset.signals.single().raw).isEqualTo(RawSeverity.HIGH)
     }
 
     @Test

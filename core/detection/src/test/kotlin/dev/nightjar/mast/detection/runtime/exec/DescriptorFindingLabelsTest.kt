@@ -52,6 +52,8 @@ class DescriptorFindingLabelsTest {
             .containsExactly(IncidentType.SERVICE_DROPPED.key)
         assertThat(labels.labelFor("good_radio_deregistration", "no_such_reason")).isNull()
         assertThat(labels.labelFor("no_such_analyzer", "dereg_good_radio")).isNull()
-        assertThat(DescriptorFindingLabels.tagsOf(IncidentType.INFO_ONLY)).isEmpty()
+        assertThat(DescriptorFindingLabels.tagsOf(IncidentType.NETWORK_DOWNGRADED))
+            .containsExactly(DescriptorFindingLabels.DOWNGRADE_TAG)
+        assertThat(DescriptorFindingLabels.tagsOf(IncidentType.SIM_COMMAND)).containsExactly(IncidentType.SIM_COMMAND.key)
     }
 }

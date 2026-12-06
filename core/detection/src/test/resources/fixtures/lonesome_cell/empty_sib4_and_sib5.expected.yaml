@@ -1,6 +1,6 @@
 findings:
   - analyzer: lonesome_cell
-    version: 4
+    version: 8
     reason: sib_no_neighbours
     severity: INFO
     evidence_seqs: [2, 3]

@@ -146,12 +146,16 @@ class AnalyzerHistoryCodecsTest {
         val history = analyzer.exportHistory(state.encode())!!
         val back = LocationMismatchState.decode(history)!!
         val tower = LocationInconsistentCellState.decode(back.tower)
-        assertThat(tower.places.map { it.tower }).containsExactly(PlaceTowerId(3, "001", "01", 5L, 6L), PlaceTowerId(3, "001", "01", 5L, 7L)).inOrder()
-        assertThat(tower.places.map { it.latE7 }).containsExactly(100, 1).inOrder()
-        assertThat(tower.places.map { it.fixes }).containsExactly(3, 1).inOrder()
-        // The elapsed times are set to 0, and a place that was never reported stays never reported.
-        assertThat(tower.places.map { it.lastSeenNs }).containsExactly(0L, 0L)
-        assertThat(tower.places.map { it.reportedNs }).containsExactly(0L, LocationInconsistentCellState.NONE).inOrder()
+        // The places keep the order of the last time that each was seen: the place seen first goes first.
+        assertThat(tower.ageBased).isTrue()
+        assertThat(tower.places.map { it.tower }).containsExactly(PlaceTowerId(3, "001", "01", 5L, 7L), PlaceTowerId(3, "001", "01", 5L, 6L)).inOrder()
+        assertThat(tower.places.map { it.latE7 }).containsExactly(1, 100).inOrder()
+        assertThat(tower.places.map { it.fixes }).containsExactly(1, 3).inOrder()
+        // The time of the last sighting becomes the place in that order. A place that was never
+        // reported stays never reported. A report becomes its age (here 111 ns, rounded down to
+        // whole units of 5 minutes, so 0).
+        assertThat(tower.places.map { it.lastSeenNs }).containsExactly(0L, 1L).inOrder()
+        assertThat(tower.places.map { it.reportedNs }).containsExactly(LocationInconsistentCellState.NONE, 0L).inOrder()
         assertThat(tower.serving).isNull()
         assertThat(tower.firstEventNs).isEqualTo(LocationInconsistentCellState.NONE)
         assertThat(tower.flightNow).isFalse()

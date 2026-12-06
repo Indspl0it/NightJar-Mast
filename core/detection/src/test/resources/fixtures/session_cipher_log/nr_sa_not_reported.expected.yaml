@@ -1,8 +1,0 @@
-# T1 on 5G SA: "Received RRC Security Mode Command" with no algorithm. One session_logged
-# record with the algorithm not_reported.
-findings:
-  - analyzer: session_cipher_log
-    version: 4
-    reason: session_logged
-    severity: INFO
-    evidence_seqs: [1]

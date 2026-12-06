@@ -24,7 +24,6 @@
   <string name="finding_reason_carrier_config_changed_plain">Carrier config changed</string>
   <string name="finding_reason_oma_dm_session">OMA-DM session: opened by carrier</string>
   <string name="finding_reason_rcs_reprovision_untrusted">RCS provisioning changed: source is not the carrier</string>
-  <string name="finding_reason_cleartext_http_system_uid">Cleartext HTTP: system UID</string>
 
   <!-- Cells that copy or break the rules. -->
   <string name="finding_reason_cloned_cell">Cell ID: same ID on two channels</string>
@@ -40,9 +39,6 @@
   <string name="finding_reason_telephony_app_crash_plain">Phone service: crashed</string>
   <string name="finding_reason_restart_unseen_plain">Modem restart: while NightJar was not running</string>
 
-  <!-- Data sent by the system. -->
-  <string name="finding_reason_egress_seen">System UID egress: data sent to a server</string>
-
   <!-- SIM ID requests. -->
   <string name="finding_reason_without_attach">IMSI request: before attach</string>
   <string name="finding_reason_after_auth">IMSI request: after authentication</string>
@@ -55,7 +51,6 @@
   <string name="finding_reason_limited_service">Limited service: after IMSI request</string>
 
   <!-- Service loss. -->
-  <string name="finding_reason_no_service_good_signal">Service absent: signal strong</string>
   <string name="finding_reason_rlf_burst">Radio link failures: burst</string>
   <string name="finding_reason_sinr_collapse_high_rsrp_plain">SINR collapse: RSRP strong</string>
 
@@ -69,7 +64,6 @@
   <string name="finding_reason_rrlp_request_after_cipher">RRLP position request: after cipher (2G)</string>
 
   <!-- Cell setup. -->
-  <string name="finding_reason_no_neighbours">Neighbour list absent in SIB</string>
   <string name="finding_reason_area_code_differs">TAC/LAC: differs from neighbour cells</string>
   <string name="finding_reason_sib_no_neighbours">SIB neighbour list: empty</string>
   <string name="finding_reason_sib_flip_flop">SIB: changed repeatedly</string>
@@ -100,27 +94,18 @@
   <string name="finding_reason_network_name_malformed_plain">Network name: malformed</string>
 
   <!-- Time. -->
-  <string name="finding_reason_network_time_jump">Network time: off by more than 2 min</string>
   <string name="finding_reason_nitz_odd">NITZ: zone does not fit MCC</string>
 
   <!-- Encryption. -->
   <string name="finding_reason_null_security">Cipher: off</string>
   <string name="finding_reason_unencrypted_call">2G/3G call: cipher off</string>
-  <string name="finding_reason_session_logged_plain">Security mode: started</string>
   <string name="finding_reason_smc_without_aka">Security mode: before authentication</string>
   <!-- The first value is the algorithm before. The second value is the algorithm now. Both are tokens. -->
   <string name="finding_reason_weaker_cipher">Cipher downgrade: %1$s to %2$s</string>
   <string name="finding_reason_weaker_cipher_plain">Cipher downgrade</string>
-  <string name="finding_reason_suci_null_scheme">SUCI: null scheme</string>
-
-  <!-- Monitoring gaps. -->
-  <string name="finding_reason_diag_silent">Modem log: no data</string>
-  <string name="finding_reason_no_nas_5min">NAS messages: none for 5 min</string>
-  <string name="finding_reason_bridge_down">Root bridge: down (no modem data)</string>
-  <string name="finding_reason_lsposed_not_loaded">LSPosed module: not loaded</string>
+  <string name="finding_reason_suci_null_scheme">SIM sends its identity in clear on 5G</string>
 
   <!-- Calls. -->
-  <string name="finding_reason_silent_call_pattern">MT call: dropped before ring (repeated)</string>
   <string name="finding_reason_vowifi_untrusted">VoWiFi: unfamiliar Wi-Fi network</string>
 
   <!-- eSIM and SIM. -->
@@ -130,7 +115,6 @@
   <string name="finding_reason_sim_invalid_after_reject_plain">SIM invalid: after reject</string>
   <string name="finding_reason_denied_after_reject">Service denied: after reject cause %1$d</string>
   <string name="finding_reason_denied_after_reject_plain">Service denied: after reject</string>
-  <string name="finding_reason_denied_reject_not_seen">Service denied: reject not seen</string>
   <string name="finding_reason_identity_changed_after_outage">SIM identity changed: after service loss</string>
   <string name="finding_reason_identity_changed">SIM identity changed</string>
   <string name="finding_reason_esim_profile_change">eSIM profile changed</string>

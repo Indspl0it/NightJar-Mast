@@ -3,8 +3,10 @@
 # Framework sentinel values and secondary-cell records without a tower ID are ignored.
 # Events with an unknown confidence are never accepted (min_confidence), so unknown input
 # gives no finding.
+# The class is MEDIUM, never STRONG: a modem framework sometimes reports a stale cell ID with a new
+# physical cell ID, so one mismatch does not prove a copy. The raw severity stays HIGH.
 id: cloned_cell
-version: 3
+version: 5
 feature_id: cloned_cell
 kind: consistency
 implementation: kotlin:dev.nightjar.mast.detection.analyzers.cloned_cell.ClonedCellAnalyzer
@@ -14,7 +16,7 @@ min_confidence: MEDIUM
 default_enabled: true
 severity_out: [HIGH]
 signals:
-  - { key: cloned_cell, raw: HIGH, class: STRONG, incident_type: UNTRUSTED_TOWER }
+  - { key: cloned_cell, raw: HIGH, class: MEDIUM, incident_type: UNTRUSTED_TOWER }
 tiers: [T1, T2, T3, T4, T5]
 min_install_level: L1
 gates: [attach_window, second_sim_witness]
@@ -38,4 +40,6 @@ changelog:
   - { version: 1, date: "2026-11-22", change: "First version." }
   - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
   - { version: 3, date: "2026-11-29", change: "The analyzer gives no time deadline, because only an event can change its state. Detection logic unchanged." }
+  - { version: 4, date: "2026-12-05", change: "The signal class is MEDIUM instead of STRONG: a framework can report a stale cell ID with a new physical cell ID." }
+  - { version: 5, date: "2026-12-05", change: "The one finding per tower ID per window rule stays after a lane reset and after a restart of the phone. The reasons and the detection logic are unchanged." }
 budget_ms: 2

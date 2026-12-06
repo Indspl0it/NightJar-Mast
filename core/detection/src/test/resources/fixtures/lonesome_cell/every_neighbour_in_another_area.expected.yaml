@@ -1,6 +1,8 @@
+# The SIB4 of an LTE cell lists two neighbour area codes. Both differ from the area code of the
+# cell: one area_code_differs finding. Only decoded system information counts.
 findings:
   - analyzer: lonesome_cell
-    version: 4
+    version: 8
     reason: area_code_differs
     severity: INFO
-    evidence_seqs: [2, 3, 4]
+    evidence_seqs: [2]

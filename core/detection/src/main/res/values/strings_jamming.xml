@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="jamming_title">Service loss at strong signal</string>
-    <string name="jamming_summary">Service lost while the signal was strong</string>
+    <string name="jamming_summary">Signs of jamming while the signal was strong</string>
     <string name="jamming_innocent_outage">Network outage</string>
     <string name="jamming_innocent_building">Lift, basement or train</string>
     <string name="jamming_todo_move">Move a few metres or go outside</string>
     <string name="jamming_todo_emergency">Emergency calls work on any network</string>
     <string name="jamming_reason_sinr">High interference at strong signal (%1$d s)</string>
     <string name="jamming_reason_both">Both SIMs lost all service on a suspect cell</string>
-    <string name="jamming_learn_more">Each service loss is compared with signal strength in the minute before. Strong signal then no service can mean jamming. Airplane mode and NightJar changes do not alert.</string>
+    <string name="jamming_learn_more">NightJar counts link failures and interference at strong signal. It also checks a loss of service on both SIMs. Strong signal with these signs can mean jamming. Airplane mode and NightJar changes do not alert.</string>
     <string name="jamming_fp_note">Usual causes: network outage, no coverage (lifts, basements).</string>
     <string name="jamming_na_tier">Radio link failures not exposed on this phone. Uses service state and signal strength only.</string>
     <string name="jamming_unavailable_unsupported">Service state and signal strength not exposed on this phone</string>

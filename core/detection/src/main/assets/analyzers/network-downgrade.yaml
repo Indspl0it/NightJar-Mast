@@ -94,7 +94,7 @@ quiet_during_emergency_call: true
 severity_out: [LOW, INFO]
 signals:
   - { key: dropped_to_2g, raw: LOW, class: MEDIUM, incident_type: FORCED_2G }
-  - { key: dropped_to_3g, raw: INFO, class: WEAK, incident_type: INFO_ONLY }
+  - { key: dropped_to_3g, raw: INFO, class: WEAK, incident_type: NETWORK_DOWNGRADED }
   - key: on_2g_not_learned
     raw: LOW
     class: MEDIUM

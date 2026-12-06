@@ -110,7 +110,7 @@ class CheckFamiliesTest {
 
     @Test
     fun everyIncidentTypeThatAnyFamilyOwnsHasAFallback() {
-        val notes = setOf(IncidentType.INFO_ONLY, IncidentType.DEVICE_INTEGRITY)
+        val notes = setOf(IncidentType.DEVICE_INTEGRITY)
         for (type in IncidentType.entries - notes) {
             assertWithMessage("The incident type $type has no family.")
                 .that(CheckFamilies.BY_INCIDENT_TYPE[type]).isNotNull()
@@ -158,7 +158,7 @@ class CheckFamiliesTest {
     fun theReasonTypeDecidesForADetectorWithReasonsOfTwoFamilies() {
         val reject = finding("auth_failure_burst", IncidentType.LOCKED_OUT, SignalClass.STRONG)
         val burst = finding("auth_failure_burst", IncidentType.SIM_ID_REQUESTED, SignalClass.STRONG)
-        val note = finding("auth_failure_burst", IncidentType.INFO_ONLY, SignalClass.WEAK)
+        val note = finding("auth_failure_burst", IncidentType.DEVICE_INTEGRITY, SignalClass.WEAK)
 
         assertThat(CheckFamilies.familyOf(reject)).isEqualTo(CheckKind.SERVICE)
         assertThat(CheckFamilies.familyOf(burst)).isEqualTo(CheckKind.IDENTITY_REQUESTS)
@@ -168,9 +168,9 @@ class CheckFamiliesTest {
 
     @Test
     fun aNoteHasNoFamilyAndFlagsNoCheck() {
-        val note = finding("identity_request", IncidentType.INFO_ONLY, SignalClass.WEAK)
+        val note = finding("identity_request", IncidentType.DEVICE_INTEGRITY, SignalClass.WEAK)
 
-        assertThat(CheckFamilies.familyOf(incident(IncidentType.INFO_ONLY, listOf(note)))).isNull()
+        assertThat(CheckFamilies.familyOf(incident(IncidentType.DEVICE_INTEGRITY, listOf(note)))).isNull()
         assertThat(CheckFamilies.familyOf(incident(IncidentType.DEVICE_INTEGRITY, emptyList()))).isNull()
     }
 

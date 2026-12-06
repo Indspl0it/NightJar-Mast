@@ -3,7 +3,6 @@ package dev.nightjar.mast.detection.reasons
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import dev.nightjar.mast.detection.analyzers.crash_correlator.CrashCorrelatorAnalyzer
-import dev.nightjar.mast.detection.analyzers.pipeline_health.PipelineHealthAnalyzer
 import org.junit.Test
 
 /**
@@ -21,7 +20,7 @@ class FindingReasonCatalogTest {
 
     @Test
     fun `every reason that an analyzer class declares has a line`() {
-        val declared = CrashCorrelatorAnalyzer.REASONS + PipelineHealthAnalyzer.REASONS
+        val declared = CrashCorrelatorAnalyzer.REASONS
         assertThat(declared).isNotEmpty()
         assertThat(FindingReasonCatalog.reasons).containsAtLeastElementsIn(declared)
     }

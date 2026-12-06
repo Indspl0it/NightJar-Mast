@@ -64,9 +64,9 @@ min_confidence: MEDIUM
 default_enabled: true
 severity_out: [LOW, INFO]
 signals:
-  - { key: identity_changed_after_outage, raw: INFO, class: WEAK, incident_type: INFO_ONLY }
-  - { key: identity_changed, raw: INFO, class: WEAK, incident_type: INFO_ONLY }
-  - { key: esim_profile_change, raw: INFO, class: WEAK, incident_type: INFO_ONLY }
+  - { key: identity_changed_after_outage, raw: INFO, class: WEAK, incident_type: SIM_COMMAND }
+  - { key: identity_changed, raw: INFO, class: WEAK, incident_type: SIM_COMMAND }
+  - { key: esim_profile_change, raw: INFO, class: WEAK, incident_type: SIM_COMMAND }
   - { key: esim_profile_change_not_user, raw: LOW, class: MEDIUM, incident_type: SIM_COMMAND }
 gates: [attach_window]
 fp_note: "@string/sim_swap_fp_note"

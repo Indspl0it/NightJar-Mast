@@ -1,14 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <!-- The detector that reports a SIM that does not conceal its ID on 5G. -->
-  <string name="suci_weakness_title">SUCI null scheme</string>
-  <string name="suci_weakness_summary">SIM sends its ID on 5G unprotected</string>
+  <string name="suci_weakness_title">Identity sent in clear</string>
+  <string name="suci_weakness_summary">SIM sends its identity in clear on 5G. The SIM settings use the null scheme.</string>
   <!-- Harmless causes of a finding. -->
   <string name="suci_weakness_innocent_1">Many carriers do not conceal the SIM ID yet</string>
   <string name="suci_weakness_innocent_2">Older SIM without concealment settings</string>
   <!-- What the user can do. -->
-  <string name="suci_weakness_todo_1">Ask the carrier whether the SIM can conceal its ID on 5G</string>
-  <string name="suci_weakness_todo_2">If not, ask the carrier for a new SIM</string>
+  <string name="suci_weakness_todo_1">Ask the carrier for a SIM that conceals the identity on 5G. The carrier sets this on the SIM. NightJar cannot change it.</string>
   <!-- The usual harmless causes, shown next to a finding. -->
   <string name="suci_weakness_fp_note">Most carriers do not conceal the SIM ID yet. One result alone is not an attack.</string>
   <!-- The SIM report line for ID hiding. Unknown is never shown as off. -->

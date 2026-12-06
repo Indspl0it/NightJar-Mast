@@ -163,33 +163,45 @@ class JammingAnalyzerTest {
 
     private fun List<Finding>.reasons(): List<String> = map { it.reason }
 
+    private val suspect = clusterKeyOf(lteCell)
+
+    /** An analyzer whose incident feed says the last serving cell has an open STRONG incident. */
+    private fun strongFeed() = analyzer { _, cluster -> cluster == suspect }
+
+    /** A lane context where the other SIM (slot 1) is out of service too. */
+    private val both = ctx.copy(
+        otherSim = SimContextSummary(
+            SimSlot(1), null, null, null, null, RegistrationState.State.STATE_NO_SERVICE, roaming = false,
+        ),
+    )
+
+    /** Runs [events] on the lane of SIM 1 with both SIMs out of service and a STRONG incident on the cell. */
+    private fun reachRun(events: List<NormalizedEvent>, endS: Long? = null) =
+        run(events, endS = endS, context = both, subject = strongFeed())
+
     @Test
-    fun `the next deadline is the end of the loss time and the tick reports from then on`() {
+    fun `a loss of service alone sets no deadline and the tick reports nothing`() {
         val subject = analyzer()
         assertThat(subject.nextDeadlineNs(subject.initialState(), 0L)).isNull()
         assertThat(subject.nextDeadlineNs(byteArrayOf(1, 2, 3), 0L)).isNull()
 
+        // A single SIM that loses service after a good signal is reported by the deregistration
+        // analyzer, not here: no deadline and no finding, however long the loss lasts.
         val open = run(samples(T, T + 60, -82) + lost(T + 61)).state
-        val deadline = subject.nextDeadlineNs(open, 0L)
-        assertThat(deadline).isEqualTo((T + 61) * SECOND + JammingAnalyzer.LOSS_NS)
-        assertThat(subject.onTick(ctx, open, deadline!! - 1).findings).isEmpty()
-        assertThat(subject.onTick(ctx, open, deadline).findings.reasons())
-            .containsExactly(JammingAnalyzer.REASON_NO_SERVICE)
+        assertThat(JammingState.decode(open).loss).isNotNull()
+        assertThat(subject.nextDeadlineNs(open, 0L)).isNull()
+        assertThat(subject.nextDeadlineNs(ctx, open, 0L)).isNull()
+        assertThat(subject.onTick(ctx, open, (T + 61) * SECOND + JammingAnalyzer.REACH_LOSS_NS).findings).isEmpty()
+        assertThat(subject.onTick(ctx, open, (T + 6000) * SECOND).findings).isEmpty()
     }
 
     @Test
     fun `the reach finding sets a deadline on the lower lane while the other SIM is out of service`() {
-        val suspect = clusterKeyOf(lteCell)
-        val strong = analyzer { _, cluster -> cluster == suspect }
-        val both = ctx.copy(
-            otherSim = SimContextSummary(
-                SimSlot(1), null, null, null, null, RegistrationState.State.STATE_NO_SERVICE, roaming = false,
-            ),
-        )
-        // A poor signal history: no "no service" finding, only the reach finding can come.
+        val strong = strongFeed()
+        // A poor signal history: the reach finding does not need a good history.
         val open = run(samples(T, T + 60, -116) + lost(T + 61), context = both, subject = strong).state
         val deadline = strong.nextDeadlineNs(both, open, 0L)
-        assertThat(deadline).isEqualTo((T + 61) * SECOND + JammingAnalyzer.LOSS_NS)
+        assertThat(deadline).isEqualTo((T + 61) * SECOND + JammingAnalyzer.REACH_LOSS_NS)
         assertThat(strong.nextDeadlineNs(open, 0L)).isNull()
         assertThat(strong.onTick(both, open, deadline!!).findings.reasons())
             .containsExactly(JammingAnalyzer.REASON_REACH)
@@ -202,86 +214,61 @@ class JammingAnalyzerTest {
     }
 
     @Test
-    fun `a good RSRP median for 60 seconds and 20 seconds without service gives no_service_good_signal`() {
-        val loss = lost(T + 61)
-        val events = samples(T, T + 60, -82) + loss
-        assertThat(run(events, endS = T + 75).findings).isEmpty()
-        val found = run(events, endS = T + 81).findings
-        assertThat(found.reasons()).containsExactly(JammingAnalyzer.REASON_NO_SERVICE)
-        val finding = found.single()
-        assertThat(finding.signalClass).isEqualTo(SignalClass.MEDIUM)
-        assertThat(finding.rawSeverity).isEqualTo(RawSeverity.LOW)
-        assertThat(finding.incidentType).isEqualTo(IncidentType.SERVICE_DROPPED)
-        assertThat(finding.tsElapsedNs).isEqualTo((T + 61) * SECOND)
-        assertThat(finding.evidenceSeqs).contains(loss.seq)
-        assertThat(finding.tags).contains(JammingAnalyzer.TAG_RSRP_MEDIAN + -82)
-        assertThat(finding.clusterKey).isEqualTo(clusterKeyOf(lteCell))
-        // Once a loss.
-        assertThat(run(events, endS = T + 600).findings).hasSize(1)
+    fun `a single SIM without service after a good signal gives no finding of this analyzer`() {
+        val events = samples(T, T + 60, -82) + lost(T + 61)
+        assertThat(run(events, endS = T + 81).findings).isEmpty()
+        assertThat(run(events, endS = T + 600).findings).isEmpty()
+        // The other SIM has service: still nothing.
+        val otherOk = ctx.copy(
+            otherSim = SimContextSummary(
+                SimSlot(1), null, null, null, null, RegistrationState.State.STATE_REGISTERED_HOME, roaming = false,
+            ),
+        )
+        assertThat(run(events, endS = T + 600, context = otherOk, subject = strongFeed()).findings).isEmpty()
+        assertThat(JammingAnalyzer.REASONS)
+            .containsExactly(
+                JammingAnalyzer.REASON_RLF_BURST,
+                JammingAnalyzer.REASON_SINR,
+                JammingAnalyzer.REASON_REACH,
+            )
+            .inOrder()
     }
 
     @Test
-    fun `the good threshold is -100 dBm on LTE and -105 dBm on NR, and a mixed history uses LTE`() {
-        assertThat(run(samples(T, T + 60, -100) + lost(T + 61), endS = T + 80).findings).hasSize(1)
-        assertThat(run(samples(T, T + 60, -101) + lost(T + 61), endS = T + 80).findings).isEmpty()
-        assertThat(run(samples(T, T + 60, -104, cell = nrCell) + lost(T + 61), endS = T + 80).findings).hasSize(1)
-        assertThat(run(samples(T, T + 60, -106, cell = nrCell) + lost(T + 61), endS = T + 80).findings).isEmpty()
-        val mixed = samples(T, T + 30, -103, cell = nrCell) + samples(T + 32, T + 60, -103)
-        assertThat(run(mixed + lost(T + 61), endS = T + 80).findings).isEmpty()
+    fun `the good history threshold is -100 dBm on LTE and -105 dBm on NR, and a mixed history uses LTE`() {
+        fun burst(history: List<NormalizedEvent>) =
+            run(history + rlf(T + 100) + rlf(T + 110) + rlf(T + 120)).findings
+        assertThat(burst(samples(T + 60, T + 120, -100))).hasSize(1)
+        assertThat(burst(samples(T + 60, T + 120, -101))).isEmpty()
+        assertThat(burst(samples(T + 60, T + 120, -104, cell = nrCell))).hasSize(1)
+        assertThat(burst(samples(T + 60, T + 120, -106, cell = nrCell))).isEmpty()
+        val mixed = samples(T + 60, T + 90, -103, cell = nrCell) + samples(T + 92, T + 120, -103)
+        assertThat(burst(mixed)).isEmpty()
     }
 
     @Test
-    fun `searching counts as a loss, emergency-only does not, and a short loss or unknown state gives nothing`() {
-        val history = samples(T, T + 60, -85)
-        assertThat(run(history + reg(T + 61, RegistrationState.State.STATE_SEARCHING), endS = T + 80).findings)
-            .hasSize(1)
-        assertThat(run(history + reg(T + 61, RegistrationState.State.STATE_EMERGENCY_ONLY), endS = T + 200).findings)
-            .isEmpty()
-        // A fall from emergency-only to no service is a loss.
-        val fall = history + reg(T + 55, RegistrationState.State.STATE_EMERGENCY_ONLY) + lost(T + 61)
-        assertThat(run(fall, endS = T + 80).findings).hasSize(1)
-        // Service back after 10 seconds.
-        assertThat(
-            run(history + lost(T + 61) + reg(T + 71, RegistrationState.State.STATE_REGISTERED_HOME), endS = T + 200)
-                .findings,
-        ).isEmpty()
-        // An unknown state, or a report below MEDIUM, ends the loss.
-        assertThat(
-            run(history + lost(T + 61) + reg(T + 65, RegistrationState.State.STATE_UNSPECIFIED), endS = T + 200)
-                .findings,
-        ).isEmpty()
-        assertThat(
-            run(
-                history + lost(T + 61) + reg(
-                    T + 65,
-                    RegistrationState.State.STATE_NO_SERVICE,
-                    Confidence.CONFIDENCE_LOW,
-                ),
-                endS = T + 200,
-            ).findings,
-        ).isEmpty()
-        assertThat(
-            run(
-                history + reg(T + 61, RegistrationState.State.STATE_NO_SERVICE, Confidence.CONFIDENCE_LOW),
-                endS = T + 200,
-            ).findings,
-        ).isEmpty()
-    }
-
-    @Test
-    fun `a poor, short or missing signal history is not a good history`() {
-        // Both SIMs in a coverage hole: the history is poor, so this analyzer reports nothing.
-        assertThat(run(samples(T, T + 60, -116) + lost(T + 61), endS = T + 200).findings).isEmpty()
-        assertThat(run(listOf(sample(T + 55, -80), sample(T + 58, -80), lost(T + 61)), endS = T + 200).findings)
-            .isEmpty()
-        assertThat(run(listOf(lost(T + 61)), endS = T + 200).findings).isEmpty()
+    fun `a poor, short, old or missing signal history gives no burst`() {
+        fun burst(history: List<NormalizedEvent>) =
+            run(history + rlf(T + 100) + rlf(T + 110) + rlf(T + 120)).findings
+        assertThat(burst(samples(T + 60, T + 120, -116))).isEmpty()
+        assertThat(burst(listOf(sample(T + 115, -80), sample(T + 118, -80)))).isEmpty()
+        assertThat(burst(emptyList())).isEmpty()
         // Samples older than 60 seconds do not count.
-        assertThat(run(samples(T, T + 30, -80) + lost(T + 100), endS = T + 200).findings).isEmpty()
+        assertThat(burst(samples(T, T + 30, -80))).isEmpty()
         // Absent values and samples of the other SIM do not count.
-        val absent = (T..T + 60 step 5).map { sample(it, Int.MIN_VALUE) }
-        assertThat(run(absent + lost(T + 61), endS = T + 200).findings).isEmpty()
-        val otherSim = (T..T + 60 step 5).map { sample(it, -80, sim = 1) }
-        assertThat(run(otherSim + lost(T + 61), endS = T + 200).findings).isEmpty()
+        assertThat(burst((T + 60..T + 120 step 5).map { sample(it, Int.MIN_VALUE) })).isEmpty()
+        assertThat(burst((T + 60..T + 120 step 5).map { sample(it, -80, sim = 1) })).isEmpty()
+    }
+
+    @Test
+    fun `a 2G or 3G serving cell clears the LTE history so an old good signal does not explain a burst`() {
+        val gsm = lteCell.copy(net_type = NetType.NET_TYPE_GSM, cell_id = 1001L, pci = null, arfcn = null)
+        val history = samples(T + 60, T + 100, -82)
+        val afterGsm = history + sample(T + 105, Int.MIN_VALUE, cell = gsm) + rlf(T + 110) + rlf(T + 115) + rlf(T + 120)
+        assertThat(run(afterGsm).findings).isEmpty()
+        // The control: the same burst with no 2G cell between is reported.
+        assertThat(run(history + rlf(T + 110) + rlf(T + 115) + rlf(T + 120)).findings.reasons())
+            .containsExactly(JammingAnalyzer.REASON_RLF_BURST)
     }
 
     @Test
@@ -289,7 +276,10 @@ class JammingAnalyzerTest {
         val found = run(samples(T, T + 12, -80, everyS = 1, sinr = -3)).findings
         assertThat(found.reasons()).containsExactly(JammingAnalyzer.REASON_SINR)
         val finding = found.single()
-        assertThat(finding.signalClass).isEqualTo(SignalClass.MEDIUM)
+        // Interference alone is ordinary at a cell edge: it supports other signals and never raises one.
+        assertThat(finding.signalClass).isEqualTo(SignalClass.CORROBORATION)
+        assertThat(finding.rawSeverity).isEqualTo(RawSeverity.LOW)
+        assertThat(finding.incidentType).isEqualTo(IncidentType.SERVICE_DROPPED)
         assertThat(finding.formatArgs).containsExactly(FindingFormatArg.Count(10))
         assertThat(finding.tsElapsedNs).isEqualTo((T + 10) * SECOND)
         assertThat(run(samples(T, T + 9, -80, everyS = 1, sinr = -3)).findings).isEmpty()
@@ -324,16 +314,21 @@ class JammingAnalyzerTest {
     @Test
     fun `airplane mode and the two minutes after a radio change give nothing`() {
         val history = samples(T, T + 200, -82)
+        // The control: the loss of both SIMs on a suspect cell is reported.
+        assertThat(reachRun(history + lost(T + 61), endS = T + 400).findings.reasons())
+            .containsExactly(JammingAnalyzer.REASON_REACH)
         assertThat(
-            run(history + airplane(T + 60, true) + lost(T + 61) + airplane(T + 150, false), endS = T + 400).findings,
+            reachRun(history + airplane(T + 60, true) + lost(T + 61) + airplane(T + 150, false), endS = T + 400)
+                .findings,
         ).isEmpty()
         // A radio change during the loss blocks it.
-        assertThat(run(history + lost(T + 61) + airplane(T + 70, true), endS = T + 400).findings).isEmpty()
+        assertThat(reachRun(history + lost(T + 61) + airplane(T + 70, true), endS = T + 400).findings).isEmpty()
         // A loss 61 seconds after a radio change is blocked; one 131 seconds after it is not.
         val settled = listOf(airplane(T - 1, false)) + history
-        assertThat(run(settled + lost(T + 61), endS = T + 400).findings).isEmpty()
+        assertThat(reachRun(settled + lost(T + 61), endS = T + 400).findings).isEmpty()
         assertThat(
-            run(settled.filter { it.ts_elapsed_ns <= (T + 130) * SECOND } + lost(T + 131), endS = T + 400).findings,
+            reachRun(settled.filter { it.ts_elapsed_ns <= (T + 130) * SECOND } + lost(T + 131), endS = T + 400)
+                .findings,
         ).hasSize(1)
         // The SINR signature is not reported while the radio is off.
         assertThat(run(listOf(airplane(T - 1, true)) + samples(T, T + 20, -80, everyS = 1, sinr = -3)).findings)
@@ -344,7 +339,7 @@ class JammingAnalyzerTest {
     fun `every fixture gives the expected findings`() {
         val all = fixtures(fixtureDir(JammingAnalyzer.ID))
         assertThat(all.map { it.name }).containsAtLeast(
-            "no_service_good_signal",
+            "single_sim_loss_good_signal",
             "rlf_burst_good_signal",
             "sinr_collapse_high_rsrp",
             "normal_day_short_dropout",
@@ -375,14 +370,15 @@ class JammingAnalyzerTest {
     fun `a SIM change, a monitoring gap and a missing SIM give no loss of service finding`() {
         val history = samples(T, T + 200, -82)
         // The control: the same loss with nothing before it is reported.
-        assertThat(run(history + lost(T + 201), endS = T + 230).findings).hasSize(1)
+        assertThat(reachRun(history + lost(T + 201), endS = T + 270).findings).hasSize(1)
         // A SIM change or a gap during the loss blocks it.
-        assertThat(run(history + lost(T + 201) + simChanged(T + 205), endS = T + 400).findings).isEmpty()
-        assertThat(run(history + lost(T + 201) + gap(T + 215), endS = T + 400).findings).isEmpty()
+        assertThat(reachRun(history + lost(T + 201) + simChanged(T + 205), endS = T + 400).findings).isEmpty()
+        assertThat(reachRun(history + lost(T + 201) + gap(T + 215), endS = T + 400).findings).isEmpty()
         // A loss in the two minutes after a SIM change or a gap is blocked; the SIM change of the other SIM is not.
-        assertThat(run(history + simChanged(T + 190) + lost(T + 201), endS = T + 400).findings).isEmpty()
-        assertThat(run(history + gap(T + 190) + lost(T + 201), endS = T + 400).findings).isEmpty()
-        assertThat(run(history + simChanged(T + 190, sim = 1) + lost(T + 201), endS = T + 400).findings).hasSize(1)
+        assertThat(reachRun(history + simChanged(T + 190) + lost(T + 201), endS = T + 400).findings).isEmpty()
+        assertThat(reachRun(history + gap(T + 190) + lost(T + 201), endS = T + 400).findings).isEmpty()
+        assertThat(reachRun(history + simChanged(T + 190, sim = 1) + lost(T + 201), endS = T + 400).findings)
+            .hasSize(1)
         // A registration record that says no SIM is present is not a loss of service.
         val noSim = base(T + 201).copy(
             registration_state = RegistrationState(
@@ -391,7 +387,7 @@ class JammingAnalyzerTest {
                 sim_present = false,
             ),
         )
-        assertThat(run(history + noSim, endS = T + 400).findings).isEmpty()
+        assertThat(reachRun(history + noSim, endS = T + 400).findings).isEmpty()
         // The burst and the SINR counters start over after a gap.
         val burst = listOf(rlf(T + 150), rlf(T + 160), gap(T + 170), rlf(T + 180))
         assertThat(run(history + burst, endS = T + 400).findings).isEmpty()
@@ -403,60 +399,51 @@ class JammingAnalyzerTest {
     fun `a NightJar action in the journal blocks the loss, a drift report does not`() {
         val history = samples(T, T + 300, -82)
         assertThat(
-            run(history + journal(T + 40, EnforcementEvent.Phase.PHASE_COMMITTED) + lost(T + 61), endS = T + 400)
+            reachRun(history + journal(T + 40, EnforcementEvent.Phase.PHASE_COMMITTED) + lost(T + 61), endS = T + 400)
                 .findings,
         ).isEmpty()
         // An open transaction with no end yet.
         assertThat(
-            run(history + journal(T + 10, EnforcementEvent.Phase.PHASE_BEGIN) + lost(T + 200), endS = T + 290).findings,
+            reachRun(history + journal(T + 10, EnforcementEvent.Phase.PHASE_BEGIN) + lost(T + 200), endS = T + 290)
+                .findings,
         ).isEmpty()
         assertThat(
-            run(history + journal(T + 40, EnforcementEvent.Phase.PHASE_DRIFT) + lost(T + 61), endS = T + 400).findings,
+            reachRun(history + journal(T + 40, EnforcementEvent.Phase.PHASE_DRIFT) + lost(T + 61), endS = T + 400)
+                .findings,
         ).hasSize(1)
     }
 
     @Test
     fun `every SIM out of service on a cell with an open STRONG incident gives all_sims_lost_service_suspect_cell`() {
-        val suspect = clusterKeyOf(lteCell)
-        val strong = analyzer { _, cluster -> cluster == suspect }
-        val both = ctx.copy(
-            otherSim = SimContextSummary(
-                SimSlot(1),
-                null,
-                null,
-                null,
-                null,
-                RegistrationState.State.STATE_NO_SERVICE,
-                roaming = false,
-            ),
-        )
+        val strong = strongFeed()
         val events = samples(T, T + 60, -82) + lost(T + 61)
-        val found = run(events, endS = T + 80, context = both, subject = strong).findings
-        assertThat(found.reasons())
-            .containsExactly(JammingAnalyzer.REASON_NO_SERVICE, JammingAnalyzer.REASON_REACH)
-            .inOrder()
-        val reach = found.last()
+        // 59 s without service is too short; 60 s is the minimum, the same as the deregistration analyzer.
+        assertThat(run(events, endS = T + 120, context = both, subject = strong).findings).isEmpty()
+        val found = run(events, endS = T + 121, context = both, subject = strong).findings
+        assertThat(found.reasons()).containsExactly(JammingAnalyzer.REASON_REACH)
+        val reach = found.single()
         assertThat(reach.rawSeverity).isEqualTo(RawSeverity.HIGH)
-        assertThat(reach.signalClass).isEqualTo(SignalClass.MEDIUM)
+        // It supports the deregistration finding and never opens an incident alone.
+        assertThat(reach.signalClass).isEqualTo(SignalClass.CORROBORATION)
         assertThat(found.map { it.clusterKey }.toSet()).containsExactly(suspect)
         // It does not need a good history.
-        val poor = run(samples(T, T + 60, -116) + lost(T + 61), endS = T + 80, context = both, subject = strong)
+        val poor = run(samples(T, T + 60, -116) + lost(T + 61), endS = T + 130, context = both, subject = strong)
             .findings
         assertThat(poor.reasons()).containsExactly(JammingAnalyzer.REASON_REACH)
         // The other SIM still has service, no STRONG incident, no incident feed, or the higher SIM slot.
         val otherOk = both.copy(
             otherSim = both.otherSim!!.copy(registrationState = RegistrationState.State.STATE_EMERGENCY_ONLY),
         )
-        assertThat(run(events, endS = T + 80, context = otherOk, subject = strong).findings.reasons())
+        assertThat(run(events, endS = T + 130, context = otherOk, subject = strong).findings.reasons())
             .doesNotContain(JammingAnalyzer.REASON_REACH)
-        assertThat(run(events, endS = T + 80, context = both, subject = analyzer { _, _ -> false }).findings.reasons())
+        assertThat(run(events, endS = T + 130, context = both, subject = analyzer { _, _ -> false }).findings.reasons())
             .doesNotContain(JammingAnalyzer.REASON_REACH)
-        assertThat(run(events, endS = T + 80, context = both, subject = analyzer(null)).findings.reasons())
+        assertThat(run(events, endS = T + 130, context = both, subject = analyzer(null)).findings.reasons())
             .doesNotContain(JammingAnalyzer.REASON_REACH)
         assertThat(
             run(
                 events,
-                endS = T + 80,
+                endS = T + 130,
                 context = both,
                 subject = analyzer { _, _ -> throw IllegalStateException("feed") },
             ).findings.reasons(),
@@ -477,8 +464,7 @@ class JammingAnalyzerTest {
         val higherEvents = (T..T + 60 step 5)
             .map { sample(it, -82, sim = 1) } + base(T + 61, sim = 1)
             .copy(registration_state = RegistrationState(state = RegistrationState.State.STATE_NO_SERVICE, sim_present = true))
-        assertThat(run(higherEvents, endS = T + 80, context = higher, subject = strong).findings.reasons())
-            .containsExactly(JammingAnalyzer.REASON_NO_SERVICE)
+        assertThat(run(higherEvents, endS = T + 130, context = higher, subject = strong).findings).isEmpty()
         // The feed adapter needs an open incident on the cluster.
         assertThat(JammingAnalyzer.strongOpenOn(emptyList(), lteCell, suspect!!)).isFalse()
         assertThat(JammingAnalyzer.strongOpenOn(emptyList(), null, Finding.NO_CLUSTER)).isFalse()
@@ -514,6 +500,15 @@ class JammingAnalyzerTest {
         assertThat(AnalyzerDescriptorYaml.decode(JammingDescriptor.YAML)).isEqualTo(asset)
         assertThat(analyzer().meta.requires).isEqualTo(asset.requires.all.toSet())
         assertThat(asset.signals.map { it.key }).containsExactlyElementsIn(JammingAnalyzer.REASONS)
+        // The single-SIM loss reason moved to the deregistration analyzer, and interference alone
+        // is corroboration.
+        assertThat(asset.signals.map { it.key }).doesNotContain("no_service_good_signal")
+        assertThat(asset.signals.single { it.key == JammingAnalyzer.REASON_SINR }.resolvedClass)
+            .isEqualTo(SignalClass.CORROBORATION)
+        assertThat(asset.signals.single { it.key == JammingAnalyzer.REASON_REACH }.resolvedClass)
+            .isEqualTo(SignalClass.CORROBORATION)
+        assertThat(JammingAnalyzer.REACH_LOSS_NS).isEqualTo(60_000_000_000L)
+        assertThat(asset.version).isEqualTo(JammingAnalyzer.VERSION)
     }
 
     @Test

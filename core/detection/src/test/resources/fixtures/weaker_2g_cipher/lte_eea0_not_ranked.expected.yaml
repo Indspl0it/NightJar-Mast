@@ -1,0 +1,3 @@
+# EEA2 on one LTE cell, then EEA0 on another cell of the same network. The 4G branch is removed:
+# the null cipher analyzer reports EEA0, so this analyzer gives no finding.
+findings: []

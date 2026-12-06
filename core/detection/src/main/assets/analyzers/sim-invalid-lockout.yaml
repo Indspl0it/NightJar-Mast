@@ -11,13 +11,11 @@
 #                              services not allowed). Medium, never Strong: limited service with
 #                              good signal has more harmless causes than a Strong signal allows.
 #   denied_after_reject        an other reject cause, then the denied or limited state. Weak.
-#   denied_reject_not_seen     the denied or limited state with good signal, but no modem reject
-#                              data is available (firmware-only phones). Weak, information only.
-#                              It never notifies and never opens a lockout incident.
 #   The descriptor format has one title and summary for all reasons, so the strings do not name
 #   the reject cause.
 # - No finding (never raise):
-#   a reject that is integrity protected (the real network sent it, usually for a billing or
+#   a denied or limited state with no reject before it (a missing reject event, for example on a
+#   firmware-only phone, is not a lockout), a reject that is integrity protected (the real network sent it, usually for a billing or
 #   subscription problem), a move to NO_SERVICE or SEARCHING (loss of coverage, not a lockout),
 #   a state change in the 60 seconds after a SIM change (SimChanged) or after a radio power
 #   change (RadioPowerChanged, for example airplane mode), and a state change in the 60 seconds
@@ -33,10 +31,10 @@
 # - Inputs: the registration state (design labels obs.fw.service_state and
 #   obs.qmi.nas.serving_system) is obs.reg.state. The signal (design label obs.fw.signal) is
 #   obs.cell.signal. The optional reject source (design label obs.qmi.nas.reject) is
-#   obs.nas.reject. Without obs.nas.reject only denied_reject_not_seen can occur.
+#   obs.nas.reject. Without obs.nas.reject this detector gives no finding.
 # - A finding feeds the recovery action for a locked-out SIM.
 id: sim_invalid_lockout
-version: 3
+version: 4
 feature_id: sim_invalid_lockout
 kind: sequence
 implementation: kotlin:dev.nightjar.mast.detection.analyzers.sim_invalid_lockout.SimInvalidLockoutAnalyzer
@@ -56,9 +54,7 @@ min_install_level: L1
 tiers: [T1, T2, T3, T4, T5]
 # The states and transitions show the main path for one SIM. The Kotlin analyzer owns the full
 # logic. Guard expressions cannot give these checks, so only the analyzer does them: the RSRP of
-# the 60 seconds before the state change, the enforcement journal, the SIM slot, and the
-# firmware-only reason denied_reject_not_seen (it needs the knowledge that obs.nas.reject is
-# missing).
+# the 60 seconds before the state change, the enforcement journal and the SIM slot.
 states: [idle, sim_invalid_reject, other_reject, locked_out]
 transitions:
   - { from: idle, on: RejectReceived, if: "!event.protected && (event.cause == 3 || event.cause == 6 || event.cause == 7 || event.cause == 8)", to: sim_invalid_reject }
@@ -79,11 +75,10 @@ consumes: [RejectReceived, RegistrationState, CellObserved, SimChanged, RadioPow
 min_confidence: MEDIUM
 default_enabled: true
 quiet_during_emergency_call: true
-severity_out: [HIGH, LOW, INFO]
+severity_out: [HIGH, LOW]
 signals:
   - { key: sim_invalid_after_reject, raw: HIGH, class: MEDIUM, incident_type: LOCKED_OUT }
   - { key: denied_after_reject, raw: LOW, class: WEAK, incident_type: LOCKED_OUT }
-  - { key: denied_reject_not_seen, raw: INFO, class: WEAK, incident_type: INFO_ONLY }
 gates: [attach_window, roaming_foreign_plmn, second_sim_witness]
 fp_note: "@string/sim_invalid_lockout_fp_note"
 strings:
@@ -103,4 +98,5 @@ changelog:
   - { version: 1, date: "2026-11-22", change: "First version." }
   - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
   - { version: 3, date: "2026-11-29", change: "The analyzer is quiet during an emergency call (quiet_during_emergency_call). It no longer needs the emergency context or the emergency session gate. Detection logic otherwise unchanged. The analyzer gives no time deadline." }
+  - { version: 4, date: "2026-12-05", change: "The reason denied_reject_not_seen is removed: a missing reject event is not a lockout, so it gives no finding." }
 budget_ms: 2

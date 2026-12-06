@@ -12,6 +12,7 @@ import dev.nightjar.mast.core.api.model.detection.SimContext
 import dev.nightjar.mast.dal.api.capability.CapabilityId
 import dev.nightjar.mast.dal.api.plugin.CORE_API_LEVEL
 import dev.nightjar.mast.dal.api.plugin.PluginMeta
+import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.detection.analyzers.common.AnalyzerSupport.rank
 import nightjar.contract.v1.Confidence
 import nightjar.contract.v1.ModemClientSeen
@@ -106,10 +107,11 @@ class ModemClientAuditAnalyzer @Inject constructor() : Analyzer {
     ): Finding = Finding(
         analyzerId = ID,
         analyzerVersion = VERSION,
-        sim = ctx.sim,
+        // A device-wide event (SIM -1) is about the device, so the finding says so, not "SIM 1".
+        sim = if (event.sim == DEVICE_SIM) SimSlot.DEVICE else ctx.sim,
         rawSeverity = RawSeverity.INFO,
         signalClass = SignalClass.WEAK,
-        incidentType = IncidentType.INFO_ONLY,
+        incidentType = IncidentType.DEVICE_INTEGRITY,
         reason = reason,
         signalKey = "$ID.$reason",
         phenomenon = "$ID.$reason",

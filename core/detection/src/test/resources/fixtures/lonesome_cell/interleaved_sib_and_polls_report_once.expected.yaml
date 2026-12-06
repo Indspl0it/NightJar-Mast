@@ -3,7 +3,7 @@
 # The SIB check keeps its own reported cells, so the polls do not reset it: still one finding.
 findings:
   - analyzer: lonesome_cell
-    version: 4
+    version: 8
     reason: sib_no_neighbours
     severity: INFO
     evidence_seqs: [2, 3]

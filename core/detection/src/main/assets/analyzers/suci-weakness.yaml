@@ -12,6 +12,9 @@
 #     Unknown is never "off" and never "on".
 # - A SimChanged event of this SIM starts a new SIM load, which can report again. A device-wide
 #   event never counts.
+# - The report is history: it is kept as an age after a monitoring gap, after the bridge connects
+#   again (it reads the SIM again) and after a restart of the phone, so the same report does not
+#   come again. It holds back a repeat for 24 hours; a SIM change ends it at once.
 # - min_confidence is MEDIUM: the input comes from QMI and the framework, never OTA. SimChanged is a
 #   context event and always reaches the analyzer.
 # - The move off 5G standalone (reason sa_pushed_to_nsa, quiet during any call) is a check of the
@@ -19,7 +22,7 @@
 # - Inputs: obs.sim.suci_profile (design label obs.qmi.uim.suci_calc_info) gives SuciProvisioning.
 #   Without it the analyzer does not run and the SIM report shows "ID hiding: unknown".
 id: suci_weakness
-version: 4
+version: 5
 feature_id: network_downgrade
 kind: consistency
 implementation: kotlin:dev.nightjar.mast.detection.analyzers.suci_weakness.SuciWeaknessAnalyzer
@@ -41,14 +44,14 @@ min_confidence: MEDIUM
 default_enabled: true
 severity_out: [INFO]
 signals:
-  - { key: suci_null_scheme, raw: INFO, class: WEAK, incident_type: INFO_ONLY }
+  - { key: suci_null_scheme, raw: INFO, class: WEAK, incident_type: SIM_ID_REQUESTED }
 gates: []
 fp_note: "@string/suci_weakness_fp_note"
 strings:
   title: "@string/suci_weakness_title"
   summary: "@string/suci_weakness_summary"
   innocentCauses: ["@string/suci_weakness_innocent_1", "@string/suci_weakness_innocent_2"]
-  whatToDo: ["@string/suci_weakness_todo_1", "@string/suci_weakness_todo_2"]
+  whatToDo: ["@string/suci_weakness_todo_1"]
 sources:
   - ref: "3GPP TS 33.501, subscription concealed identifier (SUCI): null scheme, Profile A and Profile B"
   - ref: "3GPP TS 31.102, EF SUCI_Calc_Info in the USIM 5GS directory"
@@ -58,3 +61,4 @@ changelog:
   - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
   - { version: 3, date: "2026-11-29", change: "The analyzer no longer keeps its own call window. The runner leaves out the sa_pushed_to_nsa finding during a call and during an emergency call (quiet_during_call, quiet_during_emergency_call). The analyzer follows the network downgrade switch." }
   - { version: 4, date: "2026-11-30", change: "The move off 5G standalone (sa_pushed_to_nsa) moved to the network type downgrade detector. This analyzer keeps the null scheme report." }
+  - { version: 5, date: "2026-12-05", change: "The null scheme report is a row of the type SIM_ID_REQUESTED. It stays after a monitoring gap, after the bridge connects again and after a restart of the phone, so the same report does not come again; it holds back a repeat for 24 hours, and a SIM change ends it." }

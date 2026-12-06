@@ -21,8 +21,9 @@ import dev.nightjar.mast.core.api.read.CheckKind
  * its strongest finding ([familyOf]). A stored incident can have no findings loaded. Then the
  * incident type decides ([BY_INCIDENT_TYPE]).
  *
- * An incident of the type "information only" or "integrity" has no family. It is a note. The status
- * screen shows it in the timeline and never flags a check for it.
+ * An incident of the type "integrity" has no family. It is a note. The status screen shows it in the
+ * timeline and never flags a check for it. An incident of the verdict Info keeps the family of its
+ * type, and the status screen never flags a check for the verdict Info.
  */
 object CheckFamilies {
 
@@ -33,7 +34,6 @@ object CheckFamilies {
             "unciphered_call",
             "smc_without_aka",
             "weaker_2g_cipher",
-            "session_cipher_log",
         ),
         CheckKind.NETWORK_TYPE to listOf(
             "network_downgrade",
@@ -56,7 +56,6 @@ object CheckFamilies {
             "nfw_location_log",
             "ni_supl_init",
             "rrlp_outside_emergency",
-            "silent_call",
         ),
         CheckKind.CELL_IDENTITY to listOf(
             "cloned_cell",
@@ -67,7 +66,6 @@ object CheckFamilies {
             "network_name_anomaly",
             "short_lived_cell",
             "sib_flip_flop",
-            "nitz_jump",
             "time_jump",
         ),
         CheckKind.SERVICE to listOf(
@@ -86,8 +84,6 @@ object CheckFamilies {
         CheckKind.MODEM to listOf(
             "crash_correlator",
             "modem_client_audit",
-            "pipeline_health",
-            "egress_observation",
         ),
     )
 
@@ -107,6 +103,7 @@ object CheckFamilies {
     val BY_INCIDENT_TYPE: Map<IncidentType, CheckKind> = mapOf(
         IncidentType.ENCRYPTION_OFF to CheckKind.ENCRYPTION,
         IncidentType.FORCED_2G to CheckKind.NETWORK_TYPE,
+        IncidentType.NETWORK_DOWNGRADED to CheckKind.NETWORK_TYPE,
         IncidentType.SIM_ID_REQUESTED to CheckKind.IDENTITY_REQUESTS,
         IncidentType.LOCATION_REQUESTED to CheckKind.LOCATION_REQUESTS,
         IncidentType.UNTRUSTED_TOWER to CheckKind.CELL_IDENTITY,
@@ -136,11 +133,11 @@ object CheckFamilies {
      * The family of [incident], or null for a note that no family owns.
      *
      * The incident has the family of its strongest finding (the newest one on a tie). With no finding
-     * of a listed analyzer, the incident type decides. An incident of type "information only" or
-     * "integrity" is a note and has no family.
+     * of a listed analyzer, the incident type decides. An incident of type "integrity" is a note and
+     * has no family.
      */
     fun familyOf(incident: Incident): CheckKind? {
-        if (incident.type == IncidentType.INFO_ONLY || incident.type == IncidentType.DEVICE_INTEGRITY) return null
+        if (incident.type == IncidentType.DEVICE_INTEGRITY) return null
         val deciding = incident.signals
             .filter { familyOf(it) != null }
             .maxWithOrNull(

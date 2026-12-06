@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <!-- Shown while a baseline learns. The number is the count of days with data so far. -->
-  <string name="baselines_learning">Baseline: learning (%1$d of 7 days)</string>
+  <!-- Shown while a baseline learns. %1$d is the count of days with data so far. %2$d is learning_days of baselines.yaml. -->
+  <string name="baselines_learning">Baseline: learning (%1$d of %2$d days)</string>
 
   <!-- Why a rate is unusual: the multiple, then the metric name, then the time (for example "Tuesday 14:00"). -->
   <string name="baselines_reason_above_baseline">%1$s× baseline: %2$s, %3$s</string>

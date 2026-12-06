@@ -23,8 +23,8 @@ min_install_level: L1
 severity_out: [HIGH, INFO]
 signals:
   - { key: forwarding_changed, raw: HIGH, class: STRONG, incident_type: FORWARDING_CHANGED }
-  - { key: forwarding_active_at_baseline, raw: INFO, class: WEAK, incident_type: INFO_ONLY }
-  - { key: forwarding_changed_by_user, raw: INFO, class: WEAK, incident_type: INFO_ONLY }
+  - { key: forwarding_active_at_baseline, raw: INFO, class: WEAK, incident_type: FORWARDING_CHANGED }
+  - { key: forwarding_changed_by_user, raw: INFO, class: WEAK, incident_type: FORWARDING_CHANGED }
 gates: []
 unavailable:
   - { state: unavailable, reason: "@string/call_forwarding_watchdog_unavailable_query" }

@@ -1,3 +1,0 @@
-# A null cipher at low confidence. The analyzer needs medium confidence, so it never sees
-# it.
-findings: []

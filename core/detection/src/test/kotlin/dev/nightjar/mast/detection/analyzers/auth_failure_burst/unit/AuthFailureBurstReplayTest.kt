@@ -48,7 +48,7 @@ class AuthFailureBurstReplayTest {
         assertThat(finding.reason).isEqualTo("sync_failure_seen")
         assertThat(finding.rawSeverity).isEqualTo(RawSeverity.INFO)
         assertThat(finding.signalClass).isEqualTo(SignalClass.WEAK)
-        assertThat(finding.incidentType).isEqualTo(IncidentType.INFO_ONLY)
+        assertThat(finding.incidentType).isEqualTo(IncidentType.SIM_ID_REQUESTED)
     }
 
     @Test

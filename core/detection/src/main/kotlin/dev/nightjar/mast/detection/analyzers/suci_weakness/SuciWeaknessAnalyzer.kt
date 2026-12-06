@@ -24,6 +24,7 @@ import nightjar.contract.v1.NormalizedEvent
 import nightjar.contract.v1.SuciProvisioning
 import javax.inject.Inject
 import dev.nightjar.mast.detection.analyzers.common.AnalyzerSupport.rank
+import dev.nightjar.mast.detection.runtime.checkpoint.HistoryAnalyzer
 
 /**
  * The SIM ID hiding weakness detector.
@@ -34,10 +35,16 @@ import dev.nightjar.mast.detection.analyzers.common.AnalyzerSupport.rank
  * confidence gives no report. A SIM change starts a new SIM load, which can report again. A
  * device-wide event does not say which SIM it is about, so it never counts.
  *
+ * The report of the SIM load is history ([HistoryAnalyzer]). It is saved apart from the checkpoint,
+ * as the age of the report, and it comes back after a lane reset (a monitoring gap, a lost SIM
+ * context), after the bridge connects again (it reads the SIM again) and after a restart of the
+ * phone, so the same report does not come again after a gap. A report holds back a repeat for
+ * [SuciWeaknessState.REPORT_WINDOW_NS] (24 hours) and a SIM change ends it at once.
+ *
  * The move off 5G standalone (`sa_pushed_to_nsa`) is a check of the network type downgrade
  * detector now, so this analyzer reads no network type, signal or own-change events.
  */
-class SuciWeaknessAnalyzer @Inject constructor() : Analyzer {
+class SuciWeaknessAnalyzer @Inject constructor() : Analyzer, HistoryAnalyzer {
 
     override val meta: PluginMeta = PluginMeta(
         id = ID,
@@ -51,25 +58,43 @@ class SuciWeaknessAnalyzer @Inject constructor() : Analyzer {
 
     override fun initialState(): ByteArray = SuciWeaknessState().encode()
 
+    override val historyVersion: Int = HISTORY_VERSION
+
+    override fun exportHistory(state: ByteArray): ByteArray? = historyOf(state)
+
+    override fun importHistory(history: ByteArray): ByteArray? = historyOf(history)
+
+    // The history is a state with the age of the report and no other memory, so one function reads
+    // both. A state that does not parse, or that holds no report inside its window, gives null.
+    private fun historyOf(bytes: ByteArray): ByteArray? =
+        SuciWeaknessState.decode(bytes).historyOnly().takeIf { it.reportedNs != SuciWeaknessState.NONE }?.encode()
+
     override fun onEvent(event: NormalizedEvent, ctx: SimContext, state: ByteArray, nowNs: Long): AnalyzerStep {
-        var s = SuciWeaknessState.decode(state)
+        if (event.suci_provisioning == null && event.sim_changed == null) return AnalyzerStep.unchanged(state)
+        val at = event.ts_elapsed_ns
+        // A state that is only history holds an age: the first event gives it a time.
+        var s = SuciWeaknessState.decode(state).rebasedAt(at)
+        // The elapsed clock went back: the old time of the report is not valid. Count the window
+        // from now, so the report never repeats because of the jump.
+        if (s.reportedNs != SuciWeaknessState.NONE && s.lastNs != SuciWeaknessState.NONE && at < s.lastNs) {
+            s = s.copy(reportedNs = at)
+        }
         val ownSim = event.sim == ctx.sim.index
         var finding: Finding? = null
 
-        if (event.sim_changed != null && ownSim) s = s.copy(nullReported = false)
+        if (event.sim_changed != null && ownSim) s = s.copy(reportedNs = SuciWeaknessState.NONE)
 
         event.suci_provisioning?.takeIf { ownSim }?.let { suci ->
-            if (hidingOff(suci) && !s.nullReported && rank(event.confidence) >= MIN_RANK) {
+            if (hidingOff(suci) && !s.holdsBackAt(at) && rank(event.confidence) >= MIN_RANK) {
                 finding = nullSchemeFinding(event, ctx)
-                s = s.copy(nullReported = true)
+                s = s.copy(reportedNs = at)
             }
         }
 
-        return AnalyzerStep(s.encode(), listOfNotNull(finding))
+        return AnalyzerStep(s.copy(lastNs = at).encode(), listOfNotNull(finding))
     }
 
-    override fun onTick(ctx: SimContext, state: ByteArray, nowNs: Long): AnalyzerStep =
-        AnalyzerStep(SuciWeaknessState.decode(state).encode())
+    override fun onTick(ctx: SimContext, state: ByteArray, nowNs: Long): AnalyzerStep = AnalyzerStep.unchanged(state)
 
     /** No time work: only a SIM event can make a report. */
     override fun nextDeadlineNs(state: ByteArray, nowNs: Long): Long? = null
@@ -80,7 +105,7 @@ class SuciWeaknessAnalyzer @Inject constructor() : Analyzer {
         sim = ctx.sim,
         rawSeverity = RawSeverity.INFO,
         signalClass = SignalClass.WEAK,
-        incidentType = IncidentType.INFO_ONLY,
+        incidentType = IncidentType.SIM_ID_REQUESTED,
         reason = REASON_NULL,
         signalKey = "$ID.$REASON_NULL",
         phenomenon = PHENOMENON_NULL,
@@ -100,7 +125,10 @@ class SuciWeaknessAnalyzer @Inject constructor() : Analyzer {
         const val ID: String = "suci_weakness"
 
         /** The descriptor version. */
-        const val VERSION: Int = 4
+        const val VERSION: Int = 5
+
+        /** The version of the history bytes. */
+        const val HISTORY_VERSION: Int = 1
 
         const val REASON_NULL: String = "suci_null_scheme"
         const val PHENOMENON_NULL: String = "suci.null_scheme"
@@ -128,17 +156,18 @@ class SuciWeaknessAnalyzer @Inject constructor() : Analyzer {
                 title = StringRef("@string/suci_weakness_title"),
                 summary = StringRef("@string/suci_weakness_summary"),
                 innocentCauses = listOf(StringRef("@string/suci_weakness_innocent_1"), StringRef("@string/suci_weakness_innocent_2")),
-                whatToDo = listOf(StringRef("@string/suci_weakness_todo_1"), StringRef("@string/suci_weakness_todo_2")),
+                whatToDo = listOf(StringRef("@string/suci_weakness_todo_1")),
             ),
             sources = emptyList(),
             changelog = listOf(
                 ChangelogEntry(1, "2026-11-22", "First version."),
                 ChangelogEntry(2, "2026-11-26", "Validation and shadow mode removed; detection logic unchanged."),
                 ChangelogEntry(3, "2026-11-29", "The analyzer no longer keeps its own call window."),
-                ChangelogEntry(VERSION, "2026-11-30", "The move off 5G standalone (sa_pushed_to_nsa) moved to the network type downgrade detector. This analyzer keeps the null scheme report."),
+                ChangelogEntry(4, "2026-11-30", "The move off 5G standalone (sa_pushed_to_nsa) moved to the network type downgrade detector. This analyzer keeps the null scheme report."),
+                ChangelogEntry(VERSION, "2026-12-05", "The null scheme report is a row of the type SIM_ID_REQUESTED. It stays after a monitoring gap, after the bridge connects again and after a restart of the phone, so the same report does not come again; it holds back a repeat for 24 hours, and a SIM change ends it."),
             ),
             signals = listOf(
-                SignalMapping(REASON_NULL, RawSeverity.INFO, SignalClass.WEAK, IncidentType.INFO_ONLY),
+                SignalMapping(REASON_NULL, RawSeverity.INFO, SignalClass.WEAK, IncidentType.SIM_ID_REQUESTED),
             ),
             tiers = setOf(Tier.T1, Tier.T2, Tier.T3, Tier.T4, Tier.T5),
             optional = emptyList(),

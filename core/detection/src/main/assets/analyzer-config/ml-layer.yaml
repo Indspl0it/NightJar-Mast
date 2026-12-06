@@ -15,9 +15,11 @@
 # on every tier. A later version adds the model and its hash only after the measurement.
 id: ml_layer
 kind: ml
-version: 1
+# Version 2 (2026-12-05): the signal maps to the stored incident type DEVICE_INTEGRITY; the type
+# info_only no longer exists. The row has no tower key, so it belongs to the SIM or the phone.
+version: 2
 default_enabled: false
-signal: { key: ml_sequence_anomaly, raw: INFO, class: WEAK, incident_type: info_only }
+signal: { key: ml_sequence_anomaly, raw: INFO, class: WEAK, incident_type: DEVICE_INTEGRITY }
 notify: false
 model:
   file: ""

@@ -87,7 +87,7 @@ class ModemClientAuditAnalyzerTest {
         assertThat(finding.reason).isEqualTo(ModemClientAuditAnalyzer.REASON_CLIENT)
         assertThat(finding.rawSeverity).isEqualTo(RawSeverity.INFO)
         assertThat(finding.signalClass).isEqualTo(SignalClass.WEAK)
-        assertThat(finding.incidentType).isEqualTo(IncidentType.INFO_ONLY)
+        assertThat(finding.incidentType).isEqualTo(IncidentType.DEVICE_INTEGRITY)
         assertThat(finding.tags)
             .containsExactly("uid:10234", "process:com.example.x", "pid:4321", "channel:af_qipcrtr")
         assertThat(finding.evidenceSeqs).containsExactly(1L)

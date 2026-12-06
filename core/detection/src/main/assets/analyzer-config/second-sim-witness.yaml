@@ -18,7 +18,7 @@
 # Rules match on the signal key (the reason of the finding). A signal key that no rule lists is
 # recorded only and never lowered, so a new or renamed signal can never be lowered by mistake.
 # Every key here is a key that a detector descriptor in this module emits (network-downgrade,
-# jamming, good-radio-deregistration, sib-flip-flop, null-cipher, imei-before-security,
+# good-radio-deregistration, sib-flip-flop, null-cipher, imei-before-security,
 # smc-without-aka). When a detector renames a key, this file must change in the same change, else
 # its signals are only recorded.
 #
@@ -40,7 +40,7 @@ max_lowering_steps: 1
 unlisted_signal: record_only
 rules:
   - id: network_wide_service
-    signals: [dropped_to_2g, no_service_good_signal, dereg_good_radio]
+    signals: [dropped_to_2g]
     match: net_type_change_or_service_loss
     window: 120s
     lowers: true
@@ -49,6 +49,13 @@ rules:
     match: same_change_own_cell
     window: 10m
     lowers: true
+  - id: both_sims_lost_service
+    # Loss of service on two SIMs of different operators is the jamming pattern the detector
+    # itself requires, so the witness records it and never lowers it.
+    signals: [dereg_good_radio]
+    match: net_type_change_or_service_loss
+    window: 120s
+    lowers: false
   - id: targeted_protocol_evidence
     signals: [null_security, smc_without_aka, imei_requested_pre_security]
     match: same_behaviour

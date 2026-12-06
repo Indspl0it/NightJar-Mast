@@ -24,6 +24,6 @@ shield:
   visible: false
   group: common
   order: 30
-analyzer_ids: [nitz_jump, time_jump]
+analyzer_ids: [time_jump]
 safety_radio_write: false
 honest_limit: "@string/feature_nitz_jump_honest_limit"

@@ -67,7 +67,8 @@ class Weaker2gCipherAnalyzerTest {
     fun everyFixtureGivesItsExpectedFindings() {
         val dir = Paths.get(javaClass.classLoader!!.getResource("fixtures/weaker_2g_cipher")!!.toURI())
         val names = dir.toFile().list()!!.filter { it.endsWith(".events.jsonl") }.map { it.removeSuffix(".events.jsonl") }
-        assertThat(names).containsAtLeast("gsm_on_unknown", "lte_weaker", "gsm_weaker", "block_2g_idle")
+        assertThat(names).containsAtLeast("gsm_on_unknown", "lte_eea0_not_ranked", "gsm_weaker", "block_2g_idle")
+        assertThat(names).doesNotContain("lte_weaker")
         for (name in names) {
             val fixture = FixtureReader.readAnalyzer(dir, name)
             val actual = run(fixture.events.events).map {
@@ -97,18 +98,11 @@ class Weaker2gCipherAnalyzerTest {
     }
 
     @Test
-    fun theFourGHistoryIsPerPlmn() {
-        val samePlmn = run(listOf(cell(LTE_CELL), cipher(CipherAlg.CIPHER_ALG_EEA3, NetType.NET_TYPE_LTE), cell(OTHER_LTE_CELL), cipher(CipherAlg.CIPHER_ALG_EEA0, NetType.NET_TYPE_LTE)))
-        val otherPlmn = run(listOf(cell(LTE_CELL), cipher(CipherAlg.CIPHER_ALG_EEA2, NetType.NET_TYPE_LTE), cell(FOREIGN_LTE_CELL), cipher(CipherAlg.CIPHER_ALG_EEA1, NetType.NET_TYPE_LTE)))
-        val equal = run(listOf(cell(LTE_CELL), cipher(CipherAlg.CIPHER_ALG_EEA3, NetType.NET_TYPE_LTE), cipher(CipherAlg.CIPHER_ALG_EEA2, NetType.NET_TYPE_LTE)))
-
-        assertThat(samePlmn.single().reason).isEqualTo(Weaker2gCipherAnalyzer.REASON_4G)
-        assertThat(otherPlmn + equal).isEmpty()
-    }
-
-    @Test
-    fun eea1Eea2AndEea3HaveTheSameRankAndOnlyEea0IsWeaker() {
+    fun aFourGCipherIsNeverRankedHere() {
         val lte = NetType.NET_TYPE_LTE
+        // EEA0 after EEA3 on one PLMN: the null cipher analyzer reports it, this one does not.
+        val toNull = run(listOf(cell(LTE_CELL), cipher(CipherAlg.CIPHER_ALG_EEA3, lte), cipher(CipherAlg.CIPHER_ALG_EEA0, lte)))
+        // EEA2, EEA1 and EEA3 mixed: equal algorithms, nothing either.
         val mixed = run(
             listOf(
                 cell(LTE_CELL),
@@ -118,22 +112,17 @@ class Weaker2gCipherAnalyzerTest {
                 cipher(CipherAlg.CIPHER_ALG_EEA1, lte),
             ),
         )
-        val toNull = run(listOf(cell(LTE_CELL), cipher(CipherAlg.CIPHER_ALG_EEA1, lte), cipher(CipherAlg.CIPHER_ALG_EEA0, lte)))
+        // A 4G session leaves the 2G history and the whole state untouched.
+        var state = analyzer.initialState()
+        for (e in listOf(cell(LTE_CELL), cipher(CipherAlg.CIPHER_ALG_EEA2, lte), cipher(CipherAlg.CIPHER_ALG_EEA0, lte))) {
+            state = analyzer.onEvent(e, simContext().copy(cellKey = null), state, e.ts_elapsed_ns).state
+        }
+        val decoded = Weaker2gCipherState.decode(state)
 
-        assertThat(mixed).isEmpty()
-        assertThat(toNull.single().reason).isEqualTo(Weaker2gCipherAnalyzer.REASON_4G)
-    }
-
-    @Test
-    fun aStoredRankOfTheOlderVersionStillCompares() {
-        // The older version stored EEA1 with rank 1 and EEA2 or EEA3 with rank 2.
-        val oldEea1 = Weaker2gCipherState(plmns = listOf(Strongest("001-01", 1, CipherAlg.CIPHER_ALG_EEA1.value, 1)))
-        val oldEea2 = Weaker2gCipherState(plmns = listOf(Strongest("001-01", 2, CipherAlg.CIPHER_ALG_EEA2.value, 1)))
-        val lte = NetType.NET_TYPE_LTE
-
-        assertThat(runFrom(oldEea1, listOf(cell(LTE_CELL), cipher(CipherAlg.CIPHER_ALG_EEA2, lte)))).isEmpty()
-        assertThat(runFrom(oldEea2, listOf(cell(LTE_CELL), cipher(CipherAlg.CIPHER_ALG_EEA1, lte)))).isEmpty()
-        assertThat(runFrom(oldEea1, listOf(cell(LTE_CELL), cipher(CipherAlg.CIPHER_ALG_EEA0, lte)))).hasSize(1)
+        assertThat(toNull + mixed).isEmpty()
+        assertThat(decoded.cells).isEmpty()
+        assertThat(decoded.lastCell).isEqualTo(LTE_CELL)
+        assertThat(analyzer.descriptor.signals.map { it.key }).containsExactly(Weaker2gCipherAnalyzer.REASON_2G)
     }
 
     @Test
@@ -177,20 +166,18 @@ class Weaker2gCipherAnalyzerTest {
                 cipher(CipherAlg.CIPHER_ALG_A5_1),
             ),
         )
-        val fourGStillRuns = run(
-            listOf(block2g(EnforcementEvent.Phase.PHASE_COMMITTED), cell(LTE_CELL), cipher(CipherAlg.CIPHER_ALG_EEA2, NetType.NET_TYPE_LTE), cipher(CipherAlg.CIPHER_ALG_EEA0, NetType.NET_TYPE_LTE)),
-        )
 
         assertThat(idle).isEmpty()
         assertThat(reverted).hasSize(1)
-        assertThat(fourGStillRuns).hasSize(1)
     }
 
     @Test
     fun theStateRoundTripsAndABrokenStateStartsOver() {
-        val state = Weaker2gCipherState(GSM_CELL, true, 4, listOf(Strongest("a", 3, 13, 2)), listOf(Strongest("001-01", 2, 4, 5)))
+        val state = Weaker2gCipherState(GSM_CELL, true, 4, listOf(Strongest("a", 3, 13, 2)))
 
         assertThat(Weaker2gCipherState.decode(state.encode())).isEqualTo(state)
+        // The older format kept a second list for 4G: it does not parse, so the state starts over.
+        assertThat(Weaker2gCipherState.decode(state.encode().also { it[0] = 1 })).isEqualTo(Weaker2gCipherState())
         assertThat(Weaker2gCipherState.decode(byteArrayOf(1, 2))).isEqualTo(Weaker2gCipherState())
         assertThat(analyzer.onTick(simContext(), state.encode(), 0L).state).isEqualTo(state.encode())
     }
@@ -231,7 +218,5 @@ class Weaker2gCipherAnalyzerTest {
         val GSM_CELL = CellKey(net_type = NetType.NET_TYPE_GSM, mcc = "001", mnc = "01", tac_or_lac = 7, cell_id = 1001)
         val OTHER_GSM_CELL = GSM_CELL.copy(cell_id = 1002)
         val LTE_CELL = CellKey(net_type = NetType.NET_TYPE_LTE, mcc = "001", mnc = "01", tac_or_lac = 1, cell_id = 256)
-        val OTHER_LTE_CELL = LTE_CELL.copy(cell_id = 512)
-        val FOREIGN_LTE_CELL = LTE_CELL.copy(mnc = "02")
     }
 }

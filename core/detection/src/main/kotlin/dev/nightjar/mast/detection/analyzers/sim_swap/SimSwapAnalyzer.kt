@@ -149,7 +149,7 @@ class SimSwapAnalyzer @Inject constructor() : Analyzer, HistoryAnalyzer {
                 REASON_ESIM_NOT_USER -> SignalClass.MEDIUM
                 else -> SignalClass.WEAK
             },
-            incidentType = if (reason == REASON_ESIM_NOT_USER) IncidentType.SIM_COMMAND else IncidentType.INFO_ONLY,
+            incidentType = IncidentType.SIM_COMMAND,
             reason = reason,
             signalKey = "$ID.$reason",
             phenomenon = if (reason == REASON_ESIM || reason == REASON_ESIM_NOT_USER) PHENOMENON_ESIM else PHENOMENON_SWAP,

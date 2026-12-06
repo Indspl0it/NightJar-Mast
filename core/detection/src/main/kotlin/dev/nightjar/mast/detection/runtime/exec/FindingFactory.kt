@@ -212,7 +212,10 @@ class FindingFactory(
      * - The evidence is the distinct sequence numbers of the finding, in order. No evidence drops
      *   the finding.
      * - The gate results come from [gates], never from the analyzer.
-     * - The analyzer ID, the version and the SIM come from the descriptor and the lane.
+     * - The analyzer ID and the version come from the descriptor. The SIM comes from the lane, except
+     *   that a finding the analyzer labels [SimSlot.DEVICE] keeps that label: the analyzer gives it for
+     *   a finding about a device-wide event (a modem restart, a modem client). The gates still use the
+     *   lane SIM.
      *
      * The analyzer keeps its own reason, severity, names, cell, confidence and times. The source
      * event is the one the analyzer names, else the current event of the step ([event]), and only
@@ -239,7 +242,7 @@ class FindingFactory(
         val normalized = finding.copy(
             analyzerId = descriptor.id,
             analyzerVersion = descriptor.version,
-            sim = sim,
+            sim = if (finding.sim.isDevice) SimSlot.DEVICE else sim,
             signalClass = descriptor.signalClassFor(finding.reason, finding.rawSeverity),
             incidentType = incidentType,
             evidenceSeqs = evidence,

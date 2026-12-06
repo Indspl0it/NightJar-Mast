@@ -1,6 +1,8 @@
 package dev.nightjar.mast.replay.pipeline.correlation
 
 import com.google.common.truth.Truth.assertThat
+import dev.nightjar.mast.baseline.area.AreaLearningConfig
+import dev.nightjar.mast.baseline.stats.BaselineConfig
 import dev.nightjar.mast.core.api.fakes.store.FakeIncidentStore
 import dev.nightjar.mast.core.api.model.detection.Verdict
 import dev.nightjar.mast.core.api.model.entity.BaselineSnapshot
@@ -8,6 +10,7 @@ import dev.nightjar.mast.core.api.service.detection.BaselineKey
 import dev.nightjar.mast.core.api.service.detection.BaselineQuery
 import dev.nightjar.mast.correlation.group.ElapsedClock
 import dev.nightjar.mast.correlation.incident.WallClock
+import dev.nightjar.mast.correlation.learning.LearningConfig
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -69,10 +72,19 @@ class CorrelationPipelineLearningTest {
 
     @Test
     fun aRateFindingWhileTheBaselineLearnsStaysInfo() = runTest {
-        val pipeline = started(baselineOf(days = 4, ready = false))
+        val pipeline = started(baselineOf(days = 2, ready = false))
         pipeline.submit(listOf(testFinding(1)))
         runCurrent()
         assertThat(store.all.single().verdict).isEqualTo(Verdict.INFO)
+    }
+
+    @Test
+    fun theLearningCapUsesTheSameDaysAsTheAreaAndBaselineLearning() {
+        // One rule: learned after 3 distinct calendar days. The three modules cannot see each other,
+        // so this is the one place that holds the three values side by side.
+        assertThat(LearningConfig.DEFAULT_DAYS_REQUIRED).isEqualTo(AreaLearningConfig().learnedDays)
+        assertThat(LearningConfig.DEFAULT_DAYS_REQUIRED).isEqualTo(BaselineConfig.DEFAULT_LEARNING_DAYS)
+        assertThat(LearningConfig.DEFAULT_DAYS_REQUIRED).isEqualTo(3)
     }
 
     @Test

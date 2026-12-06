@@ -24,7 +24,8 @@ class CarrierRemoteMgmtLogFixtureTest {
         val names = dir.toFile().list()!!
             .filter { it.endsWith(".events.jsonl") }
             .map { it.removeSuffix(".events.jsonl") }
-        assertThat(names).containsAtLeast("config_push", "cleartext_from_radio_uid", "normal_day", "config_push_repeated")
+        assertThat(names).containsAtLeast("config_push", "normal_day", "config_push_repeated")
+        assertThat(names).doesNotContain("cleartext_from_radio_uid")
         for (name in names) {
             val fixture = FixtureReader.readAnalyzer(dir, name)
             val actual = run(fixture.events.events).map {

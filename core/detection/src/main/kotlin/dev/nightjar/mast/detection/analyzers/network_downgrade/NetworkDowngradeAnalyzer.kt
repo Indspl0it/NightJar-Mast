@@ -349,7 +349,7 @@ class NetworkDowngradeAnalyzer @Inject constructor() : Analyzer {
             sim = ctx.sim,
             rawSeverity = severity,
             signalClass = if (reason == REASON_2G) SignalClass.MEDIUM else SignalClass.WEAK,
-            incidentType = if (reason == REASON_2G) IncidentType.FORCED_2G else IncidentType.INFO_ONLY,
+            incidentType = if (reason == REASON_2G) IncidentType.FORCED_2G else IncidentType.NETWORK_DOWNGRADED,
             reason = reason,
             signalKey = "$ID.$reason",
             phenomenon = if (to == NetType.NET_TYPE_GSM.value) PHENOMENON_GERAN else PHENOMENON_UTRAN,
@@ -582,7 +582,7 @@ class NetworkDowngradeAnalyzer @Inject constructor() : Analyzer {
             ),
             signals = listOf(
                 SignalMapping(REASON_2G, RawSeverity.LOW, SignalClass.MEDIUM, IncidentType.FORCED_2G),
-                SignalMapping(REASON_3G, RawSeverity.INFO, SignalClass.WEAK, IncidentType.INFO_ONLY),
+                SignalMapping(REASON_3G, RawSeverity.INFO, SignalClass.WEAK, IncidentType.NETWORK_DOWNGRADED),
                 SignalMapping(
                     REASON_NOT_LEARNED, RawSeverity.LOW, SignalClass.MEDIUM, IncidentType.FORCED_2G,
                     gates = OPERATOR_GATES,

@@ -1,7 +1,7 @@
 # A new SIM gives carrier privileges to com.example.x with the public test certificate hash.
 findings:
   - analyzer: sim_euicc_trust
-    version: 3
+    version: 4
     reason: carrier_priv_test_key
     severity: HIGH
     evidence_seqs: [2]

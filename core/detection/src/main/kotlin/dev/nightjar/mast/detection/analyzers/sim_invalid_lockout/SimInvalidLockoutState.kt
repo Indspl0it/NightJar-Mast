@@ -16,14 +16,12 @@ internal data class Seen(val seq: Long, val atNs: Long, val confidence: Int, val
  * @property rsrp the last serving cell signal; [Seen.value] is the RSRP in dBm.
  * @property exclusionNs the time of the last SIM change, radio power change or NightJar action.
  * @property lockedOut true after a finding, until the SIM registers again or changes.
- * @property rejectSeen true once any reject event reached this SIM, so the modem reject source works.
  */
 internal data class SimInvalidLockoutState(
     val reject: Seen? = null,
     val rsrp: Seen? = null,
     val exclusionNs: Long? = null,
     val lockedOut: Boolean = false,
-    val rejectSeen: Boolean = false,
 ) {
     fun encode(): ByteArray {
         val bytes = ByteArrayOutputStream()
@@ -41,13 +39,13 @@ internal data class SimInvalidLockoutState(
             out.writeBoolean(exclusionNs != null)
             exclusionNs?.let { out.writeLong(it) }
             out.writeBoolean(lockedOut)
-            out.writeBoolean(rejectSeen)
         }
         return bytes.toByteArray()
     }
 
     companion object {
-        private const val FORMAT = 1
+        // Format 2 drops the reject-seen flag. A format 1 state does not parse and starts over.
+        private const val FORMAT = 2
 
         /** The state in [bytes], or an empty state when the bytes do not parse. Never throws. */
         fun decode(bytes: ByteArray): SimInvalidLockoutState = try {
@@ -58,9 +56,8 @@ internal data class SimInvalidLockoutState(
                 }
                 val exclusion = if (input.readBoolean()) input.readLong() else null
                 val locked = input.readBoolean()
-                val rejectSeen = input.readBoolean()
                 require(input.read() == -1)
-                SimInvalidLockoutState(seen[0], seen[1], exclusion, locked, rejectSeen)
+                SimInvalidLockoutState(seen[0], seen[1], exclusion, locked)
             }
         } catch (_: Exception) {
             SimInvalidLockoutState()

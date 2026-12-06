@@ -1,2 +1,0 @@
-# An egress event with no host and no port has no destination. Nothing is made.
-findings: []

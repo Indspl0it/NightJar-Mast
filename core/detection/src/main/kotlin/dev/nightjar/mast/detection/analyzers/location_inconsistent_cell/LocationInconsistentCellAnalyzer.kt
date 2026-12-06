@@ -22,6 +22,7 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 import dev.nightjar.mast.detection.analyzers.location_mismatch.LocationMismatchAnalyzer
+import dev.nightjar.mast.detection.runtime.checkpoint.HistoryAnalyzer
 import dev.nightjar.mast.detection.analyzers.common.AnalyzerSupport.rank
 import dev.nightjar.mast.detection.analyzers.common.AnalyzerSupport.clusterKeyOf
 import dev.nightjar.mast.detection.analyzers.common.AnalyzerSupport.saturatingSub
@@ -49,10 +50,14 @@ import dev.nightjar.mast.detection.analyzers.common.AnalyzerSupport.saturatingSu
  * - For `impossible_speed`: airplane mode or radio off now or in the last [FLIGHT_WINDOW_NS], or a
  *   flight context that is not known yet (the analyzer watched for less than [FLIGHT_WINDOW_NS]).
  *
- * The history lives in the checkpoint. It is lost when the checkpoint is dropped, which gives no
- * finding until the history is learned again.
+ * The places are history ([HistoryAnalyzer]). They are saved apart from the checkpoint and come
+ * back after a lane reset (a monitoring gap, a lost SIM context) and after a restart of the phone.
+ * With each place comes the age of its last `far_from_prior` finding, so a place that was reported
+ * stays quiet for the rest of [REPORT_INTERVAL_NS] over a gap: the time of the gap is not counted.
+ * The serving tower, the chain of towers, the last position and the flight window are machine state
+ * and start again.
  */
-internal class LocationInconsistentCellAnalyzer : Analyzer {
+internal class LocationInconsistentCellAnalyzer : Analyzer, HistoryAnalyzer {
 
     override val meta: PluginMeta = PluginMeta(
         id = ID,
@@ -66,9 +71,21 @@ internal class LocationInconsistentCellAnalyzer : Analyzer {
 
     override fun initialState(): ByteArray = LocationInconsistentCellState().encode()
 
+    override val historyVersion: Int = HISTORY_VERSION
+
+    override fun exportHistory(state: ByteArray): ByteArray? = historyOf(state)
+
+    override fun importHistory(history: ByteArray): ByteArray? = historyOf(history)
+
+    // The history is a state with the places and the ages of their reports and no machine state, so
+    // one function reads both. A state that does not parse, or that holds no place, gives null.
+    private fun historyOf(bytes: ByteArray): ByteArray? =
+        LocationInconsistentCellState.decode(bytes).historyOnly().takeIf { it.places.isNotEmpty() }?.encode()
+
     override fun onEvent(event: NormalizedEvent, ctx: SimContext, state: ByteArray, nowNs: Long): AnalyzerStep {
-        val before = LocationInconsistentCellState.decode(state)
         val at = event.ts_elapsed_ns
+        // A state that is only history holds ages: the first event gives them a time.
+        val before = LocationInconsistentCellState.decode(state).rebasedAt(at)
         var s = before.copy(firstEventNs = if (before.firstEventNs == LocationInconsistentCellState.NONE) at else before.firstEventNs)
         val findings = mutableListOf<Finding>()
 
@@ -102,7 +119,7 @@ internal class LocationInconsistentCellAnalyzer : Analyzer {
     }
 
     override fun onTick(ctx: SimContext, state: ByteArray, nowNs: Long): AnalyzerStep {
-        val s = LocationInconsistentCellState.decode(state)
+        val s = LocationInconsistentCellState.decode(state).rebasedAt(nowNs)
         val fix = s.fix?.takeIf { fresh(it.atNs, nowNs) }
         return AnalyzerStep(s.copy(fix = fix).encode())
     }
@@ -209,6 +226,12 @@ internal class LocationInconsistentCellAnalyzer : Analyzer {
 
         /** The descriptor version. */
         const val VERSION: Int = 3
+
+        /**
+         * The version of the history bytes. A history of the earlier format, with times of 0, is
+         * still read as a state with times, so the learned places stay over the update.
+         */
+        const val HISTORY_VERSION: Int = 1
 
         const val REASON_FAR: String = "far_from_prior"
         const val REASON_SPEED: String = "impossible_speed"

@@ -1,7 +1,9 @@
 package dev.nightjar.mast.detection.runtime.exec
 
+import dev.nightjar.mast.core.api.analyzer.descriptor.EventTypeNames
 import dev.nightjar.mast.core.api.event.EventBus
 import dev.nightjar.mast.core.api.event.EventFilter
+import dev.nightjar.mast.core.api.event.EventType
 import dev.nightjar.mast.core.api.service.control.CallContext
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.detection.runtime.checkpoint.LaneSnapshot
@@ -27,6 +29,7 @@ import kotlinx.coroutines.yield
 import nightjar.contract.v1.NormalizedEvent
 import nightjar.contract.v1.PipelineHealth
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -66,11 +69,16 @@ data class SchedulerStats(
  *   in bus order. A full lane queue drops the new event and counts it, so the bus never waits for
  *   an analyzer. The first drop after the queue had space makes one health event. The first
  *   event that the queue takes after a drop is marked: the lane handles the events from before
- *   the gap, then forgets every analyzer state ([SimPipeline.resetAll]) just before that event.
- * - A device-wide event (SIM index -1) goes to the device lane and then to every SIM lane that is
- *   open, in SIM order, so SIM analyzers see device state such as emergency and monitoring gaps.
- *   A SIM lane that opens later did not see the earlier device events: it starts with the device
- *   state unknown.
+ *   the gap, then forgets the state of each analyzer that consumes a dropped event type
+ *   ([SimPipeline.resetFor]) just before that event. An analyzer that consumes none of them keeps
+ *   its state. When the queue is empty again, the lane makes one health event with the state OK,
+ *   so the full-queue fault does not stay.
+ * - A device-wide event (SIM index -1) goes to the device lane. A context event (SIM change,
+ *   network type, registration, enforcement, radio power, monitoring gap) then goes to every SIM
+ *   lane that is open, in SIM order, so SIM analyzers see device state. Any other device-wide
+ *   event goes to the open SIM lane with the lowest index only, where the Kotlin analyzers handle
+ *   it (see [DeviceEventRouting]), so no analyzer reports it more than one time. A SIM lane that
+ *   opens later did not see the earlier device events: it starts with the device state unknown.
  * - A lane takes up to [SchedulerConfig.maxBatch] queued events as one batch, gives timer ticks
  *   when an analyzer deadline comes ([SimPipeline.nextDeadlineNs], no fixed tick: with no
  *   deadline only an event wakes the lane), and runs the throttled work when it has time. See
@@ -114,22 +122,34 @@ class DetectorScheduler(
     private val analyzers: List<CompiledAnalyzer> = analyzers.toList()
 
     /**
-     * One queued event. [resetBefore] is true for the first event that the queue took after it
-     * dropped events: the lane forgets every analyzer state just before it, at the gap. [wake] is
-     * true for a registration change of another SIM: the lane does not hand it to its analyzers, it
-     * only runs one tick, so an analyzer that reads the other SIM (the reach check of the jamming
-     * analyzer) looks again.
+     * One queued event. [resetTypes] is not null for the first event that the queue took after it
+     * dropped events: it holds the type names of the dropped events. The lane forgets the state of
+     * every analyzer that consumes one of them just before this event, at the gap. [wake] is true
+     * for a registration change of another SIM: the lane does not hand it to its analyzers, it only
+     * runs one tick, so an analyzer that reads the other SIM (the reach check of the jamming
+     * analyzer) looks again. [stateOnly] is true for a copy of a device-wide fan-out event on a lane
+     * that is not the reporting lane: an analyzer that reports from such events does not get it.
      */
-    private class Item(val event: NormalizedEvent, val resetBefore: Boolean, val wake: Boolean = false)
+    private class Item(
+        val event: NormalizedEvent,
+        val resetTypes: Set<String>?,
+        val wake: Boolean = false,
+        val stateOnly: Boolean = false,
+    )
 
     private class Lane(val pipeline: SimPipeline, val queue: Channel<Item>) {
-        // True while the queue drops events, so only the first drop of a run makes a health event.
-        // Only the collector coroutine reads and writes it.
-        var overflowing: Boolean = false
-
         // True after a drop until the queue takes an event again, which then carries the reset.
         // Only the collector coroutine reads and writes it.
         var resetPending: Boolean = false
+
+        // The type names of the events that the queue dropped since it took an event last. The next
+        // event that the queue takes carries them, so only the analyzers that consume one of them
+        // forget their state. Only the collector coroutine reads and writes it.
+        val droppedTypes: MutableSet<String> = HashSet()
+
+        // True from the health event of a full queue until the lane reports that the queue is empty
+        // again. The collector sets it, the lane clears it: whoever flips it publishes the event.
+        val degraded: AtomicBoolean = AtomicBoolean(false)
 
         // True until the lane imported its saved states. Only the lane coroutine reads and writes it.
         var restorePending: Boolean = true
@@ -196,28 +216,45 @@ class DetectorScheduler(
             }
         }
         if (simIndex != SimSlot.DEVICE.index) return
-        // A device-wide event also reaches every open SIM lane, in SIM order, after the device
-        // lane. It never opens a SIM lane.
-        for (simLane in lanes.keys.filter { it != SimSlot.DEVICE.index }.sorted()) {
-            lanes[simLane]?.let { offer(it, simLane, event) }
+        // A device-wide event also reaches the open SIM lanes that [DeviceEventRouting] names, in SIM
+        // order, after the device lane. A context event reaches every SIM lane. A state fan-out event
+        // (a modem restart) reaches every SIM lane too, as a state-only copy on every lane but the
+        // reporting one. Any other event reaches one SIM lane, so its findings do not double. It
+        // never opens a SIM lane.
+        val open = lanes.keys.filter { it != SimSlot.DEVICE.index }.sorted()
+        val typeName = typeNameOf(event)
+        for (simLane in DeviceEventRouting.simLanesFor(typeName, open)) {
+            val stateOnly = DeviceEventRouting.isStateOnlyCopy(typeName, simLane, open)
+            lanes[simLane]?.let { offer(it, simLane, event, stateOnly = stateOnly) }
         }
     }
 
-    private fun offer(lane: Lane, simIndex: Int, event: NormalizedEvent, wake: Boolean = false) {
+    private fun typeNameOf(event: NormalizedEvent): String? = EventType.of(event)?.let(EventTypeNames::nameOf)
+
+    private fun offer(
+        lane: Lane,
+        simIndex: Int,
+        event: NormalizedEvent,
+        wake: Boolean = false,
+        stateOnly: Boolean = false,
+    ) {
         // A wake that does not fit is not a lost event: the lane has queued work and ticks anyway.
         if (wake) {
-            lane.queue.trySend(Item(event, resetBefore = false, wake = true))
+            lane.queue.trySend(Item(event, resetTypes = null, wake = true))
             return
         }
-        if (lane.queue.trySend(Item(event, lane.resetPending)).isSuccess) {
-            lane.overflowing = false
+        val pendingReset: Set<String>? = if (lane.resetPending) lane.droppedTypes.toSet() else null
+        if (lane.queue.trySend(Item(event, pendingReset, stateOnly = stateOnly)).isSuccess) {
             lane.resetPending = false
+            lane.droppedTypes.clear()
             return
         }
         lane.resetPending = true
+        // An event of a type that no analyzer knows cannot be consumed, so its loss resets nothing.
+        typeNameOf(event)?.let(lane.droppedTypes::add)
         mutableStats.update { it.copy(laneOverflow = saturatingAdd(it.laneOverflow, 1)) }
-        if (!lane.overflowing) {
-            lane.overflowing = true
+        // One health event for each run of drops: the lane clears the flag when its queue is empty.
+        if (lane.degraded.compareAndSet(false, true)) {
             publishHealth(
                 analyzerHealthEvent(
                     healthSeq.incrementAndGet(),
@@ -235,7 +272,18 @@ class DetectorScheduler(
     // Only the collector coroutine opens lanes, so the size check and the insert do not race.
     private fun openLane(simIndex: Int, scope: CoroutineScope): Lane? {
         if (lanes.size >= config.maxSimLanes) return null
-        val pipeline = SimPipeline(SimSlot(simIndex), config, factory, contexts, clock, wallClock, cpuClock, healthSeq, callContext)
+        val pipeline = SimPipeline(
+            SimSlot(simIndex),
+            config,
+            factory,
+            contexts,
+            clock,
+            wallClock,
+            cpuClock,
+            healthSeq,
+            callContext,
+            deviceEventsKotlinOnly = true,
+        )
         val lane = Lane(pipeline, Channel(config.simQueueCapacity))
         lanes[simIndex] = lane
         scope.launch(simDispatcher(simIndex)) { runLane(simIndex, lane) }
@@ -260,7 +308,10 @@ class DetectorScheduler(
         val watch = CheckpointWatch()
         while (context.isActive) {
             syncActive()
-            val first = lane.queue.tryReceive().getOrNull()
+            val immediate = lane.queue.tryReceive().getOrNull()
+            // An empty queue ends a full-queue fault: the lane has caught up.
+            if (immediate == null) reportLaneDrained(simIndex, lane)
+            val first = immediate
                 ?: if (pipeline.hasThrottledWork()) {
                     null
                 } else {
@@ -282,22 +333,32 @@ class DetectorScheduler(
             syncActive()
             if (first != null) {
                 val batch = ArrayList<NormalizedEvent>(config.maxBatch)
+                val stateOnlySeqs = HashSet<Long>()
                 var item: Item? = first
                 var taken = 0
                 while (item != null) {
                     // Events were dropped just before this one: handle the events from before the
-                    // gap, then forget every state, so no machine continues over the gap.
-                    if (item.resetBefore) {
-                        if (batch.isNotEmpty()) deliver(pipeline.onEvents(batch))
+                    // gap, then forget the state of each analyzer that consumes a dropped type, so
+                    // no machine continues over the gap. The other analyzers saw every event of
+                    // their types, so they keep their state.
+                    val lost = item.resetTypes
+                    if (lost != null) {
+                        if (batch.isNotEmpty()) deliver(pipeline.onEvents(batch, stateOnlySeqs))
                         batch.clear()
-                        pipeline.resetAll()
+                        stateOnlySeqs.clear()
+                        pipeline.resetFor(lost)
                     }
-                    if (item.wake) woken = true else batch += item.event
+                    if (item.wake) {
+                        woken = true
+                    } else {
+                        batch += item.event
+                        if (item.stateOnly) stateOnlySeqs += item.event.seq
+                    }
                     taken++
                     item = if (taken < config.maxBatch) lane.queue.tryReceive().getOrNull() else null
                 }
                 if (batch.isNotEmpty()) {
-                    deliver(pipeline.onEvents(batch))
+                    deliver(pipeline.onEvents(batch, stateOnlySeqs))
                     lane.lastSeq = maxOf(lane.lastSeq ?: Long.MIN_VALUE, batch.maxOf { it.seq })
                     // A checkpoint follows a real change of the serving cell, the network type or the
                     // registration state, not each report of the same value. It never follows a timer.
@@ -322,6 +383,26 @@ class DetectorScheduler(
                 yield()
             }
         }
+    }
+
+    /**
+     * Publishes the health event that ends a full-queue fault of [lane], one time per fault. The
+     * fault started with [DETAIL_LANE_FULL]; this event has the state OK, so the health of the lane
+     * goes back to normal when its queue is empty and does not stay degraded.
+     */
+    private fun reportLaneDrained(simIndex: Int, lane: Lane) {
+        if (!lane.degraded.compareAndSet(true, false)) return
+        publishHealth(
+            analyzerHealthEvent(
+                healthSeq.incrementAndGet(),
+                clock.elapsedNanos(),
+                wallClock.nowMillis(),
+                simIndex,
+                LANE_COMPONENT,
+                PipelineHealth.State.STATE_OK,
+                DETAIL_LANE_DRAINED,
+            ),
+        )
     }
 
     /** Imports the saved states of [lane] one time. A failure gives the lane a fresh start. */
@@ -423,5 +504,8 @@ class DetectorScheduler(
 
         /** The health detail code of a SIM lane input queue that overflowed. */
         const val DETAIL_LANE_FULL: String = "lane_queue_full"
+
+        /** The health detail code of a SIM lane input queue that is empty again after it overflowed. */
+        const val DETAIL_LANE_DRAINED: String = "lane_queue_drained"
     }
 }

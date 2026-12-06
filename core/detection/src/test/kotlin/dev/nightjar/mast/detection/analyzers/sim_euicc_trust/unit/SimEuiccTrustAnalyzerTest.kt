@@ -19,6 +19,7 @@ import dev.nightjar.mast.detection.analyzers.support.replaySimContext
 import dev.nightjar.mast.detection.analyzers.support.resourceName
 import dev.nightjar.mast.detection.analyzers.support.unavailableReason
 import dev.nightjar.mast.detection.runtime.exec.ActivationPlanner
+import dev.nightjar.mast.detection.runtime.exec.DeviceEventReporter
 import nightjar.contract.v1.CarrierPrivilegeObserved
 import nightjar.contract.v1.Confidence
 import nightjar.contract.v1.IdHash
@@ -210,6 +211,42 @@ class SimEuiccTrustAnalyzerTest {
         assertThat(run(privilege(0, testKey = true, sim = DEVICE), context = second)).isEmpty()
         assertThat(run(privilege(0, testKey = true, sim = DEVICE))).hasSize(1)
         assertThat(run(simChanged(0, sim = 1), crash(5), context = second)).hasSize(1)
+    }
+
+    @Test
+    fun `a SIM change on slot 2 then a device-wide crash is reported and names SIM 2`() {
+        val second = replaySimContext(SimSlot(1))
+        val finding = run(simChanged(0, sim = 1), crash(20), context = second).single()
+
+        assertThat(finding.reason).isEqualTo(SimEuiccTrustAnalyzer.REASON_CRASH)
+        assertThat(finding.signalClass).isEqualTo(SignalClass.STRONG)
+        assertThat(finding.sim).isEqualTo(SimSlot(1))
+        assertThat(finding.evidenceSeqs).containsExactly(1L, 2L).inOrder()
+    }
+
+    @Test
+    fun `a crash finding keeps the SIM of its lane and a device-wide privilege finding names the device`() {
+        val crashFinding = run(simChanged(0), crash(20)).single()
+        assertThat(crashFinding.sim).isEqualTo(ctx.sim)
+        val privilegeFinding = run(privilege(0, testKey = true, sim = DEVICE)).single()
+        assertThat(privilegeFinding.sim).isEqualTo(SimSlot.DEVICE)
+    }
+
+    @Test
+    fun `a crash gives a finding only in the lane whose SIM changed`() {
+        val first = ctx
+        val second = replaySimContext(SimSlot(1))
+        // The slot 2 change reaches the lane of slot 2 only. The crash reaches both lanes.
+        val laneOne = run(crash(20), context = first)
+        val laneTwo = run(simChanged(0, sim = 1), crash(20), context = second)
+        assertThat(laneOne).isEmpty()
+        assertThat(laneTwo).hasSize(1)
+    }
+
+    @Test
+    fun `the analyzer is not a device event reporter so every SIM lane gets the crash`() {
+        val any: Any = analyzer
+        assertThat(any is DeviceEventReporter).isFalse()
     }
 
     @Test

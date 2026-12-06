@@ -49,6 +49,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import java.time.ZoneOffset
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import dev.nightjar.mast.core.api.service.detection.FindingSink as CorrelatorSink
@@ -343,6 +344,9 @@ class CorrelationPipeline(
             clock = wall,
             learningCapped = { capper.apply(it).capped },
             rules = inputs.rules,
+            // A replay gives the same result on every machine: the day on which an Info incident
+            // folds uses a fixed UTC zone here. The live app keeps the zone of the phone.
+            zone = { ZoneOffset.UTC },
         )
     }
 

@@ -8,7 +8,7 @@ package dev.nightjar.mast.detection.analyzers.sim_invalid_lockout
 internal object SimInvalidLockoutDescriptor {
     const val YAML: String = """
 id: sim_invalid_lockout
-version: 3
+version: 4
 feature_id: sim_invalid_lockout
 kind: sequence
 implementation: kotlin:dev.nightjar.mast.detection.analyzers.sim_invalid_lockout.SimInvalidLockoutAnalyzer
@@ -46,11 +46,10 @@ consumes: [RejectReceived, RegistrationState, CellObserved, SimChanged, RadioPow
 min_confidence: MEDIUM
 default_enabled: true
 quiet_during_emergency_call: true
-severity_out: [HIGH, LOW, INFO]
+severity_out: [HIGH, LOW]
 signals:
   - { key: sim_invalid_after_reject, raw: HIGH, class: MEDIUM, incident_type: LOCKED_OUT }
   - { key: denied_after_reject, raw: LOW, class: WEAK, incident_type: LOCKED_OUT }
-  - { key: denied_reject_not_seen, raw: INFO, class: WEAK, incident_type: INFO_ONLY }
 gates: [attach_window, roaming_foreign_plmn, second_sim_witness]
 fp_note: "@string/sim_invalid_lockout_fp_note"
 strings:
@@ -70,6 +69,7 @@ changelog:
   - { version: 1, date: "2026-11-22", change: "First version." }
   - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
   - { version: 3, date: "2026-11-29", change: "The analyzer is quiet during an emergency call (quiet_during_emergency_call). It no longer needs the emergency context or the emergency session gate. Detection logic otherwise unchanged. The analyzer gives no time deadline." }
+  - { version: 4, date: "2026-12-05", change: "The reason denied_reject_not_seen is removed: a missing reject event is not a lockout, so it gives no finding." }
 budget_ms: 2
 """
 }

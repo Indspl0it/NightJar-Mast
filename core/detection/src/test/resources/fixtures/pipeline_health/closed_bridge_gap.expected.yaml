@@ -1,6 +1,0 @@
-findings:
-  - analyzer: pipeline_health
-    version: 4
-    reason: bridge_down
-    severity: INFO
-    evidence_seqs: [1]

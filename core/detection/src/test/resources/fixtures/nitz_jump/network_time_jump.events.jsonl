@@ -1,2 +1,0 @@
-{"seq":"1","tsElapsedNs":"1000000000000","sim":0,"source":"SOURCE_FW","confidence":"CONFIDENCE_HIGH","backend":"aosp","tsWallMs":"1700001000000","networkTimeObserved":{"tzOffsetQuarterHours":22,"deltaToLocalMs":"9000000"}}
-{"seq":"2","tsElapsedNs":"1060000000000","sim":0,"source":"SOURCE_FW","confidence":"CONFIDENCE_HIGH","backend":"aosp","tsWallMs":"1700001060000","networkTimeObserved":{"tzOffsetQuarterHours":22,"deltaToLocalMs":"-180000"}}

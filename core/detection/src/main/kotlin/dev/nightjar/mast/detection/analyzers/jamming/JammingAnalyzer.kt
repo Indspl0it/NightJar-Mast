@@ -35,22 +35,25 @@ import javax.inject.Inject
 import javax.inject.Provider
 
 /**
- * Finds a loss of service that the signal history does not explain.
+ * Finds signs of jamming that the signal history does not explain.
  *
- * - [REASON_NO_SERVICE]: the SIM is out of service (no service or searching) for [LOSS_NS] while
- *   the median RSRP of the [HISTORY_NS] before the loss was good: at least [LTE_GOOD_RSRP] dBm on
- *   LTE, at least [NR_GOOD_RSRP] dBm on NR. A missing or short history (fewer than [MIN_SAMPLES]
- *   samples) is not good. Emergency-only service is not a loss; a fall from it to no service is.
- *   A 2G or 3G serving cell has no RSRP: it clears the LTE and NR samples, so an old good LTE
- *   history never explains a loss after a move to 2G or 3G.
- * - [REASON_RLF_BURST]: [RLF_COUNT] radio link failures in [RLF_WINDOW_NS] with a good history,
- *   once a window.
+ * A single SIM that loses service with a good signal is not a reason here: the deregistration
+ * analyzer (`good_radio_deregistration`) owns it, with the stricter guards of that analyzer. A
+ * 2G or 3G serving cell has no RSRP: it clears the LTE and NR samples, so an old good LTE history
+ * never explains a later event on 2G or 3G.
+ *
+ * - [REASON_RLF_BURST]: [RLF_COUNT] radio link failures in [RLF_WINDOW_NS] with a good history
+ *   (median RSRP of the [HISTORY_NS] before at least [LTE_GOOD_RSRP] dBm on LTE, at least
+ *   [NR_GOOD_RSRP] dBm on NR; fewer than [MIN_SAMPLES] samples is not good), once a window.
  * - [REASON_SINR]: SINR at most 0 dB for [SINR_NS] while RSRP is at least [SINR_RSRP] dBm, once a
- *   period. Samples more than [MAX_SAMPLE_GAP_NS] apart start a new period.
- * - [REASON_REACH]: every SIM is out of service, also with no emergency camping, for [LOSS_NS] while
- *   an open incident with a STRONG signal is on the last serving cell. It is reported on the lane of
- *   the lowest SIM slot. Raw HIGH, class MEDIUM: it never raises a verdict alone. Without the
- *   incident feed it is never reported.
+ *   period. Samples more than [MAX_SAMPLE_GAP_NS] apart start a new period. This is ordinary
+ *   interference at a cell edge in a dense area, so the finding has the class CORROBORATION: it
+ *   supports other signals and never raises a verdict alone.
+ * - [REASON_REACH]: every SIM is out of service, also with no emergency camping, for [REACH_LOSS_NS]
+ *   while an open incident with a STRONG signal is on the last serving cell. It is reported on the
+ *   lane of the lowest SIM slot. Raw HIGH, class CORROBORATION: it supports the deregistration
+ *   analyzer (`good_radio_deregistration`, same 60 s minimum) and never opens an incident or raises a
+ *   verdict alone. Without the incident feed it is never reported.
  * - No finding after a change by the user or NightJar: airplane mode or radio off, [SETTLE_NS] after
  *   a radio change, an open NightJar transaction or a NightJar enforcement event in the last
  *   [SETTLE_NS]. A loss that starts in that time is never reported.
@@ -142,26 +145,21 @@ class JammingAnalyzer internal constructor(
         return if (next == current) AnalyzerStep.unchanged(state) else AnalyzerStep(next.encode(), findings)
     }
 
-    // The tick reports an open loss that no radio change, journal step or open transaction blocks, when
-    // the loss is old enough. The time is the latest of the three ends. A radio that is off blocks it
-    // until an event comes. With no SIM context only an unreported "no service" finding sets a deadline.
-    override fun nextDeadlineNs(state: ByteArray, nowNs: Long): Long? {
-        val current = decodeOrNull(state) ?: return null
-        val loss = current.loss ?: return null
-        if (loss.blocked || current.radioOff || loss.reported || !loss.good) return null
-        return lossDue(current, loss)
-    }
+    // With no SIM context nothing sets a deadline: the only finding that waits for a loss to age is the
+    // reach finding, and it reads the lane context.
+    override fun nextDeadlineNs(state: ByteArray, nowNs: Long): Long? = null
 
-    // With the lane context, the reach finding ("every SIM lost service") also sets a deadline on the
-    // lower-index lane while it is not reported and the reach check holds now. The check reads the
-    // other SIM registration: the scheduler wakes this lane when that registration changes.
+    // With the lane context, the reach finding ("every SIM lost service") sets a deadline on the
+    // lower-index lane while it is not reported and the reach check holds now. The tick reports an
+    // open loss that no radio change, journal step or open transaction blocks, when the loss is old
+    // enough. The time is the latest of the three ends. A radio that is off blocks it until an event
+    // comes. The check reads the other SIM registration: the scheduler wakes this lane when that
+    // registration changes.
     override fun nextDeadlineNs(ctx: SimContext, state: ByteArray, nowNs: Long): Long? {
         val current = decodeOrNull(state) ?: return null
         val loss = current.loss ?: return null
         if (loss.blocked || current.radioOff) return null
-        val noService = !loss.reported && loss.good
-        val reach = !loss.reachReported && reachLost(current, ctx)
-        if (!noService && !reach) return null
+        if (loss.reachReported || !reachLost(current, ctx)) return null
         return lossDue(current, loss)
     }
 
@@ -172,7 +170,7 @@ class JammingAnalyzer internal constructor(
     }
 
     private fun lossDue(current: JammingState, loss: Loss): Long {
-        var due = saturatingAdd(loss.startNs, LOSS_NS)
+        var due = saturatingAdd(loss.startNs, REACH_LOSS_NS)
         if (current.lastRadioChangeNs != JammingState.NONE) {
             due = maxOf(due, saturatingAdd(current.lastRadioChangeNs, SETTLE_NS + 1))
         }
@@ -228,13 +226,10 @@ class JammingAnalyzer internal constructor(
         if (!known || reg == RegistrationState.State.STATE_UNSPECIFIED) return state.copy(loss = null)
         if (reg !in NO_SERVICE_STATES) return state.copy(loss = null)
         if (state.loss != null) return state
-        val history = history(state.samples, at)
         val loss = Loss(
             startNs = at,
             startSeq = seq,
-            medianRsrp = history.median,
-            good = history.good,
-            evidence = history.seqs,
+            evidence = history(state.samples, at).seqs,
             blocked = suppressed(state, at),
         )
         return state.copy(loss = loss, sinrSinceNs = JammingState.NONE, sinrSeqs = emptyList(), sinrReported = false)
@@ -332,7 +327,7 @@ class JammingAnalyzer internal constructor(
         return next
     }
 
-    /** Reports the open loss when it lasted long enough. */
+    /** Reports the open loss, once, when every SIM lost service for long enough on a suspect cell. */
     private fun checkLoss(
         state: JammingState,
         at: Long,
@@ -340,25 +335,15 @@ class JammingAnalyzer internal constructor(
         findings: MutableList<Finding>,
     ): JammingState {
         val loss = state.loss ?: return state
-        if (loss.blocked || saturatingSub(at, loss.startNs) < LOSS_NS || suppressed(state, at)) return state
-        var next = loss
+        if (loss.blocked || loss.reachReported) return state
+        if (saturatingSub(at, loss.startNs) < REACH_LOSS_NS || suppressed(state, at)) return state
+        if (!reachLost(state, ctx)) return state
         val lengthS = saturatingSub(at, loss.startNs) / NS_PER_SECOND
-        val evidence = (listOf(loss.startSeq) + loss.evidence).distinct()
-        if (!loss.reported && loss.good) {
-            findings += finding(
-                REASON_NO_SERVICE, RawSeverity.LOW, evidence, loss.startNs, state, ctx,
-                tags = listOf(TAG_RSRP_MEDIAN + loss.medianRsrp, TAG_LOSS_S + lengthS),
-            )
-            next = next.copy(reported = true)
-        }
-        if (!loss.reachReported && reachLost(state, ctx)) {
-            findings += finding(
-                REASON_REACH, RawSeverity.HIGH, evidence, loss.startNs, state, ctx,
-                tags = listOf(TAG_LOSS_S + lengthS, TAG_ALL_SIMS),
-            )
-            next = next.copy(reachReported = true)
-        }
-        return if (next == loss) state else state.copy(loss = next)
+        findings += finding(
+            REASON_REACH, RawSeverity.HIGH, (listOf(loss.startSeq) + loss.evidence).distinct(), loss.startNs, state, ctx,
+            tags = listOf(TAG_LOSS_S + lengthS, TAG_ALL_SIMS),
+        )
+        return state.copy(loss = loss.copy(reachReported = true))
     }
 
     private fun reachLost(state: JammingState, ctx: SimContext): Boolean {
@@ -423,7 +408,13 @@ class JammingAnalyzer internal constructor(
             analyzerVersion = VERSION,
             sim = ctx.sim,
             rawSeverity = raw,
-            signalClass = SignalClass.MEDIUM,
+            // Interference alone is ordinary at a cell edge, and a loss of every SIM is the case of the
+            // deregistration analyzer: both support other signals and never raise one.
+            signalClass = if (reason == REASON_SINR || reason == REASON_REACH) {
+                SignalClass.CORROBORATION
+            } else {
+                SignalClass.MEDIUM
+            },
             incidentType = IncidentType.SERVICE_DROPPED,
             reason = reason,
             signalKey = "$ID.$reason",
@@ -443,15 +434,14 @@ class JammingAnalyzer internal constructor(
 
     companion object {
         const val ID: String = "jamming"
-        const val VERSION: Int = 5
+        const val VERSION: Int = 7
 
-        const val REASON_NO_SERVICE: String = "no_service_good_signal"
         const val REASON_RLF_BURST: String = "rlf_burst"
         const val REASON_SINR: String = "sinr_collapse_high_rsrp"
         const val REASON_REACH: String = "all_sims_lost_service_suspect_cell"
 
         /** Every reason, in the order of the descriptor. */
-        val REASONS: List<String> = listOf(REASON_NO_SERVICE, REASON_RLF_BURST, REASON_SINR, REASON_REACH)
+        val REASONS: List<String> = listOf(REASON_RLF_BURST, REASON_SINR, REASON_REACH)
 
         const val TAG_RSRP_MEDIAN: String = "rsrp_median_dbm:"
         const val TAG_RSRP: String = "rsrp_dbm:"
@@ -462,7 +452,9 @@ class JammingAnalyzer internal constructor(
         const val TAG_ALL_SIMS: String = "all_sims_no_service"
 
         const val HISTORY_NS: Long = 60_000_000_000L
-        const val LOSS_NS: Long = 15_000_000_000L
+
+        /** Every SIM out of service for this long: 60 s, the same minimum as the deregistration analyzer. */
+        const val REACH_LOSS_NS: Long = 60_000_000_000L
         const val LTE_GOOD_RSRP: Int = -100
         const val NR_GOOD_RSRP: Int = -105
         const val MIN_SAMPLES: Int = 3

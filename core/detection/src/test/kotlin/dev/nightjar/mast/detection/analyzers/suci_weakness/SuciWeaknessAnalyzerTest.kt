@@ -66,6 +66,52 @@ class SuciWeaknessAnalyzerTest {
 
     private fun simChanged(atNs: Long, sim: Int = 0) = base(atNs, sim).copy(sim_changed = SimChanged(change = SimChanged.Change.CHANGE_INSERTED))
 
+    /** The event as the bridge makes it from the SIM files: the phone calculates, no SA flag. */
+    private fun bridgeSuci(atNs: Long, scheme: Int, key: Boolean, sim: Int = 0) = base(atNs, sim).copy(
+        suci_provisioning = SuciProvisioning(
+            scheme_id = scheme,
+            hn_key_present = key,
+            hn_key_id = if (key) 1 else 0,
+            calc_on = SuciProvisioning.CalcOn.CALC_ON_ME,
+            sa_capable = false,
+        ),
+    )
+
+    @Test
+    fun `the report is an Info row of the identity category and never above Info`() {
+        val finding = Lane(analyzer).feed(bridgeSuci(BASE_NS, scheme = 0, key = false)).single()
+        assertThat(finding.rawSeverity).isEqualTo(RawSeverity.INFO)
+        assertThat(finding.incidentType).isEqualTo(IncidentType.SIM_ID_REQUESTED)
+        assertThat(finding.signalKey).isEqualTo("suci_weakness.suci_null_scheme")
+        assertThat(analyzer.descriptor.severityOut).containsExactly(RawSeverity.INFO)
+        assertThat(analyzer.descriptor.signalFor(SuciWeaknessAnalyzer.REASON_NULL)?.raw).isEqualTo(RawSeverity.INFO)
+    }
+
+    @Test
+    fun `an event from the bridge with the phone calculation and no SA flag reports the null scheme`() {
+        val lane = Lane(analyzer)
+        assertThat(lane.feed(bridgeSuci(BASE_NS, scheme = 0, key = false))).hasSize(1)
+        // The second SIM reports on its own and does not use up the first SIM.
+        val second = Lane(analyzer, 1)
+        assertThat(second.feed(bridgeSuci(BASE_NS, scheme = 0, key = false, sim = 1))).hasSize(1)
+    }
+
+    @Test
+    fun `a protected result gives no report and leaves the report flag clear`() {
+        val lane = Lane(analyzer)
+        assertThat(lane.feed(bridgeSuci(BASE_NS, scheme = 1, key = true))).isEmpty()
+        assertThat(SuciWeaknessState.decode(lane.stateBytes()).nullReported).isFalse()
+        // A later null result of the same SIM load still reports.
+        assertThat(lane.feed(bridgeSuci(BASE_NS + SECOND_NS, scheme = 0, key = false))).hasSize(1)
+    }
+
+    @Test
+    fun `an event with no SUCI body and no SIM change makes no report and no state change`() {
+        val lane = Lane(analyzer)
+        assertThat(lane.feed(base(BASE_NS, 0))).isEmpty()
+        assertThat(SuciWeaknessState.decode(lane.stateBytes())).isEqualTo(SuciWeaknessState())
+    }
+
     @Test
     fun `the null scheme gives one information-only report per SIM load`() {
         val lane = Lane(analyzer)
@@ -73,7 +119,7 @@ class SuciWeaknessAnalyzerTest {
         val finding = lane.feed(first).single()
         assertThat(finding.reason).isEqualTo(SuciWeaknessAnalyzer.REASON_NULL)
         assertThat(finding.rawSeverity).isEqualTo(RawSeverity.INFO)
-        assertThat(finding.incidentType).isEqualTo(IncidentType.INFO_ONLY)
+        assertThat(finding.incidentType).isEqualTo(IncidentType.SIM_ID_REQUESTED)
         assertThat(finding.evidenceSeqs).containsExactly(first.seq)
         assertThat(lane.feed(suci(BASE_NS + SECOND_NS, scheme = 0, key = false))).isEmpty()
 
@@ -140,6 +186,66 @@ class SuciWeaknessAnalyzerTest {
             analyzer.onTick(simContext(), junk, BASE_NS)
         }
         assertThat(SuciWeaknessState.decode(byteArrayOf(1, 2))).isEqualTo(SuciWeaknessState())
+    }
+
+    private fun step(event: NormalizedEvent, state: ByteArray) = analyzer.onEvent(event, simContext(), state, event.ts_elapsed_ns)
+
+    @Test
+    fun `the report survives a lane reset, a bridge reconnect and a restart of the phone`() {
+        val first = step(suci(BASE_NS, scheme = 0, key = false), analyzer.initialState())
+        assertThat(first.findings).hasSize(1)
+        val history = analyzer.exportHistory(first.state)!!
+        assertThat(analyzer.historyVersion).isEqualTo(SuciWeaknessAnalyzer.HISTORY_VERSION)
+        // A second export of the history gives the same bytes, and the history reads back as it is.
+        assertThat(analyzer.importHistory(history)).isEqualTo(history)
+        assertThat(analyzer.exportHistory(analyzer.importHistory(history)!!)).isEqualTo(history)
+
+        // A lane reset after a gap: the bridge connects again and reads the same SIM. No second report.
+        val restored = analyzer.importHistory(history)!!
+        assertThat(step(suci(BASE_NS + 600 * SECOND_NS, scheme = 0, key = false), restored).findings).isEmpty()
+        // A restart of the phone: the elapsed clock starts again from a smaller time.
+        assertThat(step(suci(5 * SECOND_NS, scheme = 0, key = false), restored).findings).isEmpty()
+        // The control: with no history the same read reports again.
+        assertThat(step(suci(BASE_NS + 600 * SECOND_NS, scheme = 0, key = false), analyzer.initialState()).findings)
+            .hasSize(1)
+
+        // A SIM change after the restore starts a new SIM load, which reports.
+        val changed = step(simChanged(BASE_NS + 700 * SECOND_NS), restored)
+        assertThat(step(suci(BASE_NS + 701 * SECOND_NS, scheme = 0, key = false), changed.state).findings).hasSize(1)
+    }
+
+    @Test
+    fun `a report holds back a repeat for 24 hours and then reports again`() {
+        val first = step(suci(BASE_NS, scheme = 0, key = false), analyzer.initialState())
+        val window = SuciWeaknessState.REPORT_WINDOW_NS
+        assertThat(step(suci(BASE_NS + window - SECOND_NS, scheme = 0, key = false), first.state).findings).isEmpty()
+        assertThat(step(suci(BASE_NS + window, scheme = 0, key = false), first.state).findings).hasSize(1)
+
+        // After a restore the window goes on from where it stopped: the time of the gap is not counted.
+        val restored = analyzer.importHistory(analyzer.exportHistory(first.state)!!)!!
+        val back = step(suci(BASE_NS + 100 * SECOND_NS, scheme = 0, key = false), restored)
+        assertThat(back.findings).isEmpty()
+        assertThat(step(suci(BASE_NS + 100 * SECOND_NS + window - SECOND_NS, scheme = 0, key = false), back.state).findings)
+            .isEmpty()
+        assertThat(step(suci(BASE_NS + 100 * SECOND_NS + window, scheme = 0, key = false), back.state).findings)
+            .hasSize(1)
+
+        // An elapsed clock that goes back never repeats the report.
+        assertThat(step(suci(BASE_NS - 50 * SECOND_NS, scheme = 0, key = false), first.state).findings).isEmpty()
+    }
+
+    @Test
+    fun `the history is empty for a new state, a stale report, machine state only or broken bytes`() {
+        assertThat(analyzer.exportHistory(analyzer.initialState())).isNull()
+        assertThat(analyzer.exportHistory(SuciWeaknessState(lastNs = 5L).encode())).isNull()
+        val stale = SuciWeaknessState(reportedNs = 0L, lastNs = SuciWeaknessState.REPORT_WINDOW_NS + 1L)
+        assertThat(analyzer.exportHistory(stale.encode())).isNull()
+        assertThat(analyzer.exportHistory(byteArrayOf(1, 2, 3))).isNull()
+        assertThat(analyzer.exportHistory(ByteArray(0))).isNull()
+        assertThat(analyzer.importHistory(byteArrayOf(1, 2, 3))).isNull()
+        // An age that is not shorter than the window is not read.
+        val bad = SuciWeaknessState(reportedNs = SuciWeaknessState.REPORT_WINDOW_NS, ageBased = true)
+        assertThat(analyzer.importHistory(bad.encode())).isNull()
     }
 
     @Test

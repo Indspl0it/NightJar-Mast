@@ -3,6 +3,7 @@ package dev.nightjar.mast.detection.analyzers.good_radio_deregistration.unit
 import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.core.api.model.detection.Finding
 import dev.nightjar.mast.core.api.model.detection.SimContext
+import dev.nightjar.mast.core.api.model.detection.SimContextSummary
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.detection.analyzers.good_radio_deregistration.GoodRadioDeregistrationAnalyzer
 import dev.nightjar.mast.detection.analyzers.sim_invalid_lockout.SimInvalidLockoutAnalyzer
@@ -28,7 +29,7 @@ import org.junit.Test
  */
 class TwoSimPingPongTest {
     private class Lane(val sim: Int) {
-        val context: SimContext = simContext(SimSlot(sim))
+        var context: SimContext = simContext(SimSlot(sim))
         val goodRadio = GoodRadioDeregistrationAnalyzer()
         var goodRadioState: ByteArray = goodRadio.initialState()
         val lockout = SimInvalidLockoutAnalyzer()
@@ -106,8 +107,8 @@ class TwoSimPingPongTest {
         // SIM 1 drops while SIM 0 re-registers, then SIM 0 drops again.
         send(registration(125, 1, RegistrationState.State.STATE_NO_SERVICE))
         send(registration(130, 0, RegistrationState.State.STATE_NO_SERVICE))
-        // Both losses last longer than the minimum duration, so a finding could come now.
-        for (sim in 0..1) send(registration(160, sim, RegistrationState.State.STATE_REGISTERED_HOME))
+        // Both losses last longer than the minimum duration of 60 s, so a finding could come now.
+        for (sim in 0..1) send(registration(200, sim, RegistrationState.State.STATE_REGISTERED_HOME))
 
         assertThat(lanes.flatMap { it.findings }).isEmpty()
     }
@@ -122,13 +123,13 @@ class TwoSimPingPongTest {
         plannedCycles++
         send(registration(125, 1, RegistrationState.State.STATE_NO_SERVICE))
         // The loss of SIM 1 is judged by its next event, after the minimum duration.
-        send(registration(141, 1, RegistrationState.State.STATE_REGISTERED_HOME))
+        send(registration(190, 1, RegistrationState.State.STATE_REGISTERED_HOME))
         if (lanes[1].findings.isNotEmpty()) {
             plannedCycles++
-            cycleOf(142, sim = 1, deviceWide = true).forEach(::send)
+            cycleOf(191, sim = 1, deviceWide = true).forEach(::send)
         }
-        send(registration(150, 0, RegistrationState.State.STATE_NO_SERVICE))
-        send(registration(166, 0, RegistrationState.State.STATE_REGISTERED_HOME))
+        send(registration(200, 0, RegistrationState.State.STATE_NO_SERVICE))
+        send(registration(266, 0, RegistrationState.State.STATE_REGISTERED_HOME))
         if (lanes[0].findings.isNotEmpty()) plannedCycles++
 
         assertThat(plannedCycles).isEqualTo(1)
@@ -140,9 +141,27 @@ class TwoSimPingPongTest {
 
         cycleOf(121, sim = 0, deviceWide = false).forEach(::send)
         send(registration(125, 1, RegistrationState.State.STATE_NO_SERVICE))
-        send(registration(145, 1, RegistrationState.State.STATE_REGISTERED_HOME))
+        send(registration(190, 1, RegistrationState.State.STATE_REGISTERED_HOME))
 
         assertThat(lanes[1].findings.map { it.analyzerId }).contains("good_radio_deregistration")
+    }
+
+    @Test
+    fun `with the other SIM in service the loss of one SIM is not reported, also without the device-wide copy`() {
+        // The lane context shows the other SIM as registered: one network outage, not a wide loss.
+        for (lane in lanes) {
+            val other = SimContextSummary(
+                SimSlot(1 - lane.sim), null, null, null, null, RegistrationState.State.STATE_REGISTERED_HOME, roaming = false,
+            )
+            lane.context = lane.context.copy(otherSim = other)
+        }
+        warmUp()
+
+        cycleOf(121, sim = 0, deviceWide = false).forEach(::send)
+        send(registration(125, 1, RegistrationState.State.STATE_NO_SERVICE))
+        send(registration(190, 1, RegistrationState.State.STATE_REGISTERED_HOME))
+
+        assertThat(lanes.flatMap { it.findings }).isEmpty()
     }
 
     @Test
@@ -153,7 +172,7 @@ class TwoSimPingPongTest {
         // The action window ends: a loss with a strong signal must still be found.
         for (t in listOf(300L, 310L, 320L)) for (sim in 0..1) send(signal(t, sim, -85))
         send(registration(325, 1, RegistrationState.State.STATE_NO_SERVICE))
-        send(registration(345, 1, RegistrationState.State.STATE_REGISTERED_HOME))
+        send(registration(390, 1, RegistrationState.State.STATE_REGISTERED_HOME))
 
         assertThat(lanes[1].findings.map { it.analyzerId }).contains("good_radio_deregistration")
     }

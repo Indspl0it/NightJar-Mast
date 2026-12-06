@@ -1,6 +1,6 @@
 findings:
   - analyzer: location_mismatch
-    version: 2
+    version: 3
     reason: far_from_prior
     severity: LOW
     evidence_seqs: [4, 3]

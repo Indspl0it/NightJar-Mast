@@ -1,7 +1,12 @@
-# Lonesome cell: the serving tower announces no nearby towers, or its area code differs from the
-# area code of every nearby tower that reports one.
-# The Kotlin analyzer counts consecutive polls with an empty neighbour list while registered.
-# With plain modem logs it also reads the neighbour lists in the system information messages.
+# Lonesome cell: the plain system information of the serving tower lists no neighbour, or the area
+# code of the serving tower differs from every area code that its plain system information lists
+# for nearby towers. Both checks read decoded system information blocks only; the framework cell
+# list is not used, because a phone can report no neighbours or stale ones there.
+# The checks run on LTE and 2G serving cells only. A 5G serving cell never gives a finding.
+# The checks read the neighbour blocks of each network type: SIB4 and SIB5 on LTE, SI2, SI2bis and
+# SI2ter on 2G. The area codes are compared in the area code space of the serving network type.
+# A block of the same cell that lists a neighbour ends the empty-list check for that cell.
+# Both checks keep a bounded list of reported cells and report each serving cell once.
 # Unknown is not a finding: tower or neighbour data with an unknown confidence gives no finding.
 # No finding (never raise) shortly after a change that NightJar made (2 minutes) or while its
 # transaction is open. A lasting network-type lock (Block 2G, Block 3G, the network hint policy,
@@ -15,22 +20,23 @@
 # Context events are never dropped because of their confidence: EnforcementEvent always reaches
 # the analyzer. The analyzer applies min_confidence to the tower data and to findings itself.
 # The analyzer is quiet during an emergency call (quiet_during_emergency_call).
-# Inputs: the design labels obs.fw.cell_info.neighbours and obs.ota.plaintext.lte_sib are the
-# catalog IDs obs.cell.neighbours and obs.sib.content.
+# Inputs: the design label obs.ota.plaintext.lte_sib is the catalog ID obs.sib.content. The
+# analyzer reads decoded system information only, so obs.sib.content is required: a phone without
+# it shows the check as unavailable. The framework neighbour list (obs.cell.neighbours) is not read.
+# The decoded neighbour blocks (SIB4, SIB5, SI2) need a producer in the bridge; until one sends
+# them, no neighbour list arrives and the analyzer gives no finding.
 id: lonesome_cell
-version: 4
+version: 8
 feature_id: lonesome_cell
 kind: consistency
 implementation: kotlin:dev.nightjar.mast.detection.analyzers.lonesome_cell.LonesomeCellAnalyzer
-requires: { all: [obs.cell.neighbours, ctx.enforcement.own_net_type_change] }
-optional: [obs.sib.content]
-consumes: [CellObserved, SystemInfoObserved, RegistrationState, EnforcementEvent, RadioPowerChanged, SimChanged, MonitoringGap]
+requires: { all: [obs.sib.content, ctx.enforcement.own_net_type_change] }
+consumes: [SystemInfoObserved, RegistrationState, EnforcementEvent, RadioPowerChanged, SimChanged, MonitoringGap]
 min_confidence: MEDIUM
 default_enabled: true
 quiet_during_emergency_call: true
 severity_out: [INFO]
 signals:
-  - { key: no_neighbours, raw: INFO, class: WEAK, incident_type: UNTRUSTED_TOWER }
   - { key: area_code_differs, raw: INFO, class: WEAK, incident_type: UNTRUSTED_TOWER }
   - { key: sib_no_neighbours, raw: INFO, class: WEAK, incident_type: UNTRUSTED_TOWER }
 tiers: [T1, T2, T3, T4, T5]
@@ -52,9 +58,14 @@ unavailable:
 sources:
   - ref: "SnoopSnitch cell consistency checks: neighbour list and area code"
   - ref: "3GPP TS 36.331, system information block types 4 and 5"
+  - ref: "3GPP TS 44.018, system information type 2, 2bis and 2ter"
 changelog:
   - { version: 1, date: "2026-11-22", change: "First version." }
   - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
   - { version: 3, date: "2026-11-27", change: "Fewer false alarms: no finding in the first minute after a loss of service, an airplane or radio mode change, a SIM change or a monitoring gap (the modem has not measured neighbours yet), and neighbours of another network are not compared for the area code check." }
   - { version: 4, date: "2026-11-30", change: "Only a network-type lock on a 2G or 3G serving cell hides the neighbour checks, so Block 2G on a newer cell no longer silences the detector; the SIB check keeps its own reported cells." }
+  - { version: 5, date: "2026-12-05", change: "The no neighbours reason is removed. The remaining checks run on LTE and 2G serving cells only, never on 5G. The SIB check uses the neighbour blocks of each network type (SIB4 and SIB5 on LTE, SI2 on 2G) and a cell with a listed neighbour is not reported. Reported cells are kept as a bounded list." }
+  - { version: 6, date: "2026-12-05", change: "The reported cells stay after a lane reset and after a restart of the phone, so a reported cell does not report again after a gap. The reasons and the detection logic are unchanged." }
+  - { version: 7, date: "2026-12-05", change: "The area code check reads the neighbour area codes of the decoded system information blocks, not the framework cell list. It is made per network type (LTE and 2G only)." }
+  - { version: 8, date: "2026-12-05", change: "The check needs decoded system information (obs.sib.content) and no longer asks for the framework neighbour list that it never reads. A phone without decoded system information shows the check as unavailable. The detection logic is unchanged." }
 budget_ms: 2

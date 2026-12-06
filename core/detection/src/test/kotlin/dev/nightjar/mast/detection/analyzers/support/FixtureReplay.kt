@@ -50,7 +50,7 @@ import dev.nightjar.mast.detection.runtime.exec.simContext as syntheticSimContex
  * quiet during a call or an emergency call. `seen(Type, window)` and `count(Type, window)` read the fixture events
  * before the checked one ([ReplayHistory]).
  *
- * @param stem the descriptor file name without `.yaml`, for example `silent-call`.
+ * @param stem the descriptor file name without `.yaml`, for example `null-cipher`.
  */
 internal class FixtureReplay(private val stem: String) {
     private val detector: String = stem.replace('-', '_')

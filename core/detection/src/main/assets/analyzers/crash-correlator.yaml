@@ -27,7 +27,7 @@
 #   (the boot ID changed), or a modem build change across the restart (an update). These give only
 #   an info timeline row (crash_correlator_reason_self or crash_correlator_reason_update): the
 #   reasons restart_self and restart_after_update, raw INFO, class CORROBORATION, incident type
-#   INFO_ONLY, so they never raise a verdict.
+#   MODEM_CRASHED, so they never raise a verdict.
 # - telephony_app_crash is suppressed only by a NightJar restart action: a crash or death of the
 #   phone process or the IMS service in the 30 s after its start or end marker (enforcement events
 #   of the feature restart), or while it runs, gives only the restart_self info row. Other NightJar
@@ -90,9 +90,9 @@ signals:
   - { key: modem_restart_repeat_same_cell, raw: LOW, class: MEDIUM, incident_type: MODEM_CRASHED }
   - { key: telephony_app_crash, raw: LOW, class: MEDIUM, incident_type: MODEM_CRASHED }
   - { key: restart_rate_high, raw: HIGH, class: MEDIUM, incident_type: MODEM_CRASHED }
-  - { key: restart_self, raw: INFO, class: CORROBORATION, incident_type: INFO_ONLY }
-  - { key: restart_after_update, raw: INFO, class: CORROBORATION, incident_type: INFO_ONLY }
-  - { key: restart_unseen, raw: INFO, class: CORROBORATION, incident_type: INFO_ONLY }
+  - { key: restart_self, raw: INFO, class: CORROBORATION, incident_type: MODEM_CRASHED }
+  - { key: restart_after_update, raw: INFO, class: CORROBORATION, incident_type: MODEM_CRASHED }
+  - { key: restart_unseen, raw: INFO, class: CORROBORATION, incident_type: MODEM_CRASHED }
 gates: []
 unavailable:
   - { state: unavailable, reason: "@string/crash_correlator_unavailable_unsupported" }

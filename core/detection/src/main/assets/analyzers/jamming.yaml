@@ -1,19 +1,21 @@
-# Jamming and mass loss of service: a SIM loses service although its signal history was good.
+# Jamming and mass loss of service: signs that the radio environment is attacked although the signal history was good.
 #
 # The Kotlin analyzer keeps rolling signal medians per SIM, counts radio link failures and
 # correlates both SIMs. The kind is consistency: the service state disagrees with the signal
-# history. Reasons:
-# - no_service_good_signal: one SIM is out of service (or loses emergency-only service) for at
-#   least 15 s while the median signal of the prior 60 s was good (LTE RSRP at least -100 dBm,
-#   NR SS-RSRP at least -105 dBm). A 2G or 3G serving cell has no RSRP: it clears the LTE and NR
-#   samples, so an old good LTE history never explains a loss after a move to 2G or 3G.
+# history.
+# A SIM that loses service with a good signal is not a reason of this analyzer: the
+# good_radio_deregistration analyzer reports it (60 s minimum, the other SIM also without service).
+# A 2G or 3G serving cell has no RSRP: it clears the LTE and NR samples, so an old good LTE
+# history never explains a later event on 2G or 3G. Reasons:
 # - rlf_burst: at least 3 radio link failures in 5 min with a good signal history.
 # - sinr_collapse_high_rsrp: SINR at most 0 dB for at least 10 s while RSRP is at least -95 dBm.
-#   This is the interference signature.
-# - all_sims_lost_service_suspect_cell: both SIMs lose all service, also emergency camping, while
-#   an incident with a STRONG signal is open on the last serving tower. The raw severity is HIGH
-#   for the record. The class stays MEDIUM: this card never escalates on its own. Only a STRONG
-#   downgrade signal in the same incident raises the verdict.
+#   This is the interference signature, and also ordinary cell-edge interference in a dense area.
+#   The class is CORROBORATION: it supports other signals and never raises a verdict alone.
+# - all_sims_lost_service_suspect_cell: both SIMs lose all service, also emergency camping, for at
+#   least 60 s while an incident with a STRONG signal is open on the last serving tower. The raw
+#   severity is HIGH for the record. The class is CORROBORATION: it supports the
+#   good_radio_deregistration finding (same 60 s minimum) and never opens an incident or raises a
+#   verdict alone. Only a STRONG downgrade signal in the same incident raises the verdict.
 # No descriptor-wide signal_class or incident_type: the signals list covers every reason, so an
 # unknown reason is dropped and counted, never raised.
 #
@@ -35,7 +37,7 @@
 # Summary: the design text has a SIM name placeholder. The summary here has none, because the
 # card shows the SIM next to the title.
 id: jamming
-version: 5
+version: 7
 feature_id: jamming
 kind: consistency
 implementation: kotlin:dev.nightjar.mast.detection.analyzers.jamming.JammingAnalyzer
@@ -49,12 +51,11 @@ tiers: [T1, T2, T3, T4, T5]
 min_install_level: L1
 severity_out: [HIGH, LOW]
 signals:
-  - { key: no_service_good_signal, raw: LOW, class: MEDIUM, incident_type: SERVICE_DROPPED }
   - { key: rlf_burst, raw: LOW, class: MEDIUM, incident_type: SERVICE_DROPPED }
-  - { key: sinr_collapse_high_rsrp, raw: LOW, class: MEDIUM, incident_type: SERVICE_DROPPED }
-  - { key: all_sims_lost_service_suspect_cell, raw: HIGH, class: MEDIUM, incident_type: SERVICE_DROPPED }
-# second_sim_witness only lowers: the other SIM, on another home network, lost service at the
-# same time, so the cause is wide. It never raises and never makes a finding.
+  - { key: sinr_collapse_high_rsrp, raw: LOW, class: CORROBORATION, incident_type: SERVICE_DROPPED }
+  - { key: all_sims_lost_service_suspect_cell, raw: HIGH, class: CORROBORATION, incident_type: SERVICE_DROPPED }
+# second_sim_witness only lowers, and records only a signal key that its rules list. No reason of
+# this analyzer is listed, so the gate records its result and never lowers here.
 # attach_window also fires in the 2 minutes after service returns from a loss of 30 minutes or
 # more (for example after a flight), the harmless cause of a loss of service. not_recent_long_disconnect fires in the
 # opposite case, so it is a guard condition only and never a gate here.
@@ -81,4 +82,6 @@ changelog:
   - { version: 3, date: "2026-11-27", change: "A SIM change, a monitoring gap (for example a modem restart) and a registration record with no SIM present no longer give a loss of service finding." }
   - { version: 4, date: "2026-11-29", change: "The last reason is renamed from a name with the word emergency to all_sims_lost_service_suspect_cell. The logic is unchanged." }
   - { version: 5, date: "2026-11-30", change: "A 2G or 3G serving cell clears the LTE and NR signal samples, so an old good LTE history no longer explains a loss after a move to 2G or 3G." }
+  - { version: 6, date: "2026-12-05", change: "The reason no_service_good_signal is removed: the deregistration analyzer reports a single SIM that lost service, with a 60 s minimum and the other SIM also without service. The reason sinr_collapse_high_rsrp is now corroboration and never raises a verdict alone." }
+  - { version: 7, date: "2026-12-05", change: "The reason all_sims_lost_service_suspect_cell needs 60 s without service on every SIM instead of 15 s, and is now corroboration: it supports the deregistration analyzer and never opens an incident alone." }
 budget_ms: 2

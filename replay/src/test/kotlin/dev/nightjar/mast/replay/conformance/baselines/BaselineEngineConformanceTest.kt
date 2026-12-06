@@ -55,7 +55,7 @@ class BaselineEngineConformanceTest {
     fun `the engine takes the learning period, history and drift weight of the shipped file`() {
         assertThat(config.text("test")).isEqualTo("poisson_tail")
         assertThat(config.int("history_days")).isEqualTo(BaselineStats.WEEKS_KEPT * DAYS_PER_WEEK)
-        assertThat(shipped.learningDays).isEqualTo(7)
+        assertThat(shipped.learningDays).isEqualTo(3)
         assertThat(shipped.ewmaAlphaPerDay).isEqualTo(0.1)
         // Every metric of the file is a metric of the engine.
         for (id in config.list("metrics").map { (it as Map<*, *>)["id"] as String }) {
@@ -64,12 +64,15 @@ class BaselineEngineConformanceTest {
     }
 
     @Test
-    fun `a SIM with 3 days of data is learning, and with 7 days it is not`() = runTest {
+    fun `a SIM with 2 days of data is learning, and with 3 days it is not`() = runTest {
         val engine = Engine(shipped)
-        for (day in 0 until 3) engine.hour(RATE, dayStart(0, day) + 14 * HOUR_MS, pages = 4)
-        assertThat(engine.store.learning(RATE)).isEqualTo(LearningInfo(learning = true, days = 3))
+        for (day in 0 until 2) engine.hour(RATE, dayStart(0, day) + 14 * HOUR_MS, pages = 4)
+        assertThat(engine.store.learning(RATE)).isEqualTo(LearningInfo(learning = true, days = 2))
         // A learning key marks its answers, so the correlator caps a rate signal at information.
         assertThat(engine.view(RATE).learning).isTrue()
+
+        engine.hour(RATE, dayStart(0, 2) + 14 * HOUR_MS, pages = 4)
+        assertThat(engine.store.learning(RATE)).isEqualTo(LearningInfo(learning = false, days = 3))
 
         for (day in 3 until 7) engine.hour(RATE, dayStart(0, day) + 14 * HOUR_MS, pages = 4)
         assertThat(engine.store.learning(RATE)).isEqualTo(LearningInfo(learning = false, days = 7))
@@ -149,15 +152,17 @@ class BaselineEngineConformanceTest {
     }
 
     @Test
-    fun `after a reset the key learns again and is ready after 7 new days`() = runTest {
+    fun `after a reset the key learns again and is ready after 3 new days`() = runTest {
         val engine = Engine(shipped)
         engine.store.start(setOf(SIM))
         engine.sevenDays(RATE)
         engine.store.reset(SIM)
         assertThat(engine.store.learning(RATE).learning).isTrue()
 
-        for (day in 0 until 7) engine.hour(RATE, dayStart(1, day) + 9 * HOUR_MS, pages = 2)
-        assertThat(engine.store.learning(RATE)).isEqualTo(LearningInfo(learning = false, days = 7))
+        for (day in 0 until 2) engine.hour(RATE, dayStart(1, day) + 9 * HOUR_MS, pages = 2)
+        assertThat(engine.store.learning(RATE)).isEqualTo(LearningInfo(learning = true, days = 2))
+        engine.hour(RATE, dayStart(1, 2) + 9 * HOUR_MS, pages = 2)
+        assertThat(engine.store.learning(RATE)).isEqualTo(LearningInfo(learning = false, days = 3))
     }
 
     @Test
@@ -177,18 +182,18 @@ class BaselineEngineConformanceTest {
     fun `a reload with changed settings changes the learning period and the drift weight`() = runTest {
         val text = ConfigYaml.text("baselines")
         val changedText = text
-            .replace(Regex("(?m)^learning_days: 7$"), "learning_days: 3")
+            .replace(Regex("(?m)^learning_days: 3$"), "learning_days: 2")
             .replace("alpha_per_day: 0.1,", "alpha_per_day: 0.02,")
         assertThat(changedText).isNotEqualTo(text)
         val reloaded = engineConfig(ConfigYaml.parse(changedText))
-        assertThat(reloaded.learningDays).isEqualTo(3)
+        assertThat(reloaded.learningDays).isEqualTo(2)
         assertThat(reloaded.ewmaAlphaPerDay).isEqualTo(0.02)
 
-        // Learning: 3 days are enough after the reload.
+        // Learning: 2 days are enough after the reload.
         val before = Engine(shipped)
         val after = Engine(reloaded)
         for (engine in listOf(before, after)) {
-            for (day in 0 until 3) engine.hour(RATE, dayStart(0, day) + 14 * HOUR_MS, pages = 4)
+            for (day in 0 until 2) engine.hour(RATE, dayStart(0, day) + 14 * HOUR_MS, pages = 4)
         }
         assertThat(before.store.learning(RATE).learning).isTrue()
         assertThat(after.store.learning(RATE).learning).isFalse()

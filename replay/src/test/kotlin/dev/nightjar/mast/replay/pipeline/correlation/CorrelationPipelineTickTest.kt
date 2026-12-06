@@ -99,13 +99,14 @@ class CorrelationPipelineTickTest {
         assertThat(store.lists.get()).isEqualTo(afterFindings)
     }
 
-    /** Counts the status reads of the store. */
+    /** Counts the status reads of the store (one page read per status computation). */
     private class CountingStore(private val delegate: IncidentStore) : IncidentStore by delegate {
         val lists = AtomicInteger()
 
-        override suspend fun list(fromMs: Long, toMs: Long, limit: Int): List<Incident> {
+        // The status reads the stored alert incidents (Suspicious or Threat) of the last 24 h.
+        override suspend fun listAlertSummaries(fromMs: Long, toMs: Long, limit: Int): List<Incident> {
             lists.incrementAndGet()
-            return delegate.list(fromMs, toMs, limit)
+            return delegate.listAlertSummaries(fromMs, toMs, limit)
         }
     }
 

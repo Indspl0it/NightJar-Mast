@@ -9,14 +9,24 @@
 # - Loss: NO_SERVICE, DEREGISTERED, LIMITED_SERVICE or EMERGENCY_ONLY with the SIM present. DENIED
 #   is not a loss (the reject detectors own a rejected registration). Every loss clears the
 #   readings, so the next finding needs a new good history.
-# - Minimum duration: a loss counts only when it lasts at least 15 s. There is no timer: the next
+# - Minimum duration: a loss counts only when it lasts at least 60 s. There is no timer: the next
 #   event of the SIM (service state, signal, cell, or another consumed event) decides by event
-#   time. When that event is 15 s or more after the loss, the finding comes with that event.
+#   time. When that event is 60 s or more after the loss, the finding comes with that event.
 #   When service comes back first (registered, or denied), or a suppressing event below comes
-#   first, there is no finding. So a short "no service" during a normal move from 5G to LTE gives
-#   no finding.
+#   first, there is no finding. So a short "no service" during a normal move from 5G to LTE, or a
+#   tune-away of a dual-SIM phone, gives no finding.
+# - The other SIM: on a phone with two active SIMs (any operators) the other SIM must be without
+#   service too (no service, searching, deregistered, limited or emergency only) when the loss is
+#   judged. One SIM out of service while the other is in service, or in an unknown state, is an
+#   outage of one network: no finding. A phone with one active SIM has no other SIM to ask. The
+#   context also gives the other SIM when it is out of service (a SIM in its slot that reported a
+#   registration state), so the finding tag other_sim_out names a state that was read.
+# - A serving cell of a type with no RSRP (2G or 3G) clears the signal history, so an old good LTE
+#   history never explains a loss after a move to 2G or 3G.
 # - Suppressed by a reject in the prior 5 s, or by a radio power change (airplane mode), a SIM
 #   change, a NightJar action from the journal or an own network type change in the prior 60 s.
+#   A radio that is off, and an open NightJar transaction (at most 5 minutes after the last
+#   journal event), suppress for as long as they last.
 #   A mobile data toggle changes data_registered only, so it gives no finding.
 # - A network detach or deregistration (a reject with procedure DETACH_NW or DEREGISTRATION_NW)
 #   is the event this detector looks for, so it does not suppress. Its cause is used when the
@@ -39,7 +49,7 @@
 # and obs.sim.identity are optional: without them RejectReceived and SimChanged do not arrive, and
 # a rejected registration is DENIED, which is not a loss in this list.
 id: good_radio_deregistration
-version: 5
+version: 7
 feature_id: jamming
 kind: consistency
 implementation: kotlin:dev.nightjar.mast.detection.analyzers.good_radio_deregistration.GoodRadioDeregistrationAnalyzer
@@ -83,3 +93,5 @@ changelog:
   - { version: 3, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
   - { version: 4, date: "2026-11-27", change: "A modem restart, a modem crash or a monitoring gap now clears the signal history and holds back a loss of service finding for a short time, because the loss is then caused by the restart." }
   - { version: 5, date: "2026-11-30", change: "A loss of service counts only when it lasts at least 15 s, judged by event time at the next event of the SIM. A short loss during a normal move between network types gives no finding." }
+  - { version: 6, date: "2026-12-05", change: "A loss of service counts only when it lasts at least 60 s. On a phone with two active SIMs the other SIM must be without service too, on any operator. A radio that is off, an open NightJar transaction and a move to a 2G or 3G cell also give no finding. The jamming detector no longer reports a single SIM that lost service." }
+  - { version: 7, date: "2026-12-05", change: "The other SIM is also read when it is out of service, so the other_sim_out tag names a state that was read. A phone with one SIM is told from a phone whose second SIM has no service." }

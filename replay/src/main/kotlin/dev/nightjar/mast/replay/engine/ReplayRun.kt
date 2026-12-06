@@ -14,6 +14,7 @@ import dev.nightjar.mast.context.twog.TwoGPresenceLearner
 import dev.nightjar.mast.core.api.model.detection.Finding
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.detection.runtime.exec.DescriptorFindingLabels
+import dev.nightjar.mast.detection.runtime.exec.DeviceEventRouting
 import dev.nightjar.mast.detection.runtime.exec.FindingFactory
 import dev.nightjar.mast.detection.runtime.exec.PipelineOutput
 import dev.nightjar.mast.detection.runtime.exec.SchedulerConfig
@@ -50,7 +51,7 @@ import java.util.concurrent.atomic.AtomicLong
  * 3. The context stage fills the protection fields and updates the context records.
  * 4. The event history of the gate functions takes the event.
  * 5. The event goes to the lane of its SIM, a device-wide event to the device lane and then to
- *    every open SIM lane, as the detector scheduler routes it.
+ *    the open SIM lanes that [DeviceEventRouting] names, as the detector scheduler routes it.
  * 6. The findings go to the witness log and to the correlator, which finishes the step before the
  *    next event.
  *
@@ -302,9 +303,15 @@ internal class ReplayRun(
             deliver(lane.onEvents(listOf(event)))
         }
         if (sim != SimSlot.DEVICE.index) return
-        // A device-wide event also reaches every open SIM lane, in SIM order, after the device lane.
-        for ((index, simLane) in lanes.entries.toList()) {
-            if (index != SimSlot.DEVICE.index) deliver(simLane.onEvents(listOf(event)))
+        // A device-wide event also reaches the open SIM lanes that the scheduler gives it to, in SIM
+        // order, after the device lane: every lane for a context event, every lane for a state fan-out
+        // event (a state-only copy on every lane but the reporting one), one lane for any other.
+        val open = lanes.keys.filter { it != SimSlot.DEVICE.index }.sorted()
+        val typeName = DeviceEventRouting.typeNameOf(event)
+        for (index in DeviceEventRouting.simLanesFor(typeName, open)) {
+            val copy = DeviceEventRouting.isStateOnlyCopy(typeName, index, open)
+            val stateOnly: Set<Long> = if (copy) setOf(event.seq) else emptySet()
+            lanes[index]?.let { deliver(it.onEvents(listOf(event), stateOnly)) }
         }
     }
 
@@ -320,6 +327,7 @@ internal class ReplayRun(
             VirtualClock.FROZEN_CPU,
             healthSeq,
             callContext,
+            deviceEventsKotlinOnly = true,
         )
         lane.updateActive(prepared.analyzers)
         lanes[sim] = lane

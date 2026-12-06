@@ -1,10 +1,10 @@
 # The SIM goes to no service while the serving cell reads -80, -82 and -79 dBm. No reject, no
 # airplane mode, no SIM change and no action of the user or NightJar came before. One
-# dereg_good_radio finding with the three readings and the loss as evidence. The loss lasts 20 s:
-# the return to service at seq 6 is the first event at least 15 s later, so it decides.
+# dereg_good_radio finding with the three readings and the loss as evidence. The loss lasts 65 s:
+# the return to service at seq 6 is the first event at least 60 s later, so it decides.
 findings:
   - analyzer: good_radio_deregistration
-    version: 5
+    version: 7
     reason: dereg_good_radio
     severity: LOW
     evidence_seqs: [2, 3, 4, 5]

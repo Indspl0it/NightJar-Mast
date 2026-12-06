@@ -46,9 +46,9 @@ signals:
   - { key: modem_restart_repeat_same_cell, raw: LOW, class: MEDIUM, incident_type: MODEM_CRASHED }
   - { key: telephony_app_crash, raw: LOW, class: MEDIUM, incident_type: MODEM_CRASHED }
   - { key: restart_rate_high, raw: HIGH, class: MEDIUM, incident_type: MODEM_CRASHED }
-  - { key: restart_self, raw: INFO, class: CORROBORATION, incident_type: INFO_ONLY }
-  - { key: restart_after_update, raw: INFO, class: CORROBORATION, incident_type: INFO_ONLY }
-  - { key: restart_unseen, raw: INFO, class: CORROBORATION, incident_type: INFO_ONLY }
+  - { key: restart_self, raw: INFO, class: CORROBORATION, incident_type: MODEM_CRASHED }
+  - { key: restart_after_update, raw: INFO, class: CORROBORATION, incident_type: MODEM_CRASHED }
+  - { key: restart_unseen, raw: INFO, class: CORROBORATION, incident_type: MODEM_CRASHED }
 gates: []
 unavailable:
   - { state: unavailable, reason: "@string/crash_correlator_unavailable_unsupported" }

@@ -108,7 +108,7 @@ class ImsiForcingRejectReplayTest {
         for (finding in findings) {
             assertThat(finding.reason).isEqualTo("limited_service")
             assertThat(finding.signalClass).isEqualTo(SignalClass.CORROBORATION)
-            assertThat(finding.incidentType).isEqualTo(IncidentType.INFO_ONLY)
+            assertThat(finding.incidentType).isEqualTo(IncidentType.LOCKED_OUT)
         }
     }
 

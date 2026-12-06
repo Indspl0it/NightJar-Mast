@@ -28,7 +28,7 @@
 # The tower group needs the tower data and the cell history, the position group needs only the
 # position, so only the position is required.
 id: location_mismatch
-version: 2
+version: 3
 feature_id: location_mismatch
 kind: consistency
 implementation: kotlin:dev.nightjar.mast.detection.analyzers.location_mismatch.LocationMismatchAnalyzer
@@ -97,4 +97,5 @@ sources:
 changelog:
   - { version: 1, date: "2026-11-28", change: "The location-inconsistent cell check and the positioning disagreement check are one check with one switch. The reasons and the detection logic are unchanged." }
   - { version: 2, date: "2026-11-30", change: "The places learned by the tower check now stay after a restart of the phone. The reasons and the detection logic are unchanged." }
+  - { version: 3, date: "2026-12-05", change: "The places and the age of the last report of each place stay after a lane reset, so a reported place does not report again after a gap. The reasons and the detection logic are unchanged." }
 budget_ms: 4

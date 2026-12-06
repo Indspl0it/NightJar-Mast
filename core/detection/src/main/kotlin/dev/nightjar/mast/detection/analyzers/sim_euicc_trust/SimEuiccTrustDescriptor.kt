@@ -8,7 +8,7 @@ package dev.nightjar.mast.detection.analyzers.sim_euicc_trust
 internal object SimEuiccTrustDescriptor {
     const val YAML: String = """
 id: sim_euicc_trust
-version: 3
+version: 4
 feature_id: sim_euicc_trust
 kind: consistency
 implementation: kotlin:dev.nightjar.mast.detection.analyzers.sim_euicc_trust.SimEuiccTrustAnalyzer
@@ -46,5 +46,6 @@ changelog:
   - { version: 1, date: "2026-11-24", change: "First version." }
   - { version: 2, date: "2026-11-26", change: "Validation and shadow mode removed; detection logic unchanged." }
   - { version: 3, date: "2026-11-29", change: "The unknown signer reason is removed: the app has no list of operator signers, so a signer that is not on a list is no evidence. The public test key reason stays." }
+  - { version: 4, date: "2026-12-05", change: "A SIM change on any slot followed by a modem crash is reported. Every SIM lane now gets the device-wide crash and checks the SIM change of its own slot, and the finding names that SIM." }
 """
 }

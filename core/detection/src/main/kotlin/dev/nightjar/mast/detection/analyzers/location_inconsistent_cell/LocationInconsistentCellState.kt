@@ -1,5 +1,6 @@
 package dev.nightjar.mast.detection.analyzers.location_inconsistent_cell
 
+import dev.nightjar.mast.detection.analyzers.common.AnalyzerSupport.saturatingSub
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
@@ -51,6 +52,10 @@ internal data class Fix(val latE7: Int, val lonE7: Int, val accuracyM: Long, val
  * @property hops the last serving towers that have a place in the history, oldest first.
  * @property noPrior the last serving tower that had no record on this phone, or null.
  * @property places the history, at most [MAX_TOWERS] towers.
+ * @property ageBased true for a state that is only history (see [historyOnly]). Then the time of the
+ *   last report of a place is an age, not a time: how long before the newest event the report was,
+ *   in nanoseconds. [rebasedAt] turns the ages into times on the elapsed clock of the run that reads
+ *   them. A state in use is never age based.
  */
 internal data class LocationInconsistentCellState(
     val firstEventNs: Long = NONE,
@@ -63,11 +68,13 @@ internal data class LocationInconsistentCellState(
     val hops: List<Hop> = emptyList(),
     val noPrior: TowerId? = null,
     val places: List<TowerPlace> = emptyList(),
+    val ageBased: Boolean = false,
 ) {
     fun encode(): ByteArray {
         val bytes = ByteArrayOutputStream()
         DataOutputStream(bytes).use { out ->
             out.writeByte(VERSION)
+            out.writeBoolean(ageBased)
             out.writeLong(firstEventNs)
             out.writeLong(lastFlightNs)
             out.writeBoolean(flightNow)
@@ -105,18 +112,70 @@ internal data class LocationInconsistentCellState(
     }
 
     /**
-     * The part of this state that must outlive a restart of the phone: the places of the towers,
-     * with the mean position and the number of fixes. The serving tower, the chain of hops, the last
-     * fix and the flight window are machine state on the elapsed clock and start again. The elapsed
-     * times of a place are set to 0 (not seen yet in this run, and the last report just now), which
-     * keeps the order of the places and keeps a repeat finding quiet for the report interval after
-     * the restart.
+     * The part of this state that must outlive a lane reset and a restart of the phone: the places
+     * of the towers, with the mean position and the number of fixes, and the age of the last report
+     * of each place. The serving tower, the chain of hops, the last fix and the flight window are
+     * machine state on the elapsed clock and start again.
+     *
+     * The places keep their order, which is the order of the last time that each was seen: the place
+     * seen least recently goes first when the list is full. The time of that sighting is replaced by
+     * the place in the order. The time of a report is replaced by its age, measured from the newest
+     * event of this state, and rounded down to whole [AGE_UNIT_NS], so an unchanged history gives the
+     * same bytes and is not written again. A report that is older than the report interval holds
+     * back nothing and is dropped. The ages hold no time of the elapsed clock, so they stay valid
+     * after a restart of the phone, and a lane reset in the same run keeps the report interval.
+     *
+     * A state that is already history is returned as it is, so a second call gives the same bytes.
      */
-    fun historyOnly(): LocationInconsistentCellState = LocationInconsistentCellState(
-        places = places.map {
-            it.copy(lastSeenNs = 0L, reportedNs = if (it.reportedNs == NONE) NONE else 0L)
-        },
-    )
+    fun historyOnly(): LocationInconsistentCellState {
+        if (ageBased) return LocationInconsistentCellState(places = places, ageBased = true)
+        val newest = newestNs()
+        val ordered = places.sortedBy { it.lastSeenNs }
+        return LocationInconsistentCellState(
+            places = ordered.mapIndexed { index, place ->
+                place.copy(lastSeenNs = index.toLong(), reportedNs = reportAge(place.reportedNs, newest))
+            },
+            ageBased = true,
+        )
+    }
+
+    /**
+     * This state with its ages turned into times on the elapsed clock, where [atNs] is the time of
+     * the first event or tick after the history was read. The time of the gap is not counted: the
+     * report interval goes on from where it stopped. The places get a time of sighting that is
+     * before [atNs] and keeps their order. A state that is not age based is returned as it is.
+     */
+    fun rebasedAt(atNs: Long): LocationInconsistentCellState {
+        if (!ageBased) return this
+        val count = places.size
+        return copy(
+            places = places.mapIndexed { index, place ->
+                place.copy(
+                    lastSeenNs = saturatingSub(atNs, (count - index).toLong()),
+                    reportedNs = if (place.reportedNs == NONE) NONE else saturatingSub(atNs, place.reportedNs),
+                )
+            },
+            ageBased = false,
+        )
+    }
+
+    // The newest time that this state knows, or NONE when it knows none.
+    private fun newestNs(): Long {
+        var newest = NONE
+        val times = listOf(servingAtNs, fix?.atNs ?: NONE, lastFlightNs) + places.map { it.lastSeenNs } + hops.map { it.atNs }
+        for (time in times) {
+            if (time != NONE && time > newest) newest = time
+        }
+        return newest
+    }
+
+    // The age of a report, or NONE when there is no report or it no longer holds back a repeat.
+    private fun reportAge(reportedNs: Long, newestNs: Long): Long {
+        if (reportedNs == NONE || newestNs == NONE) return NONE
+        val age = saturatingSub(newestNs, reportedNs)
+        if (age !in 0..LocationInconsistentCellAnalyzer.REPORT_INTERVAL_NS) return NONE
+        return age - age % AGE_UNIT_NS
+    }
 
     companion object {
         const val NONE: Long = Long.MIN_VALUE
@@ -130,15 +189,22 @@ internal data class LocationInconsistentCellState(
         /** The mean moves by at least 1 / MAX_WEIGHT of the distance to each new position. */
         const val MAX_WEIGHT: Int = 50
 
-        private const val VERSION = 1
+        // Version 2 adds the age flag after the version byte. Version 1 has no flag and holds times.
+        private const val VERSION = 2
+        private const val VERSION_TIMES_ONLY = 1
         private const val MAX_CODE = 3
+
+        /** The unit of the ages of a history: 5 minutes. */
+        private const val AGE_UNIT_NS: Long = 5L * 60L * 1_000_000_000L
 
         /** The state in [bytes], or a new state when [bytes] is empty, from another version or broken. */
         fun decode(bytes: ByteArray): LocationInconsistentCellState {
             if (bytes.isEmpty()) return LocationInconsistentCellState()
             return try {
                 DataInputStream(ByteArrayInputStream(bytes)).use { input ->
-                    if (input.readUnsignedByte() != VERSION) return LocationInconsistentCellState()
+                    val version = input.readUnsignedByte()
+                    if (version != VERSION && version != VERSION_TIMES_ONLY) return LocationInconsistentCellState()
+                    val ageBased = version == VERSION && input.readBoolean()
                     val first = input.readLong()
                     val lastFlight = input.readLong()
                     val flightNow = input.readBoolean()
@@ -162,7 +228,14 @@ internal data class LocationInconsistentCellState(
                         place
                     }
                     if (input.available() != 0) return LocationInconsistentCellState()
-                    LocationInconsistentCellState(first, lastFlight, flightNow, serving, servingSeq, servingAt, fix, hops, noPrior, places)
+                    if (ageBased) {
+                        // The age of a report is never negative and never longer than the report interval.
+                        for (place in places) {
+                            require(place.lastSeenNs >= 0L) { "order out of range" }
+                            require(place.reportedNs == NONE || place.reportedNs in 0..LocationInconsistentCellAnalyzer.REPORT_INTERVAL_NS) { "age out of range" }
+                        }
+                    }
+                    LocationInconsistentCellState(first, lastFlight, flightNow, serving, servingSeq, servingAt, fix, hops, noPrior, places, ageBased)
                 }
             } catch (_: IOException) {
                 LocationInconsistentCellState()

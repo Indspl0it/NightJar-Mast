@@ -1,4 +1,0 @@
-# The outgoing voice call of the reference phone capture (the modem log shows
-# "CLIENT_ORIG_PROC: PPCSFB: csfb_type = 0, call_type 0"): dialing, alerting, active, ended by
-# the user. An outgoing call is never a silent call.
-findings: []

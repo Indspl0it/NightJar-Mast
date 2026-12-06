@@ -31,7 +31,7 @@ severity_out: [INFO]
 predicate: "event.registered && event.tech == IWLAN && !event.wifi_trusted"
 emit: { reason: vowifi_untrusted, severity: INFO }
 signals:
-  - { key: vowifi_untrusted, raw: INFO, class: WEAK, incident_type: INFO_ONLY }
+  - { key: vowifi_untrusted, raw: INFO, class: WEAK, incident_type: DEVICE_INTEGRITY }
 gates: []
 strings:
   title: "@string/vowifi_untrusted_wifi_title"

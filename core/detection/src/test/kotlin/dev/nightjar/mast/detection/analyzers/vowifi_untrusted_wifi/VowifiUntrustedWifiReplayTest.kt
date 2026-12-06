@@ -29,7 +29,7 @@ class VowifiUntrustedWifiReplayTest {
         val finding = Replay.run("unfamiliar_wifi").single()
         assertThat(finding.reason).isEqualTo("vowifi_untrusted")
         assertThat(finding.signalClass).isEqualTo(SignalClass.WEAK)
-        assertThat(finding.incidentType).isEqualTo(IncidentType.INFO_ONLY)
+        assertThat(finding.incidentType).isEqualTo(IncidentType.DEVICE_INTEGRITY)
     }
 
     @Test

@@ -46,8 +46,7 @@ class DescriptorFindingLabels(descriptors: Collection<AnalyzerDescriptor>) : Fin
 
         /** The behaviour tags of a reason with incident type [type]. */
         fun tagsOf(type: IncidentType): List<String> = when (type) {
-            IncidentType.FORCED_2G -> listOf(DOWNGRADE_TAG)
-            IncidentType.INFO_ONLY -> emptyList()
+            IncidentType.FORCED_2G, IncidentType.NETWORK_DOWNGRADED -> listOf(DOWNGRADE_TAG)
             else -> listOf(type.key)
         }
     }

@@ -10,6 +10,8 @@ import dev.nightjar.mast.core.api.model.detection.IncidentType
 import dev.nightjar.mast.core.api.model.detection.RawSeverity
 import dev.nightjar.mast.core.api.model.detection.SignalClass
 import dev.nightjar.mast.core.api.model.detection.SimContext
+import dev.nightjar.mast.core.api.model.detection.SimContextSummary
+import dev.nightjar.mast.dal.api.model.Plmn
 import dev.nightjar.mast.dal.api.capability.AvailabilityStatus
 import dev.nightjar.mast.dal.api.capability.CapabilityId
 import dev.nightjar.mast.dal.api.capability.Tier
@@ -138,7 +140,7 @@ class GoodRadioDeregistrationTest {
         assertThat(finding.signalClass).isEqualTo(SignalClass.MEDIUM)
         assertThat(finding.incidentType).isEqualTo(IncidentType.SERVICE_DROPPED)
         assertThat(finding.sim).isEqualTo(SimSlot(SIM_2))
-        // The finding comes with the first event at least 15 s after the loss.
+        // The finding comes with the first event at least 60 s after the loss.
         assertThat(finding.tsElapsedNs).isEqualTo((125L + JUDGE_AFTER_S) * NS)
         assertThat(finding.cellKey).isEqualTo(CELL)
         assertThat(finding.evidenceSeqs).contains(events.last().seq)
@@ -363,7 +365,7 @@ class GoodRadioDeregistrationTest {
         // No start event: the analyzer first sees an event at 100 s.
         assertThat(feed(goodHistory() + loss())).isEmpty()
         state = analyzer.initialState()
-        assertThat(feed(listOf(signal(60, -85)) + listOf(signal(110, -85), loss(s = 120), signal(140, -70, serving = false)))).hasSize(1)
+        assertThat(feed(listOf(signal(60, -85)) + listOf(signal(110, -85), loss(s = 120), signal(185, -70, serving = false)))).hasSize(1)
     }
 
     @Test
@@ -380,11 +382,11 @@ class GoodRadioDeregistrationTest {
 
     @Test
     fun `one finding per strong history, then a new history is needed`() {
-        // The first loss lasts 20 s, so the return at 145 s gives its finding. The loss at 150 s has
-        // no new history. The loss at 215 s is judged by the last event, 20 s later.
-        val events = goodHistory() + loss() + registration(145, State.STATE_REGISTERED_HOME) + loss(s = 150) +
-            listOf(signal(200, -80), signal(210, -82)) + loss(s = 215)
-        assertThat(run(events).map { it.tsElapsedNs }).containsExactly(145L * NS, (215L + JUDGE_AFTER_S) * NS).inOrder()
+        // The first loss lasts 65 s, so the return at 190 s gives its finding. The loss at 195 s has
+        // no new history. The loss at 270 s is judged by the last event, 65 s later.
+        val events = goodHistory() + loss() + registration(190, State.STATE_REGISTERED_HOME) + loss(s = 195) +
+            listOf(signal(250, -80), signal(260, -82)) + loss(s = 270)
+        assertThat(run(events).map { it.tsElapsedNs }).containsExactly(190L * NS, (270L + JUDGE_AFTER_S) * NS).inOrder()
     }
 
     // ----- Minimum duration of the loss, by event time.
@@ -400,30 +402,34 @@ class GoodRadioDeregistrationTest {
     }
 
     @Test
-    fun `a loss that is still there 15 s later makes the finding at that event`() {
+    fun `a loss that is still there 60 s later makes the finding at that event`() {
         val loss = loss()
-        val stillOut = registration(140, State.STATE_NO_SERVICE)
+        val stillOut = registration(185, State.STATE_NO_SERVICE)
         val findings = feed(listOf(start()) + goodHistory() + loss + stillOut)
-        assertThat(findings.single().tsElapsedNs).isEqualTo(140L * NS)
+        assertThat(findings.single().tsElapsedNs).isEqualTo(185L * NS)
         assertThat(findings.single().evidenceSeqs).contains(loss.seq)
         assertThat(findings.single().evidenceSeqs).doesNotContain(stillOut.seq)
     }
 
     @Test
-    fun `an event 14 s after the loss does not decide, the next one does`() {
-        val early = feed(listOf(start()) + goodHistory() + loss() + signal(139, -70, serving = false))
+    fun `an event 59 s after the loss does not decide, the next one does`() {
+        // A loss of 15 to 20 s with good signal is common on a dual-SIM phone: it must not count.
+        val early = feed(listOf(start()) + goodHistory() + loss() + signal(184, -70, serving = false))
         assertThat(early).isEmpty()
         assertThat(GoodRadioDeregistrationState.decode(state).pending).isNotNull()
-        assertThat(feed(listOf(signal(141, -70, serving = false)))).hasSize(1)
+        assertThat(feed(listOf(signal(186, -70, serving = false)))).hasSize(1)
     }
 
     @Test
-    fun `a return to service after more than 15 s still reports the loss`() {
-        assertThat(feed(listOf(start()) + goodHistory() + loss() + registration(160, State.STATE_REGISTERED_HOME))).hasSize(1)
+    fun `a return to service after more than 60 s still reports the loss`() {
+        assertThat(feed(listOf(start()) + goodHistory() + loss() + registration(190, State.STATE_REGISTERED_HOME))).hasSize(1)
+        // A return to service after 20 s is a short outage: no finding.
+        state = analyzer.initialState()
+        assertThat(feed(listOf(start()) + goodHistory() + loss() + registration(145, State.STATE_REGISTERED_HOME))).isEmpty()
     }
 
     @Test
-    fun `a denial or a suppressing event before 15 s ends the loss with no finding`() {
+    fun `a denial or a suppressing event before 60 s ends the loss with no finding`() {
         val enders = listOf(
             registration(130, State.STATE_DENIED),
             airplane(130, on = true),
@@ -434,7 +440,7 @@ class GoodRadioDeregistrationTest {
         )
         for (ender in enders) {
             state = analyzer.initialState()
-            val events = listOf(start()) + goodHistory() + loss() + ender + signal(160, -70, serving = false)
+            val events = listOf(start()) + goodHistory() + loss() + ender + signal(200, -70, serving = false)
             assertWithMessage(ender.toString()).that(feed(events)).isEmpty()
         }
     }
@@ -519,6 +525,187 @@ class GoodRadioDeregistrationTest {
         assertThat(descriptor.unavailable.map { it.reason.value }).contains("@string/good_radio_deregistration_na_tier")
     }
 
+    // ----- The other SIM, the radio state, open transactions and 2G or 3G cells.
+
+    /** The context of SIM 2 with the other SIM (slot 0) in [state], on the network [mnc] of test country 001. */
+    private fun withOther(state: State?, mnc: String = "02") = sim2Context.copy(
+        otherSim = SimContextSummary(
+            sim = SimSlot(0),
+            servingPlmn = Plmn("001", mnc),
+            netType = NetType.NET_TYPE_LTE,
+            cellKey = null,
+            securityState = null,
+            registrationState = state,
+            roaming = false,
+        ),
+    )
+
+    @Test
+    fun `on a phone with two SIMs the other SIM must be without service too, on any operator`() {
+        val outStates = listOf(
+            State.STATE_NO_SERVICE,
+            State.STATE_SEARCHING,
+            State.STATE_DEREGISTERED,
+            State.STATE_LIMITED_SERVICE,
+            State.STATE_EMERGENCY_ONLY,
+        )
+        for (other in outStates) {
+            state = analyzer.initialState()
+            // The other SIM is on another operator (001-02) than the lane (001-01): it still counts.
+            val finding = run(goodHistory() + loss(), withOther(other, mnc = "02")).single()
+            assertWithMessage(other.name).that(finding.reason).isEqualTo("dereg_good_radio")
+            assertWithMessage(other.name).that(finding.tags).contains("good_radio_deregistration.other_sim_out")
+        }
+        // The same operator on both SIMs counts the same.
+        state = analyzer.initialState()
+        assertThat(run(goodHistory() + loss(), withOther(State.STATE_NO_SERVICE, mnc = "01"))).hasSize(1)
+    }
+
+    @Test
+    fun `a loss of one SIM while the other SIM has service or is unknown gives no finding`() {
+        val inService = listOf(
+            State.STATE_REGISTERED_HOME,
+            State.STATE_REGISTERED_ROAMING,
+            State.STATE_CONNECTED,
+            State.STATE_IDLE,
+            State.STATE_DENIED,
+            // An unknown state is written as null, never as STATE_UNSPECIFIED.
+            null,
+        )
+        for (other in inService) {
+            state = analyzer.initialState()
+            val findings = run(goodHistory() + loss(), withOther(other))
+            assertWithMessage(other?.name ?: "unknown").that(findings).isEmpty()
+        }
+    }
+
+    @Test
+    fun `a phone with one active SIM needs no other SIM, and its finding has no other SIM tag`() {
+        val finding = run(goodHistory() + loss()).single()
+        assertThat(finding.tags).doesNotContain("good_radio_deregistration.other_sim_out")
+    }
+
+    @Test
+    fun `the pending loss waits for the other SIM and the next event after it lost service decides`() {
+        val inService = withOther(State.STATE_REGISTERED_HOME)
+        val out = withOther(State.STATE_NO_SERVICE)
+        // At 190 s the other SIM still has service: no finding, and the loss stays pending.
+        assertThat(feed(listOf(start()) + goodHistory() + loss() + signal(190, -70, serving = false), inService)).isEmpty()
+        assertThat(GoodRadioDeregistrationState.decode(state).pending).isNotNull()
+        // At 230 s the other SIM lost service too: the finding comes with this event.
+        val finding = feed(listOf(signal(230, -70, serving = false)), out).single()
+        assertThat(finding.tsElapsedNs).isEqualTo(230L * NS)
+        assertThat(GoodRadioDeregistrationState.decode(state).pending).isNull()
+    }
+
+    @Test
+    fun `a return to service while the other SIM has service ends the pending loss with no finding`() {
+        val inService = withOther(State.STATE_REGISTERED_HOME)
+        assertThat(feed(listOf(start()) + goodHistory() + loss() + registration(200, State.STATE_REGISTERED_HOME), inService))
+            .isEmpty()
+        assertThat(GoodRadioDeregistrationState.decode(state).pending).isNull()
+        // A later event with the other SIM out of service finds no pending loss.
+        assertThat(feed(listOf(signal(260, -70, serving = false)), withOther(State.STATE_NO_SERVICE))).isEmpty()
+    }
+
+    @Test
+    fun `a radio that is still off hides a loss that comes more than a minute after the radio change`() {
+        // Airplane mode on at 40 s and never off: the loss at 125 s comes 85 s later and is still the radio off.
+        val events = listOf(airplane(40, on = true)) + goodHistory() + loss()
+        assertThat(run(events)).isEmpty()
+        assertThat(GoodRadioDeregistrationState.decode(state).radioOff).isTrue()
+        // Radio power off without airplane mode is the same.
+        state = analyzer.initialState()
+        val radioOff = at(40, sim = DEVICE, source = Source.SOURCE_FW).copy(
+            radio_power_changed = RadioPowerChanged(airplane_mode = false, radio_on = false, cause = RadioPowerChanged.Cause.CAUSE_USER),
+        )
+        assertThat(run(listOf(radioOff) + goodHistory() + loss())).isEmpty()
+        // Radio on again more than a minute before the loss: reported.
+        state = analyzer.initialState()
+        assertThat(run(listOf(airplane(40, on = true), airplane(50, on = false)) + goodHistory() + loss())).hasSize(1)
+        assertThat(GoodRadioDeregistrationState.decode(state).radioOff).isFalse()
+    }
+
+    private fun journal(s: Long, phase: EnforcementEvent.Phase, txn: Long = 7) =
+        at(s, sim = DEVICE, source = Source.SOURCE_APP).copy(
+            enforcement_event = EnforcementEvent(feature_id = "network_type", action_id = "set_network_type", txn_id = txn, phase = phase),
+        )
+
+    @Test
+    fun `an open NightJar transaction hides a loss for as long as it is open, up to five minutes of silence`() {
+        // Begin at 10 s, no end: the loss at 125 s comes 115 s later, outside the 60 s action window.
+        assertThat(run(listOf(journal(10, EnforcementEvent.Phase.PHASE_BEGIN)) + goodHistory() + loss())).isEmpty()
+        assertThat(GoodRadioDeregistrationState.decode(state).openTxns).containsExactly(7L)
+        // The same transaction ends at 50 s: a loss 75 s after the end is reported.
+        state = analyzer.initialState()
+        val closed = listOf(journal(10, EnforcementEvent.Phase.PHASE_BEGIN), journal(50, EnforcementEvent.Phase.PHASE_COMMITTED))
+        assertThat(run(closed + goodHistory() + loss())).hasSize(1)
+        assertThat(GoodRadioDeregistrationState.decode(state).openTxns).isEmpty()
+        // A transaction with a lost end stops hiding after 5 minutes of journal silence.
+        state = analyzer.initialState()
+        val history = listOf(signal(370, -85), signal(380, -86), signal(390, -84))
+        assertThat(run(listOf(journal(10, EnforcementEvent.Phase.PHASE_BEGIN)) + history + loss(s = 395))).hasSize(1)
+    }
+
+    @Test
+    fun `every end phase closes its own transaction and a drift opens none`() {
+        for (phase in listOf(
+            EnforcementEvent.Phase.PHASE_COMMITTED,
+            EnforcementEvent.Phase.PHASE_ABORTED,
+            EnforcementEvent.Phase.PHASE_FAILED,
+            EnforcementEvent.Phase.PHASE_REVERTED,
+        )) {
+            state = analyzer.initialState()
+            feed(listOf(start(), journal(10, EnforcementEvent.Phase.PHASE_BEGIN, txn = 1), journal(11, EnforcementEvent.Phase.PHASE_BEGIN, txn = 2)))
+            assertThat(GoodRadioDeregistrationState.decode(state).openTxns).containsExactly(1L, 2L).inOrder()
+            feed(listOf(journal(12, phase, txn = 1)))
+            assertWithMessage(phase.name).that(GoodRadioDeregistrationState.decode(state).openTxns).containsExactly(2L)
+        }
+        state = analyzer.initialState()
+        feed(listOf(start(), journal(10, EnforcementEvent.Phase.PHASE_DRIFT, txn = 3)))
+        val drift = GoodRadioDeregistrationState.decode(state)
+        assertThat(drift.openTxns).isEmpty()
+        // A drift still starts the action window, as every journal event does.
+        assertThat(drift.enforcementNs).isEqualTo(10L * NS)
+    }
+
+    @Test
+    fun `the open transactions stay bounded`() {
+        feed(listOf(start()) + (1L..40L).map { journal(it, EnforcementEvent.Phase.PHASE_BEGIN, txn = it) })
+        val decoded = GoodRadioDeregistrationState.decode(state)
+        assertThat(decoded.openTxns.size).isAtMost(GoodRadioDeregistrationState.MAX_OPEN_TXNS)
+        assertThat(decoded.openTxns.last()).isEqualTo(40L)
+    }
+
+    @Test
+    fun `a 2G or 3G serving cell clears the history so an old strong LTE signal does not explain the loss`() {
+        for (type in listOf(NetType.NET_TYPE_GSM, NetType.NET_TYPE_UMTS)) {
+            state = analyzer.initialState()
+            val legacy = signal(122, Int.MIN_VALUE, cell = CELL.copy(net_type = type, cell_id = 1001))
+            assertWithMessage(type.name).that(run(goodHistory() + legacy + loss())).isEmpty()
+            assertThat(GoodRadioDeregistrationState.decode(state).lastCell?.net_type).isEqualTo(type)
+        }
+        // The control: a neighbour reading and the same history without the 2G cell give the finding.
+        state = analyzer.initialState()
+        assertThat(run(goodHistory() + loss())).hasSize(1)
+        // New strong LTE readings after the 2G cell make a good history again.
+        state = analyzer.initialState()
+        val legacy = signal(122, Int.MIN_VALUE, cell = CELL.copy(net_type = NetType.NET_TYPE_GSM, cell_id = 1001))
+        assertThat(run(goodHistory() + legacy + listOf(signal(123, -85), signal(124, -86)) + loss())).hasSize(1)
+    }
+
+    @Test
+    fun `the state keeps the radio flag and the open transactions through a round trip, an older format starts over`() {
+        feed(listOf(start(), airplane(5, on = true), journal(6, EnforcementEvent.Phase.PHASE_BEGIN, txn = 4)))
+        val decoded = GoodRadioDeregistrationState.decode(state)
+        assertThat(decoded.radioOff).isTrue()
+        assertThat(decoded.openTxns).containsExactly(4L)
+        assertThat(GoodRadioDeregistrationState.decode(decoded.encode())).isEqualTo(decoded)
+        // The format that had no radio flag and no transaction list does not parse: empty state.
+        val old = decoded.encode().also { it[0] = 2 }
+        assertThat(GoodRadioDeregistrationState.decode(old)).isEqualTo(GoodRadioDeregistrationState())
+    }
+
     @Test
     fun `has no deadline for the initial state or a bad state`() {
         assertThat(analyzer.nextDeadlineNs(analyzer.initialState(), 0L)).isNull()
@@ -532,8 +719,8 @@ class GoodRadioDeregistrationTest {
         const val DEVICE = -1
         const val NS = 1_000_000_000L
 
-        /** Seconds from the last event to the judging event: more than the 15 s minimum loss. */
-        const val JUDGE_AFTER_S = 20L
+        /** Seconds from the last event to the judging event: more than the 60 s minimum loss. */
+        const val JUDGE_AFTER_S = 65L
         const val BASE_WALL_MS = 1_700_000_000_000L
         val CELL = CellKey(net_type = NetType.NET_TYPE_LTE, mcc = "001", mnc = "01", tac_or_lac = 1, cell_id = 256)
     }

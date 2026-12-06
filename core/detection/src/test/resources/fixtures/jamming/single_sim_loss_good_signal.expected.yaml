@@ -1,0 +1,5 @@
+# Four samples of a good LTE signal (about -82 dBm), then the SIM is out of service for 20 seconds
+# with no airplane mode, no NightJar action, no SIM change and no gap. A single SIM that loses
+# service is not a reason of the jamming analyzer: the deregistration analyzer reports it, with a
+# 60 s minimum and the other SIM also without service. No finding.
+findings: []

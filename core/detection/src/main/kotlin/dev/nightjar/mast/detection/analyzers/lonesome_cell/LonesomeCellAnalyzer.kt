@@ -22,49 +22,57 @@ import dev.nightjar.mast.dal.api.plugin.CORE_API_LEVEL
 import dev.nightjar.mast.dal.api.plugin.PluginMeta
 import dev.nightjar.mast.detection.analyzers.common.AnalyzerSupport
 import nightjar.contract.v1.CellKey
-import nightjar.contract.v1.CellObserved
 import nightjar.contract.v1.Confidence
 import nightjar.contract.v1.EnforcementEvent
 import nightjar.contract.v1.NetType
 import nightjar.contract.v1.NormalizedEvent
 import nightjar.contract.v1.RegistrationState
 import nightjar.contract.v1.SystemInfoObserved
+import dev.nightjar.mast.detection.runtime.checkpoint.HistoryAnalyzer
 import javax.inject.Inject
 import dev.nightjar.mast.detection.analyzers.common.AnalyzerSupport.rank
 import dev.nightjar.mast.detection.analyzers.common.AnalyzerSupport.clusterKeyOf
 import dev.nightjar.mast.detection.analyzers.common.AnalyzerSupport.saturatingSub
 
 /**
- * The lonesome cell detector: the serving tower announces no nearby towers, or its area code
- * differs from the area code of every nearby tower that reports one.
+ * The lonesome cell detector: the serving tower announces no nearby towers in its plain system
+ * information, or its area code differs from every area code that its plain system information
+ * lists for nearby towers. Both checks read decoded system information blocks only. The framework
+ * cell list is not used: a phone may report no neighbours or stale ones there. The detector runs on
+ * LTE and 2G serving cells only. A 5G serving cell never gives a finding: its neighbour information
+ * is not in the blocks that this detector reads.
  *
  * Reasons:
- * - `no_neighbours`: [EMPTY_POLLS] polls of the cell list in a row on the same registered serving
- *   cell with no neighbour. The descriptor requires a neighbour source, so an empty list means no
- *   neighbour. A loss of service ends the run.
- * - `area_code_differs`: one poll in which every neighbour that reports an area code has another
- *   area code than the serving cell.
- * - `sib_no_neighbours`: the plain system information of the serving cell has an empty SIB4 and
- *   an empty SIB5 within [SIB_WINDOW_NS].
+ * - `area_code_differs`: the neighbour blocks of one cell (SIB4 and SIB5 on LTE, SI2, SI2bis and
+ *   SI2ter on 2G) list area codes, and none of them is the area code of the cell. The area codes
+ *   of the blocks of the last [SIB_WINDOW_NS] are joined, in the area code space of the network type
+ *   of the cell (never mixed between types).
+ * - `sib_no_neighbours`: the plain system information of the serving cell lists no neighbour in the
+ *   blocks of its network type: an empty SIB4 and an empty SIB5 within [SIB_WINDOW_NS] on LTE, an
+ *   empty SI2 on 2G. A block of the same cell that lists a neighbour (SIB4 or SIB5 on LTE, SI2,
+ *   SI2bis or SI2ter on 2G) ends the check for that cell.
  *
- * A poll is the cell records of this SIM within [POLL_WINDOW_NS] of the first one. It is checked
- * when any later event or a timer tick finds it complete. Each reason is reported once per
- * serving cell.
+ * Each reason is reported once per serving cell. Both checks remember at most
+ * [LonesomeCellState.MAX_REPORTED] reported cells. The reported cells are history
+ * ([HistoryAnalyzer]): they are saved apart from the checkpoint and come back after a lane reset (a
+ * monitoring gap, a lost SIM context) and after a restart of the phone, so a cell that was
+ * reported does not report again after a gap. The blocks and the times are machine state and start
+ * again.
  *
  * No finding:
  * - While a change that NightJar made may hide neighbours: an enforcement event within
  *   [OWN_CHANGE_WINDOW_NS] or an open transaction (every check). A committed network-type lock
- *   ([NET_TYPE_LOCK_ACTIONS]) that is not reverted hides the two neighbour checks only on a 2G or 3G
+ *   ([NET_TYPE_LOCK_ACTIONS]) that is not reverted hides the area code check only on a 2G or 3G
  *   serving cell: NightJar locks remove only 2G and 3G, so a newer serving cell keeps its own-type
  *   neighbours. Other lasting changes hide nothing, and no lasting change hides the SIB check.
- * - Each reason is reported once per serving cell. The SIB check keeps its own reported cells.
  * - While the own-change state is not known: in the first [OWN_CHANGE_WINDOW_NS] the analyzer runs.
  * - In the first [SETTLE_NS] after a break of the radio link (a loss of service, a radio or airplane
  *   mode change, a SIM change, a monitoring gap): the modem has not measured neighbours yet.
- * - For the area code check, neighbours of another network are left out.
- * - A record below medium confidence, a device-wide record, or an unknown serving area code.
+ * - A record below medium confidence, a device-wide record, or an unknown or reserved area code of
+ *   the serving cell. Reserved area codes and sentinels in a neighbour list are left out.
+ * - A block of a 5G cell or a block that does not belong to the network type of its cell.
  */
-class LonesomeCellAnalyzer @Inject constructor() : Analyzer {
+class LonesomeCellAnalyzer @Inject constructor() : Analyzer, HistoryAnalyzer {
 
     override val meta: PluginMeta = PluginMeta(
         id = ID,
@@ -78,6 +86,19 @@ class LonesomeCellAnalyzer @Inject constructor() : Analyzer {
 
     override fun initialState(): ByteArray = LonesomeCellState().encode()
 
+    override val historyVersion: Int = HISTORY_VERSION
+
+    override fun exportHistory(state: ByteArray): ByteArray? = historyOf(state)
+
+    override fun importHistory(history: ByteArray): ByteArray? = historyOf(history)
+
+    // The history is a state with the reported cells and no machine state, so one function reads
+    // both. A state that does not parse, or that holds no reported cell, gives null.
+    private fun historyOf(bytes: ByteArray): ByteArray? {
+        val history = LonesomeCellState.decode(bytes).historyOnly()
+        return if (history.areaReported.isEmpty() && history.sibReported.isEmpty()) null else history.encode()
+    }
+
     override fun onEvent(event: NormalizedEvent, ctx: SimContext, state: ByteArray, nowNs: Long): AnalyzerStep {
         val before = LonesomeCellState.decode(state)
         val at = event.ts_elapsed_ns
@@ -85,50 +106,28 @@ class LonesomeCellAnalyzer @Inject constructor() : Analyzer {
         val findings = mutableListOf<Finding>()
         val ownSim = event.sim == ctx.sim.index
 
-        // Any later event shows that the open poll is complete.
-        val open = s.poll
-        if (open != null && saturatingSub(at, open.startNs) > POLL_WINDOW_NS) s = close(s, ctx, findings)
-
         event.enforcement_event?.let { s = onEnforcement(s, it, at) }
 
-        // A loss of service ends the run of empty polls: the next run starts again from zero.
-        // A radio or airplane mode change, a SIM change and a monitoring gap (a modem restart, a
-        // bridge restart) break the link in the same way. They can come for this SIM or for the
-        // whole device.
+        // A loss of service, a radio or airplane mode change, a SIM change and a monitoring gap (a
+        // modem restart, a bridge restart) break the radio link. The modem has measured no neighbours
+        // yet, so the settle time starts. They can come for this SIM or for the whole device.
         val linkBroken = (ownSim && event.registration_state?.state in SERVICE_LOST) ||
             ((ownSim || event.sim == DEVICE_WIDE) &&
                 (event.radio_power_changed != null || event.sim_changed != null || event.monitoring_gap != null))
-        if (linkBroken) s = s.copy(poll = null, emptyCell = null, emptySeqs = emptyList(), resetAtNs = at)
+        if (linkBroken) s = s.copy(resetAtNs = at)
 
-        val record = event.cell_observed
-        if (record != null && ownSim) s = addRecord(s, record, event, at)
-
+        // Blocks older than the window are dropped first, so an old block never pairs with a new one.
+        s = s.copy(sibs = s.sibs.filter { saturatingSub(at, it.atNs) <= SIB_WINDOW_NS })
         val sib = event.system_info_observed
         if (sib != null && ownSim) s = onSib(s, sib, event, ctx, findings)
 
-        s = s.copy(sibs = s.sibs.filter { saturatingSub(at, it.atNs) <= SIB_WINDOW_NS })
         return AnalyzerStep(s.encode(), findings)
     }
 
-    override fun onTick(ctx: SimContext, state: ByteArray, nowNs: Long): AnalyzerStep {
-        var s = LonesomeCellState.decode(state)
-        val findings = mutableListOf<Finding>()
-        val open = s.poll
-        if (open != null && saturatingSub(nowNs, open.startNs) > POLL_WINDOW_NS) s = close(s, ctx, findings)
-        s = s.copy(sibs = s.sibs.filter { saturatingSub(nowNs, it.atNs) <= SIB_WINDOW_NS })
-        return AnalyzerStep(s.encode(), findings)
-    }
+    /** The analyzer has no timer: every check runs when a block arrives. */
+    override fun onTick(ctx: SimContext, state: ByteArray, nowNs: Long): AnalyzerStep = AnalyzerStep.unchanged(state)
 
-    /**
-     * A tick does work when the open poll is older than [POLL_WINDOW_NS]: it closes and can make a
-     * finding. The test uses "older than", so the time is the end of the window plus one nanosecond.
-     * The SIB list only drops old records at a tick, and every event drops them too, so it sets no
-     * deadline.
-     */
-    override fun nextDeadlineNs(state: ByteArray, nowNs: Long): Long? {
-        val s = LonesomeCellState.decode(state)
-        return s.poll?.let { AnalyzerSupport.saturatingAdd(AnalyzerSupport.saturatingAdd(it.startNs, POLL_WINDOW_NS), 1L) }
-    }
+    override fun nextDeadlineNs(state: ByteArray, nowNs: Long): Long? = null
 
     private fun onEnforcement(s: LonesomeCellState, e: EnforcementEvent, at: Long): LonesomeCellState {
         if (e.phase == EnforcementEvent.Phase.PHASE_DRIFT) return s
@@ -152,71 +151,6 @@ class LonesomeCellAnalyzer @Inject constructor() : Analyzer {
         return s.copy(lastOwnChangeNs = at, openTxns = open, activeChanges = active)
     }
 
-    private fun addRecord(s: LonesomeCellState, record: CellObserved, event: NormalizedEvent, at: Long): LonesomeCellState {
-        val key = record.cell ?: return s
-        val poll = s.poll ?: Poll(at, null, -1L, 0L, 0, emptyList(), emptyList(), 0, RANK_HIGH)
-        val lowest = minOf(poll.lowestRank, rank(event.confidence))
-        val next = if (record.serving) {
-            val id = cellIdOf(key)
-            if (record.registered && id != null) {
-                poll.copy(
-                    serving = id,
-                    servingSeq = event.seq,
-                    servingWallMs = event.ts_wall_ms,
-                    reportedCount = record.neighbour_count.coerceAtLeast(0),
-                    lowestRank = lowest,
-                )
-            } else {
-                poll.copy(lowestRank = lowest)
-            }
-        } else {
-            val tagged = taggedTac(key)
-            poll.copy(
-                neighbourSeqs = (poll.neighbourSeqs + event.seq).take(LonesomeCellState.MAX_NEIGHBOURS),
-                neighbourTacs = if (tagged != null) (poll.neighbourTacs + tagged).take(LonesomeCellState.MAX_NEIGHBOURS) else poll.neighbourTacs,
-                neighbourRecords = (poll.neighbourRecords + 1).coerceAtMost(Int.MAX_VALUE - 1),
-                lowestRank = lowest,
-            )
-        }
-        return s.copy(poll = next)
-    }
-
-    /** Checks the open poll and closes it. */
-    private fun close(state: LonesomeCellState, ctx: SimContext, findings: MutableList<Finding>): LonesomeCellState {
-        val poll = state.poll ?: return state
-        var s = state.copy(poll = null)
-        val serving = poll.serving ?: return s
-        if (s.reportedCell != serving) s = s.copy(reported = emptySet(), reportedCell = serving)
-        val neighbours = maxOf(poll.reportedCount, poll.neighbourRecords)
-        if (neighbours > 0) {
-            s = s.copy(emptyCell = null, emptySeqs = emptyList())
-            // Only neighbours of the serving network type and network: other types and other
-            // networks use other area code spaces. A neighbour with no known network counts.
-            val servingTac = taggedTac(serving.netType, serving.tac)
-            val servingPlmn = plmnCodeOf(serving.mcc, serving.mnc)
-            val tacs = poll.neighbourTacs
-                .filter { servingTac != null && sameSpace(it, servingTac, servingPlmn) }
-                .map { it and PLAIN_TAC_MASK }
-                .distinct()
-            if (servingTac != null && tacs.isNotEmpty() && tacs.none { it == servingTac } &&
-                REASON_AREA !in s.reported && quiet(s, poll.startNs, serving.netType) && poll.lowestRank >= MIN_RANK
-            ) {
-                findings += findingOf(REASON_AREA, listOf(poll.servingSeq) + poll.neighbourSeqs, poll, serving, ctx)
-                s = s.copy(reported = s.reported + REASON_AREA)
-            }
-            return s
-        }
-        val run = if (s.emptyCell == serving) (s.emptySeqs + poll.servingSeq).takeLast(EMPTY_POLLS) else listOf(poll.servingSeq)
-        s = s.copy(emptyCell = serving, emptySeqs = run)
-        if (run.size >= EMPTY_POLLS && REASON_EMPTY !in s.reported &&
-            quiet(s, poll.startNs, serving.netType) && poll.lowestRank >= MIN_RANK
-        ) {
-            findings += findingOf(REASON_EMPTY, run, poll, serving, ctx)
-            s = s.copy(reported = s.reported + REASON_EMPTY)
-        }
-        return s
-    }
-
     private fun onSib(
         state: LonesomeCellState,
         sib: SystemInfoObserved,
@@ -224,27 +158,49 @@ class LonesomeCellAnalyzer @Inject constructor() : Analyzer {
         ctx: SimContext,
         findings: MutableList<Finding>,
     ): LonesomeCellState {
-        val number = when (sib.sib.lowercase()) {
-            "sib4" -> 4
-            "sib5" -> 5
-            else -> return state
-        }
         val cell = sib.cell?.let(::cellIdOf) ?: return state
+        val block = blockOf(cell.netType, sib.sib) ?: return state
         val at = event.ts_elapsed_ns
-        val others = state.sibs.filterNot { it.sib == number && it.cell == cell }
-        val empty = sib.neighbour_count == 0 && sib.neighbour_tacs.isEmpty() && sib.chain_complete != false &&
-            rank(event.confidence) >= MIN_RANK
-        if (!empty) return state.copy(sibs = others)
-        var s = state.copy(sibs = (others + EmptySib(number, cell, at, event.seq)).takeLast(LonesomeCellState.MAX_SIBS))
-        val pair = s.sibs.filter { it.cell == cell }.map { it.sib }.toSet()
-        // The SIB check keeps its own reported cells, so SIB records interleaved with cell polls of
-        // another cell (or SIB records of several cells) do not repeat the finding.
+        val others = state.sibs.filterNot { it.block == block && it.cell == cell }
+        val lists = sib.neighbour_count > 0 || sib.neighbour_tacs.isNotEmpty()
+        val empty = !lists && sib.chain_complete != false
+        // A block of unknown content (a broken chain) or of low confidence says nothing about the
+        // neighbours: it only drops the older record of the same block.
+        if (rank(event.confidence) < MIN_RANK || (!lists && !empty)) return state.copy(sibs = others)
+        // The area codes that this block lists. The decoder gives them in the area code space of the
+        // network type of the serving cell (LTE tracking areas, 2G location areas), so they compare
+        // with the area code of the serving cell. Reserved values and sentinels are left out.
+        val tacs = sib.neighbour_tacs
+            .map { it.toLong() and UINT32_MASK }
+            .filter { taggedTac(cell.netType, it, cell.mcc, cell.mnc) != null }
+            .distinct()
+            .take(LonesomeCellState.MAX_NEIGHBOURS)
+        var s = state.copy(sibs = (others + SibSeen(block, cell, at, event.seq, empty, tacs)).takeLast(LonesomeCellState.MAX_SIBS))
+        val mine = s.sibs.filter { it.cell == cell }
+
+        // Area code check: every neighbour area code that the blocks of this cell list differs from
+        // the area code of the cell. A neighbour set of one block is enough; the area codes of the
+        // blocks of the last [SIB_WINDOW_NS] are joined. It keeps its own reported cells.
+        val listed = mine.flatMap { it.tacs }.distinct()
+        if (listed.isNotEmpty() && cell.tac !in listed &&
+            taggedTac(cell.netType, cell.tac, cell.mcc, cell.mnc) != null &&
+            cell !in s.areaReported && quiet(s, at, servingNetType = cell.netType)
+        ) {
+            val seqs = mine.filter { it.tacs.isNotEmpty() }.sortedBy { it.seq }.map { it.seq }
+            findings += findingOf(REASON_AREA, seqs, cell, event, ctx)
+            s = s.copy(areaReported = (s.areaReported + cell).takeLast(LonesomeCellState.MAX_REPORTED))
+        }
+
+        val required = REQUIRED_EMPTY_BLOCKS[cell.netType] ?: return s
+        // The SIB check keeps its own reported cells, so SIB records of several cells do not repeat
+        // the finding.
         // A network-type lock does not change what the cell broadcasts, so it never hides this check.
-        if (pair == setOf(4, 5) && cell !in s.sibReported && quiet(s, at, servingNetType = null)) {
-            val seqs = s.sibs.filter { it.cell == cell }.sortedBy { it.seq }.map { it.seq }
-            val poll = Poll(at, cell, event.seq, event.ts_wall_ms, 0, emptyList(), emptyList(), 0, rank(event.confidence))
-            findings += findingOf(REASON_SIB, seqs, poll, cell, ctx)
-            s = s.copy(sibReported = (s.sibReported + cell).takeLast(LonesomeCellState.MAX_SIBS))
+        if (mine.none { !it.empty } && required.all { need -> mine.any { it.block == need && it.empty } } &&
+            cell !in s.sibReported && quiet(s, at, servingNetType = null)
+        ) {
+            val seqs = mine.sortedBy { it.seq }.map { it.seq }
+            findings += findingOf(REASON_SIB, seqs, cell, event, ctx)
+            s = s.copy(sibReported = (s.sibReported + cell).takeLast(LonesomeCellState.MAX_REPORTED))
         }
         return s
     }
@@ -268,7 +224,7 @@ class LonesomeCellAnalyzer @Inject constructor() : Analyzer {
         return last == LonesomeCellState.NONE || saturatingSub(at, last) > OWN_CHANGE_WINDOW_NS
     }
 
-    private fun findingOf(reason: String, seqs: List<Long>, poll: Poll, serving: CellId, ctx: SimContext): Finding {
+    private fun findingOf(reason: String, seqs: List<Long>, serving: CellId, event: NormalizedEvent, ctx: SimContext): Finding {
         val key = cellKeyOf(serving)
         return Finding(
             analyzerId = ID,
@@ -282,13 +238,13 @@ class LonesomeCellAnalyzer @Inject constructor() : Analyzer {
             phenomenon = "$PHENOMENON_PREFIX$reason",
             tags = listOf(TAG),
             clusterKey = clusterKeyOf(key) ?: Finding.NO_CLUSTER,
-            evidenceSeqs = seqs.filter { it >= 0 }.distinct().ifEmpty { listOf(poll.servingSeq) },
+            evidenceSeqs = seqs.filter { it >= 0 }.distinct().ifEmpty { listOf(event.seq) },
             gatesEvaluated = emptyList(),
             rateBased = false,
-            confidence = if (poll.lowestRank >= RANK_HIGH) Confidence.CONFIDENCE_HIGH else Confidence.CONFIDENCE_MEDIUM,
+            confidence = if (rank(event.confidence) >= RANK_HIGH) Confidence.CONFIDENCE_HIGH else Confidence.CONFIDENCE_MEDIUM,
             cellKey = key,
-            tsElapsedNs = poll.startNs,
-            tsEpochMs = poll.servingWallMs.coerceAtLeast(0L),
+            tsElapsedNs = event.ts_elapsed_ns,
+            tsEpochMs = event.ts_wall_ms.coerceAtLeast(0L),
         )
     }
 
@@ -299,7 +255,10 @@ class LonesomeCellAnalyzer @Inject constructor() : Analyzer {
         const val ID: String = "lonesome_cell"
 
         /** The descriptor version. */
-        const val VERSION: Int = 4
+        const val VERSION: Int = 8
+
+        /** The version of the history bytes. */
+        const val HISTORY_VERSION: Int = 2
 
         /**
          * The NightJar actions that lock the allowed network types: Block 2G, Block 3G, the network
@@ -311,19 +270,12 @@ class LonesomeCellAnalyzer @Inject constructor() : Analyzer {
         /** The serving network types whose neighbours a network-type lock can hide. */
         private val LOCK_HIDDEN_TYPES: Set<Int> = setOf(NetType.NET_TYPE_GSM.value, NetType.NET_TYPE_UMTS.value)
 
-        const val REASON_EMPTY: String = "no_neighbours"
         const val REASON_AREA: String = "area_code_differs"
         const val REASON_SIB: String = "sib_no_neighbours"
         const val PHENOMENON_PREFIX: String = "tower.lonesome."
         const val TAG: String = "lonesome_cell"
 
-        /** Empty polls in a row that make a finding. */
-        const val EMPTY_POLLS: Int = 3
-
-        /** The records of one poll come within this time of the first record. */
-        const val POLL_WINDOW_NS: Long = 2L * NANOS_PER_SECOND
-
-        /** An empty SIB4 and an empty SIB5 of one cell must come within this time. */
+        /** The neighbour blocks of one cell (SIB4 and SIB5 on LTE) must come within this time. */
         const val SIB_WINDOW_NS: Long = 10L * 60L * NANOS_PER_SECOND
 
         /** A change that NightJar made within this time can explain a missing neighbour list. */
@@ -335,12 +287,46 @@ class LonesomeCellAnalyzer @Inject constructor() : Analyzer {
         private const val DEVICE_WIDE = -1
 
         private const val MIN_RANK = 2
+
+        // Block codes of the neighbour list blocks. LTE lists neighbours in SIB4 (same frequency) and
+        // SIB5 (other frequencies). 2G lists them in SI2, SI2bis and SI2ter.
+        private const val BLOCK_SIB4 = 4
+        private const val BLOCK_SIB5 = 5
+        private const val BLOCK_SI2 = 2
+        private const val BLOCK_SI2BIS = 22
+        private const val BLOCK_SI2TER = 23
+
+        /** The serving network types that the detector checks: LTE and 2G. Never 5G. */
+        private val CHECKED_TYPES: Set<Int> = setOf(NetType.NET_TYPE_LTE.value, NetType.NET_TYPE_GSM.value)
+
+        /** The blocks that must all be empty for the SIB check, for each checked network type. */
+        private val REQUIRED_EMPTY_BLOCKS: Map<Int, Set<Int>> = mapOf(
+            NetType.NET_TYPE_LTE.value to setOf(BLOCK_SIB4, BLOCK_SIB5),
+            NetType.NET_TYPE_GSM.value to setOf(BLOCK_SI2),
+        )
+
+        /**
+         * The block code of the block named [name] on a cell of network type [netType], or null when
+         * the type is not checked or the block is not a neighbour list block of that type.
+         */
+        internal fun blockOf(netType: Int, name: String): Int? = when (netType) {
+            NetType.NET_TYPE_LTE.value -> when (name.lowercase()) {
+                "sib4" -> BLOCK_SIB4
+                "sib5" -> BLOCK_SIB5
+                else -> null
+            }
+            NetType.NET_TYPE_GSM.value -> when (name.lowercase()) {
+                "si2" -> BLOCK_SI2
+                "si2bis" -> BLOCK_SI2BIS
+                "si2ter" -> BLOCK_SI2TER
+                else -> null
+            }
+            else -> null
+        }
         private const val RANK_HIGH = 3
         private const val UINT32_MASK = 0xFFFF_FFFFL
         private const val TAC_BITS = 32
         private const val PLMN_SHIFT = 40
-        private const val FAMILY_MASK = 0xFFL
-        private const val PLAIN_TAC_MASK = (1L shl PLMN_SHIFT) - 1L
         private const val FAMILY_LEGACY = 1L
         private const val FAMILY_LTE = 2L
         private const val FAMILY_NR = 3L
@@ -358,8 +344,10 @@ class LonesomeCellAnalyzer @Inject constructor() : Analyzer {
             RegistrationState.State.STATE_DEREGISTERED,
         )
 
+        // The analyzer reads decoded system information only, so that capability is required; the
+        // framework neighbour list is not read and is not named here.
         private val REQUIRES: Set<CapabilityId> = setOf(
-            CapabilityId("obs.cell.neighbours"),
+            CapabilityId("obs.sib.content"),
             CapabilityId("ctx.enforcement.own_net_type_change"),
         )
 
@@ -370,7 +358,7 @@ class LonesomeCellAnalyzer @Inject constructor() : Analyzer {
             kind = AnalyzerKind.CONSISTENCY,
             requires = CapabilityRequirement(all = REQUIRES),
             consumes = listOf(
-                "CellObserved", "SystemInfoObserved", "RegistrationState", "EnforcementEvent",
+                "SystemInfoObserved", "RegistrationState", "EnforcementEvent",
                 "RadioPowerChanged", "SimChanged", "MonitoringGap",
             ),
             minConfidence = MinConfidence.MEDIUM,
@@ -388,15 +376,17 @@ class LonesomeCellAnalyzer @Inject constructor() : Analyzer {
             changelog = listOf(
                 ChangelogEntry(1, "2026-11-22", "First version."),
                 ChangelogEntry(3, "2026-11-27", "No finding in the first minute after a break of the radio link; neighbours of another network are not compared."),
-                ChangelogEntry(VERSION, "2026-11-30", "Only a network-type lock on a 2G or 3G serving cell hides the neighbour checks, so Block 2G on a newer cell no longer silences the detector; the SIB check keeps its own reported cells."),
+                ChangelogEntry(4, "2026-11-30", "Only a network-type lock on a 2G or 3G serving cell hides the neighbour checks, so Block 2G on a newer cell no longer silences the detector; the SIB check keeps its own reported cells."),
+                ChangelogEntry(5, "2026-12-05", "The no neighbours reason is removed. The remaining checks run on LTE and 2G serving cells only, never on 5G. The SIB check uses the neighbour blocks of each network type (SIB4 and SIB5 on LTE, SI2 on 2G) and a cell with a listed neighbour is not reported. Reported cells are kept as a bounded list."),
+                ChangelogEntry(6, "2026-12-05", "The reported cells stay after a lane reset and after a restart of the phone, so a reported cell does not report again after a gap. The reasons and the detection logic are unchanged."),
+                ChangelogEntry(7, "2026-12-05", "The area code check reads the neighbour area codes of the decoded system information blocks, not the framework cell list. It is made per network type (LTE and 2G only)."),
+                ChangelogEntry(VERSION, "2026-12-05", "The check needs decoded system information (obs.sib.content) and no longer asks for the framework neighbour list that it never reads. A phone without decoded system information shows the check as unavailable. The detection logic is unchanged."),
             ),
             signals = listOf(
-                SignalMapping(REASON_EMPTY, RawSeverity.INFO, SignalClass.WEAK, IncidentType.UNTRUSTED_TOWER),
                 SignalMapping(REASON_AREA, RawSeverity.INFO, SignalClass.WEAK, IncidentType.UNTRUSTED_TOWER),
                 SignalMapping(REASON_SIB, RawSeverity.INFO, SignalClass.WEAK, IncidentType.UNTRUSTED_TOWER),
             ),
             tiers = setOf(Tier.T1, Tier.T2, Tier.T3, Tier.T4, Tier.T5),
-            optional = listOf(CapabilityId("obs.sib.content")),
             implementation = "kotlin:" + LonesomeCellAnalyzer::class.java.name,
         )
 
@@ -413,10 +403,6 @@ class LonesomeCellAnalyzer @Inject constructor() : Analyzer {
                 arfcn = key.arfcn ?: -1,
             )
         }
-
-        /** The area code of [key] tagged with its network type family, or null when it is not valid. */
-        internal fun taggedTac(key: CellKey): Long? =
-            taggedTac(key.net_type.value, key.tac_or_lac.toLong() and UINT32_MASK, key.mcc, key.mnc)
 
         /**
          * [tac] tagged with the family of [netType] in the bits above [TAC_BITS] and with the
@@ -440,13 +426,6 @@ class LonesomeCellAnalyzer @Inject constructor() : Analyzer {
         internal fun plmnCodeOf(mcc: String, mnc: String): Long {
             val valid = mcc.length == 3 && mnc.length in 2..3 && (mcc + mnc).all { it in '0'..'9' }
             return if (valid) mcc.toLong() * 1000L + mnc.toLong() + 1L else 0L
-        }
-
-        /** True when the tagged area code [tagged] is in the same type family and network as the serving cell. */
-        private fun sameSpace(tagged: Long, servingTac: Long, servingPlmn: Long): Boolean {
-            val plmn = tagged ushr PLMN_SHIFT
-            val sameFamily = ((tagged ushr TAC_BITS) and FAMILY_MASK) == ((servingTac ushr TAC_BITS) and FAMILY_MASK)
-            return sameFamily && (plmn == 0L || servingPlmn == 0L || plmn == servingPlmn)
         }
 
         private fun cellKeyOf(c: CellId): CellKey? {

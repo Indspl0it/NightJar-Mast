@@ -288,7 +288,7 @@ class CrashCorrelatorAnalyzerTest {
         )
         val found = run(listOf(up)).findings
         val row = found.single { it.reason == CrashCorrelatorAnalyzer.REASON_UNSEEN }
-        assertThat(row.incidentType).isEqualTo(IncidentType.INFO_ONLY)
+        assertThat(row.incidentType).isEqualTo(IncidentType.MODEM_CRASHED)
         assertThat(row.formatArgs).containsExactly(FindingFormatArg.Count(12L))
         assertThat(row.tags).contains(CrashCorrelatorAnalyzer.TAG_TIMELINE + "crash_correlator_reason_unseen")
         assertThat(row.tsEpochMs).isEqualTo(WALL0 + T * 1000)
@@ -321,7 +321,7 @@ class CrashCorrelatorAnalyzerTest {
         )
         val found = run(events, endS = T + 600).findings
         assertThat(found.reasons()).containsExactly(CrashCorrelatorAnalyzer.REASON_SELF)
-        assertThat(found.single().incidentType).isEqualTo(IncidentType.INFO_ONLY)
+        assertThat(found.single().incidentType).isEqualTo(IncidentType.MODEM_CRASHED)
         assertThat(found.single().tags).contains(CrashCorrelatorAnalyzer.TAG_TIMELINE + "crash_correlator_reason_self")
         assertThat(found.reasons().filter { it in CrashCorrelatorAnalyzer.SIGNAL_REASONS }).isEmpty()
         // An open transaction (no end yet) also covers the restart.
@@ -410,7 +410,7 @@ class CrashCorrelatorAnalyzerTest {
         assertThat(row.reason).isEqualTo(CrashCorrelatorAnalyzer.REASON_SELF)
         assertThat(row.signalClass).isEqualTo(SignalClass.CORROBORATION)
         assertThat(row.rawSeverity).isEqualTo(RawSeverity.INFO)
-        assertThat(row.incidentType).isEqualTo(IncidentType.INFO_ONLY)
+        assertThat(row.incidentType).isEqualTo(IncidentType.MODEM_CRASHED)
         assertThat(row.tags).contains(CrashCorrelatorAnalyzer.TAG_PROCESS + "com.android.phone")
         assertThat(row.tags).contains(CrashCorrelatorAnalyzer.TAG_TIMELINE + CrashCorrelatorAnalyzer.STRING_SELF)
         assertThat(findings.reasons()).doesNotContain(CrashCorrelatorAnalyzer.REASON_APP)
@@ -601,7 +601,7 @@ class CrashCorrelatorAnalyzerTest {
         assertThat(asset.gates).isEmpty()
         // The info rows reach the timeline but never raise a verdict.
         for (reason in listOf(CrashCorrelatorAnalyzer.REASON_SELF, CrashCorrelatorAnalyzer.REASON_UPDATE)) {
-            assertWithMessage(reason).that(asset.incidentTypeFor(reason)).isEqualTo(IncidentType.INFO_ONLY)
+            assertWithMessage(reason).that(asset.incidentTypeFor(reason)).isEqualTo(IncidentType.MODEM_CRASHED)
             assertWithMessage(reason).that(asset.signalFor(reason)?.resolvedClass).isEqualTo(SignalClass.CORROBORATION)
         }
         for (reason in CrashCorrelatorAnalyzer.SIGNAL_REASONS) {

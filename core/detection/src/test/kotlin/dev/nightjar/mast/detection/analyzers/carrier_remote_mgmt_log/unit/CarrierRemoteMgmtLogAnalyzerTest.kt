@@ -25,7 +25,6 @@ import nightjar.contract.v1.CarrierMgmtSession
 import nightjar.contract.v1.CarrierMgmtSession.Kind
 import nightjar.contract.v1.CarrierPrivilegeObserved
 import nightjar.contract.v1.Confidence
-import nightjar.contract.v1.EgressObserved
 import nightjar.contract.v1.ImsStatus
 import nightjar.contract.v1.NormalizedEvent
 import nightjar.contract.v1.SimChanged
@@ -61,20 +60,6 @@ class CarrierRemoteMgmtLogAnalyzerTest {
 
     private fun session(s: Long, kind: Kind, trusted: Boolean = false, confidence: Confidence = Confidence.CONFIDENCE_MEDIUM) =
         at(s, confidence).copy(carrier_mgmt_session = CarrierMgmtSession(kind = kind, network_trusted = trusted))
-
-    private fun egress(
-        s: Long,
-        uid: Int,
-        port: Int = 80,
-        host: String = "dm.example.net",
-        packageName: String = "",
-        protocol: EgressObserved.Protocol = EgressObserved.Protocol.PROTOCOL_TCP,
-        cleartext: Boolean = false,
-    ) = at(s).copy(
-        egress_observed = EgressObserved(uid = uid, package_ = packageName, host = host, port = port, protocol = protocol, cleartext_http = cleartext),
-    )
-
-    private fun privilege(s: Long, packageName: String) = at(s).copy(carrier_privilege_observed = CarrierPrivilegeObserved(package_ = packageName))
 
     private fun ims(s: Long, tech: ImsStatus.Tech, trusted: Boolean, registered: Boolean = true) = at(s).copy(
         ims_status = ImsStatus(registered = registered, tech = tech, wifi_ssid_hash = TestIds.hash("wifi-a"), wifi_trusted = trusted),
@@ -162,71 +147,21 @@ class CarrierRemoteMgmtLogAnalyzerTest {
     }
 
     @Test
-    fun portEightyTrafficFromTheRadioUidIsRecordedWithTheHost() {
-        val finding = run(listOf(egress(1, uid = 1001))).single()
+    fun aCarrierPrivilegeEventMakesNoRowAndLeavesTheStateUnchanged() {
+        val state = analyzer.initialState()
+        val privilege = at(1).copy(carrier_privilege_observed = CarrierPrivilegeObserved(package_ = "org.example.carrier"))
 
-        assertThat(finding.reason).isEqualTo(CarrierRemoteMgmtLogAnalyzer.REASON_CLEARTEXT_HTTP)
-        assertThat(finding.rawSeverity).isEqualTo(RawSeverity.LOW)
-        assertThat(finding.formatArgs)
-            .containsExactly(FindingFormatArg.Token("radio"), FindingFormatArg.Token("dm.example.net"))
-            .inOrder()
+        val step = analyzer.onEvent(privilege, simContext(), state, SECOND)
+
+        assertThat(step.findings).isEmpty()
+        assertThat(step.state).isEqualTo(state)
     }
 
     @Test
-    fun systemUidInAnyUserAndCarrierPackagesCount() {
-        val findings = run(
-            listOf(
-                egress(1, uid = 1_001_000),
-                egress(2, uid = 10_300, packageName = "org.example.carrier"),
-                privilege(3, "org.example.carrier"),
-                egress(4, uid = 10_300, packageName = "org.example.carrier"),
-            ),
-        )
+    fun aDeviceManagementSessionIsDeDuplicatedForOneHour() {
+        val findings = run(listOf(session(1, Kind.KIND_OMA_DM), session(100, Kind.KIND_OMA_DM), session(1 + 3600, Kind.KIND_OMA_DM)))
 
-        assertThat(findings.map { it.evidenceSeqs.single() }).containsExactly(1L, 4L).inOrder()
-        assertThat(findings.first().formatArgs.first()).isEqualTo(FindingFormatArg.Token("system"))
-        assertThat(findings.last().formatArgs.first()).isEqualTo(FindingFormatArg.Token("org.example.carrier"))
-    }
-
-    @Test
-    fun otherTrafficMakesNoRow() {
-        val findings = run(
-            listOf(
-                egress(1, uid = 10_234),
-                egress(2, uid = 1001, port = 443),
-                egress(3, uid = 1001, protocol = EgressObserved.Protocol.PROTOCOL_UDP),
-                egress(4, uid = -1),
-            ),
-        )
-
-        assertThat(findings).isEmpty()
-    }
-
-    @Test
-    fun theCleartextFlagCountsOnAnyPort() {
-        assertThat(run(listOf(egress(1, uid = 1000, port = 8080, cleartext = true)))).hasSize(1)
-    }
-
-    @Test
-    fun aMissingHostShowsAsUnknown() {
-        val finding = run(listOf(egress(1, uid = 1000, host = " "))).single()
-
-        assertThat(finding.formatArgs.last()).isEqualTo(FindingFormatArg.Token(CarrierRemoteMgmtLogAnalyzer.UNKNOWN_HOST))
-    }
-
-    @Test
-    fun trafficRowsAreDeDuplicatedPerUidAndHostForOneHour() {
-        val findings = run(
-            listOf(
-                egress(1, uid = 1001),
-                egress(100, uid = 1001, host = "DM.example.net"),
-                egress(101, uid = 1001, host = "other.example.net"),
-                egress(102, uid = 1000),
-                egress(1 + 3600, uid = 1001),
-            ),
-        )
-
-        assertThat(findings.map { it.evidenceSeqs.single() }).containsExactly(1L, 3L, 4L, 5L).inOrder()
+        assertThat(findings.map { it.evidenceSeqs.single() }).containsExactly(1L, 3L).inOrder()
     }
 
     @Test
@@ -272,15 +207,14 @@ class CarrierRemoteMgmtLogAnalyzerTest {
                 session(1, Kind.KIND_CARRIER_CONFIG_PUSH),
                 session(2, Kind.KIND_OMA_DM),
                 session(3, Kind.KIND_RCS_REPROVISION),
-                egress(4, uid = 1001),
             ),
             roaming,
         )
 
-        assertThat(findings).hasSize(4)
-        assertThat(findings.map { it.incidentType }.toSet()).containsExactly(IncidentType.INFO_ONLY)
+        assertThat(findings).hasSize(3)
+        assertThat(findings.map { it.incidentType }.toSet()).containsExactly(IncidentType.SIM_COMMAND)
         assertThat(findings.map { it.signalClass }.toSet()).containsExactly(SignalClass.WEAK)
-        assertThat(analyzer.descriptor.signals.map { it.incidentType }.toSet()).containsExactly(IncidentType.INFO_ONLY)
+        assertThat(analyzer.descriptor.signals.map { it.incidentType }.toSet()).containsExactly(IncidentType.SIM_COMMAND)
     }
 
     @Test
@@ -311,34 +245,24 @@ class CarrierRemoteMgmtLogAnalyzerTest {
 
     @Test
     fun theMemoryIsBounded() {
-        val events = (0 until 40).map { egress(it.toLong() + 1, uid = 1001, host = "h$it.example.net") } +
-            (0 until 20).map { privilege(100L + it, "org.example.c$it") } +
-            privilege(200, " ")
+        // 40 pushes with 40 different changed keys: one row each, and the state keeps the newest 32.
+        val events = (0 until 40).map { push(it.toLong() + 1, "key_$it") }
         var state = analyzer.initialState()
         for (event in events) state = analyzer.onEvent(event, simContext(), state, event.ts_elapsed_ns).state
 
         val decoded = CarrierRemoteMgmtLogState.decode(state)
         assertThat(decoded.recent).hasSize(CarrierRemoteMgmtLogState.MAX_RECENT)
-        assertThat(decoded.carrierPackages).hasSize(CarrierRemoteMgmtLogState.MAX_CARRIER_PACKAGES)
-        assertThat(decoded.carrierPackages.last()).isEqualTo("org.example.c19")
     }
 
     @Test
     fun theStateRoundTripsAndABrokenStateStartsOver() {
-        val state = CarrierRemoteMgmtLogState(listOf(RecentRow("k", 5)), listOf("org.example.carrier"), true, 9)
+        val state = CarrierRemoteMgmtLogState(listOf(RecentRow("k", 5)), true, 9)
 
         assertThat(CarrierRemoteMgmtLogState.decode(state.encode())).isEqualTo(state)
         assertThat(CarrierRemoteMgmtLogState.decode(state.copy(unfamiliarWifi = null).encode())).isEqualTo(state.copy(unfamiliarWifi = null))
         assertThat(CarrierRemoteMgmtLogState.decode(byteArrayOf(1, 0))).isEqualTo(CarrierRemoteMgmtLogState())
-    }
-
-    @Test
-    fun tokensForOddHostsNeverThrow() {
-        assertThat(CarrierRemoteMgmtLogAnalyzer.tokenOf("very.long.host.name.of.the.carrier.example.net"))
-            .isEqualTo(FindingFormatArg.Token("name.of.the.carrier.example.net"))
-        assertThat(CarrierRemoteMgmtLogAnalyzer.tokenOf("192.168.100.200")).isEqualTo(FindingFormatArg.Token("192.168.100.200"))
-        assertThat(CarrierRemoteMgmtLogAnalyzer.tokenOf("h123456")).isEqualTo(FindingFormatArg.Token("h1234"))
-        assertThat(CarrierRemoteMgmtLogAnalyzer.tokenOf("..")).isNull()
+        // The state of the earlier format (with the carrier package list) starts over, and never throws.
+        assertThat(CarrierRemoteMgmtLogState.decode(byteArrayOf(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))).isEqualTo(CarrierRemoteMgmtLogState())
     }
 
     @Test
@@ -351,17 +275,29 @@ class CarrierRemoteMgmtLogAnalyzerTest {
     }
 
     @Test
-    fun withoutTheBootModuleTheTrafficPartShowsItsReason() {
+    fun theAnalyzerNeedsOnlyTheCarrierManagementInputAndReadsNoTrafficInput() {
         val descriptor = analyzer.descriptor
         val available = Availability(AvailabilityStatus.AVAILABLE, "ok", null, AvailabilityConfidence.PROBED)
-        val missing = Availability(AvailabilityStatus.UNAVAILABLE, "needs the boot module", null, AvailabilityConfidence.PROBED)
-        val caps = mapOf(CapabilityId("obs.carrier.mgmt") to available, CapabilityId("obs.egress.nflog") to missing)
+        val missing = Availability(AvailabilityStatus.UNAVAILABLE, "no source", null, AvailabilityConfidence.PROBED)
 
-        val blockers = ActivationPlanner.blockersOf(descriptor, ActivationInputs(caps, emptyMap(), emptyMap()))
+        val ready = ActivationPlanner.blockersOf(
+            descriptor,
+            ActivationInputs(mapOf(CapabilityId("obs.carrier.mgmt") to available), emptyMap(), emptyMap()),
+        )
+        val blocked = ActivationPlanner.blockersOf(
+            descriptor,
+            ActivationInputs(mapOf(CapabilityId("obs.carrier.mgmt") to missing), emptyMap(), emptyMap()),
+        )
 
-        assertThat(blockers.map { it.reason }).doesNotContain(BlockReason.CAPABILITY_UNAVAILABLE)
-        assertThat(descriptor.optional).contains(CapabilityId("obs.egress.nflog"))
-        assertThat(descriptor.unavailable.first().reason.value).isEqualTo("@string/carrier_remote_mgmt_log_na_module")
+        assertThat(ready.map { it.reason }).doesNotContain(BlockReason.CAPABILITY_UNAVAILABLE)
+        assertThat(blocked.map { it.reason }).contains(BlockReason.CAPABILITY_UNAVAILABLE)
+        assertThat(descriptor.consumes).containsExactly("CarrierMgmtSession", "ImsStatus")
+        assertThat(descriptor.optional).containsExactly(CapabilityId("obs.ims.registration"))
+        assertThat(descriptor.signals.map { it.key }).containsExactly(
+            CarrierRemoteMgmtLogAnalyzer.REASON_CONFIG_CHANGED,
+            CarrierRemoteMgmtLogAnalyzer.REASON_OMA_DM,
+            CarrierRemoteMgmtLogAnalyzer.REASON_RCS_UNTRUSTED,
+        )
     }
 
     private companion object {

@@ -17,25 +17,19 @@ import java.io.DataOutputStream
 internal data class Sample(val seq: Long, val tsNs: Long, val rsrp: Int, val sinr: Int, val nr: Boolean)
 
 /**
- * One loss of service.
+ * One loss of service of this SIM. Only the reach finding (every SIM lost service) reads it.
  *
  * @property startNs when the service was lost.
  * @property startSeq the event that reported the loss.
- * @property medianRsrp the median RSRP of the 60 seconds before, or [JammingState.ABSENT].
- * @property good true when that median was good.
  * @property evidence the sample sequence numbers of the history.
  * @property blocked true when the loss started during a change by the user or NightJar.
- * @property reported true after the no-service finding.
- * @property reachReported true after the emergency-reach finding.
+ * @property reachReported true after the reach finding.
  */
 internal data class Loss(
     val startNs: Long,
     val startSeq: Long,
-    val medianRsrp: Int,
-    val good: Boolean,
     val evidence: List<Long>,
     val blocked: Boolean,
-    val reported: Boolean = false,
     val reachReported: Boolean = false,
 )
 
@@ -113,11 +107,8 @@ internal data class JammingState(
             loss?.let { l ->
                 out.writeLong(l.startNs)
                 out.writeLong(l.startSeq)
-                out.writeInt(l.medianRsrp)
-                out.writeBoolean(l.good)
                 writeLongs(out, l.evidence)
                 out.writeBoolean(l.blocked)
-                out.writeBoolean(l.reported)
                 out.writeBoolean(l.reachReported)
             }
             writeLongs(out, rlfNs)
@@ -144,7 +135,8 @@ internal data class JammingState(
         /** The "absent" value of a signal value, as in the event contract. */
         const val ABSENT: Int = Int.MIN_VALUE
 
-        private const val FORMAT = 1
+        // Format 2 drops the no-service fields of the loss. A format 1 state does not parse and starts over.
+        private const val FORMAT = 2
         private const val MAX_LIST = 256
         private const val MAX_CELL_BYTES = 256
 
@@ -176,11 +168,8 @@ internal data class JammingState(
                     Loss(
                         startNs = input.readLong(),
                         startSeq = input.readLong(),
-                        medianRsrp = input.readInt(),
-                        good = input.readBoolean(),
                         evidence = readLongs(input),
                         blocked = input.readBoolean(),
-                        reported = input.readBoolean(),
                         reachReported = input.readBoolean(),
                     )
                 } else {

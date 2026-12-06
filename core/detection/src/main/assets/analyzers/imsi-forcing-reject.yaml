@@ -50,7 +50,7 @@ min_install_level: L1
 severity_out: [HIGH, INFO]
 signals:
   - { key: reject_after_identity_request, raw: HIGH, class: STRONG, incident_type: LOCKED_OUT }
-  - { key: limited_service, raw: INFO, class: CORROBORATION, incident_type: INFO_ONLY }
+  - { key: limited_service, raw: INFO, class: CORROBORATION, incident_type: LOCKED_OUT }
 states: [idle, identity_requested, service_lost]
 transitions:
   - from: idle

@@ -34,6 +34,7 @@ import nightjar.contract.v1.CellObserved
 import nightjar.contract.v1.Confidence
 import nightjar.contract.v1.EnforcementEvent
 import nightjar.contract.v1.IdentityRequested
+import nightjar.contract.v1.ModemCrash
 import nightjar.contract.v1.MonitoringGap
 import nightjar.contract.v1.NetType
 import nightjar.contract.v1.NetTypeChanged
@@ -90,6 +91,9 @@ internal fun netTypeChanged(seq: Long, tsNs: Long, confidence: Confidence) =
 
 internal fun enforcement(seq: Long, tsNs: Long, confidence: Confidence) =
     envelope(seq, tsNs, confidence = confidence).copy(enforcement_event = EnforcementEvent())
+
+internal fun modemCrash(seq: Long, tsNs: Long, sim: Int = -1) =
+    envelope(seq, tsNs, sim).copy(modem_crash = ModemCrash())
 
 internal fun monitoringGap(seq: Long, tsNs: Long, sim: Int = 0) =
     envelope(seq, tsNs, sim).copy(monitoring_gap = MonitoringGap(start_elapsed_ns = 0, end_elapsed_ns = tsNs))
@@ -230,6 +234,13 @@ internal object Analyzers {
         "min_confidence: HIGH",
     )
 
+    /** The Kotlin descriptor that consumes serving cells and modem restarts. */
+    val MODEM_CRASH_YAML: String = CompileFixtures.replaceLine(
+        KOTLIN_YAML,
+        "consumes:",
+        "consumes: [CellObserved, ModemCrash]",
+    )
+
     /**
      * The Kotlin descriptor with one signals entry instead of the shorthand pair: the reason
      * `clone_seen` is weak and informational, and every other reason has no incident type.
@@ -238,21 +249,25 @@ internal object Analyzers {
         CompileFixtures.replaceLine(
             KOTLIN_YAML,
             "signal_class:",
-            "signals: [{ key: clone_seen, raw: LOW, class: WEAK, incident_type: INFO_ONLY }]",
+            "signals: [{ key: clone_seen, raw: LOW, class: WEAK, incident_type: UNTRUSTED_TOWER }]",
         ),
         "incident_type:",
         "# No shorthand incident type.",
     )
 
+    /** The implementation line names the analyzer's own class, so a subclass binds like the base class. */
     fun kotlin(analyzer: ScriptedKotlinAnalyzer, yaml: String = KOTLIN_YAML): CompiledAnalyzer =
-        CompileFixtures.compiled(yaml, mapOf(analyzer.descriptor.id to analyzer))
+        CompileFixtures.compiled(
+            CompileFixtures.replaceLine(yaml, "implementation:", "implementation: kotlin:" + analyzer.javaClass.name),
+            mapOf(analyzer.descriptor.id to analyzer),
+        )
 }
 
 /**
  * A Kotlin analyzer that runs [onStep] for each event and tick. Its state is one byte that counts
  * the steps that returned.
  */
-internal class ScriptedKotlinAnalyzer(
+internal open class ScriptedKotlinAnalyzer(
     var onStep: (event: NormalizedEvent?, ctx: SimContext, state: ByteArray, nowNs: Long) -> AnalyzerStep =
         { _, _, state, _ -> AnalyzerStep(byteArrayOf(((state.firstOrNull() ?: 0.toByte()) + 1).toByte())) },
 ) : Analyzer {
@@ -345,7 +360,19 @@ internal fun pipeline(
     cpu: ThreadCpuClock = StepCpuClock(),
     factory: FindingFactory = FindingFactory(),
     callContext: CallContext = CallContext.NONE,
-): SimPipeline = SimPipeline(sim, config, factory, contexts, clock, FIXED_WALL, cpu, AtomicLong(0), callContext).also {
+    deviceEventsKotlinOnly: Boolean = false,
+): SimPipeline = SimPipeline(
+    sim,
+    config,
+    factory,
+    contexts,
+    clock,
+    FIXED_WALL,
+    cpu,
+    AtomicLong(0),
+    callContext,
+    deviceEventsKotlinOnly,
+).also {
     it.updateActive(analyzers)
 }
 
@@ -357,3 +384,6 @@ internal fun FakeEventBus.send(event: NormalizedEvent) {
 /** The pipeline-health events that the bus accepted, in order. */
 internal val FakeEventBus.healthEvents: List<NormalizedEvent>
     get() = publishedEvents.filter { it.pipeline_health != null }
+
+/** A [ScriptedKotlinAnalyzer] that reports from device-wide fan-out events, so it gets them on one lane. */
+internal class ReportingScriptedAnalyzer : ScriptedKotlinAnalyzer(), DeviceEventReporter

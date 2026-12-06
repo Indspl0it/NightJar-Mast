@@ -95,7 +95,7 @@ internal object CompileFixtures {
         signals:
           - { key: imsi_before_security, raw: HIGH, class: STRONG, incident_type: SIM_ID_REQUESTED }
           - { key: imsi_in_attach_window_abroad, raw: LOW, incident_type: SIM_ID_REQUESTED }
-          - { key: imei_after_security, raw: INFO, incident_type: INFO_ONLY }
+          - { key: imei_after_security, raw: INFO, incident_type: SIM_ID_REQUESTED }
         gates: [attach_window, roaming_foreign_plmn]
         fp_note: "@string/identity_request_fp_note"
         strings:
@@ -205,7 +205,7 @@ internal object CompileFixtures {
         default_enabled: true
         severity_out: [INFO]
         signal_class: WEAK
-        incident_type: INFO_ONLY
+        incident_type: UNTRUSTED_TOWER
         gates: []
         strings:
           title: "@string/modem_watchdog_title"
@@ -253,7 +253,7 @@ internal object CompileFixtures {
             after: 5m
             to: start
         signal_class: WEAK
-        incident_type: INFO_ONLY
+        incident_type: UNTRUSTED_TOWER
         gates: []
         strings:
           title: "@string/timer_sequence_title"
@@ -289,7 +289,7 @@ internal object CompileFixtures {
             on: RegistrationState
             to: watching
         signal_class: WEAK
-        incident_type: INFO_ONLY
+        incident_type: UNTRUSTED_TOWER
         gates: []
         strings:
           title: "@string/self_loop_count_title"

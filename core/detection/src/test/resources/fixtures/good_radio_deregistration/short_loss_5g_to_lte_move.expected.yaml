@@ -1,3 +1,3 @@
 # The signal is strong (-85, -84, -86 dBm). The phone moves from 5G to LTE: "no service" for 0.8 s,
-# then registered on LTE again. The loss is shorter than the 15 s minimum, so nothing is emitted.
+# then registered on LTE again. The loss is shorter than the 60 s minimum, so nothing is emitted.
 findings: []

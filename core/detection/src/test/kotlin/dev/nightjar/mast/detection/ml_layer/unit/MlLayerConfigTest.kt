@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import dev.nightjar.mast.core.api.analyzer.descriptor.AnalyzerConfigKind
 import dev.nightjar.mast.core.api.analyzer.descriptor.AnalyzerConfigYaml
+import dev.nightjar.mast.core.api.model.detection.IncidentType
 import dev.nightjar.mast.detection.analyzers.support.moduleFile
 import dev.nightjar.mast.detection.incident_correlator.unit.ConfigYaml
 import dev.nightjar.mast.detection.incident_correlator.unit.bool
@@ -45,7 +46,9 @@ class MlLayerConfigTest {
         assertThat(signal.text("key")).isEqualTo("ml_sequence_anomaly")
         assertThat(signal.text("raw")).isEqualTo("INFO")
         assertThat(signal.text("class")).isEqualTo("WEAK")
-        assertThat(signal.text("incident_type")).isEqualTo("info_only")
+        // A stored incident type: the removed type info_only is gone.
+        assertThat(signal.text("incident_type")).isEqualTo("DEVICE_INTEGRITY")
+        assertThat(IncidentType.entries.map { it.name }).contains(signal.text("incident_type"))
     }
 
     @Test

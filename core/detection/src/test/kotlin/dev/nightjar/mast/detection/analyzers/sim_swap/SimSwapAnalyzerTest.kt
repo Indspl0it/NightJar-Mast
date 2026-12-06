@@ -89,7 +89,7 @@ class SimSwapAnalyzerTest {
             assertThat(finding.reason).isEqualTo(SimSwapAnalyzer.REASON_AFTER_OUTAGE)
             assertThat(finding.rawSeverity).isEqualTo(RawSeverity.INFO)
             assertThat(finding.signalClass).isEqualTo(SignalClass.WEAK)
-            assertThat(finding.incidentType).isEqualTo(IncidentType.INFO_ONLY)
+            assertThat(finding.incidentType).isEqualTo(IncidentType.SIM_COMMAND)
         }
     }
 
@@ -126,7 +126,7 @@ class SimSwapAnalyzerTest {
         val quiet = run(listOf(sim(1, Change.CHANGE_ESIM_PROFILE_DISABLED, user = false), sim(2, Change.CHANGE_ESIM_PROFILE_DELETED, user = false)))
 
         assertThat(user.reason).isEqualTo(SimSwapAnalyzer.REASON_ESIM)
-        assertThat(user.incidentType).isEqualTo(IncidentType.INFO_ONLY)
+        assertThat(user.incidentType).isEqualTo(IncidentType.SIM_COMMAND)
         assertThat(unknown.reason).isEqualTo(SimSwapAnalyzer.REASON_ESIM)
         assertThat(notUser.reason).isEqualTo(SimSwapAnalyzer.REASON_ESIM_NOT_USER)
         assertThat(notUser.signalClass).isEqualTo(SignalClass.MEDIUM)

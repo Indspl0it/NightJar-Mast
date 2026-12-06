@@ -1,9 +1,9 @@
 # The SIM goes to limited service at -80 and -81 dBm. A neighbour reading 8 s later does not decide
-# yet. The next one, 21 s after the loss, decides: one dereg_good_radio finding with the two readings
+# yet. The next one, 65 s after the loss, decides: one dereg_good_radio finding with the two readings
 # and the loss as evidence.
 findings:
   - analyzer: good_radio_deregistration
-    version: 5
+    version: 7
     reason: dereg_good_radio
     severity: LOW
     evidence_seqs: [2, 3, 4]

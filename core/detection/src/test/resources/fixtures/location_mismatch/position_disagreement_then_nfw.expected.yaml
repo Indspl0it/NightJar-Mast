@@ -3,12 +3,12 @@
 # while it is open gives one nfw_position_context with the same incident; a second one gives none.
 findings:
   - analyzer: location_mismatch
-    version: 2
+    version: 3
     reason: position_disagreement
     severity: INFO
     evidence_seqs: [1, 2, 3, 4]
   - analyzer: location_mismatch
-    version: 2
+    version: 3
     reason: nfw_position_context
     severity: INFO
     evidence_seqs: [1, 2, 3, 4, 5]

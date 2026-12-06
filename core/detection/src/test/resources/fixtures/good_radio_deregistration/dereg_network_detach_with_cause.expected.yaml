@@ -1,9 +1,9 @@
 # A network detach with cause 10 two seconds before the loss does not hide it: a network that
 # detaches a phone with strong signal is the pattern. One dereg_good_radio finding, decided by
-# the return to service 20 s after the loss.
+# the return to service 65 s after the loss.
 findings:
   - analyzer: good_radio_deregistration
-    version: 5
+    version: 7
     reason: dereg_good_radio
     severity: LOW
     evidence_seqs: [2, 3, 4, 6]

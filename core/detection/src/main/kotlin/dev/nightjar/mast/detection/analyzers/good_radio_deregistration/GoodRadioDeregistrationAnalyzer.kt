@@ -18,6 +18,8 @@ import dev.nightjar.mast.detection.analyzers.good_radio_deregistration.GoodRadio
 import nightjar.contract.v1.CellKey
 import nightjar.contract.v1.CellObserved
 import nightjar.contract.v1.Confidence
+import nightjar.contract.v1.EnforcementEvent
+import nightjar.contract.v1.NetType
 import nightjar.contract.v1.NetTypeChanged
 import nightjar.contract.v1.NormalizedEvent
 import nightjar.contract.v1.RegistrationState
@@ -31,6 +33,8 @@ import javax.inject.Inject
  * - Good signal: the median RSRP of the serving-cell readings of the last [HISTORY_NS] is at least
  *   [GOOD_RSRP_DBM]. A reading outside [MIN_RSRP_DBM] to [MAX_RSRP_DBM] (for example an absent
  *   value) is not known and is skipped. Neighbour cells do not count.
+ * - A serving cell of a type with no RSRP (2G or 3G) clears the readings: an old good LTE or NR
+ *   history never explains a loss after a move to 2G or 3G.
  * - Loss: NO_SERVICE, DEREGISTERED, LIMITED_SERVICE or EMERGENCY_ONLY with the SIM present.
  *   DENIED is not a loss: the reject detectors own a rejected registration. Every loss clears the
  *   readings, so the next finding needs a new good history.
@@ -38,11 +42,21 @@ import javax.inject.Inject
  *   by event time, with no timer: at [MIN_LOSS_NS] or more after the loss the finding comes with
  *   that event. Before that, a return to service (registered, or denied) or a suppressing event
  *   below ends the pending loss with no finding. A loss state that follows another keeps the first.
+ * - The other SIM: when the phone has a second active SIM (any operator), the finding needs that
+ *   SIM to be without service too (no service, searching, deregistered, limited or emergency only)
+ *   when the loss is judged. One SIM that is out of service while the other is in service, or in an
+ *   unknown state, is an outage of one network and gives no finding. The pending loss then waits
+ *   for the next event of the SIM, up to a return to service or a suppressing event. The context
+ *   gives the other SIM also when it is out of service, so the finding tag
+ *   [TAG_OTHER_SIM_OUT] names a state that was read. A phone with one SIM has no other SIM to ask:
+ *   the minimum duration alone decides.
  * - Suppressed by: a reject in the prior [REJECT_WINDOW_NS] (a network detach or deregistration
  *   is not such a reject, see below), a radio power change (airplane mode), a modem restart or
  *   crash, a monitoring gap, a SIM change, a NightJar action or a network type change made by the
  *   user or NightJar in the prior [ACTION_WINDOW_NS]. The windows include their start. A modem
- *   restart, crash or monitoring gap also clears the signal history.
+ *   restart, crash or monitoring gap also clears the signal history. A radio that is off (airplane
+ *   mode, or radio power off) and an open NightJar transaction suppress for as long as they last
+ *   (an open transaction at most [AnalyzerSupport.OPEN_TXN_MAX_AGE_NS] after the last journal event).
  * - Unknown is never safe: in the first [ACTION_WINDOW_NS] after the analyzer starts (or after a
  *   time jump backwards of more than [CLOCK_BACK_NS], or a state that does not parse) a suppressing
  *   event could be missing, so no finding comes. A smaller step back is events of different sources
@@ -86,10 +100,12 @@ class GoodRadioDeregistrationAnalyzer @Inject constructor() : Analyzer {
         var judged = old
         var emitted: Finding? = null
         if (pending != null) {
-            if (AnalyzerSupport.saturatingSub(now, pending.atNs) >= MIN_LOSS_NS) {
+            val longEnough = AnalyzerSupport.saturatingSub(now, pending.atNs) >= MIN_LOSS_NS
+            if (longEnough && otherSimAgrees(ctx)) {
                 emitted = finding(old, pending, event, ctx)
                 judged = old.copy(pending = null)
             } else if (endsLoss(event)) {
+                // Too short, or only this SIM lost service: no finding.
                 judged = old.copy(pending = null)
             }
         }
@@ -107,12 +123,14 @@ class GoodRadioDeregistrationAnalyzer @Inject constructor() : Analyzer {
     ): GoodRadioDeregistrationState {
         event.cell_observed?.let { return onCell(old, it, event, usable) }
         event.reject_received?.let { return onReject(old, it, now) }
-        if (event.radio_power_changed != null) return old.copy(powerNs = now)
+        event.radio_power_changed?.let { power ->
+            return old.copy(powerNs = now, radioOff = power.airplane_mode || !power.radio_on)
+        }
         // A modem restart or crash and a gap in the monitoring end the signal history (its readings came
         // from before) and start the same settle time as a radio power change.
         if (event.modem_crash != null || event.monitoring_gap != null) return old.copy(powerNs = now, readings = emptyList())
         if (event.sim_changed != null) return old.copy(simNs = now)
-        if (event.enforcement_event != null) return old.copy(enforcementNs = now)
+        event.enforcement_event?.let { return onEnforcement(old, it, now) }
         event.net_type_changed?.let { change -> return if (ownChange(change)) old.copy(ownNetTypeNs = now) else old }
         val registration = event.registration_state ?: return old
         if (registration.state !in LOSS) return old
@@ -159,9 +177,33 @@ class GoodRadioDeregistrationAnalyzer @Inject constructor() : Analyzer {
             event.radio_power_changed != null || event.sim_changed != null || event.enforcement_event != null ||
             event.net_type_changed != null || event.modem_crash != null || event.monitoring_gap != null
 
+    /**
+     * A journal event is a change that NightJar made, or is making. It starts the action window.
+     * The phase decides the open transactions: a step that ends the transaction closes it, any other
+     * step (and a drift, which has no transaction of its own to close) leaves it or opens it.
+     */
+    private fun onEnforcement(old: GoodRadioDeregistrationState, step: EnforcementEvent, now: Long): GoodRadioDeregistrationState =
+        when (step.phase) {
+            // Drift is a change that NightJar found, not one that it made: no transaction opens.
+            EnforcementEvent.Phase.PHASE_DRIFT -> old.copy(enforcementNs = now)
+            EnforcementEvent.Phase.PHASE_COMMITTED,
+            EnforcementEvent.Phase.PHASE_ABORTED,
+            EnforcementEvent.Phase.PHASE_FAILED,
+            EnforcementEvent.Phase.PHASE_REVERTED,
+            -> old.copy(enforcementNs = now, openTxns = old.openTxns - step.txn_id)
+            else -> old.copy(
+                enforcementNs = now,
+                openTxns = AnalyzerSupport.addOpenTxn(old.openTxns, step.txn_id, GoodRadioDeregistrationState.MAX_OPEN_TXNS),
+            )
+        }
+
     private fun onCell(old: GoodRadioDeregistrationState, cell: CellObserved, event: NormalizedEvent, usable: Boolean): GoodRadioDeregistrationState {
         if (!cell.serving || !usable) return old
         val withCell = cell.cell?.let { old.copy(lastCell = it) } ?: old
+        // RSRP has no meaning on 2G or 3G. Such a serving cell makes the LTE and NR readings stale.
+        if (cell.cell?.net_type == NetType.NET_TYPE_GSM || cell.cell?.net_type == NetType.NET_TYPE_UMTS) {
+            return withCell.copy(readings = emptyList())
+        }
         if (cell.rsrp !in MIN_RSRP_DBM..MAX_RSRP_DBM) return withCell
         val readings = (withCell.readings + Reading(cell.rsrp, event.ts_elapsed_ns, event.seq)).takeLast(GoodRadioDeregistrationState.MAX_READINGS)
         return withCell.copy(readings = readings)
@@ -183,8 +225,22 @@ class GoodRadioDeregistrationAnalyzer @Inject constructor() : Analyzer {
         return twiceMedian >= 2 * GOOD_RSRP_DBM
     }
 
+    /**
+     * True when the other SIM, if the phone has one, is without service too. The context gives the
+     * other SIM also when it is out of service (a SIM in its slot that reported a registration
+     * state). With no other SIM (one SIM, or an empty second slot) there is nothing to compare, so
+     * the answer is true. A state of the other SIM that is not known (too old) is not "without
+     * service": the answer is false.
+     */
+    private fun otherSimAgrees(ctx: SimContext): Boolean {
+        val other = ctx.otherSim ?: return true
+        return other.registrationState in OUT_OF_SERVICE
+    }
+
     private fun suppressed(s: GoodRadioDeregistrationState, now: Long): Boolean =
-        AnalyzerSupport.saturatingSub(now, s.startNs) < ACTION_WINDOW_NS ||
+        s.radioOff ||
+            AnalyzerSupport.openTxnActive(s.openTxns, s.enforcementNs, NONE, now) ||
+            AnalyzerSupport.saturatingSub(now, s.startNs) < ACTION_WINDOW_NS ||
             inWindow(now, s.rejectNs, REJECT_WINDOW_NS) ||
             inWindow(now, s.powerNs, ACTION_WINDOW_NS) ||
             inWindow(now, s.simNs, ACTION_WINDOW_NS) ||
@@ -207,6 +263,8 @@ class GoodRadioDeregistrationAnalyzer @Inject constructor() : Analyzer {
             if (suspect) add(TAG_SUSPECT_CELL)
             add(if (cause != null) "$ID.cause.network" else "$ID.cause.none")
             if (networkDetach) add("$ID.network_detach")
+            // The finding needs the other SIM without service, so the tag names a state that was read.
+            if (ctx.otherSim?.registrationState in OUT_OF_SERVICE) add(TAG_OTHER_SIM_OUT)
         }
         return Finding(
             analyzerId = ID,
@@ -233,12 +291,15 @@ class GoodRadioDeregistrationAnalyzer @Inject constructor() : Analyzer {
 
     companion object {
         const val ID: String = "good_radio_deregistration"
-        const val VERSION: Int = 5
+        const val VERSION: Int = 7
         const val REASON_PLAIN: String = "dereg_good_radio"
         const val REASON_SUSPECT: String = "dereg_good_radio_suspect_cell"
 
         /** The tag that the tower actions read. */
         const val TAG_SUSPECT_CELL: String = "suspect_cell"
+
+        /** On a finding of a phone with two active SIMs: the other SIM was without service too. */
+        const val TAG_OTHER_SIM_OUT: String = "$ID.other_sim_out"
 
         const val GOOD_RSRP_DBM: Int = -100
         const val MIN_RSRP_DBM: Int = -156
@@ -258,9 +319,10 @@ class GoodRadioDeregistrationAnalyzer @Inject constructor() : Analyzer {
 
         /**
          * A loss must last this long, by event time, to give a finding: a short "no service" during a
-         * normal move between network types gives none. The same wait as the jamming analyzer.
+         * normal move between network types, or a tune-away of a dual-SIM phone, gives none. Such
+         * outages of 15 to 20 s are common with good signal.
          */
-        const val MIN_LOSS_NS: Long = 15_000_000_000L
+        const val MIN_LOSS_NS: Long = 60_000_000_000L
 
         /** The largest 3GPP NAS cause: the cause is one octet. */
         const val MAX_NAS_CAUSE: Int = 255
@@ -271,6 +333,12 @@ class GoodRadioDeregistrationAnalyzer @Inject constructor() : Analyzer {
             RegistrationState.State.STATE_LIMITED_SERVICE,
             RegistrationState.State.STATE_EMERGENCY_ONLY,
         )
+
+        /**
+         * States of the other SIM that count as "without service": a loss as above, and searching.
+         * Denied is not in the list: a rejected registration is a reject, not a loss of service.
+         */
+        private val OUT_OF_SERVICE: Set<RegistrationState.State> = LOSS + RegistrationState.State.STATE_SEARCHING
 
         /** Registration states that end a loss: in service again, or a denial that the reject detectors own. */
         private val BACK: Set<RegistrationState.State> = setOf(

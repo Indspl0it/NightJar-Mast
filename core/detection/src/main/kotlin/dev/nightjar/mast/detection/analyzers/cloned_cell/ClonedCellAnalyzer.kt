@@ -23,6 +23,7 @@ import dev.nightjar.mast.dal.api.plugin.PluginMeta
 import nightjar.contract.v1.CellKey
 import nightjar.contract.v1.NetType
 import nightjar.contract.v1.NormalizedEvent
+import dev.nightjar.mast.detection.runtime.checkpoint.HistoryAnalyzer
 import javax.inject.Inject
 import dev.nightjar.mast.detection.analyzers.common.AnalyzerSupport.rank
 import dev.nightjar.mast.detection.analyzers.common.AnalyzerSupport.clusterKeyOf
@@ -38,15 +39,26 @@ import dev.nightjar.mast.detection.analyzers.common.AnalyzerSupport.saturatingSu
  *   value out of range, no cell ID (a 5G non-standalone secondary cell), no channel or no physical
  *   cell ID is ignored: an unknown value never makes a mismatch.
  * - Records below medium confidence never reach the analyzer (the descriptor `min_confidence`), and
- *   the analyzer checks that again before it emits, so unknown input never gives this high finding.
+ *   the analyzer checks that again before it emits, so unknown input never gives this finding.
  * - After a finding, the same tower ID gives no new finding within the clone window, so a tower that
  *   flips between two channels makes one finding per window.
  * - A device-wide record does not say which SIM saw it, so it is ignored.
  *
+ * The finding has the class MEDIUM, never STRONG: a modem framework sometimes reports a stale cell
+ * ID with a new physical cell ID, so one mismatch does not prove a copy. The raw severity stays HIGH
+ * for the record.
+ *
  * The map keeps at most [ClonedCellState.MAX_TOWERS] tower IDs and forgets a sighting after the
  * clone window.
+ *
+ * The "one finding per tower ID per clone window" rule is history ([HistoryAnalyzer]). It is saved
+ * apart from the checkpoint, as the age of each finding, and it comes back after a lane reset
+ * (a monitoring gap, a lost SIM context) and after a restart of the phone. The window then goes on
+ * from where it stopped: the time of the gap is not counted. Sightings that gave no finding are
+ * machine state. A lane reset drops them, so a sighting from before a gap never pairs with a
+ * sighting from after it.
  */
-class ClonedCellAnalyzer @Inject constructor() : Analyzer {
+class ClonedCellAnalyzer @Inject constructor() : Analyzer, HistoryAnalyzer {
 
     override val meta: PluginMeta = PluginMeta(
         id = ID,
@@ -60,9 +72,21 @@ class ClonedCellAnalyzer @Inject constructor() : Analyzer {
 
     override fun initialState(): ByteArray = ClonedCellState().encode()
 
+    override val historyVersion: Int = HISTORY_VERSION
+
+    override fun exportHistory(state: ByteArray): ByteArray? = historyOf(state)
+
+    override fun importHistory(history: ByteArray): ByteArray? = historyOf(history)
+
+    // The history is a state with the ages of the findings and no other memory, so one function
+    // reads both. A state that does not parse, or that holds no finding in the clone window, gives null.
+    private fun historyOf(bytes: ByteArray): ByteArray? =
+        ClonedCellState.decode(bytes).historyOnly().takeIf { it.sightings.isNotEmpty() }?.encode()
+
     override fun onEvent(event: NormalizedEvent, ctx: SimContext, state: ByteArray, nowNs: Long): AnalyzerStep {
-        val current = ClonedCellState.decode(state)
         val at = event.ts_elapsed_ns
+        // A state that is only history holds ages: the first event gives them a time.
+        val current = ClonedCellState.decode(state).rebasedAt(at)
         val record = event.cell_observed
         val key = record?.cell
         val sighting = if (event.sim == ctx.sim.index && key != null) sightingOf(key, at, event.seq) else null
@@ -82,7 +106,7 @@ class ClonedCellAnalyzer @Inject constructor() : Analyzer {
     }
 
     override fun onTick(ctx: SimContext, state: ByteArray, nowNs: Long): AnalyzerStep {
-        val current = ClonedCellState.decode(state)
+        val current = ClonedCellState.decode(state).rebasedAt(nowNs)
         return AnalyzerStep(ClonedCellState(prune(current.sightings, nowNs)).encode())
     }
 
@@ -97,14 +121,15 @@ class ClonedCellAnalyzer @Inject constructor() : Analyzer {
         analyzerVersion = VERSION,
         sim = ctx.sim,
         rawSeverity = RawSeverity.HIGH,
-        signalClass = SignalClass.STRONG,
+        signalClass = SignalClass.MEDIUM,
         incidentType = IncidentType.UNTRUSTED_TOWER,
         reason = REASON,
         signalKey = "$ID.$REASON",
         phenomenon = PHENOMENON,
         tags = listOf(TAG),
         clusterKey = clusterKeyOf(key) ?: Finding.NO_CLUSTER,
-        evidenceSeqs = listOf(a.seq, b.seq).distinct(),
+        // A sighting that came from history has no event number in this run.
+        evidenceSeqs = listOf(a.seq, b.seq).filter { it >= 0L }.distinct(),
         gatesEvaluated = emptyList(),
         rateBased = false,
         confidence = event.confidence,
@@ -118,7 +143,10 @@ class ClonedCellAnalyzer @Inject constructor() : Analyzer {
         const val ID: String = "cloned_cell"
 
         /** The descriptor version. */
-        const val VERSION: Int = 3
+        const val VERSION: Int = 5
+
+        /** The version of the history bytes. */
+        const val HISTORY_VERSION: Int = 1
 
         const val REASON: String = "cloned_cell"
         const val PHENOMENON: String = "tower.cloned_id"
@@ -155,8 +183,11 @@ class ClonedCellAnalyzer @Inject constructor() : Analyzer {
                 whatToDo = listOf(StringRef("@string/cloned_cell_todo_1"), StringRef("@string/cloned_cell_todo_2")),
             ),
             sources = emptyList(),
-            changelog = listOf(ChangelogEntry(VERSION, "2026-11-22", "First version.")),
-            signals = listOf(SignalMapping(REASON, RawSeverity.HIGH, SignalClass.STRONG, IncidentType.UNTRUSTED_TOWER)),
+            changelog = listOf(
+                ChangelogEntry(4, "2026-12-05", "The signal class is MEDIUM instead of STRONG: a framework can report a stale cell ID with a new physical cell ID."),
+                ChangelogEntry(VERSION, "2026-12-05", "The one finding per tower ID per window rule stays after a lane reset and after a restart of the phone. The reasons and the detection logic are unchanged."),
+            ),
+            signals = listOf(SignalMapping(REASON, RawSeverity.HIGH, SignalClass.MEDIUM, IncidentType.UNTRUSTED_TOWER)),
             tiers = setOf(Tier.T1, Tier.T2, Tier.T3, Tier.T4, Tier.T5),
             implementation = "kotlin:" + ClonedCellAnalyzer::class.java.name,
         )

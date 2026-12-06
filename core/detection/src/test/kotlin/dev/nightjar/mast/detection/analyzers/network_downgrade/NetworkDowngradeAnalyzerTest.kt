@@ -271,7 +271,7 @@ class NetworkDowngradeAnalyzerTest {
         val finding = lane.feed(ev.netType(moveAt, NetType.NET_TYPE_LTE, NetType.NET_TYPE_UMTS)).single()
         assertThat(finding.reason).isEqualTo(NetworkDowngradeAnalyzer.REASON_3G)
         assertThat(finding.rawSeverity).isEqualTo(RawSeverity.INFO)
-        assertThat(finding.incidentType).isEqualTo(IncidentType.INFO_ONLY)
+        assertThat(finding.incidentType).isEqualTo(IncidentType.NETWORK_DOWNGRADED)
     }
 
     @Test

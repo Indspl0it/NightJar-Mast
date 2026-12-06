@@ -2,7 +2,7 @@
 # row only and raises no incident.
 findings:
   - analyzer: carrier_remote_mgmt_log
-    version: 4
+    version: 6
     reason: carrier_config_changed
     severity: INFO
     evidence_seqs: [1]

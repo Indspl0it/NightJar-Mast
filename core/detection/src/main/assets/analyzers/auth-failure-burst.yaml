@@ -49,7 +49,7 @@ severity_out: [LOW, INFO]
 signals:
   - { key: auth_failure_burst, raw: LOW, class: MEDIUM, incident_type: SIM_ID_REQUESTED }
   - { key: auth_reject, raw: LOW, class: MEDIUM, incident_type: LOCKED_OUT }
-  - { key: sync_failure_seen, raw: INFO, class: WEAK, incident_type: INFO_ONLY }
+  - { key: sync_failure_seen, raw: INFO, class: WEAK, incident_type: SIM_ID_REQUESTED }
 states: [idle, failed_1, failed_2, bursting]
 transitions:
   - from: idle

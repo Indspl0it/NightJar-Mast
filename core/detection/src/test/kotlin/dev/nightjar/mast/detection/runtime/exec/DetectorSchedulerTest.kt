@@ -195,21 +195,187 @@ class DetectorSchedulerTest {
         h.bus.send(servingCell(3, 0))
         h.bus.send(servingCell(4, 0))
         runCurrent()
-        // The queue is full: this event is dropped.
+        // The queue is full: this registration event is dropped. The identity machine consumes it.
+        h.bus.send(registration(5, 0))
+        runCurrent()
+        assertThat(h.scheduler.stats.value.laneOverflow).isAtLeast(1)
+        gate.complete(Unit)
+        runCurrent()
+        // The three queued events ran before the gap, so the reset came after them. The first event
+        // after the drop is the lane's own "queue drained" health event: the bus routes it back to
+        // the lane, and it carries the reset of the analyzers that consume a registration event.
+        assertThat(h.sink.findings.map { it.evidenceSeqs.single() }).containsExactly(1L, 3L, 4L).inOrder()
+        assertThat(h.scheduler.laneStats.value[0]?.laneDropResets).isEqualTo(1)
+        // The identity request finds the machine idle and makes no finding. It makes no second reset.
+        h.bus.send(identityRequest(6, SECOND))
+        runCurrent()
+        assertThat(h.scheduler.laneStats.value[0]?.laneDropResets).isEqualTo(1)
+        assertThat(h.sink.findings.filter { it.analyzerId == "identity_request_sequence" }).isEmpty()
+    }
+
+    @Test
+    fun `a dropped event type that an analyzer does not consume leaves its state alone`() = runTest {
+        val blocker = ScriptedKotlinAnalyzer { event, _, state, nowNs ->
+            val findings = if (event == null) emptyList() else listOf(kotlinFinding(SIM_0, nowNs, event.seq))
+            AnalyzerStep(state, findings)
+        }
+        val h = Harness(
+            this,
+            analyzers = listOf(Analyzers.identity, Analyzers.kotlin(blocker)),
+            config = SchedulerConfig(simQueueCapacity = 3),
+        )
+        val gate = CompletableDeferred<Unit>()
+        h.sink.gate = gate
+        h.bus.send(servingCell(1, 0))
+        runCurrent()
+        h.bus.send(registration(2, 0))
+        h.bus.send(servingCell(3, 0))
+        h.bus.send(servingCell(4, 0))
+        runCurrent()
+        // A cell event is dropped. The identity machine does not consume cell events, so it saw every
+        // event of its types and keeps its state.
         h.bus.send(servingCell(5, 0))
         runCurrent()
         assertThat(h.scheduler.stats.value.laneOverflow).isAtLeast(1)
         gate.complete(Unit)
         runCurrent()
-        // The three queued events ran before the gap: no reset yet.
-        assertThat(h.sink.findings.map { it.evidenceSeqs.single() }).containsExactly(1L, 3L, 4L).inOrder()
-        assertThat(h.scheduler.laneStats.value[0]?.laneDropResets).isEqualTo(0)
-        // The next event after the drop carries the reset, so the identity request finds the
-        // machine idle and makes no finding.
         h.bus.send(identityRequest(6, SECOND))
         runCurrent()
         assertThat(h.scheduler.laneStats.value[0]?.laneDropResets).isEqualTo(1)
-        assertThat(h.sink.findings.filter { it.analyzerId == "identity_request_sequence" }).isEmpty()
+        assertThat(h.sink.findings.filter { it.analyzerId == "identity_request_sequence" }).hasSize(1)
+    }
+
+    @Test
+    fun `an empty lane queue ends the full queue fault with one health event`() = runTest {
+        val h = Harness(this, config = SchedulerConfig(simQueueCapacity = 1))
+        val gate = CompletableDeferred<Unit>()
+        h.sink.gate = gate
+        h.bus.send(securityMode(1, 0))
+        runCurrent()
+        // The lane waits in the sink, so its queue of one fills and then drops events.
+        repeat(4) { h.bus.send(securityMode(it + 2L, 0)) }
+        runCurrent()
+        assertThat(h.scheduler.stats.value.laneOverflow).isAtLeast(1)
+        assertThat(h.bus.healthEvents.map { it.pipeline_health?.state })
+            .containsExactly(PipelineHealth.State.STATE_DEGRADED)
+
+        gate.complete(Unit)
+        runCurrent()
+        val states = h.bus.healthEvents.map { it.pipeline_health?.state to it.pipeline_health?.detail_code }
+        assertThat(states).containsExactly(
+            PipelineHealth.State.STATE_DEGRADED to DetectorScheduler.DETAIL_LANE_FULL,
+            PipelineHealth.State.STATE_OK to DetectorScheduler.DETAIL_LANE_DRAINED,
+        ).inOrder()
+
+        // A second event after the fault ended makes no further health event.
+        h.bus.send(securityMode(9, SECOND))
+        runCurrent()
+        assertThat(h.bus.healthEvents).hasSize(2)
+    }
+
+    @Test
+    fun `a second full queue fault after recovery makes a new degraded event`() = runTest {
+        val h = Harness(this, config = SchedulerConfig(simQueueCapacity = 1))
+        var gate = CompletableDeferred<Unit>()
+        h.sink.gate = gate
+        h.bus.send(securityMode(1, 0))
+        runCurrent()
+        repeat(3) { h.bus.send(securityMode(it + 2L, 0)) }
+        runCurrent()
+        gate.complete(Unit)
+        runCurrent()
+        assertThat(h.bus.healthEvents).hasSize(2)
+
+        gate = CompletableDeferred()
+        h.sink.gate = gate
+        h.bus.send(securityMode(10, SECOND))
+        runCurrent()
+        repeat(3) { h.bus.send(securityMode(it + 11L, SECOND)) }
+        runCurrent()
+        gate.complete(Unit)
+        runCurrent()
+        assertThat(h.bus.healthEvents.map { it.pipeline_health?.state }).containsExactly(
+            PipelineHealth.State.STATE_DEGRADED,
+            PipelineHealth.State.STATE_OK,
+            PipelineHealth.State.STATE_DEGRADED,
+            PipelineHealth.State.STATE_OK,
+        ).inOrder()
+    }
+
+    @Test
+    fun `a device-wide event that is not a context event reaches one SIM lane only`() = runTest {
+        val analyzer = ScriptedKotlinAnalyzer()
+        val h = Harness(this, analyzers = listOf(Analyzers.kotlin(analyzer)))
+        h.bus.send(servingCell(1, 0, sim = 1))
+        h.bus.send(servingCell(2, 0, sim = 0))
+        runCurrent()
+        assertThat(analyzer.events).isEqualTo(2)
+
+        // A device-wide cell event: the Kotlin analyzer runs on the lowest SIM lane, not on both.
+        h.bus.send(servingCell(3, SECOND, sim = -1))
+        runCurrent()
+        assertThat(analyzer.events).isEqualTo(3)
+        assertThat(h.scheduler.laneStats.value[0]?.analyzers?.single()?.steps).isEqualTo(2)
+        assertThat(h.scheduler.laneStats.value[1]?.analyzers?.single()?.steps).isEqualTo(1)
+    }
+
+    @Test
+    fun `a device-wide event with no open SIM lane reaches the device lane only`() = runTest {
+        val analyzer = ScriptedKotlinAnalyzer()
+        val h = Harness(this, analyzers = listOf(Analyzers.kotlin(analyzer)))
+        h.bus.send(servingCell(1, 0, sim = -1))
+        runCurrent()
+        assertThat(h.laneKeys).containsExactly(-1)
+        // The device lane has no SIM context, so the Kotlin analyzer skips the step.
+        assertThat(analyzer.events).isEqualTo(0)
+        assertThat(h.scheduler.laneStats.value[-1]?.analyzers?.single()?.skippedNoContext).isEqualTo(1)
+    }
+
+    @Test
+    fun `a device-wide context event reaches every open SIM lane`() = runTest {
+        val analyzer = ScriptedKotlinAnalyzer()
+        val h = Harness(this, analyzers = listOf(Analyzers.kotlin(analyzer, Analyzers.CONTEXT_YAML)))
+        h.bus.send(servingCell(1, 0, sim = 0))
+        h.bus.send(servingCell(2, 0, sim = 1))
+        runCurrent()
+        assertThat(analyzer.events).isEqualTo(2)
+        h.bus.send(netTypeChanged(3, SECOND, Confidence.CONFIDENCE_HIGH).copy(sim = -1))
+        runCurrent()
+        assertThat(analyzer.events).isEqualTo(4)
+    }
+
+    @Test
+    fun `a device-wide modem restart reaches the state analyzer on every open SIM lane`() = runTest {
+        val analyzer = ScriptedKotlinAnalyzer()
+        val h = Harness(this, analyzers = listOf(Analyzers.kotlin(analyzer, Analyzers.MODEM_CRASH_YAML)))
+        h.bus.send(servingCell(1, 0, sim = 0))
+        h.bus.send(servingCell(2, 0, sim = 1))
+        runCurrent()
+        assertThat(analyzer.events).isEqualTo(2)
+
+        // The restart clears history and keeps quiet on both SIMs, so SIM 2 does not see a false loss.
+        h.bus.send(modemCrash(3, SECOND))
+        runCurrent()
+        assertThat(analyzer.events).isEqualTo(4)
+        assertThat(h.scheduler.laneStats.value[0]?.analyzers?.single()?.steps).isEqualTo(2)
+        assertThat(h.scheduler.laneStats.value[1]?.analyzers?.single()?.steps).isEqualTo(2)
+    }
+
+    @Test
+    fun `a device-wide modem restart reaches a reporting analyzer on the lowest SIM lane only`() = runTest {
+        val analyzer = ReportingScriptedAnalyzer()
+        val h = Harness(this, analyzers = listOf(Analyzers.kotlin(analyzer, Analyzers.MODEM_CRASH_YAML)))
+        h.bus.send(servingCell(1, 0, sim = 0))
+        h.bus.send(servingCell(2, 0, sim = 1))
+        runCurrent()
+        assertThat(analyzer.events).isEqualTo(2)
+
+        h.bus.send(modemCrash(3, SECOND))
+        runCurrent()
+        // One step on SIM 1 (index 0), none on SIM 2: the finding does not repeat for each SIM.
+        assertThat(analyzer.events).isEqualTo(3)
+        assertThat(h.scheduler.laneStats.value[0]?.analyzers?.single()?.steps).isEqualTo(2)
+        assertThat(h.scheduler.laneStats.value[1]?.analyzers?.single()?.steps).isEqualTo(1)
     }
 
     @Test

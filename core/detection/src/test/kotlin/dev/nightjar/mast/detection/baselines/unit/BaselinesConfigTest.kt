@@ -36,7 +36,8 @@ class BaselinesConfigTest {
         assertThat(config.texts("key")).containsExactly("sim_iccid_hash", "home_plmn").inOrder()
         assertThat(config.text("bins")).isEqualTo("weekday_x_hour")
         assertThat(config.int("history_days")).isEqualTo(28)
-        assertThat(config.int("learning_days")).isEqualTo(7)
+        // One rule with the area learning: 3 days.
+        assertThat(config.int("learning_days")).isEqualTo(3)
         assertThat(config.int("learning_days")).isLessThan(config.int("history_days"))
     }
 
@@ -98,7 +99,12 @@ class BaselinesConfigTest {
             assertWithMessage(key).that(resourceRef(config.text(key))).isEqualTo(name)
             assertWithMessage(key).that(names).contains(name)
         }
+        // The days with data and the days to learn are both arguments, so the text never holds a number
+        // that can differ from learning_days.
         assertThat(texts["baselines_learning"]).contains("%1\$d")
+        assertThat(texts["baselines_learning"]).contains("%2\$d")
+        assertThat(texts["baselines_learning"]).doesNotContainMatch("(?<!%)[0-9]+ days")
+        assertThat(texts["baselines_learning"]).contains("of %2\$d days")
         assertThat(texts["baselines_reason_above_baseline"]).contains("%1\$s")
         assertThat(texts["baselines_reason_above_baseline"]).contains("%2\$s")
         assertThat(texts["baselines_reason_above_baseline"]).contains("%3\$s")

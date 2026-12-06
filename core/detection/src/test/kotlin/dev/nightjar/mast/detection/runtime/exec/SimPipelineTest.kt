@@ -2,6 +2,8 @@ package dev.nightjar.mast.detection.runtime.exec
 
 import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.core.api.analyzer.AnalyzerStep
+import dev.nightjar.mast.core.api.analyzer.descriptor.EventTypeNames
+import dev.nightjar.mast.core.api.event.EventType
 import dev.nightjar.mast.core.api.model.detection.Finding
 import dev.nightjar.mast.core.api.model.detection.GateId
 import dev.nightjar.mast.core.api.model.detection.GateResult
@@ -273,31 +275,62 @@ class SimPipelineTest {
     }
 
     @Test
-    fun `a full throttled queue drops its backlog, resets, degrades and makes one health event`() {
+    fun `a full throttled queue drops its backlog, resets and degrades, and the empty queue ends the fault`() {
         val config = SchedulerConfig(overrunLimit = 1, throttledQueueCapacity = 2, throttledStepsPerBatch = 1)
         val p = pipeline(listOf(Analyzers.nullCipher), config = config, cpu = StepCpuClock(perReadNs = 3 * MS))
         p.onEvents(listOf(securityMode(1, SECOND)))
         assertThat(p.stats().analyzers.single().mode).isEqualTo(AnalyzerMode.THROTTLED)
 
+        // Events 2 and 3 fill the queue. Event 4 overflows it: the backlog and event 4 are dropped.
+        // Event 5 is queued and runs in the throttled share. The queue is empty then, so the fault ends.
         val out = p.onEvents((2L..5L).map { securityMode(it, it * SECOND) })
         val stats = p.stats().analyzers.single()
-        assertThat(stats.mode).isEqualTo(AnalyzerMode.DEGRADED)
+        assertThat(stats.mode).isEqualTo(AnalyzerMode.THROTTLED)
         assertThat(stats.throttledDropped).isEqualTo(3)
-        // Event 5 came after the drop and ran in the throttled share.
         assertThat(out.findings.map { it.evidenceSeqs.single() }).containsExactly(5L)
-        val health = out.health.single()
-        assertThat(health.source).isEqualTo(Source.SOURCE_APP)
-        assertThat(health.backend).isEqualTo("app")
-        assertThat(health.sim).isEqualTo(0)
-        assertThat(health.pipeline_health?.component).isEqualTo(PipelineHealth.Component.COMPONENT_ANALYZER)
-        assertThat(health.pipeline_health?.component_id).isEqualTo("null_cipher")
-        assertThat(health.pipeline_health?.state).isEqualTo(PipelineHealth.State.STATE_DEGRADED)
-        assertThat(health.pipeline_health?.detail_code).isEqualTo(SimPipeline.DETAIL_QUEUE_FULL)
+        assertThat(out.health).hasSize(2)
+        val degraded = out.health[0]
+        assertThat(degraded.source).isEqualTo(Source.SOURCE_APP)
+        assertThat(degraded.backend).isEqualTo("app")
+        assertThat(degraded.sim).isEqualTo(0)
+        assertThat(degraded.pipeline_health?.component).isEqualTo(PipelineHealth.Component.COMPONENT_ANALYZER)
+        assertThat(degraded.pipeline_health?.component_id).isEqualTo("null_cipher")
+        assertThat(degraded.pipeline_health?.state).isEqualTo(PipelineHealth.State.STATE_DEGRADED)
+        assertThat(degraded.pipeline_health?.detail_code).isEqualTo(SimPipeline.DETAIL_QUEUE_FULL)
+        val recovered = out.health[1]
+        assertThat(recovered.pipeline_health?.component_id).isEqualTo("null_cipher")
+        assertThat(recovered.pipeline_health?.state).isEqualTo(PipelineHealth.State.STATE_OK)
+        assertThat(recovered.pipeline_health?.detail_code).isEqualTo(SimPipeline.DETAIL_QUEUE_DRAINED)
 
-        // A second overflow is counted but makes no second health event.
+        // A second overflow is a new fault: it makes its own pair of health events.
         val again = p.onEvents((6L..9L).map { securityMode(it, it * SECOND) })
-        assertThat(again.health).isEmpty()
+        assertThat(again.health.map { it.pipeline_health?.state })
+            .containsExactly(PipelineHealth.State.STATE_DEGRADED, PipelineHealth.State.STATE_OK).inOrder()
         assertThat(p.stats().analyzers.single().throttledDropped).isEqualTo(6)
+    }
+
+    @Test
+    fun `an analyzer stays degraded while its queue holds events and recovers when the queue is empty`() {
+        val config = SchedulerConfig(overrunLimit = 1, throttledQueueCapacity = 3, throttledStepsPerBatch = 1)
+        val p = pipeline(listOf(Analyzers.nullCipher), config = config, cpu = StepCpuClock(perReadNs = 3 * MS))
+        p.onEvents(listOf(securityMode(1, SECOND)))
+
+        // Events 2, 3 and 4 fill the queue, event 5 overflows it, events 6 and 7 are queued again.
+        // One throttled step runs event 6, so event 7 still waits.
+        val first = p.onEvents((2L..7L).map { securityMode(it, it * SECOND) })
+        assertThat(p.stats().analyzers.single().mode).isEqualTo(AnalyzerMode.DEGRADED)
+        assertThat(p.stats().analyzers.single().throttledQueued).isEqualTo(1)
+        assertThat(first.health.single().pipeline_health?.state).isEqualTo(PipelineHealth.State.STATE_DEGRADED)
+
+        val second = p.runThrottled(1)
+        assertThat(second.findings.map { it.evidenceSeqs.single() }).containsExactly(7L)
+        assertThat(p.stats().analyzers.single().mode).isEqualTo(AnalyzerMode.THROTTLED)
+        val health = second.health.single().pipeline_health
+        assertThat(health?.state).isEqualTo(PipelineHealth.State.STATE_OK)
+        assertThat(health?.detail_code).isEqualTo(SimPipeline.DETAIL_QUEUE_DRAINED)
+
+        // Nothing more to report: the fault ended one time.
+        assertThat(p.runThrottled(1).health).isEmpty()
     }
 
     @Test
@@ -410,6 +443,43 @@ class SimPipelineTest {
     }
 
     @Test
+    fun `a Kotlin finding that the analyzer labels device-wide keeps the device label`() {
+        val analyzer = ScriptedKotlinAnalyzer { event, _, state, nowNs ->
+            AnalyzerStep(state, listOf(kotlinFinding(sim = SimSlot.DEVICE, atNs = nowNs, seq = event?.seq ?: 0L)))
+        }
+        val p = pipeline(listOf(Analyzers.kotlin(analyzer)), contexts = ScriptedContexts(simContext = simContext()))
+        val finding = p.onEvents(listOf(servingCell(9, SECOND))).findings.single()
+        assertThat(finding.sim).isEqualTo(SimSlot.DEVICE)
+        assertThat(finding.analyzerId).isEqualTo("cloned_cell")
+    }
+
+    @Test
+    fun `a state-only copy of a device-wide event skips a reporting analyzer and feeds a state analyzer`() {
+        val state = ScriptedKotlinAnalyzer()
+        val reporter = ReportingScriptedAnalyzer()
+        val onlyState = pipeline(
+            listOf(Analyzers.kotlin(state, Analyzers.MODEM_CRASH_YAML)),
+            contexts = ScriptedContexts(simContext = simContext()),
+            deviceEventsKotlinOnly = true,
+        )
+        val onlyReporter = pipeline(
+            listOf(Analyzers.kotlin(reporter, Analyzers.MODEM_CRASH_YAML)),
+            contexts = ScriptedContexts(simContext = simContext()),
+            deviceEventsKotlinOnly = true,
+        )
+        val crash = modemCrash(5, SECOND)
+
+        onlyState.onEvents(listOf(crash), stateOnly = setOf(crash.seq))
+        onlyReporter.onEvents(listOf(crash), stateOnly = setOf(crash.seq))
+        assertThat(state.events).isEqualTo(1)
+        assertThat(reporter.events).isEqualTo(0)
+
+        // The reporting lane gets the same event as a normal event: the reporter runs.
+        onlyReporter.onEvents(listOf(crash))
+        assertThat(reporter.events).isEqualTo(1)
+    }
+
+    @Test
     fun `a Kotlin finding gets its signal class and incident type from the descriptor`() {
         val analyzer = ScriptedKotlinAnalyzer { event, _, state, nowNs ->
             AnalyzerStep(state, listOf(kotlinFinding(sim = SIM_0, atNs = nowNs, seq = event?.seq ?: 0L)))
@@ -421,7 +491,7 @@ class SimPipelineTest {
         val finding = p.onEvents(listOf(servingCell(1, SECOND))).findings.single()
         // The analyzer said MEDIUM and untrusted tower. The descriptor says weak and informational.
         assertThat(finding.signalClass).isEqualTo(SignalClass.WEAK)
-        assertThat(finding.incidentType).isEqualTo(IncidentType.INFO_ONLY)
+        assertThat(finding.incidentType).isEqualTo(IncidentType.UNTRUSTED_TOWER)
     }
 
     @Test
@@ -475,7 +545,7 @@ class SimPipelineTest {
         val analyzer = reasonAnalyzer("clone_seen")
         val call = TestCallContext()
         val p = pipeline(
-            listOf(Analyzers.kotlin(analyzer, quietYaml("{ key: clone_seen, raw: LOW, class: WEAK, incident_type: INFO_ONLY }"))),
+            listOf(Analyzers.kotlin(analyzer, quietYaml("{ key: clone_seen, raw: LOW, class: WEAK, incident_type: UNTRUSTED_TOWER }"))),
             contexts = ScriptedContexts(simContext = simContext()),
             callContext = call,
         )
@@ -522,7 +592,7 @@ class SimPipelineTest {
             listOf(
                 Analyzers.kotlin(
                     analyzer,
-                    quietYaml("{ key: clone_seen, raw: LOW, class: WEAK, incident_type: INFO_ONLY, quiet_during_call: true }"),
+                    quietYaml("{ key: clone_seen, raw: LOW, class: WEAK, incident_type: UNTRUSTED_TOWER, quiet_during_call: true }"),
                 ),
             ),
             contexts = ScriptedContexts(simContext = simContext()),
@@ -547,7 +617,7 @@ class SimPipelineTest {
             listOf(
                 Analyzers.kotlin(
                     reasonAnalyzer("clone_seen"),
-                    quietYaml("{ key: clone_seen, raw: LOW, class: WEAK, incident_type: INFO_ONLY }"),
+                    quietYaml("{ key: clone_seen, raw: LOW, class: WEAK, incident_type: UNTRUSTED_TOWER }"),
                 ),
             ),
             contexts = ScriptedContexts(simContext = simContext()),
@@ -573,8 +643,8 @@ class SimPipelineTest {
                 Analyzers.kotlin(
                     reasonAnalyzer("clone_seen", "clone_warning"),
                     quietYaml(
-                        "{ key: clone_seen, raw: LOW, class: WEAK, incident_type: INFO_ONLY, quiet_during_emergency_call: false }",
-                        "{ key: clone_warning, raw: LOW, class: WEAK, incident_type: INFO_ONLY }",
+                        "{ key: clone_seen, raw: LOW, class: WEAK, incident_type: UNTRUSTED_TOWER, quiet_during_emergency_call: false }",
+                        "{ key: clone_warning, raw: LOW, class: WEAK, incident_type: UNTRUSTED_TOWER }",
                     ),
                 ),
             ),
@@ -593,7 +663,7 @@ class SimPipelineTest {
         val analyzer = reasonAnalyzer("clone_seen")
         val call = TestCallContext(CallActivity.EMERGENCY_CALL)
         val p = pipeline(
-            listOf(Analyzers.kotlin(analyzer, quietYaml("{ key: clone_seen, raw: LOW, class: WEAK, incident_type: INFO_ONLY }"))),
+            listOf(Analyzers.kotlin(analyzer, quietYaml("{ key: clone_seen, raw: LOW, class: WEAK, incident_type: UNTRUSTED_TOWER }"))),
             contexts = ScriptedContexts(simContext = simContext()),
             cpu = StepCpuClock(perReadNs = 20 * MS),
             callContext = call,
@@ -706,6 +776,104 @@ class SimPipelineTest {
         assertThat(stats.analyzers.all { it.throttledQueued == 0 }).isTrue()
         assertThat(stats.analyzers.single { it.id == "cloned_cell" }.throttledDropped).isEqualTo(queued.toLong())
         assertThat(p.exportStates()).isEmpty()
+    }
+
+    @Test
+    fun `reset for forgets only the analyzers that consume a lost type`() {
+        val p = pipeline(listOf(Analyzers.identity, Analyzers.nullCipher))
+        p.onEvents(listOf(registration(1, SECOND)))
+        assertThat(p.exportStates()).containsKey("identity_request_sequence")
+
+        // Serving cell events were lost. The identity machine consumes none of them.
+        p.resetFor(setOf(EventTypeNames.nameOf(EventType.CELL_OBSERVED)))
+        assertThat(p.exportStates()).containsKey("identity_request_sequence")
+        assertThat(p.stats().laneDropResets).isEqualTo(1)
+
+        // Registration events were lost. The identity machine consumes them.
+        p.resetFor(setOf(EventTypeNames.nameOf(EventType.REGISTRATION_STATE)))
+        assertThat(p.exportStates()).doesNotContainKey("identity_request_sequence")
+        assertThat(p.stats().laneDropResets).isEqualTo(2)
+    }
+
+    @Test
+    fun `an identity machine that lost no event of its types continues after a lost serving cell event`() {
+        val p = pipeline(listOf(Analyzers.identity))
+        p.onEvents(listOf(registration(1, SECOND)))
+        p.resetFor(setOf(EventTypeNames.nameOf(EventType.CELL_OBSERVED)))
+        val out = p.onEvents(listOf(identityRequest(3, 3 * SECOND)))
+        assertThat(out.findings.map { it.analyzerId }).containsExactly("identity_request_sequence")
+    }
+
+    @Test
+    fun `an identity machine that lost a security mode event starts again, because it consumes that type`() {
+        val p = pipeline(listOf(Analyzers.identity))
+        p.onEvents(listOf(registration(1, SECOND)))
+        p.resetFor(setOf(EventTypeNames.nameOf(EventType.SECURITY_MODE_OBSERVED)))
+        assertThat(p.exportStates()).doesNotContainKey("identity_request_sequence")
+        val out = p.onEvents(listOf(identityRequest(3, 3 * SECOND)))
+        assertThat(out.findings).isEmpty()
+    }
+
+    @Test
+    fun `reset for with no lost type resets nothing and is counted`() {
+        val p = pipeline(listOf(Analyzers.identity))
+        p.onEvents(listOf(registration(1, SECOND)))
+        p.resetFor(emptySet())
+        assertThat(p.exportStates()).containsKey("identity_request_sequence")
+        assertThat(p.stats().laneDropResets).isEqualTo(1)
+    }
+
+    @Test
+    fun `a SIM lane gives a device-wide event to its Kotlin analyzers only, not to declarative ones`() {
+        val kotlin = ScriptedKotlinAnalyzer()
+        val p = pipeline(
+            listOf(Analyzers.nullCipher, Analyzers.kotlin(kotlin)),
+            contexts = ScriptedContexts(simContext = simContext()),
+            deviceEventsKotlinOnly = true,
+        )
+        // The declarative null cipher analyzer handled this event on the device lane.
+        val deviceSecurity = p.onEvents(listOf(securityMode(1, SECOND, sim = -1)))
+        assertThat(deviceSecurity.findings).isEmpty()
+        // The Kotlin analyzer needs a SIM context, so a SIM lane runs it on a device-wide event.
+        p.onEvents(listOf(servingCell(2, 2 * SECOND, sim = -1)))
+        assertThat(kotlin.events).isEqualTo(1)
+        // An event of the SIM itself still reaches the declarative analyzer.
+        assertThat(p.onEvents(listOf(securityMode(3, 3 * SECOND, sim = 0))).findings).hasSize(1)
+    }
+
+    @Test
+    fun `a SIM lane gives a device-wide event to its state machines as a state-only step`() {
+        val p = pipeline(listOf(Analyzers.identity), deviceEventsKotlinOnly = true)
+
+        val out = p.onEvents(listOf(securityMode(1, SECOND, sim = -1)))
+
+        // The state machine of this SIM moved with the event, and the device lane owns the findings.
+        assertThat(p.stats().analyzers.single().steps).isEqualTo(1)
+        assertThat(out.findings).isEmpty()
+        assertThat(p.stats().analyzers.single().findings).isEqualTo(0)
+    }
+
+    @Test
+    fun `a SIM lane skips a device-wide event for a declarative analyzer that is not a state machine`() {
+        val p = pipeline(listOf(Analyzers.nullCipher), deviceEventsKotlinOnly = true)
+
+        p.onEvents(listOf(securityMode(1, SECOND, sim = -1)))
+
+        assertThat(p.stats().analyzers.single().steps).isEqualTo(0)
+    }
+
+    @Test
+    fun `by default a SIM lane gives a device-wide event to every analyzer`() {
+        val p = pipeline(listOf(Analyzers.nullCipher), contexts = ScriptedContexts(simContext = simContext()))
+        assertThat(p.onEvents(listOf(securityMode(1, SECOND, sim = -1))).findings).hasSize(1)
+    }
+
+    @Test
+    fun `a device pipeline gives a device-wide event to its declarative analyzers`() {
+        val p = pipeline(listOf(Analyzers.nullCipher), sim = SimSlot.DEVICE, deviceEventsKotlinOnly = true)
+        val out = p.onEvents(listOf(securityMode(1, SECOND, sim = -1)))
+        assertThat(out.findings.map { it.analyzerId }).containsExactly("null_cipher")
+        assertThat(out.findings.single().sim).isEqualTo(SimSlot.DEVICE)
     }
 
     @Test

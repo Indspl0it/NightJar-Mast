@@ -11,8 +11,7 @@
   <!-- What the user can do. -->
   <string name="carrier_remote_mgmt_log_todo_review">Review the change in Timeline</string>
 
-  <!-- Why the detector runs only in part, or cannot run. Device check shows one of these texts. -->
-  <string name="carrier_remote_mgmt_log_na_module">Network traffic part needs the boot module</string>
+  <!-- Why the detector cannot run. Device check shows one of these texts. -->
   <string name="carrier_remote_mgmt_log_unavailable_phone">Unavailable on this phone</string>
   <string name="carrier_remote_mgmt_log_unavailable_unverified">Untested on this phone</string>
 </resources>

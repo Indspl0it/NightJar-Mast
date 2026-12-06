@@ -1,4 +1,0 @@
-# The cap3 lines "RRC SEC:EIA0 not valid: LTE rel = 192 : Integrity algo = 2" and "RRC
-# SEC:Null integrity is not valid: Integrity algo = 2, Ciphering = 2". The modem refuses
-# null security and algorithm 2 stays in force. No null_cipher, no record.
-findings: []

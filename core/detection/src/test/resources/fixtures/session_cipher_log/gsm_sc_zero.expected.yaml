@@ -1,8 +1,0 @@
-# The 2G line "Cipher mode command with SC=0" outside an emergency call. One strong
-# null_cipher finding; the marker is the third format argument.
-findings:
-  - analyzer: session_cipher_log
-    version: 4
-    reason: session_logged
-    severity: INFO
-    evidence_seqs: [1]

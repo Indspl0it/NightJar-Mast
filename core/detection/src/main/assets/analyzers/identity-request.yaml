@@ -229,7 +229,7 @@ signals:
   - { key: after_auth, raw: HIGH, class: MEDIUM, incident_type: SIM_ID_REQUESTED }
   - { key: identify_then_drop, raw: HIGH, class: STRONG, incident_type: SIM_ID_REQUESTED }
   - { key: identify_then_drop_roaming, raw: LOW, class: MEDIUM, incident_type: SIM_ID_REQUESTED }
-  - { key: no_followup, raw: INFO, class: WEAK, incident_type: INFO_ONLY }
+  - { key: no_followup, raw: INFO, class: WEAK, incident_type: SIM_ID_REQUESTED }
 gates: [attach_window, roaming_foreign_plmn]
 fp_note: "@string/identity_request_fp_note"
 strings:

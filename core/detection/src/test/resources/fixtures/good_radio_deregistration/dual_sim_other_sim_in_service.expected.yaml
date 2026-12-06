@@ -1,0 +1,4 @@
+# The same loss as in dual_sim_both_lost_other_operator, but the other SIM (slot 1, another
+# operator) keeps its service. One SIM without service while the other has service is an outage of
+# one network, so there is no finding. The replay world says the other SIM is registered.
+findings: []

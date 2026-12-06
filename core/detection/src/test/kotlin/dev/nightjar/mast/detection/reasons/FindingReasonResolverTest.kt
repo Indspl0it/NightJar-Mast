@@ -47,8 +47,15 @@ class FindingReasonResolverTest {
 
     @Test
     fun `the arguments of the weaker cipher line keep their order`() {
-        val args = listOf(FindingFormatArg.Token("EEA2"), FindingFormatArg.Token("EEA0"))
-        assertThat(resolver.resolve("weaker_4g_cipher", args).text).isEqualTo("Cipher downgrade: EEA2 to EEA0")
+        val args = listOf(FindingFormatArg.Token("A5_3"), FindingFormatArg.Token("A5_1"))
+        assertThat(resolver.resolve("weaker_2g_cipher", args).text).isEqualTo("Cipher downgrade: A5/3 to A5/1")
+    }
+
+    @Test
+    fun `the removed reasons are not in the catalog`() {
+        for (removed in listOf("weaker_4g_cipher", "no_service_good_signal", "denied_reject_not_seen")) {
+            assertWithMessage(removed).that(FindingReasonCatalog.lineOf(removed)).isNull()
+        }
     }
 
     @Test

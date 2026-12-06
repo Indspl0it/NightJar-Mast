@@ -1,9 +1,0 @@
-# Four samples of a good LTE signal (about -82 dBm), then the SIM is out of service for 20 seconds
-# with no airplane mode, no NightJar action, no SIM change and no gap. One finding for the loss,
-# once. The evidence is the first out-of-service record, then the signal samples before it.
-findings:
-  - analyzer: jamming
-    version: 5
-    reason: no_service_good_signal
-    severity: LOW
-    evidence_seqs: [5, 1, 2, 3, 4]

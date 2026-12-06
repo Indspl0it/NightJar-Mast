@@ -1,4 +1,0 @@
-# The phone is registered and no NAS event comes for more than five minutes, but metadata frames of
-# the modem log arrive every 20 seconds. The log stream is alive, so there is no record. (Since
-# the first version of this fixture, any modem log event counts as alive.)
-findings: []

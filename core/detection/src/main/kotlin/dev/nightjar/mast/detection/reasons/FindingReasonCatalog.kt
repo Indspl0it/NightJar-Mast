@@ -54,7 +54,6 @@ public object FindingReasonCatalog {
         "carrier_config_changed" to args("carrier_remote_mgmt_log_summary", "finding_reason_carrier_config_changed_plain"),
         "oma_dm_session" to own("oma_dm_session"),
         "rcs_reprovision_untrusted" to own("rcs_reprovision_untrusted"),
-        "cleartext_http_system_uid" to own("cleartext_http_system_uid"),
 
         // Cells that copy or break the rules.
         "cloned_cell" to own("cloned_cell"),
@@ -74,9 +73,6 @@ public object FindingReasonCatalog {
         "restart_after_update" to plain("crash_correlator_reason_update"),
         "restart_unseen" to args("crash_correlator_reason_unseen", "finding_reason_restart_unseen_plain"),
 
-        // Data sent by the system.
-        "egress_seen" to own("egress_seen"),
-
         // SIM ID requests.
         "dereg_good_radio" to args("good_radio_deregistration_reason_cause", "good_radio_deregistration_reason_nocause"),
         "dereg_good_radio_suspect_cell" to plain("good_radio_deregistration_reason_suspect_cell"),
@@ -91,7 +87,6 @@ public object FindingReasonCatalog {
         "limited_service" to own("limited_service"),
 
         // Service loss.
-        "no_service_good_signal" to own("no_service_good_signal"),
         "rlf_burst" to own("rlf_burst"),
         "sinr_collapse_high_rsrp" to args("jamming_reason_sinr", "finding_reason_sinr_collapse_high_rsrp_plain"),
         "all_sims_lost_service_suspect_cell" to plain("jamming_reason_both"),
@@ -106,7 +101,6 @@ public object FindingReasonCatalog {
         "rrlp_request_after_cipher" to own("rrlp_request_after_cipher"),
 
         // Cell setup.
-        "no_neighbours" to own("no_neighbours"),
         "area_code_differs" to own("area_code_differs"),
         "sib_no_neighbours" to own("sib_no_neighbours"),
         "sib_flip_flop" to own("sib_flip_flop"),
@@ -138,26 +132,16 @@ public object FindingReasonCatalog {
         "network_name_malformed" to args("network_name_anomaly_summary", "finding_reason_network_name_malformed_plain"),
 
         // Time.
-        "network_time_jump" to own("network_time_jump"),
         "nitz_odd" to own("nitz_odd"),
 
         // Encryption.
         "null_security" to own("null_security"),
         "unencrypted_call" to own("unencrypted_call"),
-        "session_logged" to args("session_cipher_log_session_summary", "finding_reason_session_logged_plain"),
         "smc_without_aka" to own("smc_without_aka"),
         "weaker_2g_cipher" to args("finding_reason_weaker_cipher", "finding_reason_weaker_cipher_plain"),
-        "weaker_4g_cipher" to args("finding_reason_weaker_cipher", "finding_reason_weaker_cipher_plain"),
         "suci_null_scheme" to own("suci_null_scheme"),
 
-        // Monitoring gaps.
-        "diag_silent" to own("diag_silent"),
-        "no_nas_5min" to own("no_nas_5min"),
-        "bridge_down" to own("bridge_down"),
-        "lsposed_not_loaded" to own("lsposed_not_loaded"),
-
         // Calls.
-        "silent_call_pattern" to own("silent_call_pattern"),
         "vowifi_untrusted" to own("vowifi_untrusted"),
 
         // SIM and eSIM.
@@ -168,7 +152,6 @@ public object FindingReasonCatalog {
         "sim_invalid_after_reject" to
             args("finding_reason_sim_invalid_after_reject", "finding_reason_sim_invalid_after_reject_plain"),
         "denied_after_reject" to args("finding_reason_denied_after_reject", "finding_reason_denied_after_reject_plain"),
-        "denied_reject_not_seen" to own("denied_reject_not_seen"),
         "identity_changed_after_outage" to own("identity_changed_after_outage"),
         "identity_changed" to own("identity_changed"),
         "esim_profile_change" to own("esim_profile_change"),

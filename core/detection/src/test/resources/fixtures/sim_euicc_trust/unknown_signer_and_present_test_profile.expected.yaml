@@ -2,7 +2,7 @@
 # signers. A test profile that was added but not enabled is a medium signal.
 findings:
   - analyzer: sim_euicc_trust
-    version: 3
+    version: 4
     reason: euicc_test_profile_present
     severity: LOW
     evidence_seqs: [2]

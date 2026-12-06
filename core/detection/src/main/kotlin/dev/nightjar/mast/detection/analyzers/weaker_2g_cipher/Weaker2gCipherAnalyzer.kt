@@ -24,17 +24,16 @@ import nightjar.contract.v1.SecurityModeObserved
 import javax.inject.Inject
 
 /**
- * Finds a network that uses a weaker cipher than it used before.
+ * Finds a 2G cell that uses a weaker cipher than it used before.
  *
- * - 2G: the strongest A5 cipher per PLMN and cell. Ranks A5/0 < A5/2 < A5/1 < A5/3 = A5/4. A
- *   lower rank than the strongest one seen before on the same cell gives [REASON_2G].
- * - 4G: the strongest EEA cipher per PLMN. Ranks EEA0 < EEA1 = EEA2 = EEA3. A lower rank than the
- *   strongest one seen before on the same PLMN gives [REASON_4G].
+ * - The strongest A5 cipher per PLMN and cell. Ranks A5/0 < A5/2 < A5/1 < A5/3 = A5/4. A lower rank
+ *   than the strongest one seen before on the same cell gives [REASON_2G].
  * - A 2G cipher is compared only when the serving cell is a GSM cell. Another cell type means the
  *   2G cell is not known yet.
  * - 2G encryption on with an unknown algorithm is recorded and never gives a finding.
- * - Unknown algorithms (unspecified, not signalled, A5/5 to A5/7) and NEA, GEA and UEA are never
- *   ranked. An unknown cell or PLMN is never compared: unknown context never gives a finding.
+ * - Unknown algorithms (unspecified, not signalled, A5/5 to A5/7) are never ranked. An unknown cell
+ *   is never compared: unknown context never gives a finding.
+ * - A 4G cipher (EEA) is not ranked here: the null cipher analyzer reports EEA0 on its own.
  * - While Block 2G is on, the 2G branch is idle. An enforcement step never gives a finding.
  */
 class Weaker2gCipherAnalyzer @Inject constructor() : Analyzer {
@@ -90,7 +89,6 @@ class Weaker2gCipherAnalyzer @Inject constructor() : Analyzer {
     private fun onSecurity(old: Weaker2gCipherState, mode: SecurityModeObserved, event: NormalizedEvent, ctx: SimContext): AnalyzerStep {
         val alg = mode.enc_alg
         val rank2g = RANK_2G[alg]
-        val rank4g = RANK_4G[alg]
         val cell = old.lastCell ?: ctx.cellKey
         return when {
             rank2g != null -> {
@@ -99,11 +97,7 @@ class Weaker2gCipherAnalyzer @Inject constructor() : Analyzer {
                 // example LTE during a fallback for a call), the 2G cell is not known: no compare.
                 val gsmCell = cell?.takeIf { it.net_type == NetType.NET_TYPE_GSM }
                 val key = gsmCell?.let { CellKeys.fromProto(it) } ?: return AnalyzerStep(old.encode())
-                compare(old, old.cells, key, rank2g, alg, event, ctx, gsmCell, REASON_2G) { s, list -> s.copy(cells = list.takeLast(MAX_CELLS)) }
-            }
-            rank4g != null -> {
-                val key = plmnOf(cell, ctx) ?: return AnalyzerStep(old.encode())
-                compare(old, old.plmns, key, rank4g, alg, event, ctx, cell, REASON_4G) { s, list -> s.copy(plmns = list.takeLast(MAX_PLMNS)) }
+                compare(old, key, rank2g, alg, event, ctx, gsmCell)
             }
             mode.ciphering_on == true && mode.net_type == NetType.NET_TYPE_GSM && !old.block2gOn ->
                 AnalyzerStep(old.copy(unknown2gOnSeq = event.seq).encode())
@@ -113,27 +107,24 @@ class Weaker2gCipherAnalyzer @Inject constructor() : Analyzer {
 
     private fun compare(
         old: Weaker2gCipherState,
-        list: List<Strongest>,
         key: String,
         rank: Int,
         alg: CipherAlg,
         event: NormalizedEvent,
         ctx: SimContext,
         cell: CellKey?,
-        reason: String,
-        store: (Weaker2gCipherState, List<Strongest>) -> Weaker2gCipherState,
     ): AnalyzerStep {
-        val prev = list.firstOrNull { it.key == key }
+        val prev = old.cells.firstOrNull { it.key == key }
         if (prev != null && rank <= prev.rank) {
             if (rank == prev.rank) return AnalyzerStep(old.encode())
-            val finding = finding(prev, alg, event, ctx, cell, reason)
+            val finding = finding(prev, alg, event, ctx, cell)
             return AnalyzerStep(old.encode(), listOf(finding))
         }
-        val updated = list.filter { it.key != key } + Strongest(key, rank, alg.value, event.seq)
-        return AnalyzerStep(store(old, updated).encode())
+        val updated = old.cells.filter { it.key != key } + Strongest(key, rank, alg.value, event.seq)
+        return AnalyzerStep(old.copy(cells = updated.takeLast(MAX_CELLS)).encode())
     }
 
-    private fun finding(prev: Strongest, now: CipherAlg, event: NormalizedEvent, ctx: SimContext, cell: CellKey?, reason: String): Finding {
+    private fun finding(prev: Strongest, now: CipherAlg, event: NormalizedEvent, ctx: SimContext, cell: CellKey?): Finding {
         val before = CipherAlg.fromValue(prev.alg)
         return Finding(
             analyzerId = ID,
@@ -142,8 +133,8 @@ class Weaker2gCipherAnalyzer @Inject constructor() : Analyzer {
             rawSeverity = RawSeverity.LOW,
             signalClass = SignalClass.MEDIUM,
             incidentType = IncidentType.ENCRYPTION_OFF,
-            reason = reason,
-            signalKey = "$ID.$reason",
+            reason = REASON_2G,
+            signalKey = "$ID.$REASON_2G",
             phenomenon = PHENOMENON,
             tags = emptyList(),
             clusterKey = cell?.let { CellKeys.fromProto(it) } ?: Finding.NO_CLUSTER,
@@ -161,28 +152,19 @@ class Weaker2gCipherAnalyzer @Inject constructor() : Analyzer {
         )
     }
 
-    private fun plmnOf(cell: CellKey?, ctx: SimContext): String? {
-        val mcc = cell?.mcc?.takeIf { it.isNotEmpty() }
-        val mnc = cell?.mnc?.takeIf { it.isNotEmpty() }
-        if (mcc != null && mnc != null) return "$mcc-$mnc"
-        return ctx.servingPlmn?.let { "${it.mcc}-${it.mnc}" }
-    }
-
     private fun algName(alg: CipherAlg?): String = alg?.name?.removePrefix("CIPHER_ALG_") ?: "UNKNOWN"
 
     companion object {
         const val ID: String = "weaker_2g_cipher"
-        const val VERSION: Int = 4
+        const val VERSION: Int = 5
         const val REASON_2G: String = "weaker_2g_cipher"
-        const val REASON_4G: String = "weaker_4g_cipher"
         const val PHENOMENON: String = "weaker_2g_cipher.weaker_cipher"
 
         /** The feature and action ID of the Block 2G protection. */
         const val BLOCK_2G: String = "block_2g"
 
-        /** How many 2G cells and 4G PLMNs the analyzer keeps. */
+        /** How many 2G cells the analyzer keeps. */
         const val MAX_CELLS: Int = 256
-        const val MAX_PLMNS: Int = 64
 
         private val RANK_2G: Map<CipherAlg, Int> = mapOf(
             CipherAlg.CIPHER_ALG_A5_0 to 0,
@@ -190,16 +172,6 @@ class Weaker2gCipherAnalyzer @Inject constructor() : Analyzer {
             CipherAlg.CIPHER_ALG_A5_1 to 2,
             CipherAlg.CIPHER_ALG_A5_3 to 3,
             CipherAlg.CIPHER_ALG_A5_4 to 3,
-        )
-
-        // EEA1 (SNOW 3G), EEA2 (AES) and EEA3 (ZUC) are equal 128-bit algorithms: only EEA0 (no
-        // ciphering) is weaker. Operators mix them between vendor areas. The common rank stays 2,
-        // so a stored rank of an older version still compares correctly.
-        private val RANK_4G: Map<CipherAlg, Int> = mapOf(
-            CipherAlg.CIPHER_ALG_EEA0 to 0,
-            CipherAlg.CIPHER_ALG_EEA1 to 2,
-            CipherAlg.CIPHER_ALG_EEA2 to 2,
-            CipherAlg.CIPHER_ALG_EEA3 to 2,
         )
     }
 }

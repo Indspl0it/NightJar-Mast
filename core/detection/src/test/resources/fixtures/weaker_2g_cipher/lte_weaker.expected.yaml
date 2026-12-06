@@ -1,6 +1,0 @@
-findings:
-  - analyzer: weaker_2g_cipher
-    version: 4
-    reason: weaker_4g_cipher
-    severity: LOW
-    evidence_seqs: [2, 4]
