@@ -34,17 +34,15 @@
     <string name="settings_data_map_on_phone">On this phone</string>
     <string name="settings_data_map_regions_title">Regions</string>
     <string name="settings_data_map_region_updated">updated %1$s</string>
-    <string name="settings_data_map_region_downloading">Downloading, %1$d%%</string>
-    <string name="settings_data_map_region_waiting">Waiting for a connection</string>
-    <string name="settings_data_map_region_failed">File failed its check</string>
-    <string name="settings_data_map_download_again">Download again</string>
-    <string name="settings_data_map_region_old_box">Old map box</string>
-    <string name="settings_data_map_add">Add a region</string>
-    <string name="settings_data_map_add_close">Close the list</string>
-    <string name="settings_data_map_add_action">Add</string>
-    <string name="settings_data_map_remove">Remove</string>
-    <string name="settings_data_map_available_title">Regions to add</string>
-    <string name="settings_data_map_available_none">Region list empty</string>
+    <string name="settings_data_map_clear_title">Clear map data</string>
+    <string name="settings_data_map_clear_button">Clear map data</string>
+    <string name="settings_data_map_clear_running">Clearing…</string>
+    <string name="settings_data_map_clear_done">Map data is cleared.</string>
+    <string name="settings_data_map_clear_failed">Map data could not be cleared. Clear it again.</string>
+    <plurals name="settings_data_map_clear_partial">
+        <item quantity="one">%1$d region could not be removed. Clear the map data again.</item>
+        <item quantity="other">%1$d regions could not be removed. Clear the map data again.</item>
+    </plurals>
     <!-- %1$s is a region name or host, %2$s the outcome. -->
     <string name="settings_data_log_row_title">%1$s · %2$s</string>
     <string name="settings_data_log_no_change">no change</string>

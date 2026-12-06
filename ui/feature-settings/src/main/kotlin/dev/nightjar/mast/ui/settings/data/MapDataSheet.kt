@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -66,11 +67,49 @@ sealed interface RequestLog {
 /** The state of the last map download. */
 enum class DownloadState { NONE, OK, FAILED, BLOCKED }
 
+/** The result of clearing the map data. */
+sealed interface MapClearResult {
+    /** Every map region is removed. */
+    data object Done : MapClearResult
+
+    /** [failed] regions stay on the phone: a file could not be removed. */
+    data class Partial(val failed: Int) : MapClearResult {
+        init {
+            require(failed > 0) { "A partial clear has at least one failure: $failed" }
+        }
+    }
+
+    /** The clear failed before it removed anything. */
+    data object Failed : MapClearResult
+}
+
+/** Where the clear of the map data is. */
+sealed interface MapClearStep {
+    data object Idle : MapClearStep
+
+    data object Running : MapClearStep
+
+    data class Finished(val result: MapClearResult) : MapClearStep
+}
+
+/**
+ * Removes the map regions that this phone stores. The app binds it. Without a binding the sheet
+ * shows no clear control.
+ */
+interface MapCacheControl {
+    /**
+     * Removes every stored map region and stops the download that runs. The map loads new tiles the
+     * next time the user views it.
+     */
+    suspend fun clear(): MapClearResult
+}
+
 /**
  * The state of the map data sheet.
  *
  * @property boxes The map areas that were downloaded, from the region box of each request.
  * @property lastAtMs The time of the newest request, or null.
+ * @property clearAvailable True when the app can clear the map data.
  */
 data class MapDataUiState(
     val loading: Boolean = true,
@@ -79,81 +118,28 @@ data class MapDataUiState(
     val lastState: DownloadState = DownloadState.NONE,
     val lastAtMs: Long? = null,
     val regions: List<MapRegion> = emptyList(),
-    /** The regions of the signed list that the user can add, and that are not on the phone. */
-    val available: List<AvailableRegion> = emptyList(),
-    /** True while the list of regions to add is open. */
-    val addOpen: Boolean = false,
+    val clearAvailable: Boolean = false,
+    val clear: MapClearStep = MapClearStep.Idle,
 )
-
-/** What a map region on this phone is now. */
-enum class MapRegionState {
-    /** The region file is complete. */
-    READY,
-
-    /** The region file downloads now. */
-    DOWNLOADING,
-
-    /** The region file is wanted and waits for the next download run. */
-    WAITING,
-
-    /** The region file failed its hash check. The user can download it again. */
-    FAILED_CHECK,
-
-    /** A box that an earlier version downloaded. A complete region file replaces it. */
-    OLD_BOX,
-}
 
 /**
  * One map region on this phone.
  *
  * @property updatedMs The time of the last download of the region, or null when it is not known.
- * @property id The key that [MapRegionSource.remove] takes, or null when the region cannot be removed.
- * @property percent The progress of a download from 0 to 100, or null.
  */
-data class MapRegion(
-    val name: String,
-    val bytes: Long,
-    val updatedMs: Long? = null,
-    val id: String? = null,
-    val state: MapRegionState = MapRegionState.READY,
-    val percent: Int? = null,
-) {
-    init {
-        require(bytes >= 0) { "A region cannot have a negative size: $bytes" }
-        require(percent == null || percent in 0..PERCENT_MAX) { "A progress is from 0 to $PERCENT_MAX: $percent" }
-    }
-
-    private companion object {
-        const val PERCENT_MAX = 100
-    }
-}
-
-/** One region of the signed list that is not on the phone. [bytes] is the size of its file. */
-data class AvailableRegion(val id: String, val name: String, val bytes: Long) {
+data class MapRegion(val name: String, val bytes: Long, val updatedMs: Long? = null) {
     init {
         require(bytes >= 0) { "A region cannot have a negative size: $bytes" }
     }
 }
 
 /**
- * The map regions on this phone with their size, and the actions on them. The app binds it. Without a
- * binding the sheet lists the regions that the request log names, without a size and without actions.
+ * The map regions on this phone with their size. The app binds it. Without a binding the sheet
+ * lists the regions that the request log names, without a size.
  */
 interface MapRegionSource {
     /** The regions, then every change. */
     val regions: Flow<List<MapRegion>>
-
-    /** The regions of the signed list that are not on the phone, then every change. Empty while the phone has no list. */
-    val available: Flow<List<AvailableRegion>>
-
-    /** Adds region [id] of the list: its file downloads and the size limit keeps it. */
-    suspend fun add(id: String)
-
-    /** Downloads region [id] again after its file failed the hash check. */
-    suspend fun downloadAgain(id: String)
-
-    /** Removes the region or box with the key [id], with its files. */
-    suspend fun remove(id: String)
 }
 
 /** The map data sheet: map areas, download state and the request log. */
@@ -161,10 +147,12 @@ interface MapRegionSource {
 class MapDataViewModel @Inject constructor(
     downloadLog: Optional<DownloadLogReader>,
     regionSource: Optional<MapRegionSource> = Optional.empty(),
+    cache: Optional<MapCacheControl> = Optional.empty(),
 ) : ViewModel() {
-    private val source: MapRegionSource? = regionSource.orElse(null)
-    private val addOpen = MutableStateFlow(false)
-    private val regions: Flow<List<MapRegion>> = source?.regions
+    private val control: MapCacheControl? = cache.orElse(null)
+    private val clearStep = MutableStateFlow<MapClearStep>(MapClearStep.Idle)
+
+    private val regions: Flow<List<MapRegion>> = regionSource.orElse(null)?.regions
         ?.map { list -> list.sortedBy { it.name.lowercase() } }
         ?.catch { error ->
             if (error is CancellationException) throw error
@@ -183,64 +171,25 @@ class MapDataViewModel @Inject constructor(
         flowOf(RequestLog.NotAvailable)
     }
 
-    private val available: Flow<List<AvailableRegion>> = source?.available
-        ?.map { list -> list.sortedBy { it.name.lowercase() } }
-        ?.catch { error ->
-            if (error is CancellationException) throw error
-            emit(emptyList())
-        }
-        ?: flowOf(emptyList())
-
-    val uiState: StateFlow<MapDataUiState> = combine(log, regions, available, addOpen) { requests, list, more, open ->
-        stateOf(requests).copy(regions = list, available = more, addOpen = open)
+    val uiState: StateFlow<MapDataUiState> = combine(log, regions, clearStep) { requests, list, step ->
+        stateOf(requests).copy(regions = list, clearAvailable = control != null, clear = step)
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), MapDataUiState())
 
-    /** Opens or closes the list of regions to add. Nothing downloads until the user picks one. */
-    fun onToggleAdd() {
-        addOpen.value = !addOpen.value
-    }
-
-    /** The user picked region [id] to add. The list closes. */
-    fun onAdd(id: String) {
-        val target = source ?: return
-        addOpen.value = false
+    /** Clears the map data at once. Does nothing while a clear runs or when this build cannot clear. */
+    fun clearNow() {
+        val target = control ?: return
+        if (clearStep.value == MapClearStep.Running) return
+        clearStep.value = MapClearStep.Running
         viewModelScope.launch {
-            try {
-                target.add(id)
-            } catch (e: CancellationException) {
-                throw e
+            val result = try {
+                target.clear()
+            } catch (error: CancellationException) {
+                throw error
             } catch (_: Exception) {
-                // A region that cannot be added shows no row. The user can pick it again.
+                MapClearResult.Failed
             }
-        }
-    }
-
-    /** The user asked to download region [id] again after its file failed the check. It starts at once. */
-    fun onDownloadAgain(id: String) {
-        val target = source ?: return
-        viewModelScope.launch {
-            try {
-                target.downloadAgain(id)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                // The row stays failed, so the user sees it and can ask again.
-            }
-        }
-    }
-
-    /** The user removed the region or box with the key [id]. It goes at once. */
-    fun onRemove(id: String) {
-        val target = source ?: return
-        viewModelScope.launch {
-            try {
-                target.remove(id)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                // The row stays, so the user sees that it is still on the phone and can remove it again.
-            }
+            clearStep.value = MapClearStep.Finished(result)
         }
     }
 
@@ -283,14 +232,7 @@ internal class MapDataSheetContribution @Inject constructor() : SettingsSheetCon
     override fun Content(onClose: () -> Unit) {
         val viewModel: MapDataViewModel = hiltViewModel()
         val state by viewModel.uiState.collectAsStateWithLifecycle()
-        MapDataSheet(
-            state = state,
-            onClose = onClose,
-            onToggleAdd = viewModel::onToggleAdd,
-            onAdd = viewModel::onAdd,
-            onRemove = viewModel::onRemove,
-            onDownloadAgain = viewModel::onDownloadAgain,
-        )
+        MapDataSheet(state = state, onClose = onClose, onClear = viewModel::clearNow)
     }
 }
 
@@ -300,10 +242,7 @@ fun MapDataSheet(
     state: MapDataUiState,
     onClose: () -> Unit,
     zone: ZoneId = ZoneId.systemDefault(),
-    onToggleAdd: () -> Unit = {},
-    onAdd: (String) -> Unit = {},
-    onRemove: (String) -> Unit = {},
-    onDownloadAgain: (String) -> Unit = {},
+    onClear: () -> Unit = {},
 ) {
     val colors = NjMastTheme.colors
     val type = NjMastTheme.type
@@ -331,8 +270,8 @@ fun MapDataSheet(
             }
 
             NjSectionLabel(title = stringResource(R.string.settings_data_map_regions_title))
-            RegionList(state, zone, onRemove, onDownloadAgain)
-            AddRegion(state, onToggleAdd, onAdd)
+            RegionList(state, zone)
+            MapClearControls(state, onClear)
 
             NjSectionLabel(title = stringResource(R.string.settings_data_log_title))
             RequestLogList(state, zone)
@@ -349,12 +288,7 @@ fun MapDataSheet(
 
 /** The downloaded regions. With no region source, the regions that the request log names. */
 @Composable
-private fun RegionList(
-    state: MapDataUiState,
-    zone: ZoneId,
-    onRemove: (String) -> Unit,
-    onDownloadAgain: (String) -> Unit,
-) {
+private fun RegionList(state: MapDataUiState, zone: ZoneId) {
     val colors = NjMastTheme.colors
     val type = NjMastTheme.type
     val context = LocalContext.current
@@ -362,20 +296,11 @@ private fun RegionList(
         state.regions.isNotEmpty() -> NjCard(flush = true, raised = true) {
             state.regions.forEachIndexed { index, region ->
                 if (index > 0) RowDivider()
-                val removeLabel = stringResource(R.string.settings_data_map_remove)
-                val againLabel = stringResource(R.string.settings_data_map_download_again)
                 NjRow(
                     title = region.name,
-                    sub = regionSub(region, zone),
+                    sub = region.updatedMs?.let { stringResource(R.string.settings_data_map_region_updated, formatDay(it, zone)) },
                     end = Formatter.formatShortFileSize(context, region.bytes),
                     lead = { NjRowLead(icon = "map") },
-                    actions = region.id?.let { id ->
-                        listOfNotNull(
-                            NjRowAction(label = againLabel, onClick = { onDownloadAgain(id) })
-                                .takeIf { region.state == MapRegionState.FAILED_CHECK },
-                            NjRowAction(label = removeLabel, onClick = { onRemove(id) }),
-                        )
-                    }.orEmpty(),
                 )
             }
         }
@@ -389,46 +314,53 @@ private fun RegionList(
     }
 }
 
-/** The second line of a region row: the progress, the wait, the old box note or the day of the last download. */
+/**
+ * The clear control. It shows while the phone stores map data, while a clear runs, and after a clear
+ * with its result. A clear that did not finish shows the control again, so the user starts it again.
+ */
 @Composable
-private fun regionSub(region: MapRegion, zone: ZoneId): String? = when (region.state) {
-    MapRegionState.DOWNLOADING -> stringResource(R.string.settings_data_map_region_downloading, region.percent ?: 0)
-    MapRegionState.WAITING -> stringResource(R.string.settings_data_map_region_waiting)
-    MapRegionState.FAILED_CHECK -> stringResource(R.string.settings_data_map_region_failed)
-    MapRegionState.OLD_BOX -> stringResource(R.string.settings_data_map_region_old_box)
-    MapRegionState.READY ->
-        region.updatedMs?.let { stringResource(R.string.settings_data_map_region_updated, formatDay(it, zone)) }
-}
-
-/** The "Add a region" button and, when open, the regions of the signed list that are not on the phone. */
-@Composable
-private fun AddRegion(state: MapDataUiState, onToggleAdd: () -> Unit, onAdd: (String) -> Unit) {
+private fun MapClearControls(state: MapDataUiState, onClear: () -> Unit) {
+    if (!state.clearAvailable) return
     val colors = NjMastTheme.colors
     val type = NjMastTheme.type
-    val context = LocalContext.current
-    NjButton(
-        text = stringResource(if (state.addOpen) R.string.settings_data_map_add_close else R.string.settings_data_map_add),
-        onClick = onToggleAdd,
-        style = NjButtonStyle.Secondary,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    if (!state.addOpen) return
-    NjSectionLabel(title = stringResource(R.string.settings_data_map_available_title))
-    if (state.available.isEmpty()) {
-        Text(stringResource(R.string.settings_data_map_available_none), style = type.rowSub, color = colors.text3)
-        return
-    }
-    val addLabel = stringResource(R.string.settings_data_map_add_action)
-    NjCard(flush = true, raised = true) {
-        state.available.forEachIndexed { index, region ->
-            if (index > 0) RowDivider()
-            NjRow(
-                title = region.name,
-                end = Formatter.formatShortFileSize(context, region.bytes),
-                lead = { NjRowLead(icon = "map") },
-                actions = listOf(NjRowAction(label = addLabel, onClick = { onAdd(region.id) })),
+    val stored = state.regions.isNotEmpty() || state.boxes.isNotEmpty()
+    when (val step = state.clear) {
+        MapClearStep.Idle -> if (stored) ClearRow(onClear)
+        MapClearStep.Running -> Text(
+            stringResource(R.string.settings_data_map_clear_running),
+            style = type.rowSub,
+            color = colors.text2,
+        )
+        is MapClearStep.Finished -> Column(verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.s)) {
+            Text(
+                text = when (val result = step.result) {
+                    MapClearResult.Done -> stringResource(R.string.settings_data_map_clear_done)
+                    is MapClearResult.Partial ->
+                        pluralStringResource(R.plurals.settings_data_map_clear_partial, result.failed, result.failed)
+                    MapClearResult.Failed -> stringResource(R.string.settings_data_map_clear_failed)
+                },
+                style = type.rowSub,
+                color = colors.text2,
             )
+            if (step.result !is MapClearResult.Done && stored) ClearRow(onClear)
         }
+    }
+}
+
+@Composable
+private fun ClearRow(onClear: () -> Unit) {
+    NjCard(flush = true, raised = true) {
+        NjRow(
+            title = stringResource(R.string.settings_data_map_clear_title),
+            sub = null,
+            actions = listOf(
+                NjRowAction(
+                    label = stringResource(R.string.settings_data_map_clear_button),
+                    onClick = onClear,
+                    icon = "delete",
+                ),
+            ),
+        )
     }
 }
 

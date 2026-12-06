@@ -49,6 +49,10 @@ internal abstract class DataSheetsModule {
     @BindsOptionalOf
     abstract fun mapRegionSource(): MapRegionSource
 
+    /** Clears the map regions on this phone. The app binds it; without it the sheet shows no clear control. */
+    @BindsOptionalOf
+    abstract fun mapCacheControl(): MapCacheControl
+
     /** The store of the recorder retention job. The app binds it. */
     @BindsOptionalOf
     abstract fun historyRetentionStore(): HistoryRetentionStore

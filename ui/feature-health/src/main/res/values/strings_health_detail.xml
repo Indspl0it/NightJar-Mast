@@ -6,7 +6,7 @@
         <item quantity="one">%d restart</item>
         <item quantity="other">%d restarts</item>
     </plurals>
-    <string name="restarts_hero_not_known">Unseen</string>
+    <string name="restarts_hero_not_known">NA</string>
     <string name="restarts_hero_range">Last 7 days</string>
     <string name="restarts_hero_back">Modem came back each time</string>
     <string name="restarts_hero_no_list">Restart list absent from the health source</string>

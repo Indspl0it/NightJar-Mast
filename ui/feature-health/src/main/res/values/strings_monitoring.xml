@@ -5,7 +5,7 @@
     <string name="monitoring_word_live">Live</string>
     <string name="monitoring_word_limited">Limited</string>
     <string name="monitoring_word_starting">Starting</string>
-    <string name="monitoring_word_not_known">Unseen</string>
+    <string name="monitoring_word_not_known">NA</string>
     <string name="monitoring_word_not_available">Unavailable</string>
     <string name="monitoring_sub_since">Since %1$s</string>
     <string name="monitoring_sub_problem">%1$s · %2$s</string>
@@ -49,7 +49,7 @@
     <string name="source_state_live">Live</string>
     <string name="source_state_partly">Partly</string>
     <string name="source_state_off">Off</string>
-    <string name="source_state_not_known">Unseen</string>
+    <string name="source_state_not_known">NA</string>
 
     <!-- A problem: the cause, then what it means for NightJar, then the action -->
     <string name="problem_cause_not_granted">Ungranted since %1$s</string>
@@ -84,7 +84,7 @@
     <!-- Access stepper -->
     <string name="access_root_granted">Granted</string>
     <string name="access_root_not_granted">Ungranted</string>
-    <string name="access_not_known">Unseen</string>
+    <string name="access_not_known">NA</string>
     <string name="access_root_action">Grant root</string>
     <string name="access_boot_installed">Installed</string>
     <string name="access_boot_not_installed">Missing</string>
@@ -111,7 +111,7 @@
     <string name="modem_restarts">Modem restarts</string>
     <string name="modem_restarts_latest">Latest %1$s</string>
     <string name="modem_restarts_none">0 restarts</string>
-    <string name="modem_restarts_not_known">Unseen</string>
+    <string name="modem_restarts_not_known">NA</string>
     <plurals name="modem_restarts_count">
         <item quantity="one">%d this week</item>
         <item quantity="other">%d this week</item>
@@ -120,7 +120,7 @@
     <string name="cost_battery">Battery</string>
     <string name="cost_battery_value">%1$s / day</string>
     <string name="cost_storage">Storage</string>
-    <string name="cost_not_known">Unseen</string>
+    <string name="cost_not_known">NA</string>
 
     <!-- Not on this phone -->
     <string name="not_here_summary">Absent on this phone · %1$d</string>

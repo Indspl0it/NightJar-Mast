@@ -19,6 +19,6 @@
     <string name="lsposed_guide_state_done">Done</string>
     <string name="lsposed_guide_state_waiting">Waiting</string>
     <string name="lsposed_guide_state_partly">Check</string>
-    <string name="lsposed_guide_state_not_seen">Unseen</string>
+    <string name="lsposed_guide_state_not_seen">NA</string>
     <string name="lsposed_guide_scope_not_known">LSPosed shows the scope in the module.</string>
 </resources>

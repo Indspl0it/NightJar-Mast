@@ -17,9 +17,7 @@ import dev.nightjar.mast.ui.settings.data.PinnedDataSheet
 import dev.nightjar.mast.ui.settings.data.PinnedDataUiState
 import dev.nightjar.mast.ui.settings.data.PinnedItem
 import dev.nightjar.mast.ui.settings.data.MapDataUiState
-import dev.nightjar.mast.ui.settings.data.AvailableRegion
 import dev.nightjar.mast.ui.settings.data.MapRegion
-import dev.nightjar.mast.ui.settings.data.MapRegionState
 import dev.nightjar.mast.ui.settings.data.RequestLog
 import dev.nightjar.mast.ui.settings.data.RetentionChoice
 import dev.nightjar.mast.ui.settings.data.StorageKind
@@ -398,8 +396,8 @@ class SettingsScreenshotTest {
             MapDataUiState(
                 loading = false,
                 regions = listOf(
-                    MapRegion("Northvale", 386_000_000L, FIXED_TIME_MS, id = "northvale"),
-                    MapRegion("Eastmoor", 226_000_000L, FIXED_TIME_MS, id = "eastmoor"),
+                    MapRegion("Northvale", 386_000_000L, FIXED_TIME_MS),
+                    MapRegion("Eastmoor", 226_000_000L, FIXED_TIME_MS),
                 ),
                 boxes = listOf("Northvale", "Eastmoor"),
                 lastState = DownloadState.OK,
@@ -413,47 +411,6 @@ class SettingsScreenshotTest {
                 ),
             ),
         )
-    }
-
-    @Test
-    fun mapDataRegionStatesAndOldBox() = sheetGolden("settings_map_data_region_states") {
-        mapData(
-            MapDataUiState(
-                loading = false,
-                regions = listOf(
-                    MapRegion("Eastmoor", 226_000_000L, FIXED_TIME_MS, id = "eastmoor"),
-                    MapRegion(
-                        "Northvale", 386_000_000L, id = "northvale", state = MapRegionState.DOWNLOADING, percent = 42,
-                    ),
-                    MapRegion("Southfold", 120_000_000L, id = "southfold", state = MapRegionState.WAITING, percent = 0),
-                    MapRegion("2.0,1.0 to 4.0,3.0", 80_000_000L, id = "box-7", state = MapRegionState.OLD_BOX),
-                ),
-                lastState = DownloadState.OK,
-                lastAtMs = FIXED_TIME_MS,
-                log = RequestLog.Entries(listOf(entry(FIXED_TIME_MS, "Northvale", 200, 41_000_000L))),
-            ),
-        )
-    }
-
-    @Test
-    fun mapDataAddListOpen() = sheetGolden("settings_map_data_add_open") {
-        mapData(
-            MapDataUiState(
-                loading = false,
-                regions = listOf(MapRegion("Eastmoor", 226_000_000L, FIXED_TIME_MS, id = "eastmoor")),
-                available = listOf(
-                    AvailableRegion("northvale", "Northvale", 386_000_000L),
-                    AvailableRegion("southfold", "Southfold", 120_000_000L),
-                ),
-                addOpen = true,
-                log = RequestLog.Entries(emptyList()),
-            ),
-        )
-    }
-
-    @Test
-    fun mapDataAddListOpenWithoutAList() = sheetGolden("settings_map_data_add_open_no_list") {
-        mapData(MapDataUiState(loading = false, addOpen = true, log = RequestLog.Entries(emptyList())))
     }
 
     @Test

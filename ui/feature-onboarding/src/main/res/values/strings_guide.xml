@@ -21,7 +21,7 @@
     <string name="guide_legend_enc_dashed">Dashed</string>
     <string name="guide_legend_enc_dashed_line">Unencrypted</string>
     <string name="guide_legend_enc_dotted">Dotted</string>
-    <string name="guide_legend_enc_dotted_line">Unseen</string>
+    <string name="guide_legend_enc_dotted_line">NA</string>
     <string name="guide_legend_trust">Cell trust</string>
     <string name="guide_legend_known">Known</string>
     <string name="guide_legend_known_line">Seen before, or marked Trusted</string>
@@ -46,7 +46,7 @@
     <string name="guide_legend_checks">Checks</string>
     <string name="guide_legend_check_clear">Clear</string>
     <string name="guide_legend_check_flagged">Flagged</string>
-    <string name="guide_legend_check_not_visible">Unseen</string>
+    <string name="guide_legend_check_not_visible">NA</string>
 
     <string name="guide_how_read">Read</string>
     <string name="guide_how_read_line">Radio messages from the modem, and Android signals.</string>
