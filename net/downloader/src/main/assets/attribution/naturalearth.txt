@@ -1,6 +1,0 @@
-Natural Earth
-
-The region outlines in the map manifest (the borders that decide which region file a place
-belongs to) come from Natural Earth (https://www.naturalearthdata.com), admin 0 countries and
-admin 1 states and provinces, at 10 m scale. The data is in the public domain. NightJar
-simplifies the outlines to about 1 km.

@@ -14,13 +14,12 @@ public object DownloaderHttpClient {
 
     /**
      * The client: HTTPS only with TLS 1.2 or later, no cookie jar, no HTTP cache, no credentials
-     * store, no redirects, a constant header set, and every socket tagged. Each resolved host
-     * goes through [grant] before OkHttp connects, so the egress firewall lets the download out.
+     * store, no redirects, a constant header set, and every socket tagged. It resolves hosts with
+     * the system resolver and makes no call to the boot module.
      */
-    public fun create(grant: EgressGrant = EgressGrant.NONE): OkHttpClient = build(
+    public fun create(): OkHttpClient = build(
         socketFactory = TaggingSocketFactory(SocketFactory.getDefault(), TrafficStatsSocketTagger),
         connectionSpecs = listOf(ConnectionSpec.RESTRICTED_TLS),
-        dns = GrantingDns(Dns.SYSTEM, grant),
     )
 
     /** Test seam. Production code calls [create]. */

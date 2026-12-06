@@ -13,9 +13,8 @@ import java.io.File
 /**
  * Rewrites a bundled MapLibre style so that it reads only local files.
  *
- * - Each vector source becomes one source per file: `pmtiles://file://` for a region file and
- *   `mbtiles://` for a box that an earlier version downloaded. Each layer of that source is
- *   repeated once per file, so every file draws with the same style.
+ * - Each vector source becomes one `mbtiles://` source per box file. Each layer of that source is
+ *   repeated once per box, so every box draws with the same style.
  * - Any other source that names a network URL is removed, with its layers.
  * - Glyphs and sprite point at local assets.
  *
@@ -55,10 +54,10 @@ public object LocalStyle {
             when {
                 source.string("type") == "vector" -> {
                     val names = files.mapIndexed { i, file ->
-                        val id = "$name-${tagOf(file)}$i"
+                        val id = "$name-box$i"
                         newSources[id] = buildJsonObject {
                             put("type", JsonPrimitive("vector"))
-                            put("url", JsonPrimitive(urlOf(file)))
+                            put("url", JsonPrimitive(mbtilesUrl(file)))
                         }
                         revisions[file]?.let { revisionOf[id] = it }
                         id
@@ -85,7 +84,7 @@ public object LocalStyle {
                 source in split -> split.getValue(source).forEachIndexed { i, id ->
                     newLayers += JsonObject(
                         layer + mapOf(
-                            "id" to JsonPrimitive("${layer.string("id")}-${tagOf(files[i])}$i"),
+                            "id" to JsonPrimitive("${layer.string("id")}-box$i"),
                             "source" to JsonPrimitive(id),
                         ),
                     )
@@ -106,58 +105,6 @@ public object LocalStyle {
         }
         return json.encodeToString(JsonObject.serializer(), JsonObject(out))
     }
-
-    /**
-     * One style for the region files and the boxes of earlier versions together. The box layers draw
-     * first, so a region file covers them where it has data. With no box file, the result is the
-     * style of [regionTemplate] alone.
-     */
-    public fun rewriteCombined(
-        regionTemplate: String,
-        regionFiles: List<File>,
-        legacyTemplate: String,
-        legacyFiles: List<File>,
-        glyphs: String,
-        sprite: String? = null,
-        revisions: Map<File, Long> = emptyMap(),
-    ): String {
-        val regionStyle = rewrite(regionTemplate, regionFiles, glyphs, sprite, revisions)
-        if (legacyFiles.isEmpty()) return regionStyle
-        val region = json.parseToJsonElement(regionStyle) as JsonObject
-        val legacy = json.parseToJsonElement(rewrite(legacyTemplate, legacyFiles, glyphs, sprite, revisions)) as JsonObject
-        val regionLayers = (region["layers"] as? JsonArray).orEmpty()
-        val legacyLayers = (legacy["layers"] as? JsonArray).orEmpty()
-        fun isBackground(layer: JsonElement) = (layer as? JsonObject)?.string("type") == "background"
-        val merged = JsonArray(
-            regionLayers.filter(::isBackground) +
-                legacyLayers.filterNot(::isBackground) +
-                regionLayers.filterNot(::isBackground),
-        )
-        val sources = LinkedHashMap<String, JsonElement>()
-        (legacy["sources"] as? JsonObject)?.let { sources.putAll(it) }
-        (region["sources"] as? JsonObject)?.let { sources.putAll(it) }
-        val metadata = LinkedHashMap<String, JsonElement>()
-        ((region["metadata"] as? JsonObject) ?: JsonObject(emptyMap())).let { metadata.putAll(it) }
-        val revisionsOut = LinkedHashMap<String, JsonElement>()
-        listOf(legacy, region).forEach { style ->
-            ((style["metadata"] as? JsonObject)?.get(REVISION_KEY) as? JsonObject)?.let { revisionsOut.putAll(it) }
-        }
-        if (revisionsOut.isNotEmpty()) metadata[REVISION_KEY] = JsonObject(revisionsOut)
-        val out = LinkedHashMap<String, JsonElement>(region)
-        out["sources"] = JsonObject(sources)
-        out["layers"] = merged
-        if (metadata.isNotEmpty()) out["metadata"] = JsonObject(metadata)
-        return json.encodeToString(JsonObject.serializer(), JsonObject(out))
-    }
-
-    private fun JsonArray?.orEmpty(): JsonArray = this ?: JsonArray(emptyList())
-
-    /** The id part of a file: `region` for a region file, `box` for a box of an earlier version. */
-    private fun tagOf(file: File): String = if (file.name.endsWith(PMTILES_SUFFIX)) "region" else "box"
-
-    private fun urlOf(file: File): String = if (file.name.endsWith(PMTILES_SUFFIX)) pmtilesUrl(file) else mbtilesUrl(file)
-
-    private const val PMTILES_SUFFIX = ".pmtiles"
 
     /**
      * The `font-faces` of a style without a face whose URL is not `asset://` or `file://`. A font
@@ -193,12 +140,6 @@ public object LocalStyle {
         val base = (metadata as? JsonObject)?.toMutableMap() ?: LinkedHashMap()
         base[REVISION_KEY] = JsonObject(revisions.mapValues { JsonPrimitive(it.value) })
         return JsonObject(base)
-    }
-
-    /** The `pmtiles://file://` URL of [file]: the scheme, the file scheme, then the absolute path that starts with a slash. */
-    internal fun pmtilesUrl(file: File): String {
-        val path = file.absolutePath.replace('\\', '/')
-        return "pmtiles://file://" + if (path.startsWith("/")) path else "/$path"
     }
 
     /** The `mbtiles://` URL of [file]: the scheme, then the absolute path that starts with a slash. */

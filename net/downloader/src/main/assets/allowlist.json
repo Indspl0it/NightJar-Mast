@@ -2,12 +2,10 @@
   "schema": 1,
   "hosts": [
     {
-      "host": "regions.nightjar-mast.invalid",
+      "host": "tiles.openfreemap.org",
       "secretQueryKeys": [],
       "templates": [
-        { "job": "manifest", "path": "/v1/manifest.json" },
-        { "job": "manifest", "path": "/v1/manifest.json.sig" },
-        { "job": "region_file", "path": "/v1/regions/{region:slug}/{build:digits}.pmtiles" }
+        { "job": "tile_box", "path": "/planet/latest/{zoom:digits}/{x:digits}/{y:digits}.pbf" }
       ]
     }
   ]

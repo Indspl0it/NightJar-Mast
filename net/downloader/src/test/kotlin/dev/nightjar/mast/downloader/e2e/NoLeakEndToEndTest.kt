@@ -9,7 +9,7 @@ import dev.nightjar.mast.downloader.audit.RequestBlockedException
 import dev.nightjar.mast.downloader.audit.RequestLog
 import dev.nightjar.mast.downloader.http.DownloaderHttpClient
 import dev.nightjar.mast.downloader.http.HeaderPolicy
-import dev.nightjar.mast.downloader.leak.RunningRegionJobs
+import dev.nightjar.mast.downloader.leak.ActiveJobs
 import dev.nightjar.mast.downloader.leak.DeviceIdentifierValues
 import dev.nightjar.mast.downloader.leak.DeviceIdentifiers
 import dev.nightjar.mast.downloader.leak.LeakKind
@@ -18,16 +18,17 @@ import dev.nightjar.mast.downloader.leak.SensitiveValuesProvider
 import dev.nightjar.mast.downloader.model.AllowList
 import dev.nightjar.mast.downloader.model.JobKind
 import dev.nightjar.mast.downloader.model.JobUrls
-import dev.nightjar.mast.downloader.model.RegionFileJob
-import dev.nightjar.mast.downloader.regions.RegionDownloadResult
-import dev.nightjar.mast.downloader.regions.RegionFileDownload
-import dev.nightjar.mast.downloader.regions.RegionFiles
-import dev.nightjar.mast.downloader.regions.RegionManifestFetch
+import dev.nightjar.mast.downloader.model.TileBoxJob
+import dev.nightjar.mast.downloader.tiles.fetch.TileFetchJob
+import dev.nightjar.mast.downloader.tiles.fetch.TileFetchResult
+import dev.nightjar.mast.downloader.tiles.plan.BoxPlan
+import dev.nightjar.mast.downloader.tiles.plan.BoxPlanner
+import dev.nightjar.mast.downloader.tiles.plan.GeoBox
 import dev.nightjar.mast.store.api.fake.FakeCellDao
-import dev.nightjar.mast.store.api.MapRegionRow
-import dev.nightjar.mast.store.api.fake.FakeMapRegionDao
+import dev.nightjar.mast.store.api.fake.FakeDataPackDao
 import dev.nightjar.mast.store.api.fake.FakeDownloadLogDao
 import dev.nightjar.mast.store.api.fake.FakeLocationDao
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.Dispatcher
@@ -48,7 +49,7 @@ import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.CopyOnWriteArrayList
 import javax.net.SocketFactory
-import java.security.MessageDigest
+import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
@@ -63,7 +64,7 @@ import kotlin.time.Duration.Companion.minutes
  * - every request is a GET with an empty body and only the allowed headers.
  *
  * The stack is the production one: header policy, request auditor with the sensitive values
- * provider and the leak scanner, the production allow-list, the real manifest fetch and the real region file download. Only the
+ * provider and the leak scanner, the production allow-list, and the real tile fetch job. Only the
  * last hop differs: an interceptor after the auditor sends each audited `https` request to the
  * local server instead of the allow-listed host. It also keeps the audited request, so the test
  * checks both what the auditor let out and what the server got.
@@ -78,7 +79,7 @@ class NoLeakEndToEndTest {
     private val allowList: AllowList =
         requireNotNull(AllowList.parse(File("src/main/assets/allowlist.json").readText()))
 
-    private val running = RunningRegionJobs()
+    private var activeJobs: ActiveJobs = ActiveJobs.NONE
 
     @Before
     fun setUp() {
@@ -113,12 +114,7 @@ class NoLeakEndToEndTest {
         }
     }
 
-    private class Stack(
-        val client: OkHttpClient,
-        val toServer: ToLocalServer,
-        val provider: SensitiveValuesProvider,
-        val log: RequestLog,
-    )
+    private class Stack(val client: OkHttpClient, val toServer: ToLocalServer, val provider: SensitiveValuesProvider)
 
     /** The production stack with the seeded store and SIM. */
     private suspend fun stack(): Stack {
@@ -136,11 +132,10 @@ class NoLeakEndToEndTest {
             monoMs = { MONO_MS },
         )
         provider.refresh()
-        val requestLog = RequestLog(logDao)
         val auditor = RequestAuditor(
             allowList = allowList,
-            log = requestLog,
-            extraScanners = listOf(SensitiveLeakScanner(provider, running, allowList)),
+            log = RequestLog(logDao),
+            extraScanners = listOf(SensitiveLeakScanner(provider, { activeJobs }, allowList)),
             sensitiveValues = provider,
             wallMs = { SeededValues.NOW_MS },
         )
@@ -152,79 +147,74 @@ class NoLeakEndToEndTest {
             connectionSpecs = listOf(ConnectionSpec.RESTRICTED_TLS, ConnectionSpec.CLEARTEXT),
         )
         val client = AuditedHttpClient.attach(base, auditor).newBuilder().addInterceptor(toServer).build()
-        return Stack(client, toServer, provider, requestLog)
+        return Stack(client, toServer, provider)
     }
 
-    private val body: ByteArray = BODY.toByteArray()
-
-    private val row = MapRegionRow(
-        id = "in-karnataka",
-        build = "20261201",
-        name = "Karnataka",
-        country = "IN",
-        west = 74.0,
-        south = 11.5,
-        east = 78.6,
-        north = 18.5,
-        bytes = body.size.toLong(),
-        sha256 = MessageDigest.getInstance("SHA-256").digest(body).joinToString("") { "%02x".format(it) },
-        state = MapRegionRow.STATE_PENDING,
-        createdMs = SeededValues.NOW_MS,
-        fileName = "20261201.pmtiles",
-    )
-
-    /** Runs the manifest fetch, a region file download, and one resumed request. Returns the request count. */
-    private suspend fun runEveryJobType(stack: Stack): Int {
-        val urls = JobUrls(allowList)
-        val files = RegionFiles(tilesDir)
-
-        // Manifest: the real fetch. The test server answers with bytes that no key signed, so it is refused,
-        // after the manifest and its signature were requested.
-        val fetch = RegionManifestFetch(stack.client, urls, files, key = null, flushLog = { stack.log.flush() })
-        fetch.fetch(stored = null)
-
-        // Region file: the real download job, which adds its own active job.
-        val store = FakeMapRegionDao()
-        store.upsert(row)
-        val download = RegionFileDownload(
-            client = stack.client,
-            urls = urls,
-            store = store,
-            files = files,
-            running = running,
-            flushLog = { stack.log.flush() },
-            clock = { SeededValues.NOW_MS },
+    /** The tile boxes of [plan], one per zoom, as active tile jobs. */
+    private fun tileJobsOf(plan: BoxPlan): List<TileBoxJob> = plan.tiles.groupBy { it.z }.map { (z, tiles) ->
+        requireNotNull(
+            TileBoxJob.of(
+                z,
+                tiles.minOf { it.x }..tiles.maxOf { it.x },
+                tiles.minOf { it.y }..tiles.maxOf { it.y },
+            ),
         )
-        val result = download.download(row)
-        assertIs<RegionDownloadResult.Complete>(result, "the region file download finished")
+    }
 
-        // One request again, resumed with a validator, as a second try of the same region would send it.
-        val job = requireNotNull(RegionFileJob.of(row.id, row.build))
-        val target = urls.targetsFor(job).single()
-        val token = running.add(job)
-        try {
-            val request = AuditedRequests.forTarget(target, RESUME_FROM_BYTE, ifRangeEtag = "\"v1\"")
-            stack.client.newCall(request).execute().use { response ->
+    /** A wide box planned around the first seeded fix, as the app plans it. */
+    private fun wideBoxAroundTheFix(): BoxPlan {
+        val (lat, lon) = SeededValues.fixes.first()
+        return BoxPlanner.planWide(
+            GeoBox(south = lat - 0.05, west = lon - 0.05, north = lat + 0.05, east = lon + 0.05),
+            Random(3),
+        )
+    }
+
+    /** The request target of one tile of [plan]. */
+    private fun targetOfFirstTile(plan: BoxPlan) = plan.tiles.first().let { tile ->
+        JobUrls(allowList).targetsFor(requireNotNull(TileBoxJob.of(tile.z, tile.x..tile.x, tile.y..tile.y))).single()
+    }
+
+    /** Runs the tile box job, then one tile request fresh and one resumed. Returns the tile count. */
+    private suspend fun runEveryJobType(stack: Stack): Int {
+        val plan = wideBoxAroundTheFix()
+        activeJobs = ActiveJobs(tileBoxes = tileJobsOf(plan))
+
+        // Tile box: the real fetch job, every tile of the box.
+        val tiles = TileFetchJob(
+            client = stack.client,
+            urls = JobUrls(allowList),
+            dao = FakeDataPackDao(),
+            tilesDir = tilesDir,
+            sleep = {},
+            clock = { SeededValues.NOW_MS },
+            random = Random(5),
+            io = Dispatchers.IO,
+        )
+        val result = tiles.run(tiles.register(plan))
+        assertIs<TileFetchResult.Complete>(result, "the tile box job finished")
+
+        // One tile again: a fresh download and a resumed one.
+        val target = targetOfFirstTile(plan)
+        for (resumeFrom in listOf(0L, RESUME_FROM_BYTE)) {
+            stack.client.newCall(AuditedRequests.forTarget(target, resumeFrom)).execute().use { response ->
                 assertEquals(HTTP_OK, response.code)
                 response.body.string()
             }
-        } finally {
-            running.remove(token)
         }
-        stack.log.flush()
-        return MANIFEST_REQUESTS + 1 + 1
+        return plan.tileCount
     }
 
     @Test
     fun noRequestOfAnyJobTypeHoldsASeededValueAndEveryRequestIsAnEmptyGet() = runTest(timeout = 5.minutes) {
         val stack = stack()
 
-        val requestCount = runEveryJobType(stack)
+        val tileCount = runEveryJobType(stack)
 
         // Every job type ran and reached the server.
         val kinds = stack.toServer.audited.mapNotNull { it.tag(AuditTag::class.java)?.kind }.toSet()
         assertEquals(JobKind.entries.toSet(), kinds, "every job type sent requests")
-        assertEquals(requestCount, received.size, "manifest, signature, region file and the resumed request")
+        assertEquals(tileCount + 2, received.size, "one request per tile and two for the repeated tile")
         assertEquals(stack.toServer.audited.size, received.size)
 
         for (request in received) {
@@ -269,9 +259,10 @@ class NoLeakEndToEndTest {
     @Test
     fun theStackIsLiveARequestWithASeededValueIsBlockedAndNeverReachesTheServer() = runTest(timeout = 5.minutes) {
         val stack = stack()
-        // A region file whose id holds a seeded area code, and that no job has: the id is a leak.
-        val leakyId = "area-${SeededValues.cells.first().areaCode}"
-        val leaky = requireNotNull(RegionFileJob.of(leakyId, "20261201"))
+        activeJobs = ActiveJobs(tileBoxes = tileJobsOf(wideBoxAroundTheFix()))
+        // A tile column that equals a seeded area code, outside every active box.
+        val leakyColumn = SeededValues.cells.first().areaCode.toInt()
+        val leaky = requireNotNull(TileBoxJob.of(TileBoxJob.MAX_ZOOM, leakyColumn..leakyColumn, 100..100))
         val target = JobUrls(allowList).targetsFor(leaky).single()
         // The checker of this test sees the value too, so it would have caught it on the server.
         assertTrue(SeededValues.foundIn(target.path).isNotEmpty())
@@ -287,16 +278,18 @@ class NoLeakEndToEndTest {
     }
 
     @Test
-    fun aRegionFileThatNoActiveJobHasIsBlocked() = runTest(timeout = 5.minutes) {
+    fun aTileOutsideEveryActiveBoxIsBlocked() = runTest(timeout = 5.minutes) {
         val stack = stack()
-        val other = requireNotNull(RegionFileJob.of("lu", "20261201"))
-        val target = JobUrls(allowList).targetsFor(other).single()
+        val plan = wideBoxAroundTheFix()
+        activeJobs = ActiveJobs(tileBoxes = tileJobsOf(plan))
+        val outside = requireNotNull(TileBoxJob.of(12, 0..0, 0..0))
+        val target = JobUrls(allowList).targetsFor(outside).single()
 
         val blocked = assertFailsWith<RequestBlockedException> {
             stack.client.newCall(AuditedRequests.forTarget(target)).execute().close()
         }
 
-        assertEquals(BlockReason.leak(LeakKind.RegionNotActive.code), blocked.reason)
+        assertEquals(BlockReason.leak(LeakKind.TileOutsideBox.code), blocked.reason)
         assertTrue(received.isEmpty())
     }
 
@@ -314,7 +307,7 @@ class NoLeakEndToEndTest {
         val auditor = RequestAuditor(
             allowList = allowList,
             log = RequestLog(logDao),
-            extraScanners = listOf(SensitiveLeakScanner(stale, running, allowList)),
+            extraScanners = listOf(SensitiveLeakScanner(stale, { activeJobs }, allowList)),
             sensitiveValues = stale,
         )
         val client = AuditedHttpClient.attach(
@@ -324,9 +317,9 @@ class NoLeakEndToEndTest {
             ),
             auditor,
         ).newBuilder().addInterceptor(stack.toServer).build()
-        val job = requireNotNull(RegionFileJob.of(row.id, row.build))
-        running.add(job)
-        val target = JobUrls(allowList).targetsFor(job).single()
+        val plan = wideBoxAroundTheFix()
+        activeJobs = ActiveJobs(tileBoxes = tileJobsOf(plan))
+        val target = targetOfFirstTile(plan)
 
         assertFailsWith<RequestBlockedException> { client.newCall(AuditedRequests.forTarget(target)).execute().close() }
 
@@ -345,15 +338,14 @@ class NoLeakEndToEndTest {
         assertTrue(SeededValues.foundIn("/x/${lte.key}").isNotEmpty())
         assertTrue(SeededValues.foundIn("/x/10.1").isNotEmpty())
         assertTrue(SeededValues.foundIn("/x/-30.45/").isNotEmpty())
-        assertEquals(emptyList(), SeededValues.foundIn("/v1/regions/in-karnataka/20261201.pmtiles"))
+        assertEquals(emptyList(), SeededValues.foundIn("/tiles/12/1718/1930.pbf"))
         assertEquals(emptyList(), SeededValues.foundIn("/x/${lte.pci}"))
         assertEquals(emptyList(), SeededValues.foundIn("User-Agent: ${HeaderPolicy.USER_AGENT}"))
     }
 
     private companion object {
         const val HTTP_OK = 200
-        const val BODY = "region-bytes"
-        const val MANIFEST_REQUESTS = 2
+        const val BODY = "tile-bytes"
         const val MONO_MS = 50_000L
         const val RESUME_FROM_BYTE = 4096L
     }

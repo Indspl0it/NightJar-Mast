@@ -3,13 +3,9 @@ package dev.nightjar.mast.downloader.model
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** The job kinds that exist: the map region manifest and the map region files. */
+/** The job kinds that exist. The only kind is map tiles. */
 public enum class JobKind(internal val wireName: String, public val purpose: String) {
-    /** The signed list of map regions and its signature. */
-    Manifest("manifest", "map region list"),
-
-    /** One map region file. */
-    RegionFile("region_file", "map region file"),
+    TileBox("tile_box", "map tiles for a box"),
 }
 
 /** One allowed host with the path templates it may serve and the query keys whose values are secret. */

@@ -7,7 +7,7 @@ import dev.nightjar.mast.downloader.audit.SECOND_HOST
 import dev.nightjar.mast.downloader.audit.taggedRequest
 import dev.nightjar.mast.downloader.audit.testAllowList
 import dev.nightjar.mast.downloader.model.JobKind
-import dev.nightjar.mast.downloader.model.RegionFileJob
+import dev.nightjar.mast.downloader.model.TileBoxJob
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -16,64 +16,56 @@ import kotlin.test.assertTrue
 
 class SensitiveLeakScannerTest {
 
-    private val job: RegionFileJob = requireNotNull(RegionFileJob.of("in-karnataka", "20261201"))
+    private val box: TileBoxJob = requireNotNull(TileBoxJob.of(14, 100..101, 200..201))
 
     private fun scanner(
         set: SensitiveSet? = testSet(),
-        jobs: ActiveJobs = ActiveJobs(regionFiles = listOf(job)),
+        jobs: ActiveJobs = ActiveJobs(tileBoxes = listOf(box)),
     ): SensitiveLeakScanner = SensitiveLeakScanner(
         values = { set },
         activeJobs = { jobs },
         allowList = testAllowList,
     )
 
-    // ----- Region files.
+    // ----- Tile boxes.
 
     @Test
-    fun regionFileOfAnActiveJobPasses() {
-        assertNull(scanner().scan(viewOf(regionUrl("in-karnataka", "20261201"))))
+    fun tileInsideAnActiveBoxPasses() {
+        assertNull(scanner().scan(viewOf(tileUrl(14, 100, 200))))
+        assertNull(scanner().scan(viewOf(tileUrl(14, 101, 201))))
     }
 
     @Test
-    fun regionFileThatNoActiveJobHasIsBlocked() {
+    fun tileOutsideEveryActiveBoxIsBlocked() {
         val s = scanner()
-        assertEquals(LeakKind.RegionNotActive, s.scan(viewOf(regionUrl("in-kerala", "20261201"))))
-        assertEquals(LeakKind.RegionNotActive, s.scan(viewOf(regionUrl("in-karnataka", "20261202"))))
-        // A build that does not fit the placeholder rule is never an active job.
-        assertEquals(LeakKind.RegionNotActive, s.scan(viewOf(regionUrl("in-karnataka", "99999999999"))))
+        assertEquals(LeakKind.TileOutsideBox, s.scan(viewOf(tileUrl(14, 102, 200))))
+        assertEquals(LeakKind.TileOutsideBox, s.scan(viewOf(tileUrl(14, 100, 199))))
+        assertEquals(LeakKind.TileOutsideBox, s.scan(viewOf(tileUrl(13, 100, 200))))
+        // A coordinate that does not fit in the grid or in a number.
+        assertEquals(LeakKind.TileOutsideBox, s.scan(viewOf(tileUrl(14, 99_999_999, 200))))
+        assertEquals(
+            LeakKind.TileOutsideBox,
+            s.scan(viewOf("https://tiles.nightjar-data.invalid/tiles/14/99999999999/200.pbf")),
+        )
     }
 
     @Test
-    fun withoutActiveJobsEveryRegionFileIsBlocked() {
+    fun withoutActiveJobsEveryTileIsBlocked() {
         val s = scanner(jobs = ActiveJobs.NONE)
-        assertEquals(LeakKind.RegionNotActive, s.scan(viewOf(regionUrl("in-karnataka", "20261201"))))
-        assertEquals("region_not_active", s.findLeak(viewOf(regionUrl("lu", "1")))?.code)
+        assertEquals(LeakKind.TileOutsideBox, s.scan(viewOf(tileUrl(14, 100, 200))))
+        assertEquals("tile_outside_box", s.findLeak(viewOf(tileUrl(0, 0, 0)))?.code)
     }
 
     @Test
-    fun numbersInTheRegionAndBuildOfAnActiveJobAreAllowedEvenWhenEqualToASensitiveValue() {
-        val areaCode = requireNotNull(RegionFileJob.of("area-$AREA_CODE", CELL_ID.toString()))
-        val s = scanner(jobs = ActiveJobs(regionFiles = listOf(areaCode)))
-        assertNull(s.scan(viewOf(regionUrl("area-$AREA_CODE", CELL_ID.toString()))))
-        // The same numbers in a request that is not that active job are a leak: the cell identity is the
-        // most severe hit, so it is the one reported.
-        assertEquals(LeakKind.CellId, scanner().scan(viewOf(regionUrl("area-$AREA_CODE", CELL_ID.toString()))))
+    fun tileNumbersEqualToASensitiveValueAreAllowedInsideTheBox() {
+        val inside = requireNotNull(TileBoxJob.of(14, AREA_CODE.toInt()..AREA_CODE.toInt(), 200..200))
+        val s = scanner(jobs = ActiveJobs(tileBoxes = listOf(inside)))
+        assertNull(s.scan(viewOf(tileUrl(14, AREA_CODE.toInt(), 200))))
     }
 
     @Test
-    fun requestThatIsNotARegionFileIsNotCheckedAgainstTheJobs() {
+    fun requestThatIsNotATileIsNotCheckedAgainstTheBoxes() {
         assertNull(scanner(jobs = ActiveJobs.NONE).scan(viewOf("https://tiles.nightjar-data.invalid/readme.txt")))
-    }
-
-    @Test
-    fun runningRegionJobsSeeAJobOnlyBetweenAddAndRemove() {
-        val running = RunningRegionJobs()
-        assertTrue(running.current().regionFiles.isEmpty())
-        val token = running.add(job)
-        assertEquals(listOf(job), running.current().regionFiles)
-        running.remove(token)
-        running.remove(token)
-        assertTrue(running.current().regionFiles.isEmpty())
     }
 
     // ----- Decimal and hexadecimal tokens.
@@ -223,7 +215,7 @@ class SensitiveLeakScannerTest {
         val h = AuditHarness(extraScanners = listOf(scanner()))
         val error = assertFailsWith<RequestBlockedException> {
             h.client.newCall(
-                taggedRequest("https://$SECOND_HOST/second/14/100/200.pbf?token=123456", JobKind.RegionFile).build(),
+                taggedRequest("https://$SECOND_HOST/second/14/100/200.pbf?token=123456", JobKind.TileBox).build(),
             ).execute().close()
         }
         assertEquals(BlockReason.leak("cell_id"), error.reason)
@@ -235,16 +227,16 @@ class SensitiveLeakScannerTest {
     fun auditorBlocksEveryRequestWithoutASnapshot() {
         val h = AuditHarness(extraScanners = listOf(scanner(set = null)))
         val error = assertFailsWith<RequestBlockedException> {
-            h.client.newCall(taggedRequest(regionUrl("in-karnataka", "20261201")).build()).execute().close()
+            h.client.newCall(taggedRequest(tileUrl(14, 100, 200)).build()).execute().close()
         }
         assertEquals(BlockReason.LeakScannerFailed.dbValue, error.reason)
         assertTrue(h.network.reached.isEmpty())
     }
 
     @Test
-    fun auditorSendsACleanRegionFileOfAnActiveJob() {
+    fun auditorSendsACleanTileInsideTheBox() {
         val h = AuditHarness(extraScanners = listOf(scanner()))
-        h.client.newCall(taggedRequest(regionUrl("in-karnataka", "20261201")).build()).execute().use { it.body.string() }
+        h.client.newCall(taggedRequest(tileUrl(14, 100, 200)).build()).execute().use { it.body.string() }
         assertEquals(1, h.network.reached.size)
     }
 }

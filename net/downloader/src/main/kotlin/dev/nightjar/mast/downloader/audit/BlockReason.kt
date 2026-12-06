@@ -28,9 +28,6 @@ public enum class BlockReason(public val dbValue: String) {
     UserAgentChanged("user_agent_changed"),
     BadRange("bad_range"),
 
-    /** An `If-Range` or `If-None-Match` value that is not a plain entity tag, a repeated one, or `If-Range` without a `Range`. */
-    BadValidator("bad_validator"),
-
     /** A leak scanner failed, or the sensitive values could not be read. Unknown is not safe. */
     LeakScannerFailed("leak_scanner_failed"),
 

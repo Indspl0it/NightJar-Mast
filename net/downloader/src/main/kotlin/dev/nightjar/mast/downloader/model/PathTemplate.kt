@@ -7,9 +7,6 @@ public enum class PlaceholderKind(internal val regexSource: String) {
 
     /** A version label: starts with a letter or digit, then letters, digits, dot, underscore or hyphen. Up to 32 characters. */
     Version("[0-9A-Za-z][0-9A-Za-z._-]{0,31}"),
-
-    /** A region id: lower-case letters, digits and inner hyphens, 1 to 48 characters. */
-    Slug("[a-z0-9]([a-z0-9-]{0,46}[a-z0-9])?"),
     ;
 
     /** True when [value] is fully valid for this kind. */
@@ -19,7 +16,6 @@ public enum class PlaceholderKind(internal val regexSource: String) {
         fun fromName(name: String): PlaceholderKind? = when (name) {
             "digits" -> Digits
             "version" -> Version
-            "slug" -> Slug
             else -> null
         }
     }

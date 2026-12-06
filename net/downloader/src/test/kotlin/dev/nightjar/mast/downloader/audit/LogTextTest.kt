@@ -1,5 +1,6 @@
 package dev.nightjar.mast.downloader.audit
 
+import dev.nightjar.mast.downloader.model.GridBox
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -9,15 +10,17 @@ import kotlin.test.assertTrue
 class LogTextTest {
 
     @Test
-    fun regionIdIsKeptAsIs() {
-        assertEquals("in-karnataka", LogText.regionId("in-karnataka", emptyList()))
-        assertNull(LogText.regionId(null, emptyList()))
+    fun regionBoxIsTheGridBoxEdgesInWestSouthEastNorthOrder() {
+        assertEquals("-180.0000,82.6763,-157.5000,85.0511", LogText.regionBox(GridBox(0, 0)))
+        assertEquals("67.5000,0.0000,90.0000,21.9430", LogText.regionBox(GridBox(7, 11)))
+        assertEquals("157.5000,-85.0511,180.0000,-82.6763", LogText.regionBox(GridBox(15, 15)))
     }
 
     @Test
-    fun regionIdIsMaskedWhenItHoldsAKnownValueAndCutAtTheLimit() {
-        assertEquals(LogText.MASK, LogText.regionId("12345678", listOf("12345678")))
-        assertEquals(LogText.MAX_REGION_ID, LogText.regionId("a".repeat(200), emptyList())?.length)
+    fun regionBoxOutsideTheGridIsAbsent() {
+        assertNull(LogText.regionBox(GridBox(16, 0)))
+        assertNull(LogText.regionBox(GridBox(0, -1)))
+        assertNull(LogText.regionBox(null))
     }
 
     @Test
@@ -65,19 +68,19 @@ class LogTextTest {
     @Test
     fun loggedPathMasksAPercentEncodedIdentifierAfterDecoding() {
         val encoded = TEST_IMSI.map { "%3" + it }.joinToString("")
-        val url = "https://$REGION_HOST/a/$encoded/b?n$encoded=1".toHttpUrl()
+        val url = "https://$TILE_HOST/a/$encoded/b?n$encoded=1".toHttpUrl()
         val out = LogText.loggedPath(url, emptyList())
         assertEquals("/a/${LogText.MASK}/b?n${LogText.MASK}=${LogText.MASK}", out)
     }
 
     @Test
     fun loggedPathReplacesControlCharacters() {
-        assertEquals("/a?b", LogText.loggedPath("https://$REGION_HOST/a%0Ab".toHttpUrl(), emptyList()))
+        assertEquals("/a?b", LogText.loggedPath("https://$TILE_HOST/a%0Ab".toHttpUrl(), emptyList()))
     }
 
     @Test
     fun loggedPathForAPathQueryOrLeakBlockIsOnlyTheMask() {
-        val url = "https://$REGION_HOST/tiles/4/11/7.pbf?lang=en".toHttpUrl()
+        val url = "https://$TILE_HOST/tiles/4/11/7.pbf?lang=en".toHttpUrl()
         for (reason in listOf(
             BlockReason.PathNotAllowed.dbValue,
             BlockReason.QueryNotAllowed.dbValue,
@@ -98,14 +101,14 @@ class LogTextTest {
     fun loggedPathWithoutQueryIsThePathOnly() {
         assertEquals(
             "/tiles/4/11/7.pbf",
-            LogText.loggedPath("https://$REGION_HOST/tiles/4/11/7.pbf".toHttpUrl(), emptyList()),
+            LogText.loggedPath("https://$TILE_HOST/tiles/4/11/7.pbf".toHttpUrl(), emptyList()),
         )
     }
 
     @Test
     fun loggedPathIsBoundedEvenWithManyQueryKeys() {
         val query = (1..500).joinToString("&") { "k$it=v" }
-        val url = "https://$REGION_HOST/tiles/4/11/7.pbf?$query".toHttpUrl()
+        val url = "https://$TILE_HOST/tiles/4/11/7.pbf?$query".toHttpUrl()
         val out = LogText.loggedPath(url, emptyList())
         assertTrue(out.length <= LogText.MAX_PATH)
         assertTrue(out.endsWith("…"))

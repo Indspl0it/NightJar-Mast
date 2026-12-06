@@ -5,6 +5,7 @@ import mockwebserver3.MockWebServer
 import okhttp3.Authenticator
 import okhttp3.ConnectionSpec
 import okhttp3.CookieJar
+import okhttp3.Dns
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.TlsVersion
@@ -95,7 +96,7 @@ class DownloaderHttpClientTest {
         assertEquals("bytes=10-", recorded.headers["Range"])
         assertEquals("*/*", recorded.headers["Accept"])
         assertEquals("GET", recorded.method)
-        for (banned in listOf("Cookie", "Authorization", "Referer", "If-Modified-Since")) {
+        for (banned in listOf("Cookie", "Authorization", "Referer", "If-None-Match", "If-Modified-Since")) {
             assertNull(recorded.headers[banned], banned)
         }
     }
@@ -149,8 +150,9 @@ class DownloaderHttpClientTest {
     }
 
     @Test
-    fun productionClientUsesNoProxy() {
+    fun productionClientUsesNoProxyAndTheSystemResolver() {
         assertSame(Proxy.NO_PROXY, DownloaderHttpClient.create().proxy)
+        assertSame(Dns.SYSTEM, DownloaderHttpClient.create().dns)
     }
 
     @Test

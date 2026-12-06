@@ -3,15 +3,13 @@
   <!-- The name of the notification channel for the map download. -->
   <string name="map_download_channel_name">Map download</string>
   <!-- The description of the notification channel for the map download. -->
-  <string name="map_download_channel_description">Shows while NightJar downloads a map region.</string>
+  <string name="map_download_channel_description">Shows while NightJar downloads the offline map for an area.</string>
   <!-- The title of the notification while the map downloads. -->
   <string name="map_download_title">Downloading the map</string>
-  <!-- The line of the notification before the first byte is done. %1$s is the region name. -->
-  <string name="map_download_starting">%1$s: starting</string>
-  <!-- The line of the notification with the progress. %1$s is the region name, %2$d the finished megabytes, %3$d all megabytes. -->
-  <string name="map_download_progress">%1$s: %2$d of %3$d MB</string>
-  <!-- The line of the notification before a region is known. -->
-  <string name="map_download_starting_plain">Starting the download</string>
+  <!-- The line of the notification before the first tile is done. -->
+  <string name="map_download_starting">Starting the download</string>
+  <!-- The line of the notification with the progress. %1$d is the finished tiles, %2$d is all tiles of this area. -->
+  <string name="map_download_progress">%1$d of %2$d tiles</string>
   <!-- The line of the notification while the download waits: no network, a stop of the work, or a failure. -->
-  <string name="map_download_waiting_plain">Waiting to continue the download</string>
+  <string name="map_download_waiting">Waiting to continue the download</string>
 </resources>

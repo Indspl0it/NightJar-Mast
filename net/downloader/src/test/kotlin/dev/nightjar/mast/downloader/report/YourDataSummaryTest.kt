@@ -2,7 +2,7 @@ package dev.nightjar.mast.downloader.report
 
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
-import dev.nightjar.mast.downloader.legacy.LegacyTileBoxes
+import dev.nightjar.mast.downloader.tiles.fetch.TileFetchJob
 import dev.nightjar.mast.store.api.DataPackRow
 import dev.nightjar.mast.store.api.TileBoxRow
 import dev.nightjar.mast.store.api.fake.FakeDataPackDao
@@ -103,7 +103,7 @@ class YourDataSummaryTest {
     @Test
     fun theSummaryFillsInFromTheDevice() = runTest {
         val boxId = packs.insertBox(box())
-        packs.insertPack(pack("tiles_box", LegacyTileBoxes.packKey(boxId), 2, 4_096, installedMs = NOW_MS - 1_000))
+        packs.insertPack(pack("tiles_box", TileFetchJob.packKey(boxId), 2, 4_096, installedMs = NOW_MS - 1_000))
         logs.insert(logRow(daysAgo = 1.0))
 
         reader().summary().test {
@@ -121,7 +121,7 @@ class YourDataSummaryTest {
     @Test
     fun aPackThatIsNotActiveIsNotInstalled() = runTest {
         val boxId = packs.insertBox(box())
-        packs.insertPack(pack("tiles_box", LegacyTileBoxes.packKey(boxId), 1, 100, NOW_MS, state = "rejected"))
+        packs.insertPack(pack("tiles_box", TileFetchJob.packKey(boxId), 1, 100, NOW_MS, state = "rejected"))
 
         reader().summary().test {
             var summary = awaitItem()

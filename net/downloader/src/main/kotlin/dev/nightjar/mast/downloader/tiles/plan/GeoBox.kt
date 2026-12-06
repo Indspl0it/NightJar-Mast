@@ -2,7 +2,7 @@ package dev.nightjar.mast.downloader.tiles.plan
 
 /**
  * A latitude/longitude box in degrees. It does not cross the antimeridian: [west] is never above [east].
- * A box with zero width or height is allowed.
+ * A box with zero width or height is allowed. Snapping makes it larger.
  */
 public data class GeoBox(val south: Double, val west: Double, val north: Double, val east: Double) {
     init {
@@ -22,4 +22,13 @@ public data class GeoBox(val south: Double, val west: Double, val north: Double,
         const val MAX_LAT: Double = 90.0
         const val MAX_LON: Double = 180.0
     }
+}
+
+/** The kind of a stored tile box. [dbValue] is the value of the pack kind column. */
+public enum class BoxKind(public val dbValue: String) {
+    /** A wide box of the 1 degree grid. */
+    TilesBox("tiles_box"),
+
+    /** An area that the app fetched by itself: the 50 km circle of a new place or the tiles of the shown map area. */
+    AutoBox("auto_box"),
 }

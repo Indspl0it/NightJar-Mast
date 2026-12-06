@@ -36,8 +36,8 @@ public enum class LeakKind(public val code: String) {
     /** A latitude or longitude of a location fix of the last 7 days, at 0.1 degree or finer. */
     Location("location"),
 
-    /** A region file request for a region and build that no active region file job has. */
-    RegionNotActive("region_not_active"),
+    /** A map tile that is outside every box of the active tile jobs. */
+    TileOutsideBox("tile_outside_box"),
 
     /** A request text that is too long to check. A text that is not checked is not safe. */
     TextTooLong("text_too_long"),

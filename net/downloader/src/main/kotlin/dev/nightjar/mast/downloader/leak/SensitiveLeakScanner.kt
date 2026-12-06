@@ -9,14 +9,14 @@ import java.util.Locale
 /**
  * The leak scanner for the request auditor. Before a request is sent it checks the path, the query
  * and the header values (all but the fixed `Host` and `User-Agent`) against the current
- * [SensitiveSet] and the active region file jobs:
- * - a region file request must name the region and build of an active region file job;
+ * [SensitiveSet] and the active tile jobs:
+ * - a map tile must lie inside a box of an active tile-box job;
  * - no cell key, and no decimal or hexadecimal token of an identifier, a cell identity or an area
  *   code, may be in the request;
  * - the physical cell identity and the channel number of one cell may not both be in the request;
  * - no latitude or longitude of a recent fix may be in the request at 0.1 degree or finer.
  *
- * Country codes, and the numbers in the region and build of the active job, are allowed tokens. A match
+ * Country codes, and the tile numbers of the active job that holds the tile, are allowed tokens. A match
  * blocks the request with `leak:<kind>`, see [LeakKind]. When there is no current snapshot, or the
  * active jobs cannot be read, the scanner throws, and the auditor blocks the request with
  * `leak_scanner_failed`.
@@ -25,11 +25,11 @@ import java.util.Locale
  */
 public class SensitiveLeakScanner(
     private val values: SensitiveSetSource,
-    private val activeJobs: ActiveRegionJobs,
+    private val activeJobs: ActiveTileJobs,
     allowList: AllowList,
 ) : RequestLeakScanner {
 
-    private val regionFiles = RegionPathCheck(allowList)
+    private val tiles = TileBoxCheck(allowList)
 
     override fun findLeak(request: OutgoingRequestView): LeakFinding? = scan(request)?.finding()
 
@@ -46,10 +46,10 @@ public class SensitiveLeakScanner(
 
         val hits = ArrayList<LeakKind>()
         val allowed = HashSet(set.allowedTokens)
-        when (val region = regionFiles.check(request.host, request.encodedPath, jobs)) {
-            RegionPathCheck.Result.NotRegionFile -> Unit
-            RegionPathCheck.Result.NotActive -> hits += LeakKind.RegionNotActive
-            is RegionPathCheck.Result.Active -> allowed += region.allowedTokens
+        when (val tile = tiles.check(request.host, request.encodedPath, jobs)) {
+            TileBoxCheck.Result.NotTile -> Unit
+            TileBoxCheck.Result.Outside -> hits += LeakKind.TileOutsideBox
+            is TileBoxCheck.Result.Inside -> allowed += tile.allowedTokens
         }
 
         if (texts.any { text -> Tokens.cellKeyCandidates(text).any { it in set.cellKeys } }) hits += LeakKind.CellKey
