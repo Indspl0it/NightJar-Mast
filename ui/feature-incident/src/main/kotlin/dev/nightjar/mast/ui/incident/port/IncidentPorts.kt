@@ -47,6 +47,18 @@ interface IncidentTexts {
      */
     fun primaryAction(type: IncidentType, verdict: Verdict, sim: SimSlot?): IncidentPrimaryAction
 
+    /**
+     * The primary action of an incident that holds the finding [reasons]. A SIM setting incident
+     * has no cell, so it never gets the cell action. A binding that knows the reasons overrides this.
+     * The default ignores them.
+     */
+    fun primaryAction(
+        type: IncidentType,
+        verdict: Verdict,
+        sim: SimSlot?,
+        reasons: Collection<String>,
+    ): IncidentPrimaryAction = primaryAction(type, verdict, sim)
+
     /** The check that [incident] belongs to, or null when no check owns it. */
     fun checkOf(incident: Incident): CheckKind?
 

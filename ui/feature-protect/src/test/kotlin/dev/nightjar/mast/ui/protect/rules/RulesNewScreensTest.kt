@@ -4,13 +4,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.core.api.model.CellKeys
+import dev.nightjar.mast.core.api.model.tower.TowerState
 import dev.nightjar.mast.core.api.read.MapTower
 import dev.nightjar.mast.core.api.read.TimeSpan
 import dev.nightjar.mast.core.api.read.TowerDetail
 import dev.nightjar.mast.core.api.read.TowerFilter
 import dev.nightjar.mast.core.api.read.TowerReader
 import dev.nightjar.mast.core.api.read.TowerRef
-import dev.nightjar.mast.core.api.read.TowerTrust
 import dev.nightjar.mast.ui.design.test.NjScreenshotRule
 import dev.nightjar.mast.ui.protect.R
 import dev.nightjar.mast.ui.protect.rules.untrusted.CellGeneration
@@ -64,8 +64,8 @@ class RulesNewScreensTest {
     private fun golden(name: String, content: @Composable () -> Unit) =
         screenshots.njScreenshot(name, height = 900.dp) { content() }
 
-    private fun tower(key: String, trust: TowerTrust) =
-        MapTower(TowerRef(cellKey = key, netType = NetType.NET_TYPE_GSM, trust = trust))
+    private fun tower(key: String, state: TowerState?) =
+        MapTower(TowerRef(cellKey = key, netType = NetType.NET_TYPE_GSM, state = state))
 
     private class Towers(private val list: Flow<List<MapTower>>) : TowerReader {
         override fun tower(cellKey: String): Flow<TowerDetail?> = flowOf(null)
@@ -107,7 +107,7 @@ class RulesNewScreensTest {
         val gsm = CellKeys.global("gsm", "001", "01", 1L, 11L)
         val lte = CellKeys.global("gsm", "001", "01", 1L, 12L)
         val vm = UntrustedCellsViewModel(
-            Towers(flowOf(listOf(tower(gsm, TowerTrust.UNTRUSTED), tower(lte, TowerTrust.TRUSTED)))),
+            Towers(flowOf(listOf(tower(gsm, TowerState.UNTRUSTED), tower(lte, TowerState.KNOWN)))),
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         val ui = vm.uiState.first { it.available }

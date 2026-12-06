@@ -42,7 +42,13 @@ fun Verdict.wordRes(): Int = when (this) {
  * "Network type", because a note about a downgrade is not a forced downgrade.
  */
 @StringRes
-fun kindRes(type: IncidentType, verdict: Verdict): Int = when (type) {
+fun kindRes(type: IncidentType, verdict: Verdict, simSetting: Boolean = false): Int = when {
+    simSetting -> R.string.incident_kind_suci_clear
+    else -> kindOfType(type, verdict)
+}
+
+@StringRes
+private fun kindOfType(type: IncidentType, verdict: Verdict): Int = when (type) {
     IncidentType.FORCED_2G ->
         if (verdict == Verdict.INFO) R.string.incident_kind_network_type else R.string.incident_kind_forced_2g
     IncidentType.ENCRYPTION_OFF -> R.string.incident_kind_encryption_off
@@ -55,12 +61,18 @@ fun kindRes(type: IncidentType, verdict: Verdict): Int = when (type) {
     IncidentType.MODEM_CRASHED -> R.string.incident_kind_modem_crashed
     IncidentType.SERVICE_DROPPED -> R.string.incident_kind_service_dropped
     IncidentType.DEVICE_INTEGRITY -> R.string.incident_kind_integrity
-    IncidentType.INFO_ONLY -> R.string.incident_kind_info
+    IncidentType.NETWORK_DOWNGRADED -> R.string.incident_kind_network_type
 }
 
 /** The harmless causes of "Can also happen when". Every type has at least one. */
 @ArrayRes
-fun harmlessRes(type: IncidentType, verdict: Verdict): Int = when (type) {
+fun harmlessRes(type: IncidentType, verdict: Verdict, simSetting: Boolean = false): Int = when {
+    simSetting -> R.array.incident_harmless_suci_clear
+    else -> harmlessOfType(type, verdict)
+}
+
+@ArrayRes
+private fun harmlessOfType(type: IncidentType, verdict: Verdict): Int = when (type) {
     IncidentType.FORCED_2G ->
         if (verdict == Verdict.INFO) R.array.incident_harmless_network_type else R.array.incident_harmless_forced_2g
     IncidentType.ENCRYPTION_OFF -> R.array.incident_harmless_encryption_off
@@ -73,7 +85,7 @@ fun harmlessRes(type: IncidentType, verdict: Verdict): Int = when (type) {
     IncidentType.MODEM_CRASHED -> R.array.incident_harmless_modem_crashed
     IncidentType.SERVICE_DROPPED -> R.array.incident_harmless_service_dropped
     IncidentType.DEVICE_INTEGRITY -> R.array.incident_harmless_integrity
-    IncidentType.INFO_ONLY -> R.array.incident_harmless_info
+    IncidentType.NETWORK_DOWNGRADED -> R.array.incident_harmless_network_type
 }
 
 /** The network ramp type of a radio, or null for a type without a ramp colour. */

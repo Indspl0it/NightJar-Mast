@@ -6,7 +6,7 @@ import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.core.api.model.detection.IncidentType
 import dev.nightjar.mast.core.api.model.detection.UserVerdict
 import dev.nightjar.mast.core.api.model.detection.Verdict
-import dev.nightjar.mast.core.api.read.TowerTrust
+import dev.nightjar.mast.core.api.model.tower.TowerState
 import dev.nightjar.mast.ui.design.test.NjScreenshotRule
 import dev.nightjar.mast.ui.incident.detail.IncidentFixtures
 import dev.nightjar.mast.ui.incident.detail.vm.EventSource
@@ -53,7 +53,7 @@ class IncidentScreenshotTest {
         cellId = 5678,
         netType = NetType.NET_TYPE_GSM,
         placeName = "Test Road",
-        trust = TowerTrust.NEW,
+        state = TowerState.NEW,
         latitude = 0.5,
         longitude = 0.5,
         firstSeenMs = start - 60_000L,
@@ -196,6 +196,45 @@ class IncidentScreenshotTest {
     @Test fun worthALookIdentityRate() = golden("incident_worth_a_look", ready(worthALook))
 
     @Test fun note() = golden("incident_note", ready(note))
+
+    /** The SIM sends its identity in clear: a SIM setting, so no request rate, no cell and no cell action. */
+    private val suciClear = note.copy(
+        type = IncidentType.SIM_ID_REQUESTED,
+        reasons = listOf(ReasonItem("Identity sent in clear (null scheme)", ReasonStrength.WEAK, start, "suci_null_scheme")),
+        steps = listOf(StepItem(start, StepKind.EVENT, text = "Identity sent in clear (null scheme)")),
+        cell = null,
+        network = emptyList(),
+        rate = null,
+        primary = null,
+        checkKey = null,
+        simSetting = true,
+    )
+
+    @Test
+    fun suciClearNote() = golden("incident_suci_clear", ready(suciClear), height = 1800)
+
+    @Test
+    fun suciClearWorthALook() = golden(
+        "incident_suci_clear_worth_a_look",
+        ready(suciClear.copy(verdict = Verdict.WORTH_A_LOOK)),
+        height = 1800,
+    )
+
+    @Test
+    fun `a SIM setting incident has its own title and harmless causes`() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        for (verdict in Verdict.entries) {
+            val own = context.getString(kindRes(IncidentType.SIM_ID_REQUESTED, verdict, simSetting = true))
+            val requests = context.getString(kindRes(IncidentType.SIM_ID_REQUESTED, verdict))
+            assertThat(own).isEqualTo("Identity sent in clear")
+            assertThat(own).isNotEqualTo(requests)
+        }
+        val causes = context.resources.getStringArray(harmlessRes(IncidentType.SIM_ID_REQUESTED, Verdict.INFO, simSetting = true))
+        assertThat(causes).isNotEmpty()
+        assertThat(causes.toList()).isNotEqualTo(
+            context.resources.getStringArray(harmlessRes(IncidentType.SIM_ID_REQUESTED, Verdict.INFO)).toList(),
+        )
+    }
 
     @Test
     fun encryptionOffLadder() = golden(

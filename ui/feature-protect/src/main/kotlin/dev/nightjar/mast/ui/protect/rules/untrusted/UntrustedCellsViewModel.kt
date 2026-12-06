@@ -3,10 +3,10 @@ package dev.nightjar.mast.ui.protect.rules.untrusted
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.nightjar.mast.core.api.model.tower.TowerState
 import dev.nightjar.mast.core.api.read.TimeSpan
 import dev.nightjar.mast.core.api.read.TowerFilter
 import dev.nightjar.mast.core.api.read.TowerReader
-import dev.nightjar.mast.core.api.read.TowerTrust
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -67,7 +67,7 @@ class UntrustedCellsViewModel internal constructor(towers: TowerReader?) : ViewM
             UntrustedCellsUiState(
                 loading = false,
                 available = true,
-                cells = list.filter { it.tower.trust == TowerTrust.UNTRUSTED }.map { untrustedCellOf(it.tower.cellKey) },
+                cells = list.filter { it.tower.state == TowerState.UNTRUSTED }.map { untrustedCellOf(it.tower.cellKey) },
             )
         }
         ?.catch { error ->

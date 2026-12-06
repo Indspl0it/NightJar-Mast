@@ -18,7 +18,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import dev.nightjar.mast.core.api.model.detection.Verdict
-import dev.nightjar.mast.core.api.read.TowerTrust
+import dev.nightjar.mast.core.api.model.tower.TowerState
 import dev.nightjar.mast.ui.design.chart.core.ChartLegend
 import dev.nightjar.mast.ui.design.chart.core.ChartMarkLevel
 import dev.nightjar.mast.ui.design.chart.core.ChartSpan
@@ -144,11 +144,14 @@ internal fun stepOf(context: Context, step: StepItem, zone: ZoneId): IncidentSte
 
 /**
  * The network around the incident. An identity request incident shows the request rate of 7 days.
- * Every other incident shows the network type ladder. With no history the section says so.
+ * Every other incident shows the network type ladder. With no history the section says so. A SIM
+ * setting incident (identity sent in clear) shows neither.
  */
 @Composable
 internal fun NetworkSection(state: IncidentUiState.Ready) {
     val detail = state.detail
+    // A SIM setting has no request rate and no network context: the section stays out.
+    if (detail.simSetting) return
     val rate = detail.rate
     if (rate != null) {
         RateSection(detail, rate, state.zone)
@@ -280,7 +283,7 @@ internal fun CellBlock(cell: IncidentCell, untrusted: Boolean, onOpenCell: () ->
             val estimate = cell.uncertaintyM?.toDouble()
             val centre = when {
                 untrusted -> MiniMapCentre.Untrusted
-                cell.trust == TowerTrust.TRUSTED -> MiniMapCentre.Known
+                cell.state == TowerState.KNOWN -> MiniMapCentre.Known
                 else -> MiniMapCentre.New
             }
             MiniMap(
@@ -305,8 +308,9 @@ internal fun CellBlock(cell: IncidentCell, untrusted: Boolean, onOpenCell: () ->
                     )
                     when {
                         untrusted -> NjTag(stringResource(R.string.incident_cell_untrusted))
-                        cell.trust == TowerTrust.NEW -> NjTag(stringResource(R.string.incident_cell_new))
-                        cell.trust == TowerTrust.TRUSTED -> NjTag(stringResource(R.string.incident_cell_known))
+                        cell.state == TowerState.SUSPECT -> NjTag(stringResource(R.string.incident_cell_suspect))
+                        cell.state == TowerState.NEW -> NjTag(stringResource(R.string.incident_cell_new))
+                        cell.state == TowerState.KNOWN -> NjTag(stringResource(R.string.incident_cell_known))
                     }
                     cell.netType?.toChart()?.let { NjNetTypeChip(it) }
                 }

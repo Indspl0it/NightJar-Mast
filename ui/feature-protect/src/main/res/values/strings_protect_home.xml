@@ -42,7 +42,7 @@
     <string name="protect_value_default">Level default</string>
     <string name="protect_value_on">On</string>
     <string name="protect_value_off">Off</string>
-    <string name="protect_value_not_visible">Unseen</string>
+    <string name="protect_value_not_visible">NA</string>
     <string name="protect_value_custom">Custom</string>
     <string name="protect_backup_title">Modem backup</string>
     <string name="protect_backup_last">Last backup %1$s</string>

@@ -126,7 +126,8 @@ private fun ReadyContent(state: IncidentUiState.Ready, actions: IncidentActions,
         NetworkSection(state)
         Signals(state)
         WhyBox(state)
-        CaveatList(items = stringArrayResource(harmlessRes(detail.type, detail.verdict)))
+        CaveatList(items = stringArrayResource(harmlessRes(detail.type, detail.verdict, detail.simSetting)))
+        SimSettingAdvice(state)
         CellSection(state, actions)
         Actions(state, actions)
         TechnicalDetails(state, expanded) { expanded = it }
@@ -143,7 +144,7 @@ private fun stringArrayResource(id: Int): List<String> {
 private fun Header(state: IncidentUiState.Ready) {
     val detail = state.detail
     val context = LocalContext.current
-    val kind = stringResource(kindRes(detail.type, detail.verdict))
+    val kind = stringResource(kindRes(detail.type, detail.verdict, detail.simSetting))
     val first = detail.simIndex?.let { stringResource(R.string.incident_header_sim, it + 1, kind) }
         ?: stringResource(R.string.incident_header_device, kind)
     NjHeaderCard(
@@ -155,6 +156,35 @@ private fun Header(state: IncidentUiState.Ready) {
             rangeLabel(context, detail.startMs, detail.endMs, detail.open, state.nowMs, state.zone),
         ),
     )
+}
+
+/**
+ * The advice of a SIM setting incident: the SIM sends its identity in clear, so only the carrier can
+ * fix it. No cell action applies. Other incidents show nothing here.
+ */
+@Composable
+private fun SimSettingAdvice(state: IncidentUiState.Ready) {
+    if (!state.detail.simSetting) return
+    val colors = NjMastTheme.colors
+    val spacing = NjMastTheme.spacing
+    Row(
+        Modifier.fillMaxWidth().background(colors.surface1, NjMastTheme.shapes.card).padding(spacing.m),
+        horizontalArrangement = Arrangement.spacedBy(spacing.s),
+    ) {
+        NjRowLead("sim_card")
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+            Text(
+                stringResource(R.string.incident_suci_clear_action_title),
+                style = NjMastTheme.type.rowTitle,
+                color = colors.text1,
+            )
+            Text(
+                stringResource(R.string.incident_suci_clear_action_body),
+                style = NjMastTheme.type.rowSub,
+                color = colors.text2,
+            )
+        }
+    }
 }
 
 @Composable

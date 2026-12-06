@@ -35,7 +35,15 @@
     <string name="incident_kind_modem_crashed">Modem restart</string>
     <string name="incident_kind_service_dropped">Service dropped</string>
     <string name="incident_kind_integrity">Phone integrity</string>
-    <string name="incident_kind_info">Information</string>
+    <string name="incident_kind_suci_clear">Identity sent in clear</string>
+
+    <!-- SIM setting incident: the SIM sends its identity in clear. Only the carrier can change it. -->
+    <string name="incident_suci_clear_action_title">Carrier action</string>
+    <string name="incident_suci_clear_action_body">Ask the carrier for a SIM that hides the identity.</string>
+    <string-array name="incident_harmless_suci_clear">
+        <item>Some carriers ship SIMs with ID hiding off.</item>
+        <item>The network does not support ID hiding yet.</item>
+    </string-array>
 
     <!-- Sections -->
     <string name="incident_what_happened">What happened</string>
@@ -62,7 +70,7 @@
     <string name="incident_legend_incident">Alert</string>
     <string name="incident_legend_not_encrypted">Unencrypted</string>
     <string name="incident_legend_change">NightJar change</string>
-    <string name="incident_legend_hatched">Unseen</string>
+    <string name="incident_legend_hatched">NA</string>
     <string name="incident_legend_rate_bin">Identity requests</string>
     <string name="incident_legend_rate_usual">Usual range</string>
 
@@ -76,6 +84,7 @@
     <string name="incident_cell_new">New</string>
     <string name="incident_cell_known">Known</string>
     <string name="incident_cell_untrusted">Untrusted</string>
+    <string name="incident_cell_suspect">Suspect</string>
     <string name="incident_cell_position_km">Position ± %1$s km</string>
     <string name="incident_cell_position_m">Position ± %1$d m</string>
     <string name="incident_cell_position_unknown">Position not visible</string>
@@ -103,7 +112,7 @@
     <string name="incident_sequence_phone_sim">SIM %1$d</string>
     <string name="incident_sequence_phone_device">All SIMs</string>
     <string name="incident_sequence_cell">Cell</string>
-    <string name="incident_sequence_cell_unknown">Unseen</string>
+    <string name="incident_sequence_cell_unknown">NA</string>
     <string name="incident_raw_events">Raw events</string>
     <plurals name="incident_raw_rows">
         <item quantity="one">%1$d row</item>
@@ -194,9 +203,6 @@
     <string-array name="incident_harmless_integrity">
         <item>Update changed the checks.</item>
         <item>Root tool change altered the checks.</item>
-    </string-array>
-    <string-array name="incident_harmless_info">
-        <item>Information only.</item>
     </string-array>
     <string-array name="incident_harmless_network_type">
         <item>Weak 5G coverage indoors.</item>

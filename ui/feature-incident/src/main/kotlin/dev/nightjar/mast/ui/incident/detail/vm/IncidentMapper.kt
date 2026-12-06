@@ -4,6 +4,7 @@ import dev.nightjar.mast.core.api.model.CellKeys
 import dev.nightjar.mast.core.api.model.detection.Finding
 import dev.nightjar.mast.core.api.model.detection.Incident
 import dev.nightjar.mast.core.api.model.detection.IncidentType
+import dev.nightjar.mast.core.api.model.detection.SignalClass
 import dev.nightjar.mast.core.api.model.detection.Verdict
 import dev.nightjar.mast.core.api.model.entity.JournalRecord
 import dev.nightjar.mast.core.api.model.policy.JournalState
@@ -11,11 +12,9 @@ import dev.nightjar.mast.core.api.read.IdentityRateBaseline
 import dev.nightjar.mast.core.api.read.TimeSpan
 import dev.nightjar.mast.core.api.read.TimelineDay
 import dev.nightjar.mast.core.api.read.TowerDetail
-import dev.nightjar.mast.core.api.read.TowerTrust
 import dev.nightjar.mast.ui.incident.port.IncidentPrimaryAction
 import dev.nightjar.mast.ui.incident.port.IncidentTexts
 import nightjar.contract.v1.CellKey
-import nightjar.contract.v1.Confidence
 import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -53,7 +52,7 @@ internal fun Incident.toDetail(inputs: IncidentInputs): IncidentDetail {
         .map {
             ReasonItem(
                 text = reasonLine(it, texts),
-                strength = it.confidence.strength(),
+                strength = it.signalClass.strength(),
                 atMs = it.tsEpochMs,
                 reason = it.reason,
                 cellId = it.cellKey?.cellIdOrNull(),
@@ -65,7 +64,7 @@ internal fun Incident.toDetail(inputs: IncidentInputs): IncidentDetail {
     val change = changeStep(inputs.journal, texts)
     val steps = buildList {
         unique.take(MAX_SIGNAL_STEPS).forEach { finding ->
-            val strong = finding.confidence.strength() == ReasonStrength.STRONG
+            val strong = finding.signalClass.strength() == ReasonStrength.STRONG
             add(
                 StepItem(
                     atMs = finding.tsEpochMs,
@@ -80,14 +79,20 @@ internal fun Incident.toDetail(inputs: IncidentInputs): IncidentDetail {
         change?.let(::add)
         returnStep(network, startEpochMs, endEpochMs, open)?.let(::add)
     }.sortedBy { it.atMs }
-    val cellProto = cells.firstOrNull { CellKeys.fromProto(it) != null }
+    // A SIM that sends its identity in clear is a SIM setting. No cell asked for it, so the screen
+    // shows no request rate, no cell and no "Mark untrusted".
+    val simSetting = isSimSetting(type, unique)
+    val uniqueReasons = unique.map { it.reason }
+    val cellProto = if (simSetting) null else cells.firstOrNull { CellKeys.fromProto(it) != null }
     val cell = cellProto?.let { proto -> cellOf(proto, inputs.tower) }
-    val primary = texts?.let { it.primaryAction(type, verdict, onlySim).toItem(it) }
-        ?: if (texts == null && verdict == Verdict.LIKELY_ATTACK) {
-            PrimaryActionItem(IncidentPrimaryAction.LOCKDOWN_FEATURE, null)
-        } else {
-            null
-        }
+    val primary = (
+        texts?.let { it.primaryAction(type, verdict, onlySim, uniqueReasons).toItem(it) }
+            ?: if (texts == null && verdict == Verdict.LIKELY_ATTACK) {
+                PrimaryActionItem(IncidentPrimaryAction.LOCKDOWN_FEATURE, null)
+            } else {
+                null
+            }
+        )?.takeUnless { simSetting && it.featureId == IncidentPrimaryAction.MARK_UNTRUSTED_FEATURE }
     return IncidentDetail(
         id = id.value,
         type = type,
@@ -108,13 +113,32 @@ internal fun Incident.toDetail(inputs: IncidentInputs): IncidentDetail {
         } else {
             emptyList()
         },
-        rate = if (type == IncidentType.SIM_ID_REQUESTED) inputs.rate?.toHistory(inputs.zone, startEpochMs) else null,
+        rate = if (type == IncidentType.SIM_ID_REQUESTED && !simSetting) {
+            inputs.rate?.toHistory(inputs.zone, startEpochMs)
+        } else {
+            null
+        },
         primary = primary,
         checkKey = texts?.checkOf(this)?.key,
         userVerdict = userVerdict,
         technical = technicalOf(inputs.events, change),
+        simSetting = simSetting,
     )
 }
+
+/**
+ * The finding reason of a SIM that sends its identity in clear. It is the reason key of the SIM
+ * identity analyzer and the same text as the reason of the alert rule card.
+ */
+internal const val SUCI_CLEAR_REASON: String = "suci_null_scheme"
+
+/**
+ * True for an incident of the type SIM identity requested whose only reason is [SUCI_CLEAR_REASON]. An
+ * incident that also holds another reason can be a real identity request, so it keeps the request
+ * screen. An incident with no finding is not a SIM setting.
+ */
+internal fun isSimSetting(type: IncidentType, unique: List<Finding>): Boolean =
+    type == IncidentType.SIM_ID_REQUESTED && unique.isNotEmpty() && unique.all { it.reason == SUCI_CLEAR_REASON }
 
 private fun reasonLine(finding: Finding, texts: IncidentTexts?): String =
     texts?.reasonText(finding)?.takeIf { it.isNotBlank() } ?: plainReason(finding.reason)
@@ -173,7 +197,7 @@ private fun cellOf(proto: CellKey, tower: TowerDetail?): IncidentCell? {
         cellId = cellId,
         netType = tower?.tower?.netType ?: proto.net_type,
         placeName = tower?.tower?.let { it.placeName ?: it.localityName },
-        trust = tower?.tower?.trust ?: TowerTrust.UNKNOWN,
+        state = tower?.tower?.state,
         latitude = record?.lat,
         longitude = record?.lon,
         firstSeenMs = record?.firstSeenMs,
@@ -252,11 +276,15 @@ internal fun IdentityRateBaseline.toHistory(zone: ZoneId, incidentMs: Long): Rat
     return RateHistory(dayStarts, sums.toList(), low, high, incidentBin)
 }
 
-/** The strength of a finding confidence. */
-fun Confidence.strength(): ReasonStrength = when (this) {
-    Confidence.CONFIDENCE_HIGH -> ReasonStrength.STRONG
-    Confidence.CONFIDENCE_MEDIUM -> ReasonStrength.MEDIUM
-    else -> ReasonStrength.WEAK
+/**
+ * The strength label of a finding: its signal class. Never the confidence of the evidence, which
+ * says how well the source is known and not how much the finding counts. A corroboration signal
+ * supports other signals and counts as weak.
+ */
+fun SignalClass.strength(): ReasonStrength = when (this) {
+    SignalClass.STRONG -> ReasonStrength.STRONG
+    SignalClass.MEDIUM -> ReasonStrength.MEDIUM
+    SignalClass.WEAK, SignalClass.CORROBORATION -> ReasonStrength.WEAK
 }
 
 /** A reason as plain words: a code such as `cipher_off` becomes "Cipher off". */

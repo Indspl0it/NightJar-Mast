@@ -4,7 +4,7 @@
     <string name="protect_settings">Settings</string>
     <string name="protect_no_data">Protection data: not visible. NightJar shows it when the protection service starts.</string>
     <string name="protect_shields">Shields</string>
-    <string name="protect_shield_not_available_yet">Unseen</string>
+    <string name="protect_shield_not_available_yet">NA</string>
     <string name="protect_shield_not_on_phone">Absent on this phone</string>
     <string name="protect_shield_block_2g">Block 2G</string>
     <string name="protect_shield_require_encryption">Require encryption</string>
@@ -14,7 +14,7 @@
     <string name="protect_shield_lockdown_on_attack">Lock down on attack</string>
     <string name="protect_rules">Rules</string>
     <string name="protect_rules_places">Places</string>
-    <string name="protect_rules_unknown">Unseen</string>
+    <string name="protect_rules_unknown">NA</string>
     <string name="protect_restore">Restore everything</string>
     <string name="protect_lockdown_active">Lockdown is on</string>
     <string name="protect_notice_not_available">This action is not available. NightJar changed nothing.</string>

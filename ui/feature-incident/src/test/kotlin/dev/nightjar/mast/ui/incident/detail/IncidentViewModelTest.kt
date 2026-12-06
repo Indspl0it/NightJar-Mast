@@ -8,10 +8,15 @@ import dev.nightjar.mast.core.api.model.detection.Finding
 import dev.nightjar.mast.core.api.model.detection.Incident
 import dev.nightjar.mast.core.api.model.detection.IncidentId
 import dev.nightjar.mast.core.api.model.detection.IncidentType
+import dev.nightjar.mast.core.api.model.detection.SignalClass
 import dev.nightjar.mast.core.api.model.detection.UserVerdict
 import dev.nightjar.mast.core.api.model.detection.Verdict
 import dev.nightjar.mast.core.api.read.CheckKind
+import dev.nightjar.mast.core.api.read.HourBand
+import dev.nightjar.mast.core.api.read.HourCount
+import dev.nightjar.mast.core.api.read.IdentityRateBaseline
 import dev.nightjar.mast.core.api.read.IncidentReader
+import dev.nightjar.mast.core.api.read.NormalBand
 import dev.nightjar.mast.core.api.read.TimeSpan
 import dev.nightjar.mast.core.api.store.IncidentStore
 import dev.nightjar.mast.dal.api.plugin.SimSlot
@@ -22,6 +27,7 @@ import dev.nightjar.mast.ui.incident.detail.vm.IncidentUiState
 import dev.nightjar.mast.ui.incident.detail.vm.IncidentViewModel
 import dev.nightjar.mast.ui.incident.detail.vm.ReasonStrength
 import dev.nightjar.mast.ui.incident.detail.vm.SaveState
+import dev.nightjar.mast.ui.incident.detail.vm.StepKind
 import dev.nightjar.mast.ui.incident.detail.vm.toDetail
 import dev.nightjar.mast.ui.incident.port.IncidentCellTrust
 import dev.nightjar.mast.ui.incident.port.IncidentPrimaryAction
@@ -38,6 +44,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import nightjar.contract.v1.Confidence
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -379,6 +386,123 @@ class IncidentViewModelTest {
         val second = IncidentFixtures.incident().copy(sims = setOf(SimSlot(1))).toDetail(inputs)
         assertThat(second.simIndex).isEqualTo(1)
         assertThat(second.actionSimIndex).isEqualTo(1)
+    }
+
+    @Test
+    fun `the strength label of a reason is the signal class and never the confidence`() {
+        val window = TimeSpan(0L, IncidentFixtures.START_MS + 3_600_000L)
+        val inputs = IncidentInputs(null, emptyList(), null, window, null, EventSnapshot.UNAVAILABLE, null, ZoneOffset.UTC)
+        val detail = IncidentFixtures.incident().toDetail(inputs)
+        val byText = detail.reasons.associate { it.text to it.strength }
+        // The strong signal has the lowest confidence of the fixture and must still read Strong.
+        assertThat(byText).containsExactly(
+            "Forced to 2G", ReasonStrength.STRONG,
+            "Cipher off", ReasonStrength.MEDIUM,
+            "New tower", ReasonStrength.WEAK,
+            "No neighbours", ReasonStrength.WEAK,
+        )
+        val lowConfidenceStrong = IncidentFixtures.incident(
+            signals = listOf(
+                IncidentFixtures.finding(
+                    "cipher_off",
+                    Confidence.CONFIDENCE_LOW,
+                    IncidentFixtures.START_MS,
+                    signalClass = SignalClass.STRONG,
+                ),
+                IncidentFixtures.finding(
+                    "new_tower",
+                    Confidence.CONFIDENCE_HIGH,
+                    IncidentFixtures.START_MS + 1_000L,
+                    seq = 2,
+                    signalClass = SignalClass.WEAK,
+                ),
+            ),
+        ).toDetail(inputs)
+        assertThat(lowConfidenceStrong.reasons.map { it.strength })
+            .containsExactly(ReasonStrength.STRONG, ReasonStrength.WEAK).inOrder()
+        // The strong signal is the flagged step, whatever its confidence.
+        assertThat(lowConfidenceStrong.steps.filter { it.kind == StepKind.FLAGGED }.map { it.reason })
+            .containsExactly("cipher_off")
+    }
+
+    private fun suciFinding(reason: String = "suci_null_scheme", atMs: Long = IncidentFixtures.START_MS) =
+        IncidentFixtures.finding(
+            reason,
+            Confidence.CONFIDENCE_MEDIUM,
+            atMs,
+            type = IncidentType.SIM_ID_REQUESTED,
+            signalClass = SignalClass.WEAK,
+        )
+
+    private fun rateBaseline(): IdentityRateBaseline {
+        val band = (0 until 24).map { HourBand(it, NormalBand(0.0, 1.0)) }
+        val midnight = IncidentFixtures.START_MS - IncidentFixtures.START_MS % 86_400_000L
+        val first = midnight - 6 * 86_400_000L
+        val hours = (0 until 168).map { HourCount(first + it * 3_600_000L, 1) }
+        return IdentityRateBaseline(SimSlot(0), band, hours, learningDays = 3, learning = false)
+    }
+
+    @Test
+    fun `an identity sent in clear is a SIM setting with no request rate, no cell and no mark untrusted`() {
+        val window = TimeSpan(0L, IncidentFixtures.START_MS + 3_600_000L)
+        val inputs = IncidentInputs(
+            null, emptyList(), null, window, rateBaseline(), EventSnapshot.UNAVAILABLE, FakeTexts(), ZoneOffset.UTC,
+        )
+        val incident = IncidentFixtures.incident(
+            type = IncidentType.SIM_ID_REQUESTED,
+            verdict = Verdict.WORTH_A_LOOK,
+            signals = listOf(suciFinding()),
+        )
+
+        val detail = incident.toDetail(inputs)
+
+        assertThat(detail.simSetting).isTrue()
+        assertThat(detail.rate).isNull()
+        assertThat(detail.cell).isNull()
+        // The port gives Mark untrusted for Suspicious. A SIM setting has no cell to mark.
+        assertThat(detail.primary).isNull()
+        assertThat(detail.reasons.map { it.reason }).containsExactly("suci_null_scheme")
+    }
+
+    @Test
+    fun `an identity request incident keeps its request rate, its cell and mark untrusted`() {
+        val window = TimeSpan(0L, IncidentFixtures.START_MS + 3_600_000L)
+        val inputs = IncidentInputs(
+            null, emptyList(), null, window, rateBaseline(), EventSnapshot.UNAVAILABLE, FakeTexts(), ZoneOffset.UTC,
+        )
+        val real = IncidentFixtures.incident(
+            type = IncidentType.SIM_ID_REQUESTED,
+            verdict = Verdict.WORTH_A_LOOK,
+            signals = listOf(suciFinding("identity_requested")),
+        ).toDetail(inputs)
+        val mixed = IncidentFixtures.incident(
+            type = IncidentType.SIM_ID_REQUESTED,
+            verdict = Verdict.WORTH_A_LOOK,
+            signals = listOf(suciFinding(), suciFinding("identity_requested", IncidentFixtures.START_MS + 1_000L)),
+        ).toDetail(inputs)
+        val otherType = IncidentFixtures.incident(
+            type = IncidentType.FORCED_2G,
+            verdict = Verdict.WORTH_A_LOOK,
+            signals = listOf(suciFinding()),
+        ).toDetail(inputs)
+
+        for (detail in listOf(real, mixed)) {
+            assertThat(detail.simSetting).isFalse()
+            assertThat(detail.rate).isNotNull()
+            assertThat(detail.cell).isNotNull()
+            assertThat(detail.primary?.featureId).isEqualTo(IncidentPrimaryAction.MARK_UNTRUSTED_FEATURE)
+        }
+        assertThat(otherType.simSetting).isFalse()
+    }
+
+    @Test
+    fun `an incident with no finding is not a SIM setting`() {
+        val window = TimeSpan(0L, IncidentFixtures.START_MS + 3_600_000L)
+        val inputs = IncidentInputs(null, emptyList(), null, window, null, EventSnapshot.UNAVAILABLE, null, ZoneOffset.UTC)
+
+        val detail = IncidentFixtures.incident(type = IncidentType.SIM_ID_REQUESTED, signals = emptyList()).toDetail(inputs)
+
+        assertThat(detail.simSetting).isFalse()
     }
 
     @Test

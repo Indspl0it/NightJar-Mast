@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 import dev.nightjar.mast.core.api.model.detection.IncidentType
 import dev.nightjar.mast.core.api.model.detection.UserVerdict
 import dev.nightjar.mast.core.api.model.detection.Verdict
-import dev.nightjar.mast.core.api.read.TowerTrust
+import dev.nightjar.mast.core.api.model.tower.TowerState
 import nightjar.contract.v1.NetType
 import java.time.ZoneId
 
@@ -62,7 +62,8 @@ data class StepItem(
  *
  * @property cellKey the canonical cell key.
  * @property cellId the cell ID of the serving cell. The screen has a cell section only with one.
- * @property trust how far this phone trusts the cell. [TowerTrust.UNTRUSTED] means the user marked it.
+ * @property state the state of the cell in the list of known towers, or null when the phone has no state
+ *   for it. [TowerState.UNTRUSTED] means the user or the app marked it.
  * @property uncertaintyM the radius of the position estimate in metres, or null.
  */
 @Immutable
@@ -71,7 +72,7 @@ data class IncidentCell(
     val cellId: Long,
     val netType: NetType?,
     val placeName: String?,
-    val trust: TowerTrust,
+    val state: TowerState?,
     val latitude: Double?,
     val longitude: Double?,
     val firstSeenMs: Long?,
@@ -195,6 +196,11 @@ data class IncidentDetail(
     val checkKey: String?,
     val userVerdict: UserVerdict,
     val technical: TechnicalDetails,
+    /**
+     * True for an incident that is a SIM setting, not an event of a cell: the SIM sends its identity
+     * in clear. It has its own title and advice, no request rate, no cell and no cell action.
+     */
+    val simSetting: Boolean = false,
 )
 
 /** What happened to a user choice on the screen. */
@@ -236,6 +242,6 @@ sealed interface IncidentUiState {
 
         /** True while the cell of the incident is marked untrusted. */
         val cellUntrusted: Boolean
-            get() = trustChoice ?: (detail.cell?.trust == TowerTrust.UNTRUSTED)
+            get() = trustChoice ?: (detail.cell?.state == TowerState.UNTRUSTED)
     }
 }
