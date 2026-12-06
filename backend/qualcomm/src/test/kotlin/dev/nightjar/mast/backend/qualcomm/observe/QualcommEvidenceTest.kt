@@ -148,7 +148,7 @@ class QualcommEvidenceTest {
         assertEquals(AvailabilityStatus.UNVERIFIED, open.getValue(QualcommEvidence.NAS_AUTH).status)
         assertEquals(AvailabilityStatus.AVAILABLE, open.getValue(QualcommEvidence.MODEM_REMOTEPROC).status)
         assertEquals(AvailabilityStatus.UNAVAILABLE, closed.getValue(QualcommEvidence.NAS_AUTH).status)
-        assertEquals(AvailabilityStatus.UNVERIFIED, closed.getValue(QualcommEvidence.EGRESS_NFLOG).status)
+        assertEquals(AvailabilityStatus.UNVERIFIED, closed.getValue(QualcommEvidence.AUDIT_MODEM_CLIENTS).status)
     }
 
     @Test

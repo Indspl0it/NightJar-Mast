@@ -113,7 +113,7 @@ interface BridgeRequests {
         BridgeReply.NotSent(BridgeReplyReasons.UNSUPPORTED)
 
     /**
-     * Sends one boot module request (an overlay, a downloader firewall grant or a module action)
+     * Sends one boot module request (an overlay or a module action)
      * and waits for its `ModuleResult`. The client sets the request ID. It goes out only after the
      * complete set-up. [BridgeReply.Unknown] means the outcome is unknown.
      *

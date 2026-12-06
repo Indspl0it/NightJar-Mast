@@ -57,7 +57,6 @@ internal object QualcommEvidence {
     val META_UMID: CapabilityId = CapabilityId("obs.meta.umid")
     val MODEM_BUILD: CapabilityId = CapabilityId("obs.modem.build")
     val MODEM_DEVCOREDUMP: CapabilityId = CapabilityId("obs.modem.devcoredump")
-    val EGRESS_NFLOG: CapabilityId = CapabilityId("obs.egress.nflog")
     val AUDIT_MODEM_CLIENTS: CapabilityId = CapabilityId("obs.audit.modem_clients")
 
     /** Proved by the bridge `Health` frame, not by events. */
@@ -72,7 +71,7 @@ internal object QualcommEvidence {
         GSM_CIPHER_STATE, RRC_SECURITY_MODE, RRC_REDIRECT, RRC_UE_CAPABILITY_ENQUIRY, RRC_UE_INFO_REQUEST,
         RRC_MEASUREMENT_CONFIG, RRC_MDT_CONFIG, RRC_INACTIVE, RRC_RLF, RRC_HANDOVER, PAGING_IDENTITY,
         SIB_CONTENT, SIB_CHANGE_RATE, LOC_CP_REQUEST, SIM_FILES, SIM_SUCI_PROFILE,
-        META_UMID, MODEM_BUILD, MODEM_DEVCOREDUMP, EGRESS_NFLOG, AUDIT_MODEM_CLIENTS,
+        META_UMID, MODEM_BUILD, MODEM_DEVCOREDUMP, AUDIT_MODEM_CLIENTS,
     )
 
     /** Every capability that the bridge status frame can prove. */
@@ -126,7 +125,6 @@ internal object QualcommEvidence {
         event.encrypted_log_meta?.let { meta -> if (meta.umid != null) out += META_UMID }
         if (event.modem_build_info != null) out += MODEM_BUILD
         event.modem_crash?.let { crash -> if (crash.devcoredump) out += MODEM_DEVCOREDUMP }
-        if (event.egress_observed != null) out += EGRESS_NFLOG
         if (event.modem_client_seen != null) out += AUDIT_MODEM_CLIENTS
         if (event.nssai_observed != null) out += NAS_NSSAI
         if (event.ursp_updated != null) out += NAS_URSP

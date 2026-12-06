@@ -1641,7 +1641,7 @@ class BridgeClient(
         /** The message version of every snapshot message that this client sends. */
         const val SNAPSHOT_VERSION = 1
 
-        /** Module requests: overlay writes and downloader grants, a few at a time. */
+        /** Module requests: overlay writes and module actions, a few at a time. */
         const val MAX_PENDING_MODULE = 8
         const val DEFAULT_MODULE_TIMEOUT_MS = 15_000L
 

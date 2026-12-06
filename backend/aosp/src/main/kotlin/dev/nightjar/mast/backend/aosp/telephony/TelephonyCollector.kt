@@ -35,6 +35,8 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+import nightjar.contract.v1.CellObserved
+import nightjar.contract.v1.NetType
 import nightjar.contract.v1.NormalizedEvent
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -128,6 +130,16 @@ public class TelephonyCollector internal constructor(
     @Volatile private var subscriptionListenerLost: Boolean = false
     private val seenTimingAdvance = AtomicBoolean(false)
     private val seenBandwidth = AtomicBoolean(false)
+
+    /**
+     * The network type families (see [neighbourFamily]) for which a cell report held at least one
+     * neighbour. The framework reports neighbours for some network types only (for example LTE but
+     * not NR on some phones), so an empty list proves nothing until a neighbour was seen on that type.
+     */
+    private val neighbourFamiliesSeen: MutableSet<NetType> = ConcurrentHashMap.newKeySet()
+
+    /** The network type family of the last serving cell report of each SIM slot. */
+    private val servingFamilyBySlot = ConcurrentHashMap<Int, NetType>()
     private val mutableStatus = MutableStateFlow(Status(State.STOPPED))
 
     /** The current [Status]. */
@@ -147,7 +159,7 @@ public class TelephonyCollector internal constructor(
         val cellsReadable = access.phoneState && access.fineLocation
         return mapOf(
             SERVING_CELL to availability(SERVING_CELL, access.telephony, cellsReadable, confirmed = true),
-            NEIGHBOUR_CELLS to availability(NEIGHBOUR_CELLS, access.telephony, cellsReadable, confirmed = true),
+            NEIGHBOUR_CELLS to availability(NEIGHBOUR_CELLS, access.telephony, cellsReadable, neighboursConfirmed()),
             SIGNAL to availability(SIGNAL, access.telephony, access.phoneState, confirmed = true),
             TIMING_ADVANCE to availability(TIMING_ADVANCE, access.telephony, cellsReadable, seenTimingAdvance.get()),
             BANDWIDTH to availability(BANDWIDTH, access.telephony, cellsReadable, seenBandwidth.get()),
@@ -203,6 +215,7 @@ public class TelephonyCollector internal constructor(
         } finally {
             for (run in runs.values) run.job?.cancel()
             runs.clear()
+            servingFamilyBySlot.clear()
             collecting = false
             mutableStatus.value = Status(State.STOPPED)
             active.set(false)
@@ -258,6 +271,7 @@ public class TelephonyCollector internal constructor(
      */
     private suspend fun stopRuns(predicate: (Map.Entry<Int, SimRun>) -> Boolean) {
         val stopped = ArrayList<Job>()
+        val stoppedSlots = ArrayList<Int>()
         val iterator = runs.entries.iterator()
         while (iterator.hasNext()) {
             val entry = iterator.next()
@@ -267,9 +281,15 @@ public class TelephonyCollector internal constructor(
                     stopped += job
                 }
                 iterator.remove()
+                stoppedSlots += entry.value.slot
             }
         }
         stopped.joinAll()
+        // A stopped SIM no longer serves: its last network type family proves nothing. Removed after
+        // the join, so a report that was still in flight cannot write it back.
+        for (slot in stoppedSlots) {
+            if (runs.values.none { it.slot == slot }) servingFamilyBySlot.remove(slot)
+        }
     }
 
     private suspend fun watchSim(scope: ProducerScope<NormalizedEvent>, subscription: ActiveSubscription, run: SimRun) {
@@ -358,6 +378,7 @@ public class TelephonyCollector internal constructor(
             event.cell_observed?.let { cell ->
                 if (cell.timing_advance != null) seenTimingAdvance.set(true)
                 if (cell.bandwidth_khz != null) seenBandwidth.set(true)
+                noteServingCell(run.slot, cell)
             }
             // A stopped SIM sends nothing more, even when the channel has room.
             currentCoroutineContext().ensureActive()
@@ -439,6 +460,30 @@ public class TelephonyCollector internal constructor(
         }
     }
 
+    /**
+     * Records the serving network type family of [slot] and, when the serving cell report held
+     * neighbours, that this family delivers neighbours. Neighbour cells themselves say nothing
+     * about the serving family (an LTE anchor next to an NR cell), so only the serving record counts.
+     */
+    private fun noteServingCell(slot: Int, cell: CellObserved) {
+        if (!cell.serving) return
+        val family = neighbourFamily(cell.cell?.net_type ?: return) ?: return
+        servingFamilyBySlot[slot] = family
+        if (cell.neighbour_count > 0) neighbourFamiliesSeen.add(family)
+    }
+
+    /**
+     * True when at least one SIM now serves on a network type family for which a neighbour was
+     * seen. False before any cell report, and on a family that never delivered a neighbour: the
+     * claim stays unverified, so an analyzer that needs neighbours does not read an empty list as
+     * "no neighbours".
+     */
+    private fun neighboursConfirmed(): Boolean =
+        servingFamilyBySlot.values.any { it in neighbourFamiliesSeen }
+
+    /** The network type families for which a neighbour was seen. */
+    internal fun neighbourFamiliesSeen(): Set<NetType> = neighbourFamiliesSeen.toSet()
+
     private fun availability(
         capability: CapabilityId,
         telephony: Boolean,
@@ -499,6 +544,18 @@ public class TelephonyCollector internal constructor(
         /** The capabilities that this collector supplies. */
         public val CAPABILITIES: Set<CapabilityId> =
             setOf(SERVING_CELL, NEIGHBOUR_CELLS, SIGNAL, TIMING_ADVANCE, BANDWIDTH, NET_TYPE, REGISTRATION, NTN_CELL)
+
+        /**
+         * The family of a serving cell network type for the neighbour claim. Standalone and
+         * non-standalone NR are one family. Types that have no neighbour list (none, wireless
+         * LAN, unknown) have no family.
+         */
+        internal fun neighbourFamily(type: NetType): NetType? = when (type) {
+            NetType.NET_TYPE_NR_NSA, NetType.NET_TYPE_NR_SA -> NetType.NET_TYPE_NR_SA
+            NetType.NET_TYPE_GSM, NetType.NET_TYPE_UMTS, NetType.NET_TYPE_LTE,
+            NetType.NET_TYPE_NTN_NB_IOT, NetType.NET_TYPE_NTN_NR -> type
+            NetType.NET_TYPE_UNSPECIFIED, NetType.NET_TYPE_IWLAN, NetType.NET_TYPE_NONE -> null
+        }
 
         /** More slots than any phone has. Guards against a broken slot index. */
         internal const val MAX_SLOTS: Int = 8

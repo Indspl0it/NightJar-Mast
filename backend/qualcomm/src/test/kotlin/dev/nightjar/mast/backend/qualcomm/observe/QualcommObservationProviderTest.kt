@@ -25,6 +25,7 @@ import nightjar.contract.v1.DecoderStats
 import nightjar.contract.v1.Health
 import nightjar.contract.v1.NormalizedEvent
 import nightjar.contract.v1.Source
+import nightjar.contract.v1.SuciProvisioning
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -79,6 +80,85 @@ class QualcommObservationProviderTest {
         return got
     }
 
+    private fun suciEvent(seq: Long) = event(seq).copy(
+        suci_provisioning = SuciProvisioning(scheme_id = 1, hn_key_present = true, hn_key_id = 1),
+    )
+
+    @Test
+    fun theFirstSimSettingsReadIsSentAgainOnceAfterAProbeReportsItsCapability() = runTest {
+        val provider = provider()
+        val got = collect(provider)
+        provider.start(baseline)
+        link.health.value = up()
+        val first = suciEvent(1)
+        link.channel.trySend(first)
+        testScheduler.runCurrent()
+        // The next event, before a probe reported the capability, brings no replay.
+        link.channel.trySend(event(2))
+        testScheduler.runCurrent()
+        assertEquals(listOf(1L, 2L), got.map { it.seq })
+
+        val result = provider.probe(ctx())
+        assertEquals(AvailabilityStatus.AVAILABLE, result.getValue(QualcommEvidence.SIM_SUCI_PROFILE).status)
+        link.channel.trySend(event(3))
+        testScheduler.runCurrent()
+        // The kept read comes again, unchanged, before the event that follows the probe.
+        assertEquals(listOf(1L, 2L, 1L, 3L), got.map { it.seq })
+        assertEquals(first, got[2])
+
+        // Once only: a later probe and a later event bring no second replay.
+        provider.probe(ctx())
+        link.channel.trySend(event(4))
+        testScheduler.runCurrent()
+        assertEquals(listOf(1L, 2L, 1L, 3L, 4L), got.map { it.seq })
+    }
+
+    @Test
+    fun aSimSettingsReadWithStoredEvidenceIsNotSentAgain() = runTest {
+        val stored = EvidenceRecord("build-1", setOf(QualcommEvidence.SIM_SUCI_PROFILE))
+        val store = object : QualcommEvidenceStore {
+            override fun load(): EvidenceRecord = stored
+
+            override fun save(record: EvidenceRecord) = Unit
+        }
+        val provider = QualcommObservationProvider(link, backgroundScope, store)
+        val got = collect(provider)
+        provider.start(baseline)
+        link.health.value = up()
+        link.channel.trySend(suciEvent(1))
+        testScheduler.runCurrent()
+        provider.probe(ctx())
+        link.channel.trySend(event(2))
+        testScheduler.runCurrent()
+        assertEquals(listOf(1L, 2L), got.map { it.seq })
+    }
+
+    @Test
+    fun storedEvidenceWithoutAModemBuildProvesNothingAfterARestart() = runTest {
+        val stored = EvidenceRecord("", setOf(QualcommEvidence.NAS_IDENTITY_REQUEST, QualcommEvidence.SIM_SUCI_PROFILE))
+        val store = object : QualcommEvidenceStore {
+            override fun load(): EvidenceRecord = stored
+
+            override fun save(record: EvidenceRecord) = Unit
+        }
+        val provider = QualcommObservationProvider(link, backgroundScope, store)
+
+        assertEquals(emptySet<CapabilityId>(), provider.provenCapabilities())
+    }
+
+    @Test
+    fun storedEvidenceWithAModemBuildStillProvesItsCapabilities() = runTest {
+        val stored = EvidenceRecord("build-1", setOf(QualcommEvidence.NAS_IDENTITY_REQUEST))
+        val store = object : QualcommEvidenceStore {
+            override fun load(): EvidenceRecord = stored
+
+            override fun save(record: EvidenceRecord) = Unit
+        }
+        val provider = QualcommObservationProvider(link, backgroundScope, store)
+
+        assertEquals(setOf(QualcommEvidence.NAS_IDENTITY_REQUEST), provider.provenCapabilities())
+    }
+
     @Test
     fun decoderCountersProveTheDecodedLogAndProvidesListsOnlyIt() = runTest {
         link.health.value = up(Health(transports = listOf("diag"), decoder = DecoderStats(f3_total = 40, meta_total = 0)))
@@ -109,7 +189,7 @@ class QualcommObservationProviderTest {
         val result = provider().probe(ctx())
 
         val logSources = QualcommCapabilities.ALL + QualcommEvidence.EVENT_PROVEN -
-            setOf(QualcommEvidence.EGRESS_NFLOG, QualcommEvidence.AUDIT_MODEM_CLIENTS)
+            setOf(QualcommEvidence.AUDIT_MODEM_CLIENTS)
         assertEquals(setOf(AvailabilityStatus.UNAVAILABLE), logSources.map { result.getValue(it).status }.toSet())
     }
 

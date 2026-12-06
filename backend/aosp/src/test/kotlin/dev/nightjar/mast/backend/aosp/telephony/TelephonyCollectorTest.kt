@@ -1,5 +1,6 @@
 package dev.nightjar.mast.backend.aosp.telephony
 
+import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import dev.nightjar.mast.dal.api.capability.AvailabilityStatus
 import kotlinx.coroutines.flow.emptyFlow
@@ -7,11 +8,14 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import nightjar.contract.v1.NetType
 import nightjar.contract.v1.NetTypeChanged
+import nightjar.contract.v1.NormalizedEvent
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class TelephonyCollectorTest {
@@ -398,14 +402,14 @@ class TelephonyCollectorTest {
         assertEquals(TelephonyCollector.CAPABILITIES, probe.keys)
         for (id in listOf(
             TelephonyCollector.SERVING_CELL,
-            TelephonyCollector.NEIGHBOUR_CELLS,
             TelephonyCollector.SIGNAL,
             TelephonyCollector.NET_TYPE,
             TelephonyCollector.REGISTRATION,
         )) {
             assertEquals(AvailabilityStatus.AVAILABLE, probe.getValue(id).status, id.value)
         }
-        // Not seen yet, so not claimed.
+        // Not seen yet, so not claimed. An empty neighbour list proves nothing before a neighbour was seen.
+        assertEquals(AvailabilityStatus.UNVERIFIED, probe.getValue(TelephonyCollector.NEIGHBOUR_CELLS).status)
         assertEquals(AvailabilityStatus.UNVERIFIED, probe.getValue(TelephonyCollector.TIMING_ADVANCE).status)
         assertEquals(AvailabilityStatus.UNVERIFIED, probe.getValue(TelephonyCollector.BANDWIDTH).status)
         // The framework names the satellite cell, but no satellite ID and no timing advance.
@@ -472,6 +476,103 @@ class TelephonyCollectorTest {
         val probe = collector.probe()
         assertEquals(AvailabilityStatus.AVAILABLE, probe.getValue(TelephonyCollector.TIMING_ADVANCE).status)
         assertEquals(AvailabilityStatus.AVAILABLE, probe.getValue(TelephonyCollector.BANDWIDTH).status)
+    }
+
+    private suspend fun ReceiveTurbine<NormalizedEvent>.awaitServingCell(): NormalizedEvent {
+        while (true) {
+            val event = awaitItem()
+            if (event.cell_observed?.serving == true) return event
+        }
+    }
+
+    private fun lteNeighbour(pci: Int = 202): RawCell.Lte =
+        lteCell(registered = false, connection = ConnectionStatus.NONE, pci = pci)
+
+    private fun nrNeighbour(pci: Int = 303): RawCell.Nr =
+        nrCell(registered = false, connection = ConnectionStatus.NONE, pci = pci)
+
+    @Test
+    fun anNrCellWithoutNeighboursNeverConfirmsTheNeighbourClaim() = runTest {
+        val source = FakeTelephonySource(subscriptions = SubscriptionsRead.Active(listOf(ActiveSubscription(3, 0))))
+        val collector = collector(source)
+
+        collector.events().test {
+            testScheduler.runCurrent()
+            source.send(3, TelephonyUpdate.Cells(listOf(nrCell())))
+            awaitServingCell()
+
+            // The framework gave no neighbour list on NR. That proves nothing, so the claim stays unverified.
+            val probe = collector.probe()
+            assertEquals(AvailabilityStatus.UNVERIFIED, probe.getValue(TelephonyCollector.NEIGHBOUR_CELLS).status)
+            assertEquals(AvailabilityStatus.AVAILABLE, probe.getValue(TelephonyCollector.SERVING_CELL).status)
+            assertTrue(collector.neighbourFamiliesSeen().isEmpty())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun theNeighbourClaimFollowsTheNetworkTypeOfTheServingCell() = runTest {
+        val source = FakeTelephonySource(subscriptions = SubscriptionsRead.Active(listOf(ActiveSubscription(3, 0))))
+        val collector = collector(source)
+
+        collector.events().test {
+            testScheduler.runCurrent()
+            // LTE with a neighbour: confirmed on LTE.
+            source.send(3, TelephonyUpdate.Cells(listOf(lteCell(), lteNeighbour())))
+            awaitServingCell()
+            assertEquals(AvailabilityStatus.AVAILABLE, collector.probe().getValue(TelephonyCollector.NEIGHBOUR_CELLS).status)
+
+            // The phone moves to NR, which never gave a neighbour: not confirmed again.
+            source.send(3, TelephonyUpdate.Cells(listOf(nrCell())))
+            awaitServingCell()
+            assertEquals(AvailabilityStatus.UNVERIFIED, collector.probe().getValue(TelephonyCollector.NEIGHBOUR_CELLS).status)
+
+            // Back on LTE: the earlier proof holds.
+            source.send(3, TelephonyUpdate.Cells(listOf(lteCell(ci = 512, pci = 150))))
+            awaitServingCell()
+            assertEquals(AvailabilityStatus.AVAILABLE, collector.probe().getValue(TelephonyCollector.NEIGHBOUR_CELLS).status)
+
+            // A neighbour on NR confirms NR too.
+            source.send(3, TelephonyUpdate.Cells(listOf(nrCell(pci = 700), nrNeighbour())))
+            awaitServingCell()
+            assertEquals(AvailabilityStatus.AVAILABLE, collector.probe().getValue(TelephonyCollector.NEIGHBOUR_CELLS).status)
+            assertEquals(
+                setOf(NetType.NET_TYPE_LTE, NetType.NET_TYPE_NR_SA),
+                collector.neighbourFamiliesSeen(),
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aSimThatStopsNoLongerConfirmsTheNeighbourClaim() = runTest {
+        val source = FakeTelephonySource(subscriptions = SubscriptionsRead.Active(listOf(ActiveSubscription(3, 0))))
+        val collector = collector(source)
+
+        collector.events().test {
+            testScheduler.runCurrent()
+            source.send(3, TelephonyUpdate.Cells(listOf(lteCell(), lteNeighbour())))
+            awaitServingCell()
+            assertEquals(AvailabilityStatus.AVAILABLE, collector.probe().getValue(TelephonyCollector.NEIGHBOUR_CELLS).status)
+
+            source.subscriptions = SubscriptionsRead.Active(emptyList())
+            source.subscriptionTriggers.tryEmit(Unit)
+            testScheduler.runCurrent()
+
+            assertEquals(AvailabilityStatus.UNVERIFIED, collector.probe().getValue(TelephonyCollector.NEIGHBOUR_CELLS).status)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun neighbourFamilyJoinsNrNonStandaloneAndStandaloneAndSkipsTypesWithoutNeighbourLists() {
+        assertEquals(NetType.NET_TYPE_NR_SA, TelephonyCollector.neighbourFamily(NetType.NET_TYPE_NR_NSA))
+        assertEquals(NetType.NET_TYPE_NR_SA, TelephonyCollector.neighbourFamily(NetType.NET_TYPE_NR_SA))
+        assertEquals(NetType.NET_TYPE_LTE, TelephonyCollector.neighbourFamily(NetType.NET_TYPE_LTE))
+        assertEquals(NetType.NET_TYPE_GSM, TelephonyCollector.neighbourFamily(NetType.NET_TYPE_GSM))
+        assertNull(TelephonyCollector.neighbourFamily(NetType.NET_TYPE_IWLAN))
+        assertNull(TelephonyCollector.neighbourFamily(NetType.NET_TYPE_NONE))
+        assertNull(TelephonyCollector.neighbourFamily(NetType.NET_TYPE_UNSPECIFIED))
     }
 
     @Test

@@ -184,8 +184,15 @@ internal class AndroidFrameworkInputs(
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun ims(): Flow<NormalizedEvent> {
-        if (!granted(PERMISSION_READ_PRECISE_PHONE_STATE)) return probeOnly()
+        if (!granted(PERMISSION_READ_PRECISE_PHONE_STATE)) {
+            // The cause of a silent IMS input on a phone where the boot module is not installed
+            // (the module makes the app a privileged app, which is the only way to hold the
+            // permission). The line is the evidence for the limit that the capability shows.
+            NjLog.i(TAG, "The IMS registration gives no events: the precise phone state permission is not granted.")
+            return probeOnly()
+        }
         return activeSubscriptions().flatMapLatest { subs ->
+            NjLog.i(TAG, "The IMS registration callbacks start for ${subs.size} active SIMs.")
             merge(*subs.map { (subId, slot) -> imsOf(subId, slot) }.toTypedArray())
         }
     }

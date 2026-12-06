@@ -165,7 +165,7 @@ internal fun detailedAvailability(
 
 /** Detailed capabilities whose events do not come over the modem log transport. */
 private val NOT_ON_LOG_TRANSPORT: Set<CapabilityId> =
-    setOf(QualcommEvidence.EGRESS_NFLOG, QualcommEvidence.AUDIT_MODEM_CLIENTS)
+    setOf(QualcommEvidence.AUDIT_MODEM_CLIENTS)
 
 private fun probed(capability: CapabilityId, status: AvailabilityStatus): Availability = Availability(
     status = status,

@@ -47,7 +47,10 @@ import java.util.concurrent.atomic.AtomicReference
  * log packets on tier T2, QMI indications) and the client's gap markers.
  *
  * The bridge does all vendor decoding. This provider changes no event: each bridge event gives
- * exactly one published event, in bridge order. The bus keeps the order per SIM.
+ * exactly one published event, in bridge order. The bus keeps the order per SIM. One exception:
+ * the first SIM settings read of a phone proves the capability that the analyzers of it wait for,
+ * so they miss it. The provider sends the kept reads once more, unchanged, at the first event
+ * after a probe reports that capability.
  *
  * Probe: from the bridge status (log transport open, decoder counters, modem state, API level
  * refusal) and the sources of the events seen. [provides] lists exactly the capabilities that the
@@ -91,6 +94,18 @@ public class QualcommObservationProvider internal constructor(
     private val sessionProven: MutableSet<CapabilityId> = ConcurrentHashMap.newKeySet()
     private val evidenceLock = Any()
     private val evidenceSaves = Mutex()
+
+    /**
+     * The last SIM settings read (a `SuciProvisioning` event) of each SIM index. It holds no
+     * identifier: the protection scheme and the key number only.
+     */
+    private val lastSuci = ConcurrentHashMap<Int, NormalizedEvent>()
+
+    /** Set at the first proof of the SIM settings capability. A probe turns it into a pending replay. */
+    private val suciReplayArmed = AtomicBoolean(false)
+
+    /** Set when a probe reported the capability after the first proof. The next event sends the reads again. */
+    private val suciReplayPending = AtomicBoolean(false)
 
     /** The stored evidence and this session's proofs. Guarded by [evidenceLock]. */
     private var evidenceRecord: EvidenceRecord? = null
@@ -139,6 +154,13 @@ public class QualcommObservationProvider internal constructor(
         val result = LinkedHashMap<CapabilityId, Availability>(base)
         result.putAll(detailedAvailability(settled, proven, base))
         lastProbe.set(result)
+        // The probe now reports the SIM settings capability that the first read proved. The next
+        // event that passes sends the kept reads again, after the analyzers that wait for it start.
+        if (result[QualcommEvidence.SIM_SUCI_PROFILE]?.status == AvailabilityStatus.AVAILABLE &&
+            suciReplayArmed.compareAndSet(true, false)
+        ) {
+            suciReplayPending.set(true)
+        }
         return result
     }
 
@@ -148,12 +170,16 @@ public class QualcommObservationProvider internal constructor(
         sessionProven.toSet() + evidenceRecord?.capabilities.orEmpty()
     }
 
-    /** Reads the stored evidence once. A store that fails gives no stored evidence. */
+    /**
+     * Reads the stored evidence once. A store that fails gives no stored evidence. A record without a
+     * modem build proves nothing across app starts: no later event can tell that the modem is the
+     * same, so it could stay for ever after the modem stopped sending those messages.
+     */
     private fun loadEvidenceLocked() {
         if (evidenceLoaded) return
         evidenceLoaded = true
         evidenceRecord = try {
-            evidence.load()
+            evidence.load()?.takeIf { it.modemBuild.isNotEmpty() }
         } catch (e: Exception) {
             null
         }
@@ -164,6 +190,7 @@ public class QualcommObservationProvider internal constructor(
      * proofs: a new firmware can decode other messages. A change is saved off the event path.
      */
     private fun recordEvidence(event: NormalizedEvent) {
+        if (event.suci_provisioning != null) lastSuci[event.sim] = event
         val found = QualcommEvidence.capabilitiesOf(event)
         val build = event.modem_build_info?.ext_build_id
             ?.let(FileQualcommEvidenceStore::cleanBuild)
@@ -171,6 +198,12 @@ public class QualcommObservationProvider internal constructor(
         if (found.isEmpty() && build == null) return
         val changed = synchronized(evidenceLock) {
             loadEvidenceLocked()
+            // The first proof of the SIM settings capability: the analyzers that need it start only
+            // after a probe reports it, so they miss this very event. Arm one replay (see events()).
+            val suciKey = QualcommEvidence.SIM_SUCI_PROFILE
+            if (suciKey in found && suciKey !in sessionProven && suciKey !in evidenceRecord?.capabilities.orEmpty()) {
+                suciReplayArmed.set(true)
+            }
             sessionProven += found
             var record = evidenceRecord ?: EvidenceRecord.EMPTY
             if (build != null && record.modemBuild != build) {
@@ -275,8 +308,16 @@ public class QualcommObservationProvider internal constructor(
                 val event = scopedToSlots(raw)
                 seenSources += event.source
                 recordEvidence(event)
-                val sims = running.value?.sims.orEmpty()
-                if (sims.isEmpty() || event.sim == DEVICE_SIM || sims.any { it.index == event.sim }) {
+                if (suciReplayPending.compareAndSet(true, false)) {
+                    // The SIM settings read arrived before its own proof was reported, so the
+                    // analyzers that need the proof were not running to see it. Send the kept
+                    // reads once more, now that the proof is reported. The store ignores an
+                    // event that it already holds.
+                    for (kept in lastSuci.values.sortedBy { it.ts_elapsed_ns }) {
+                        if (kept != event && admitted(kept)) emit(kept)
+                    }
+                }
+                if (admitted(event)) {
                     emit(event)
                     delivered.incrementAndGet()
                     lastEventWallMs = event.ts_wall_ms
@@ -286,6 +327,12 @@ public class QualcommObservationProvider internal constructor(
         } finally {
             collecting.set(false)
         }
+    }
+
+    /** True when the start config lets [event] pass: its SIM is named, or it is device-wide. */
+    private fun admitted(event: NormalizedEvent): Boolean {
+        val sims = running.value?.sims.orEmpty()
+        return sims.isEmpty() || event.sim == DEVICE_SIM || sims.any { it.index == event.sim }
     }
 
     /**
