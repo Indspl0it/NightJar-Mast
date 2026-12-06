@@ -159,6 +159,7 @@ private fun Legend(mark: Color) {
         val entries: List<Pair<Glyph, Int>> = listOf(
             Glyph.KNOWN to R.string.mapscreen_legend_known,
             Glyph.NEW to R.string.mapscreen_legend_new,
+            Glyph.SUSPECT to R.string.mapscreen_legend_suspect,
             Glyph.UNTRUSTED to R.string.mapscreen_legend_untrusted,
             Glyph.CLUSTER to R.string.mapscreen_legend_cluster,
             Glyph.LIKELY to R.string.mapscreen_legend_likely,
@@ -198,13 +199,14 @@ private fun Legend(mark: Color) {
     }
 }
 
-private enum class Glyph { KNOWN, NEW, UNTRUSTED, CLUSTER, LIKELY, WORTH, PLACE, HEX }
+private enum class Glyph { KNOWN, NEW, SUSPECT, UNTRUSTED, CLUSTER, LIKELY, WORTH, PLACE, HEX }
 
 @Composable
 private fun GlyphView(glyph: Glyph, mark: Color) {
     when (glyph) {
         Glyph.KNOWN -> CellPin(CellPinShape.Known)
         Glyph.NEW -> CellPin(CellPinShape.New)
+        Glyph.SUSPECT -> CellPin(CellPinShape.Incident)
         Glyph.UNTRUSTED -> CellPin(CellPinShape.Untrusted)
         Glyph.CLUSTER -> ClusterSample()
         Glyph.LIKELY -> IncidentMark(Verdict.LIKELY_ATTACK, description = "", mark = mark)

@@ -9,7 +9,7 @@ import dev.nightjar.mast.core.api.model.detection.IncidentType
 import dev.nightjar.mast.core.api.model.detection.Verdict
 import dev.nightjar.mast.core.api.model.policy.Level
 import dev.nightjar.mast.core.api.read.CheckKind
-import dev.nightjar.mast.core.api.read.TowerTrust
+import dev.nightjar.mast.core.api.model.tower.TowerState
 import dev.nightjar.mast.ui.design.chart.core.ChartNetworkType
 import dev.nightjar.mast.ui.map.R
 import dev.nightjar.mast.ui.map.vm.MapCell
@@ -51,7 +51,8 @@ internal fun incidentTitleRes(type: IncidentType?): Int = when (type) {
     IncidentType.MODEM_CRASHED -> R.string.mapscreen_type_modem_crashed
     IncidentType.SERVICE_DROPPED -> R.string.mapscreen_type_service_dropped
     IncidentType.DEVICE_INTEGRITY -> R.string.mapscreen_type_integrity
-    IncidentType.INFO_ONLY, null -> R.string.mapscreen_type_info
+    IncidentType.NETWORK_DOWNGRADED -> R.string.mapscreen_type_network_downgraded
+    null -> R.string.mapscreen_type_info
 }
 
 @Composable
@@ -73,14 +74,16 @@ internal fun checkTitle(kind: CheckKind): String = stringResource(
     },
 )
 
+/** The word for the state of [cell]. A cell without a state reads as unrated. */
 @Composable
-internal fun trustWord(trust: TowerTrust): String = stringResource(trustWordRes(trust))
+internal fun cellStateWord(cell: MapCell): String = stringResource(cellStateWordRes(cell))
 
-internal fun trustWordRes(trust: TowerTrust): Int = when (trust) {
-    TowerTrust.TRUSTED -> R.string.mapscreen_trust_known
-    TowerTrust.NEW -> R.string.mapscreen_trust_new
-    TowerTrust.UNTRUSTED -> R.string.mapscreen_trust_untrusted
-    TowerTrust.UNKNOWN -> R.string.mapscreen_trust_unknown
+internal fun cellStateWordRes(cell: MapCell): Int = when (cell.state) {
+    TowerState.KNOWN -> R.string.mapscreen_trust_known
+    TowerState.NEW -> R.string.mapscreen_trust_new
+    TowerState.SUSPECT -> R.string.mapscreen_trust_suspect
+    TowerState.UNTRUSTED -> R.string.mapscreen_trust_untrusted
+    null -> R.string.mapscreen_trust_unknown
 }
 
 @Composable

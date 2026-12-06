@@ -12,7 +12,8 @@ import dev.nightjar.mast.core.api.read.MapDataStatus
 import dev.nightjar.mast.core.api.read.MapPosition
 import dev.nightjar.mast.core.api.read.PathPoint
 import dev.nightjar.mast.core.api.read.PositionSource
-import dev.nightjar.mast.core.api.read.TowerTrust
+import dev.nightjar.mast.core.api.model.tower.TowerState
+import dev.nightjar.mast.core.api.model.tower.TowerStateSetter
 import dev.nightjar.mast.core.api.read.TrustReason
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.ui.design.component.map.MapSheetHeight
@@ -71,7 +72,6 @@ data class MapLayers(
  * @property cellId The cell ID, or null when the key has none.
  * @property plmn The carrier code as "mcc-mnc", or null.
  * @property netType The network type of the cell.
- * @property trust The trust of the cell.
  * @property position The position to draw, or null when the phone has none. When [positionSource] is
  *   not [PositionSource.DATABASE] it is an estimate and the screen never presents it as known.
  * @property rangeM The range of the position in metres, or null.
@@ -81,8 +81,10 @@ data class MapLayers(
  * @property band The band as the radio reported it, or null.
  * @property seenFromMs When the phone first used the cell in the range, or null.
  * @property seenToMs When the phone last used the cell, or null when not known.
- * @property trustReason Why the cell has its trust, or null when not known.
+ * @property trustReason Why the cell has its state, or null when not known.
  * @property incidentType The type of the incident that names the cell, or null.
+ * @property state The state of the cell in the list of known towers, or null when the reader gave none.
+ * @property stateSetBy Who set [state]: the user with an own mark, else the app. Null with [state].
  */
 @Immutable
 data class MapCell(
@@ -90,7 +92,6 @@ data class MapCell(
     val cellId: Long?,
     val plmn: String?,
     val netType: NetType,
-    val trust: TowerTrust,
     val position: MapPosition?,
     val rangeM: Int?,
     val placeName: String?,
@@ -103,6 +104,8 @@ data class MapCell(
     val seenToMs: Long? = null,
     val trustReason: TrustReason? = null,
     val incidentType: IncidentType? = null,
+    val state: TowerState? = null,
+    val stateSetBy: TowerStateSetter? = null,
 ) {
     /** True when [position] is an estimate. */
     val positionIsEstimate: Boolean
@@ -183,7 +186,7 @@ data class MapData(
 ) {
     /** The number of cells with the untrusted mark or verdict. */
     val untrustedCells: Int
-        get() = cells.count { it.trust == TowerTrust.UNTRUSTED }
+        get() = cells.count { it.state == TowerState.UNTRUSTED }
 
     /** True when nothing shows: no cell, path, hex, incident or place. */
     val isEmpty: Boolean

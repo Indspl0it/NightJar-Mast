@@ -9,6 +9,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.components.SingletonComponent
 import dev.nightjar.mast.core.api.feature.FeatureDescriptorSource
+import dev.nightjar.mast.core.api.model.detection.IncidentCategory
+import dev.nightjar.mast.core.api.model.detection.InfoFold
 import dev.nightjar.mast.core.api.nav.Route
 import dev.nightjar.mast.core.api.read.ChangeEntry
 import dev.nightjar.mast.core.api.read.JournalReadModel
@@ -19,6 +21,7 @@ import dev.nightjar.mast.core.api.read.TimelineDay
 import dev.nightjar.mast.core.api.read.TimelineReader
 import dev.nightjar.mast.core.api.security.NjLog
 import dev.nightjar.mast.core.api.service.dispatch.DefaultDispatcher
+import dev.nightjar.mast.core.api.store.IncidentStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -33,6 +36,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -65,13 +69,18 @@ class SystemTimelineClock @Inject constructor() : TimelineClock {
 
 private data class WindowKey(val range: TimelineRange, val anchor: LocalDate)
 
-private data class ViewKey(val filter: TimelineFilter, val scope: TimelineScope)
+private data class ViewKey(
+    val filter: TimelineFilter,
+    val scope: TimelineScope,
+    val category: IncidentCategory? = null,
+)
 
 /**
  * The timeline: one day as a ladder per SIM, 7 days as one row per day, or a month as a calendar.
  * Each range has the share of time on each network, the stat tiles and the events, newest first.
+ * Info rows are folded under each day, from the incident store.
  *
- * The reads run once for each window. A change of filter or scope only builds the list again.
+ * The reads run once for each window. A change of filter, category or scope only builds the list again.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -82,11 +91,13 @@ class TimelineViewModel @Inject constructor(
     private val clock: TimelineClock,
     @DefaultDispatcher private val dispatcher: CoroutineDispatcher,
     journalReadModel: Optional<JournalReadModel> = Optional.empty(),
+    incidentStore: Optional<IncidentStore> = Optional.empty(),
 ) : ViewModel() {
     private val reader = timelineReader.orElse(null)
     private val ranges = rangeReader.orElse(null)
     private val descriptors = descriptorSource.orElse(null)
     private val journal = journalReadModel.orElse(null)
+    private val incidents = incidentStore.orElse(null)
 
     private val window = MutableStateFlow(WindowKey(TimelineRange.WEEK, clock.today()))
     private val view = MutableStateFlow(ViewKey(TimelineFilter.ALL, TimelineScope.NONE))
@@ -125,6 +136,16 @@ class TimelineViewModel @Inject constructor(
         view.value = ViewKey(TimelineFilter.fromRoute(route.filter), TimelineScope.of(route))
     }
 
+    /** Selects All, Alerts or another event filter. It leaves the category. */
+    fun selectFilter(filter: TimelineFilter) {
+        view.update { it.copy(filter = filter, category = null) }
+    }
+
+    /** Selects one category: its alert rows and its Info rows. It resets the event filter to All. */
+    fun selectCategory(category: IncidentCategory) {
+        view.update { it.copy(filter = TimelineFilter.ALL, category = category) }
+    }
+
     /** Selects the range. The day that the window ends on stays. */
     fun selectRange(range: TimelineRange) {
         window.update { it.copy(range = range) }
@@ -142,11 +163,6 @@ class TimelineViewModel @Inject constructor(
         window.value = WindowKey(TimelineRange.DAY, if (day.isAfter(today)) today else day)
     }
 
-    /** Selects the event filter. */
-    fun selectFilter(filter: TimelineFilter) {
-        view.update { it.copy(filter = filter) }
-    }
-
     /** Shows the whole range again after a scope narrowed it. The filter stays. */
     fun clearScope() {
         view.update { it.copy(scope = TimelineScope.NONE) }
@@ -159,21 +175,28 @@ class TimelineViewModel @Inject constructor(
     }
 
     private fun stateOf(key: WindowKey, view: ViewKey, content: TimelineContent): TimelineUiState {
-        val controls = TimelineControls(key.range, key.anchor, view.filter, view.scope)
+        val controls = TimelineControls(key.range, key.anchor, view.filter, view.scope, view.category)
         return TimelineUiState(controls, windowOf(key.range, key.anchor, clock.today()), content)
     }
 
     private fun render(key: WindowKey, view: ViewKey, loaded: LoadedRange): TimelineUiState {
         val today = clock.today()
         val win = windowOf(key.range, key.anchor, today)
-        val controls = TimelineControls(key.range, key.anchor, view.filter, view.scope)
+        val controls = TimelineControls(key.range, key.anchor, view.filter, view.scope, view.category)
         // A day whose first read failed carries no data. When no day was read the range is "not
         // available"; otherwise the day shows as an empty day and the other days show as read.
         if (loaded.days.isNotEmpty() && loaded.days.all { it.readFailed }) {
             return TimelineUiState(controls, win, TimelineContent.Unavailable)
         }
         val usable = if (loaded.days.any { it.readFailed }) {
-            LoadedRange(loaded.days.filterNot { it.readFailed }, loaded.summary, loaded.changeTitleKeys, loaded.changes, loaded.installedDay)
+            LoadedRange(
+                loaded.days.filterNot { it.readFailed },
+                loaded.summary,
+                loaded.changeTitleKeys,
+                loaded.changes,
+                loaded.installedDay,
+                loaded.infoFolds,
+            )
         } else {
             loaded
         }
@@ -187,8 +210,31 @@ class TimelineViewModel @Inject constructor(
         val days = win.readDays(today)
         val dayFlow: Flow<List<TimelineDay>> =
             if (days.isEmpty()) flowOf(emptyList()) else combine(days.map { source.day(it) }) { it.toList() }
-        return combine(dayFlow, summary(win), titleKeys, changes(win), installedDay(source)) { read, summary, titles, changes, installed ->
-            LoadedRange(read, summary, titles, changes, installed)
+        // The Info rows are read again after every change of the day reads, so a new Info incident shows.
+        val readWithFolds: Flow<Pair<List<TimelineDay>, List<InfoFold>?>> =
+            dayFlow.mapLatest { read -> read to readInfoFolds(win) }
+        return combine(readWithFolds, summary(win), titleKeys, changes(win), installedDay(source)) { read, summary, titles, changes, installed ->
+            LoadedRange(read.first, summary, titles, changes, installed, read.second)
+        }
+    }
+
+    /**
+     * The Info rows of the window from the incident store. Null when there is no store or the read
+     * failed: the list then folds the Info incidents of the day reads (one finding for each incident).
+     * A failure is logged and the rest of the range still shows.
+     */
+    private suspend fun readInfoFolds(win: TimelineWindow): List<InfoFold>? {
+        val store = incidents ?: return null
+        val zone = clock.zone()
+        val fromMs = win.from.atStartOfDay(zone).toInstant().toEpochMilli().coerceAtLeast(0L)
+        val toMs = (win.to.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - 1L).coerceAtLeast(fromMs)
+        return try {
+            store.infoFolds(fromMs, toMs, zone)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            NjLog.w(TAG, "The Info rows did not load. The range folds the Info incidents of the day reads.", error)
+            null
         }
     }
 
@@ -281,6 +327,9 @@ abstract class TimelineModule {
 
     @BindsOptionalOf
     abstract fun featureDescriptorSource(): FeatureDescriptorSource
+
+    @BindsOptionalOf
+    abstract fun incidentStore(): IncidentStore
 
     @Binds
     abstract fun clock(clock: SystemTimelineClock): TimelineClock

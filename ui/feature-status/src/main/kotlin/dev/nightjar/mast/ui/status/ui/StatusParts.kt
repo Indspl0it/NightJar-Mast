@@ -8,11 +8,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import dev.nightjar.mast.core.api.model.detection.Verdict
+import dev.nightjar.mast.core.api.model.tower.TowerState
 import dev.nightjar.mast.core.api.nav.Route
 import dev.nightjar.mast.core.api.read.CheckKind
 import dev.nightjar.mast.core.api.read.MonitoringState
 import dev.nightjar.mast.core.api.read.ProblemAction
-import dev.nightjar.mast.core.api.read.TowerTrust
 import dev.nightjar.mast.ui.design.chart.core.ChartNetworkType
 import dev.nightjar.mast.ui.design.component.verdict.CheckStatus
 import dev.nightjar.mast.ui.design.component.verdict.HeroState
@@ -187,9 +187,9 @@ fun checkTitle(kind: CheckKind): Int = when (kind) {
     CheckKind.MODEM -> R.string.status_check_modem
 }
 
-/** The meta words of a SIM row: the cell and its trust. A cell or trust that is not known has no word. */
+/** The meta words of a SIM row: the cell and its state. A cell or state that is not known has no word. */
 @Composable
-fun simMeta(cell: CellLabel?, trust: TowerTrust?): List<String> = listOfNotNull(
+fun simMeta(cell: CellLabel?, state: TowerState?): List<String> = listOfNotNull(
     cell?.let { label ->
         when {
             label.id != null -> stringResource(R.string.status_sim_cell, label.id.toString())
@@ -197,12 +197,12 @@ fun simMeta(cell: CellLabel?, trust: TowerTrust?): List<String> = listOfNotNull(
             else -> null
         }
     },
-    trust?.let { value ->
+    state?.let { value ->
         when (value) {
-            TowerTrust.TRUSTED -> stringResource(R.string.status_trust_known)
-            TowerTrust.NEW -> stringResource(R.string.status_trust_new)
-            TowerTrust.UNTRUSTED -> stringResource(R.string.status_trust_untrusted)
-            TowerTrust.UNKNOWN -> null
+            TowerState.KNOWN -> stringResource(R.string.status_trust_known)
+            TowerState.NEW -> stringResource(R.string.status_trust_new)
+            TowerState.SUSPECT -> stringResource(R.string.status_trust_suspect)
+            TowerState.UNTRUSTED -> stringResource(R.string.status_trust_untrusted)
         }
     },
 )

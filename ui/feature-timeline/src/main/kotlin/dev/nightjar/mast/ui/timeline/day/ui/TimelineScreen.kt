@@ -7,6 +7,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -38,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.nightjar.mast.core.api.model.detection.IncidentCategory
 import dev.nightjar.mast.core.api.nav.Route
 import dev.nightjar.mast.core.api.read.TimelineEventKind
 import dev.nightjar.mast.core.api.ui.FeatureNavigator
@@ -47,6 +50,7 @@ import dev.nightjar.mast.ui.design.chart.time.DayLadder
 import dev.nightjar.mast.ui.design.chart.time.DayRows
 import dev.nightjar.mast.ui.design.chart.time.MonthCalendar
 import dev.nightjar.mast.ui.design.chart.time.SimShareRow
+import dev.nightjar.mast.ui.design.component.evidence.EventGlyph
 import dev.nightjar.mast.ui.design.component.evidence.EventRow
 import dev.nightjar.mast.ui.design.component.kit.NjBanner
 import dev.nightjar.mast.ui.design.component.kit.NjButton
@@ -66,7 +70,10 @@ import dev.nightjar.mast.ui.design.component.verdict.MetricTile
 import dev.nightjar.mast.ui.design.theme.NjMastTheme
 import dev.nightjar.mast.ui.timeline.R
 import dev.nightjar.mast.ui.timeline.day.vm.TimelineContent
+import dev.nightjar.mast.ui.timeline.day.vm.TimelineControls
+import dev.nightjar.mast.ui.timeline.day.vm.TimelineCounts
 import dev.nightjar.mast.ui.timeline.day.vm.TimelineFilter
+import dev.nightjar.mast.ui.timeline.day.vm.TimelineItem
 import dev.nightjar.mast.ui.timeline.day.vm.TimelineRange
 import dev.nightjar.mast.ui.timeline.day.vm.TimelineRow
 import dev.nightjar.mast.ui.timeline.day.vm.TimelineScope
@@ -83,6 +90,7 @@ class TimelineActions(
     val onStep: (Int) -> Unit = {},
     val onDay: (LocalDate) -> Unit = {},
     val onFilter: (TimelineFilter) -> Unit = {},
+    val onCategory: (IncidentCategory) -> Unit = {},
     val onClearScope: () -> Unit = {},
     val onIncident: (Long) -> Unit = {},
     val onCell: (String) -> Unit = {},
@@ -104,6 +112,7 @@ fun TimelineRoute(route: Route.Timeline, navigator: FeatureNavigator) {
             onStep = vm::step,
             onDay = vm::selectDay,
             onFilter = vm::selectFilter,
+            onCategory = vm::selectCategory,
             onClearScope = vm::clearScope,
             onIncident = { navigator.navigate(Route.Incident(it)) },
             onCell = { navigator.navigate(Route.Cell(it)) },
@@ -130,7 +139,7 @@ fun TimelineScreen(
     val resources = LocalResources.current
     val controls = state.controls
     // The list starts with one page. Another range, day, filter or scope starts it again.
-    var shown by rememberSaveable(controls.range, controls.anchor, controls.filter, controls.scope) {
+    var shown by rememberSaveable(controls.range, controls.anchor, controls.filter, controls.scope, controls.category) {
         mutableIntStateOf(PAGE_ROWS)
     }
     Column(modifier.fillMaxSize().background(NjMastTheme.colors.bg)) {
@@ -232,12 +241,14 @@ private fun ReadyContent(
             onAction = actions.onClearScope,
         )
     }
-    Filters(state.controls.filter, actions.onFilter)
-    if (ready.rows.isEmpty()) {
+    Chips(state.controls, ready.counts, actions)
+    // One list of event rows and Info rows. The Info rows sit under their day.
+    val items = remember(ready) { ready.items() }
+    if (items.isEmpty()) {
         EmptyList(state, ready, actions, resources)
     } else {
-        EventList(state, ready, actions, shown, resources)
-        if (shown < ready.rows.size) {
+        EventList(state, ready, items, actions, shown, resources)
+        if (shown < items.size) {
             NjButton(
                 text = stringResource(R.string.timeline_show_more),
                 onClick = onShowMore,
@@ -369,37 +380,52 @@ private fun StatTile(tile: TimelineTile, range: TimelineRange, resources: Resour
     )
 }
 
+/**
+ * The chips of the list: All, Alerts and one for each category, each with the number of rows that it
+ * shows. They wrap to the next line, so no label is cut. One chip is selected.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Filters(selected: TimelineFilter, onFilter: (TimelineFilter) -> Unit) {
-    // Equal chips in a grid of three columns.
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.xs)) {
-        TimelineFilter.entries.chunked(FILTER_COLUMNS).forEach { line ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.s)) {
-                line.forEach { filter ->
-                    NjChip(
-                        label = stringResource(filterLabel(filter)),
-                        selected = filter == selected,
-                        onClick = { onFilter(filter) },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
+private fun Chips(controls: TimelineControls, counts: TimelineCounts, actions: TimelineActions) {
+    val spacing = NjMastTheme.spacing
+    val noCategory = controls.category == null
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(spacing.s),
+    ) {
+        NjChip(
+            label = stringResource(R.string.timeline_chip_count, stringResource(R.string.timeline_filter_all), counts.all),
+            selected = noCategory && controls.filter == TimelineFilter.ALL,
+            onClick = { actions.onFilter(TimelineFilter.ALL) },
+        )
+        NjChip(
+            label = stringResource(
+                R.string.timeline_chip_count,
+                stringResource(R.string.timeline_filter_incidents),
+                counts.alerts,
+            ),
+            selected = noCategory && controls.filter == TimelineFilter.INCIDENTS,
+            onClick = { actions.onFilter(TimelineFilter.INCIDENTS) },
+        )
+        IncidentCategory.entries.forEach { category ->
+            NjChip(
+                label = stringResource(
+                    R.string.timeline_chip_count,
+                    stringResource(categoryLabelRes(category)),
+                    counts.of(category),
+                ),
+                selected = controls.category == category,
+                onClick = { actions.onCategory(category) },
+            )
         }
     }
-}
-
-private fun filterLabel(filter: TimelineFilter): Int = when (filter) {
-    TimelineFilter.ALL -> R.string.timeline_filter_all
-    TimelineFilter.INCIDENTS -> R.string.timeline_filter_incidents
-    TimelineFilter.NETWORK -> R.string.timeline_filter_network
-    TimelineFilter.CELLS -> R.string.timeline_filter_cells
-    TimelineFilter.CHANGES -> R.string.timeline_filter_changes
 }
 
 @Composable
 private fun EventList(
     state: TimelineUiState,
     ready: TimelineContent.Ready,
+    items: List<TimelineItem>,
     actions: TimelineActions,
     shown: Int,
     resources: Resources,
@@ -407,26 +433,42 @@ private fun EventList(
     val context = LocalContext.current
     val range = state.controls.range
     val locale = LocalConfiguration.current.locales[0]
-    val rows = ready.rows.take(shown)
-    val item: @Composable (TimelineRow) -> Unit = { row ->
-        EventRow(
-            time = rowEnd(row, range, ready.zone, locale),
-            glyph = row.glyph(),
-            title = rowTitle(row, resources, featureTitle(context, ready.changeTitleKeys, row.change?.featureId)),
-            sub = rowSub(row, range, ready.zone, resources, locale),
-            onClick = clickOf(row, actions),
-        )
+    val visible = items.take(shown)
+    val item: @Composable (TimelineItem) -> Unit = { entry ->
+        when (entry) {
+            is TimelineItem.Event -> {
+                val row = entry.row
+                EventRow(
+                    time = rowEnd(row, range, ready.zone, locale),
+                    glyph = row.glyph(),
+                    title = rowTitle(row, resources, featureTitle(context, ready.changeTitleKeys, row.change?.featureId)),
+                    sub = rowSub(row, range, ready.zone, resources, locale),
+                    onClick = clickOf(row, actions),
+                )
+            }
+            is TimelineItem.Info -> {
+                val info = entry.row
+                EventRow(
+                    time = infoEnd(info, range, ready.zone, locale),
+                    glyph = EventGlyph.Plain,
+                    title = infoTitle(info, resources),
+                    sub = infoSub(info, ready.zone, resources, locale),
+                    onClick = info.incidentId?.let { id -> { actions.onIncident(id) } },
+                )
+            }
+        }
     }
     if (range != TimelineRange.WEEK) {
-        NjGroupedList(rows) { item(it) }
+        NjGroupedList(visible) { item(it) }
         return
     }
     // The 7-day list (mockup "timeline 7 days"): one group per day under its header, newest day first.
-    val groups = remember(rows, ready.zone) { groupByDay(rows, ready.zone) }
+    // The Info rows of a day sit in the group of that day, after its alerts.
+    val groups = remember(visible) { groupByDay(visible) }
     Column {
-        groups.forEach { (day, dayRows) ->
+        groups.forEach { (day, dayItems) ->
             NjSectionLabel(title = dayHeader(day, locale))
-            NjGroupedList(dayRows) { item(it) }
+            NjGroupedList(dayItems) { item(it) }
         }
     }
 }
@@ -458,19 +500,20 @@ private fun EmptyList(
     resources: Resources,
 ) {
     val filter = state.controls.filter
+    val category = state.controls.category
     val spacing = NjMastTheme.spacing
-    val sub = emptySub(filter, ready, resources)
+    val sub = emptySub(ready, resources)
     NjCard {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
             Text(
-                text = emptyText(filter, resources),
+                text = emptyText(filter, resources, category),
                 style = NjMastTheme.type.rowTitle,
                 color = NjMastTheme.colors.text1,
             )
             if (sub != null) {
                 Text(text = sub, style = NjMastTheme.type.rowSub, color = NjMastTheme.colors.text2)
             }
-            if (filter != TimelineFilter.ALL) {
+            if (filter != TimelineFilter.ALL || category != null) {
                 NjButton(
                     text = stringResource(R.string.timeline_empty_action),
                     onClick = { actions.onFilter(TimelineFilter.ALL) },
@@ -481,29 +524,27 @@ private fun EmptyList(
     }
 }
 
-/** The title of the empty list: what is empty. */
-internal fun emptyText(filter: TimelineFilter, resources: Resources): String {
+/** The title of the empty list: what is empty. A [category] names the category. */
+internal fun emptyText(filter: TimelineFilter, resources: Resources, category: IncidentCategory? = null): String {
+    if (category != null) {
+        return resources.getString(R.string.timeline_empty_category, resources.getString(categoryLabelRes(category)))
+    }
     return resources.getString(
         when (filter) {
             TimelineFilter.ALL -> R.string.timeline_empty_all
             TimelineFilter.INCIDENTS -> R.string.timeline_empty_incidents
-            TimelineFilter.NETWORK -> R.string.timeline_empty_network
-            TimelineFilter.CELLS -> R.string.timeline_empty_cells
-            TimelineFilter.CHANGES -> R.string.timeline_empty_changes
         },
     )
 }
 
 /**
- * The evidence line under the empty title, or null. "All time encrypted" shows only for the incident
- * views, with the encryption state known for every shown SIM, no time without encryption and no new
- * cell.
+ * The evidence line under the empty title, or null. "All time encrypted" shows with the encryption
+ * state known for every shown SIM, no time without encryption and no new cell.
  */
-internal fun emptySub(filter: TimelineFilter, ready: TimelineContent.Ready, resources: Resources): String? {
-    val incidentView = filter == TimelineFilter.ALL || filter == TimelineFilter.INCIDENTS
+internal fun emptySub(ready: TimelineContent.Ready, resources: Resources): String? {
     val newCells = ready.tiles.firstOrNull { it.kind == TileKind.NEW_CELLS }?.value ?: 0L
     val secure = ready.encryptionKnown && ready.notEncryptedMs == 0L && newCells == 0L
-    return if (incidentView && secure) resources.getString(R.string.timeline_empty_secure) else null
+    return if (secure) resources.getString(R.string.timeline_empty_secure) else null
 }
 
 /** What the list is narrowed to, for the banner. */
@@ -518,6 +559,5 @@ internal fun scopeText(scope: TimelineScope, resources: Resources): String {
 }
 
 private const val PAGE_ROWS = 40
-private const val FILTER_COLUMNS = 3
 private const val TWO_TILES = 2
 private val WEEK_AXIS_RESERVE = 22.dp

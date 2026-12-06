@@ -94,12 +94,14 @@ internal enum class CellHeader(val icon: String) {
     KNOWN("verified"),
     NEW("add_circle"),
     UNTRUSTED("block"),
+    SUSPECT("warning"),
     NOT_CHECKED("help"),
 }
 
 internal fun TowerUiState.Ready.header(): CellHeader = when (verdict) {
     TowerVerdict.TRUSTED -> CellHeader.KNOWN
     TowerVerdict.UNTRUSTED -> CellHeader.UNTRUSTED
+    TowerVerdict.SUSPECT -> CellHeader.SUSPECT
     TowerVerdict.NEW -> CellHeader.NEW
     TowerVerdict.NOT_CHECKED -> CellHeader.NOT_CHECKED
 }

@@ -3,9 +3,12 @@ package dev.nightjar.mast.ui.map.tower
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import dev.nightjar.mast.core.api.model.AreaKey
 import dev.nightjar.mast.core.api.model.detection.Incident
 import dev.nightjar.mast.core.api.model.detection.IncidentId
 import dev.nightjar.mast.core.api.model.entity.TowerRecord
+import dev.nightjar.mast.core.api.model.tower.TowerState
+import dev.nightjar.mast.core.api.model.tower.TowerStateSetter
 import dev.nightjar.mast.core.api.read.CheckResult
 import dev.nightjar.mast.core.api.read.IncidentReader
 import dev.nightjar.mast.core.api.read.MapTower
@@ -15,7 +18,6 @@ import dev.nightjar.mast.core.api.read.TowerDetail
 import dev.nightjar.mast.core.api.read.TowerFilter
 import dev.nightjar.mast.core.api.read.TowerReader
 import dev.nightjar.mast.core.api.read.TowerRef
-import dev.nightjar.mast.core.api.read.TowerTrust
 import dev.nightjar.mast.core.api.read.TowerUse
 import dev.nightjar.mast.core.api.read.TrustCheck
 import dev.nightjar.mast.core.api.read.TrustCheckKind
@@ -73,10 +75,10 @@ class TowerViewModelTest {
 
     private fun detail(
         netType: NetType = NetType.NET_TYPE_GSM,
-        trust: TowerTrust = TowerTrust.NEW,
+        state: TowerState? = TowerState.NEW,
         cellKey: String = key,
     ) = TowerDetail(
-        tower = TowerRef(cellKey, netType, placeName = "River Road", trust = trust),
+        tower = TowerRef(cellKey, netType, placeName = "River Road", state = state),
         checks = listOf(
             TrustCheck(TrustCheckKind.ENCRYPTION, CheckResult.FAIL),
             TrustCheck(TrustCheckKind.SEEN_BEFORE, CheckResult.FAIL),
@@ -94,7 +96,10 @@ class TowerViewModelTest {
         val onClear: suspend (String) -> Unit = {},
         val onMarkUntrusted: suspend (String) -> Unit = {},
         val onClearUntrusted: suspend (String) -> Unit = {},
+        val onDismissAppMark: suspend (String) -> Unit = {},
     ) : TowerTrustOverrides {
+        override suspend fun dismissAppMark(cellKey: String) = onDismissAppMark(cellKey)
+
         override suspend fun markTrusted(cellKey: String) = onMark(cellKey)
 
         override suspend fun clearTrusted(cellKey: String) = onClear(cellKey)
@@ -200,7 +205,7 @@ class TowerViewModelTest {
             TrustCheck(TrustCheckKind.SEEN_BEFORE, CheckResult.FIRST_SEEN_TODAY),
             TrustCheck(TrustCheckKind.ENCRYPTION, CheckResult.UNAVAILABLE),
         )
-        details.value = withChecks(TowerTrust.NEW, limit)
+        details.value = withChecks(TowerState.NEW, limit)
         val model = vm()
         model.load(key)
         model.uiState.test {
@@ -209,9 +214,9 @@ class TowerViewModelTest {
             assertThat(ready.verdict).isEqualTo(TowerVerdict.NEW)
         }
         val allNot = TRUST_ORDER.map { TrustCheck(it, CheckResult.NOT_CHECKED) }
-        assertThat(verdictOf(withChecks(TowerTrust.NEW, allNot))).isEqualTo(TowerVerdict.NEW)
+        assertThat(verdictOf(withChecks(TowerState.NEW, allNot))).isEqualTo(TowerVerdict.NEW)
         // A cell that is not new and has only limits stays "not checked".
-        assertThat(verdictOf(withChecks(TowerTrust.UNKNOWN, limit))).isEqualTo(TowerVerdict.NOT_CHECKED)
+        assertThat(verdictOf(withChecks(null, limit))).isEqualTo(TowerVerdict.NOT_CHECKED)
     }
 
     @Test
@@ -245,7 +250,7 @@ class TowerViewModelTest {
             assertThat(saved.await()).isEqualTo(key)
 
             // The store changed the row: the read model now holds the user stage, and the screen keeps it.
-            details.value = withUserStage(detail(trust = TowerTrust.TRUSTED), "{\"user\":\"trusted\"}")
+            details.value = withUserStage(detail(state = TowerState.KNOWN), "{\"user\":\"trusted\"}")
             ready = awaitItem() as TowerUiState.Ready
             assertThat(ready.userTrusted).isTrue()
             assertThat(ready.trusted).isTrue()
@@ -254,7 +259,7 @@ class TowerViewModelTest {
 
     @Test
     fun `a tower trusted by the user can be undone, and the read-back shows it`() = runTest {
-        details.value = withUserStage(detail(trust = TowerTrust.TRUSTED), "{\"user\":\"trusted\"}")
+        details.value = withUserStage(detail(state = TowerState.KNOWN), "{\"user\":\"trusted\"}")
         val cleared = CompletableDeferred<String>()
         val model = vm(store = Store(onClear = { cleared.complete(it) }))
         model.load(key)
@@ -268,7 +273,7 @@ class TowerViewModelTest {
             assertThat(ready.trusted).isFalse()
             assertThat(cleared.await()).isEqualTo(key)
 
-            details.value = withUserStage(detail(trust = TowerTrust.NEW), null)
+            details.value = withUserStage(detail(state = TowerState.NEW), null)
             ready = awaitItem() as TowerUiState.Ready
             assertThat(ready.userTrusted).isFalse()
             assertThat(ready.trusted).isFalse()
@@ -277,7 +282,7 @@ class TowerViewModelTest {
 
     @Test
     fun `a tower that is trusted by its own history has no choice to undo`() = runTest {
-        details.value = detail(trust = TowerTrust.TRUSTED)
+        details.value = detail(state = TowerState.KNOWN)
         val model = vm()
         model.load(key)
         model.uiState.test {
@@ -289,7 +294,7 @@ class TowerViewModelTest {
 
     @Test
     fun `mark as untrusted saves through the store, shows at once and then follows the read-back`() = runTest {
-        details.value = detail(trust = TowerTrust.NEW)
+        details.value = detail(state = TowerState.NEW)
         val marked = mutableListOf<String>()
         val model = vm(store = Store(onMarkUntrusted = { marked += it }))
         model.load(key)
@@ -303,7 +308,7 @@ class TowerViewModelTest {
             assertThat(ready.verdict).isEqualTo(TowerVerdict.UNTRUSTED)
             assertThat(ready.trustSave).isEqualTo(TrustSave.IDLE)
             // The read-back shows the same choice, so the screen keeps it.
-            details.value = withUserStage(detail(trust = TowerTrust.UNTRUSTED), "{\"user\":\"untrusted\"}")
+            details.value = withUserStage(detail(state = TowerState.UNTRUSTED), "{\"user\":\"untrusted\"}")
             ready = awaitItem() as TowerUiState.Ready
             assertThat(ready.userUntrusted).isTrue()
             assertThat(ready.userTrusted).isFalse()
@@ -312,7 +317,7 @@ class TowerViewModelTest {
 
     @Test
     fun `a tower marked untrusted by the user can be released, and the read-back shows it`() = runTest {
-        details.value = withUserStage(detail(trust = TowerTrust.UNTRUSTED), "{\"user\":\"untrusted\"}")
+        details.value = withUserStage(detail(state = TowerState.UNTRUSTED), "{\"user\":\"untrusted\"}")
         val released = mutableListOf<String>()
         val model = vm(store = Store(onClearUntrusted = { released += it }))
         model.load(key)
@@ -322,22 +327,64 @@ class TowerViewModelTest {
             model.clearUntrusted()
             while (ready.userUntrusted) ready = awaitItem() as TowerUiState.Ready
             assertThat(released).containsExactly(key)
-            details.value = withUserStage(detail(trust = TowerTrust.NEW), null)
+            details.value = withUserStage(detail(state = TowerState.NEW), null)
             ready = awaitItem() as TowerUiState.Ready
             assertThat(ready.userUntrusted).isFalse()
+        }
+    }
+
+    private fun appUntrusted(base: TowerDetail = detail(state = TowerState.UNTRUSTED)) = base.copy(
+        tower = base.tower.copy(state = TowerState.UNTRUSTED, stateSetBy = TowerStateSetter.APP),
+    )
+
+    @Test
+    fun `the mark that the app made can be removed, no choice shows ahead of the read-back and the store hears the key`() = runTest {
+        details.value = appUntrusted()
+        val dismissed = mutableListOf<String>()
+        val model = vm(store = Store(onDismissAppMark = { dismissed += it }))
+        model.load(key)
+        model.uiState.test {
+            var ready = awaitSettled() as TowerUiState.Ready
+            assertThat(ready.appUntrusted).isTrue()
+            assertThat(ready.userTrusted).isFalse()
+            assertThat(ready.userUntrusted).isFalse()
+            model.dismissAppMark()
+            // The store accepted: the screen shows the save as idle and does not invent a user choice.
+            assertThat(dismissed).containsExactly(key)
+            // The read-back is a tower that evidence alone no longer marks.
+            details.value = detail(state = TowerState.NEW)
+            while (ready.appUntrusted) ready = awaitItem() as TowerUiState.Ready
+            assertThat(ready.userTrusted).isFalse()
+            assertThat(ready.userUntrusted).isFalse()
+            assertThat(ready.trustSave).isEqualTo(TrustSave.IDLE)
+        }
+    }
+
+    @Test
+    fun `a mark that the user made is not an app mark, and a failed removal is reported`() = runTest {
+        details.value = withUserStage(appUntrusted(), "{\"user\":\"untrusted\"}")
+        val model = vm(store = Store(onDismissAppMark = { error("the store is gone") }))
+        model.load(key)
+        model.uiState.test {
+            var ready = awaitSettled() as TowerUiState.Ready
+            // The user's own mark wins: the app mark cannot be taken off from under it.
+            assertThat(ready.appUntrusted).isFalse()
+            model.dismissAppMark()
+            while (ready.trustSave != TrustSave.FAILED) ready = awaitItem() as TowerUiState.Ready
+            assertThat(ready.userUntrusted).isTrue()
         }
     }
 
     @Test
     fun `the user's untrusted mark gives the untrusted verdict even when no check ran`() = runTest {
         val allNot = TRUST_ORDER.map { TrustCheck(it, CheckResult.NOT_CHECKED) }
-        val marked = withUserStage(withChecks(TowerTrust.UNTRUSTED, allNot), "{\"user\":\"untrusted\"}")
+        val marked = withUserStage(withChecks(TowerState.UNTRUSTED, allNot), "{\"user\":\"untrusted\"}")
         assertThat(verdictOf(marked)).isEqualTo(TowerVerdict.UNTRUSTED)
     }
 
     @Test
     fun `an untrusted mark wins over a tower that its own history trusts`() = runTest {
-        val marked = withUserStage(detail(trust = TowerTrust.TRUSTED), "{\"user\":\"untrusted\"}")
+        val marked = withUserStage(detail(state = TowerState.KNOWN), "{\"user\":\"untrusted\"}")
         details.value = marked
         val model = vm()
         model.load(key)
@@ -357,23 +404,64 @@ class TowerViewModelTest {
         return verdict!!
     }
 
-    private fun withChecks(trust: TowerTrust, checks: List<TrustCheck>) =
-        detail(trust = trust).copy(checks = checks)
+    private fun withChecks(state: TowerState?, checks: List<TrustCheck>) =
+        detail(state = state).copy(checks = checks)
 
     @Test
     fun `a tower with no measured check is not checked yet, never untrusted`() = runTest {
-        assertThat(verdictOf(withChecks(TowerTrust.UNTRUSTED, emptyList()))).isEqualTo(TowerVerdict.NOT_CHECKED)
-        assertThat(verdictOf(withChecks(TowerTrust.UNKNOWN, emptyList()))).isEqualTo(TowerVerdict.NOT_CHECKED)
+        assertThat(verdictOf(withChecks(null, emptyList()))).isEqualTo(TowerVerdict.NOT_CHECKED)
         val allNot = TRUST_ORDER.map { TrustCheck(it, CheckResult.NOT_CHECKED) }
-        assertThat(verdictOf(withChecks(TowerTrust.UNTRUSTED, allNot))).isEqualTo(TowerVerdict.NOT_CHECKED)
+        assertThat(verdictOf(withChecks(null, allNot))).isEqualTo(TowerVerdict.NOT_CHECKED)
     }
 
     @Test
     fun `a failed check gives untrusted, and a new tower with passes gives new`() = runTest {
-        assertThat(verdictOf(detail(trust = TowerTrust.UNTRUSTED))).isEqualTo(TowerVerdict.UNTRUSTED)
+        assertThat(verdictOf(detail(state = TowerState.UNTRUSTED))).isEqualTo(TowerVerdict.UNTRUSTED)
         val passes = listOf(TrustCheck(TrustCheckKind.BAND, CheckResult.PASS))
-        assertThat(verdictOf(withChecks(TowerTrust.NEW, passes))).isEqualTo(TowerVerdict.NEW)
-        assertThat(verdictOf(withChecks(TowerTrust.TRUSTED, emptyList()))).isEqualTo(TowerVerdict.TRUSTED)
+        assertThat(verdictOf(withChecks(TowerState.NEW, passes))).isEqualTo(TowerVerdict.NEW)
+        assertThat(verdictOf(withChecks(TowerState.KNOWN, emptyList()))).isEqualTo(TowerVerdict.TRUSTED)
+    }
+
+    private suspend fun readyOf(detail: TowerDetail): TowerUiState.Ready {
+        details.value = detail
+        val model = vm()
+        model.load(key)
+        var ready: TowerUiState.Ready? = null
+        model.uiState.test { ready = awaitSettled() as TowerUiState.Ready }
+        return ready!!
+    }
+
+    private fun withState(state: TowerState, setBy: TowerStateSetter, days: Int? = null, area: AreaKey? = null): TowerDetail {
+        val base = detail(state = state)
+        return base.copy(tower = base.tower.copy(state = state, stateSetBy = setBy), seenDays = days, stateAreaKey = area)
+    }
+
+    @Test
+    fun `the state, who set it, the seen days and the area reach the screen`() = runTest {
+        val area = AreaKey.gps(42.605, -5.603)
+        val ready = readyOf(withState(TowerState.UNTRUSTED, TowerStateSetter.APP, days = 6, area = area))
+        assertThat(ready.state).isEqualTo(TowerState.UNTRUSTED)
+        assertThat(ready.stateSetBy).isEqualTo(TowerStateSetter.APP)
+        assertThat(ready.seenDays).isEqualTo(6)
+        assertThat(ready.stateArea).isEqualTo(area)
+        assertThat(ready.verdict).isEqualTo(TowerVerdict.UNTRUSTED)
+    }
+
+    @Test
+    fun `a suspect tower is its own verdict even with failed checks, and it is not trusted`() = runTest {
+        val ready = readyOf(withState(TowerState.SUSPECT, TowerStateSetter.APP, days = 9))
+        assertThat(ready.verdict).isEqualTo(TowerVerdict.SUSPECT)
+        assertThat(ready.trusted).isFalse()
+    }
+
+    @Test
+    fun `a known tower and a new tower give the trusted and the new verdict`() = runTest {
+        val known = readyOf(withState(TowerState.KNOWN, TowerStateSetter.APP, days = 4)
+            .let { it.copy(checks = emptyList()) })
+        assertThat(known.verdict).isEqualTo(TowerVerdict.TRUSTED)
+        val fresh = readyOf(withState(TowerState.NEW, TowerStateSetter.APP, days = 1)
+            .let { it.copy(checks = emptyList()) })
+        assertThat(fresh.verdict).isEqualTo(TowerVerdict.NEW)
     }
 
     @Test
@@ -428,8 +516,8 @@ class TowerViewModelTest {
         details.value = detail()
         val radio = FakeRadioLiveFeed(
             listOf(
-                RadioLive(sim = SimSlot(0), tower = TowerRef(key, NetType.NET_TYPE_GSM, trust = TowerTrust.NEW), updatedMs = 1L),
-                RadioLive(sim = SimSlot(1), tower = TowerRef("lte:001-01:1:2", NetType.NET_TYPE_LTE, trust = TowerTrust.TRUSTED), updatedMs = 1L),
+                RadioLive(sim = SimSlot(0), tower = TowerRef(key, NetType.NET_TYPE_GSM, state = TowerState.NEW), updatedMs = 1L),
+                RadioLive(sim = SimSlot(1), tower = TowerRef("lte:001-01:1:2", NetType.NET_TYPE_LTE, state = TowerState.KNOWN), updatedMs = 1L),
             ),
         )
         val sims = FakeVerdictFeed()
@@ -545,7 +633,7 @@ class TowerViewModelTest {
             listOf(
                 RadioLive(
                     sim = SimSlot(0),
-                    tower = TowerRef(nrKey, NetType.NET_TYPE_NR_SA, trust = TowerTrust.NEW),
+                    tower = TowerRef(nrKey, NetType.NET_TYPE_NR_SA, state = TowerState.NEW),
                     updatedMs = 1L,
                     neighbourCount = 3,
                     encrypted = true,

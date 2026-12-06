@@ -1,13 +1,14 @@
 package dev.nightjar.mast.ui.timeline.day.vm
 
 import androidx.compose.runtime.Immutable
+import dev.nightjar.mast.core.api.model.detection.IncidentCategory
 import dev.nightjar.mast.core.api.model.detection.IncidentType
 import dev.nightjar.mast.core.api.model.detection.Verdict
+import dev.nightjar.mast.core.api.model.tower.TowerState
 import dev.nightjar.mast.core.api.nav.Route
 import dev.nightjar.mast.core.api.nav.RouteRanges
 import dev.nightjar.mast.core.api.read.ChangeEntry
 import dev.nightjar.mast.core.api.read.TimelineEventKind
-import dev.nightjar.mast.core.api.read.TowerTrust
 import nightjar.contract.v1.NetType
 import java.time.LocalDate
 import java.time.YearMonth
@@ -26,17 +27,18 @@ enum class TimelineRange(val routeKey: String) {
     }
 }
 
-/** The event filter of the timeline. */
+/**
+ * The event filter of the timeline: All or Alerts, the two chips. The route values "network", "cells",
+ * "changes" and "gaps" have no chip: cell changes, network changes and changes that NightJar made are
+ * Record events with no rows, so these values give [ALL].
+ */
 enum class TimelineFilter(val routeKey: String) {
     ALL(Route.Timeline.FILTER_ALL),
     INCIDENTS(Route.Timeline.FILTER_INCIDENTS),
-    NETWORK(Route.Timeline.FILTER_NETWORK),
-    CELLS(Route.Timeline.FILTER_CELLS),
-    CHANGES(Route.Timeline.FILTER_CHANGES),
     ;
 
     companion object {
-        /** The filter of a route value. An unknown value gives all events. */
+        /** The filter of a route value. An unknown value, or a value with no chip, gives all events. */
         fun fromRoute(key: String): TimelineFilter = entries.firstOrNull { it.routeKey == key } ?: ALL
     }
 }
@@ -66,13 +68,19 @@ data class TimelineScope(
     }
 }
 
-/** What the user chose: the range, the day it ends on, the filter and the scope. */
+/**
+ * What the user chose: the range, the day it ends on, the filter, the scope and the category.
+ *
+ * The chips of the list give one choice: All, Alerts or one [category]. A category shows the alert
+ * rows and the Info rows of that category. With a [category] the [filter] is [TimelineFilter.ALL].
+ */
 @Immutable
 data class TimelineControls(
     val range: TimelineRange,
     val anchor: LocalDate,
     val filter: TimelineFilter = TimelineFilter.ALL,
     val scope: TimelineScope = TimelineScope.NONE,
+    val category: IncidentCategory? = null,
 )
 
 /**
@@ -175,13 +183,98 @@ data class TimelineRow(
     val arrivalMcc: String? = null,
     val arrivalPlace: String? = null,
     val towerNet: NetType? = null,
-    val trust: TowerTrust? = null,
+    val state: TowerState? = null,
     val cellKey: String? = null,
     val change: ChangeEntry? = null,
 ) {
     /** True when the row belongs to the whole phone and not to one SIM. */
     val deviceWide: Boolean
         get() = simIndex < 0
+}
+
+/**
+ * One folded Info row: every Info finding of one incident type, for the same SIMs, that started on one
+ * local day. It has no verdict mark and never notifies. The title of the row is the incident type,
+ * never the word "Info".
+ *
+ * @property key a stable key for the list.
+ * @property day the local day of the first finding.
+ * @property simIndexes the SIMs of the row in slot order. Empty for a row of the whole phone.
+ * @property count the number of findings that the row holds, 1 or more.
+ * @property firstMs the start of the first finding.
+ * @property lastMs the time of the last finding, not before [firstMs].
+ * @property incidentId the incident to open, or null. It is set only when one stored incident holds
+ *   the whole row. A row of several incidents, or of a daily count after the full detail aged out,
+ *   opens nothing.
+ */
+@Immutable
+data class InfoRow(
+    val key: String,
+    val day: LocalDate,
+    val type: IncidentType,
+    val simIndexes: List<Int>,
+    val count: Int,
+    val firstMs: Long,
+    val lastMs: Long,
+    val incidentId: Long?,
+) {
+    /** The category of the row. */
+    val category: IncidentCategory
+        get() = type.category
+
+    /** True when the row belongs to the whole phone and not to one SIM. */
+    val deviceWide: Boolean
+        get() = simIndexes.isEmpty()
+}
+
+/**
+ * How many rows each chip of the list holds, for the current scope and range. A chip counts the rows
+ * that it shows when selected, so the number always agrees with the list.
+ *
+ * @property all every row: alert rows, Info rows and record rows (cell, network and NightJar changes).
+ * @property alerts the alert rows: incidents with the verdict Suspicious or Threat.
+ * @property categories the alert rows and the Info rows of each category. Every category has an
+ *   entry, also with 0.
+ */
+@Immutable
+data class TimelineCounts(
+    val all: Int,
+    val alerts: Int,
+    val categories: Map<IncidentCategory, Int>,
+) {
+    /** The rows of [category], alert and Info. */
+    fun of(category: IncidentCategory): Int = categories[category] ?: 0
+
+    companion object {
+        /** No row in any chip. */
+        val EMPTY: TimelineCounts = TimelineCounts(0, 0, IncidentCategory.entries.associateWith { 0 })
+    }
+}
+
+/** One entry of the list: an event row, or a folded Info row. Both sit under the day of their time. */
+@Immutable
+sealed interface TimelineItem {
+    /** The local day that the entry sits under. */
+    val day: LocalDate
+
+    /** The time that places the entry in the list: the latest time of the entry. */
+    val atMs: Long
+
+    /** An event row: an alert, or a record row. */
+    @Immutable
+    data class Event(val row: TimelineRow, override val day: LocalDate) : TimelineItem {
+        override val atMs: Long
+            get() = row.endMs
+    }
+
+    /** A folded Info row. */
+    @Immutable
+    data class Info(val row: InfoRow) : TimelineItem {
+        override val day: LocalDate
+            get() = row.day
+        override val atMs: Long
+            get() = row.lastMs
+    }
 }
 
 /** One SIM of the window. */
@@ -266,8 +359,12 @@ sealed interface TimelineContent {
      * One range.
      *
      * @property days one digest per day of the window, in day order. Days after today are empty.
-     * @property rows the events, newest first, at most [MAX_ROWS].
-     * @property hiddenRows the number of events left out because of the cap.
+     * @property rows the event rows (alerts and record rows), newest first. Rows and [infoRows] together
+     *   hold at most [MAX_ROWS] entries. An Info incident is never a row here: its findings are in
+     *   [infoRows].
+     * @property infoRows the Info rows, folded by day, incident type and SIMs, newest first.
+     * @property counts the rows of each chip. They count the whole range, also the rows left out by the cap.
+     * @property hiddenRows the number of entries left out because of the cap.
      * @property changeTitleKeys the string resource name of the title of each feature, by feature ID.
      * @property notEncryptedMs the time of the shown SIMs with the connection not encrypted.
      * @property encryptionKnown true when the modem gave the encryption state of every shown SIM on
@@ -287,7 +384,15 @@ sealed interface TimelineContent {
         val changeTitleKeys: Map<String, String> = emptyMap(),
         val notEncryptedMs: Long = 0L,
         val encryptionKnown: Boolean = false,
-    ) : TimelineContent
+        val infoRows: List<InfoRow> = emptyList(),
+        val counts: TimelineCounts = TimelineCounts.EMPTY,
+    ) : TimelineContent {
+        /**
+         * The entries of the list, newest day first. Under one day the alert and record rows come
+         * first, newest first, then the Info rows, newest first. An Info row never pushes an alert down.
+         */
+        fun items(): List<TimelineItem> = mergeItems(rows, infoRows, zone)
+    }
 
     companion object {
         /** The most event rows that the state holds. */
@@ -307,5 +412,5 @@ data class TimelineUiState(
 ) {
     /** True when the ready range has no event to list. */
     val empty: Boolean
-        get() = (content as? TimelineContent.Ready)?.rows?.isEmpty() ?: false
+        get() = (content as? TimelineContent.Ready)?.let { it.rows.isEmpty() && it.infoRows.isEmpty() } ?: false
 }

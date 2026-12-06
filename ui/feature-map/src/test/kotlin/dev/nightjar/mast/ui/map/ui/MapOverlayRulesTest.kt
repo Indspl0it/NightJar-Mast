@@ -7,7 +7,7 @@ import dev.nightjar.mast.core.api.read.HexCell
 import dev.nightjar.mast.core.api.read.MapPosition
 import dev.nightjar.mast.core.api.read.NetTypeTime
 import dev.nightjar.mast.core.api.read.PathPoint
-import dev.nightjar.mast.core.api.read.TowerTrust
+import dev.nightjar.mast.core.api.model.tower.TowerState
 import dev.nightjar.mast.core.api.read.fakes.RedesignSeed
 import dev.nightjar.mast.ui.design.chart.core.ChartNetworkType
 import dev.nightjar.mast.ui.design.component.protect.CellPinShape
@@ -100,11 +100,24 @@ class MapOverlayRulesTest {
 
     @Test
     fun onlyAnUntrustedCellIsTheDiamond() {
-        fun shape(trust: TowerTrust) = MapCell("lte:001-01:1:1", 1, null, NetType.NET_TYPE_LTE, trust, null, null, null, false).pinShape()
-        assertThat(shape(TowerTrust.UNTRUSTED)).isEqualTo(CellPinShape.Untrusted)
-        assertThat(shape(TowerTrust.NEW)).isEqualTo(CellPinShape.New)
-        assertThat(shape(TowerTrust.TRUSTED)).isEqualTo(CellPinShape.Known)
-        assertThat(shape(TowerTrust.UNKNOWN)).isEqualTo(CellPinShape.Known)
+        fun shape(state: TowerState?) =
+            MapCell("lte:001-01:1:1", 1, null, NetType.NET_TYPE_LTE, null, null, null, false, state = state).pinShape()
+        assertThat(shape(TowerState.UNTRUSTED)).isEqualTo(CellPinShape.Untrusted)
+        assertThat(shape(TowerState.NEW)).isEqualTo(CellPinShape.New)
+        assertThat(shape(TowerState.KNOWN)).isEqualTo(CellPinShape.Known)
+        assertThat(shape(null)).isEqualTo(CellPinShape.Known)
+    }
+
+    @Test
+    fun theShapeFollowsTheTowerStateWhenThereIsOne() {
+        fun shape(state: TowerState?) =
+            MapCell("lte:001-01:1:1", 1, null, NetType.NET_TYPE_LTE, null, null, null, false, state = state).pinShape()
+        assertThat(shape(TowerState.NEW)).isEqualTo(CellPinShape.New)
+        assertThat(shape(TowerState.KNOWN)).isEqualTo(CellPinShape.Known)
+        assertThat(shape(TowerState.SUSPECT)).isEqualTo(CellPinShape.Incident)
+        assertThat(shape(TowerState.UNTRUSTED)).isEqualTo(CellPinShape.Untrusted)
+        // No state: the known shape.
+        assertThat(shape(null)).isEqualTo(CellPinShape.Known)
     }
 
     @Test

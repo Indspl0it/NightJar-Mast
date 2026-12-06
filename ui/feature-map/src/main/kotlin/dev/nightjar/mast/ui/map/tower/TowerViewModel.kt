@@ -16,7 +16,9 @@ import dev.nightjar.mast.core.api.read.PositionSource
 import dev.nightjar.mast.core.api.read.RadioLiveFeed
 import dev.nightjar.mast.core.api.read.TowerDetail
 import dev.nightjar.mast.core.api.read.TowerReader
-import dev.nightjar.mast.core.api.read.TowerTrust
+import dev.nightjar.mast.core.api.model.AreaKey
+import dev.nightjar.mast.core.api.model.tower.TowerState
+import dev.nightjar.mast.core.api.model.tower.TowerStateSetter
 import dev.nightjar.mast.core.api.read.TrustCheckKind
 import dev.nightjar.mast.core.api.read.VerdictFeed
 import dev.nightjar.mast.core.api.security.NjLog
@@ -64,6 +66,13 @@ interface TowerTrustOverrides {
 
     /** Removes the untrusted choice of [cellKey]. The avoidance ends. Throws when the store cannot save it. */
     suspend fun clearUntrusted(cellKey: String)
+
+    /**
+     * Removes the untrusted mark that the app made for [cellKey] from evidence. The avoidance of the
+     * app ends. The tower gets no trusted mark, and only evidence that is newer than this call marks
+     * it again. Throws when the store cannot save it.
+     */
+    suspend fun dismissAppMark(cellKey: String)
 }
 
 /** The trust check stages in the order the screen shows them. */
@@ -168,8 +177,11 @@ enum class TowerVerdict {
     /** The tower is trusted. */
     TRUSTED,
 
-    /** At least one check failed. */
+    /** At least one check failed, the user marked the tower as untrusted, or the evidence is Threat level. */
     UNTRUSTED,
+
+    /** Suspicious-level evidence names the tower. NightJar shows it and never avoids it. */
+    SUSPECT,
 
     /** The phone saw the tower for the first time, and no check failed. */
     NEW,
@@ -206,6 +218,10 @@ sealed interface TowerUiState {
      * @property servingSims the SIM slot indexes that use the cell now, from the live serving cell of
      *   each SIM. Empty when no SIM uses it now. Null when this build has no live radio feed: the
      *   screen then falls back to the last sighting.
+     * @property state the state of the tower in the list of known towers, or null when the reader gave none.
+     * @property stateSetBy who set [state]: the user with an own mark, else the app. Null with [state].
+     * @property seenDays the calendar days on which the phone saw the tower, or null when not known.
+     * @property stateArea the area where the app marked the tower as untrusted, or null.
      */
     data class Ready(
         val cellKey: String,
@@ -229,7 +245,18 @@ sealed interface TowerUiState {
         val lastSeenMs: Long? = null,
         val incident: LinkedIncident? = null,
         val servingSims: List<Int>? = null,
+        val state: TowerState? = null,
+        val stateSetBy: TowerStateSetter? = null,
+        val seenDays: Int? = null,
+        val stateArea: AreaKey? = null,
     ) : TowerUiState {
+        /**
+         * True when NightJar marked the tower as untrusted from evidence and the user made no mark of
+         * their own. The user can take this mark off ([TowerViewModel.dismissAppMark]).
+         */
+        val appUntrusted: Boolean
+            get() = state == TowerState.UNTRUSTED && stateSetBy == TowerStateSetter.APP && !userTrusted && !userUntrusted
+
         /** The number of failed stages. */
         val failed: Int
             get() = checks.count { it.result == CheckResult.FAIL }
@@ -242,15 +269,20 @@ sealed interface TowerUiState {
             get() = checks.all { it.result == CheckResult.NOT_CHECKED || it.result == CheckResult.UNAVAILABLE }
 
         /**
-         * The one verdict of the screen. It follows the evidence: only a failed stage gives
-         * [TowerVerdict.UNTRUSTED] (or the user's untrusted mark). A cell that is new and has no failed
-         * stage is [TowerVerdict.NEW], also while no stage is measured yet. Else a tower with no result
-         * at all is [TowerVerdict.NOT_CHECKED].
+         * The one verdict of the screen. It follows the state of the tower and the evidence: an untrusted
+         * state (the user's mark, the app's stored mark or Threat-level evidence) or the user's untrusted
+         * mark gives [TowerVerdict.UNTRUSTED]. A trusted tower is [TowerVerdict.TRUSTED]. A tower with
+         * Suspicious-level evidence is [TowerVerdict.SUSPECT]. Else a failed stage gives
+         * [TowerVerdict.UNTRUSTED]. A cell that is new and has no failed stage is [TowerVerdict.NEW],
+         * also while no stage is measured yet. Else a tower with no result at all is
+         * [TowerVerdict.NOT_CHECKED].
          */
         val verdict: TowerVerdict
             get() = when {
+                state == TowerState.UNTRUSTED || userUntrusted -> TowerVerdict.UNTRUSTED
                 trusted -> TowerVerdict.TRUSTED
-                userUntrusted || failed > 0 -> TowerVerdict.UNTRUSTED
+                state == TowerState.SUSPECT -> TowerVerdict.SUSPECT
+                failed > 0 -> TowerVerdict.UNTRUSTED
                 isNew -> TowerVerdict.NEW
                 else -> TowerVerdict.NOT_CHECKED
             }
@@ -454,14 +486,20 @@ class TowerViewModel @Inject constructor(
     /** Removes the user's choice not to trust this tower. Does nothing while a change saves. */
     fun clearUntrusted() = change(UserChoice.NONE) { overrides.clearUntrusted(it) }
 
-    private fun change(result: UserChoice, store: suspend (String) -> Unit) {
+    /**
+     * Removes the untrusted mark that the app made from evidence. The user's own marks stay as they
+     * are, so no choice is shown ahead of the read-back. Does nothing while a change saves.
+     */
+    fun dismissAppMark() = change(null) { overrides.dismissAppMark(it) }
+
+    private fun change(result: UserChoice?, store: suspend (String) -> Unit) {
         val key = cellKey.value ?: return
         if (trustSave.value == TrustSave.SAVING) return
         trustSave.value = TrustSave.SAVING
         viewModelScope.launch {
             try {
                 store(key)
-                confirmed.value = result
+                if (result != null) confirmed.value = result
                 trustSave.value = TrustSave.IDLE
             } catch (e: CancellationException) {
                 throw e
@@ -614,10 +652,10 @@ internal fun TowerDetail.toState(
     )
     return TowerUiState.Ready(
         cellKey = tower.cellKey,
-        trusted = userTrusted || (tower.trust == TowerTrust.TRUSTED && stored == UserChoice.NONE && !userUntrusted),
+        trusted = userTrusted || (tower.state == TowerState.KNOWN && stored == UserChoice.NONE && !userUntrusted),
         userTrusted = userTrusted,
         userUntrusted = userUntrusted,
-        isNew = tower.trust == TowerTrust.NEW,
+        isNew = tower.state == TowerState.NEW,
         placeName = tower.placeName ?: tower.localityName,
         checks = rows,
         linkedIncident = linkedIncidents.maxOfOrNull { it.value },
@@ -632,6 +670,10 @@ internal fun TowerDetail.toState(
         band = band,
         uncertaintyM = positionUncertaintyM,
         lastSeenMs = record?.lastSeenMs,
+        state = tower.state,
+        stateSetBy = tower.stateSetBy,
+        seenDays = seenDays,
+        stateArea = stateAreaKey,
     )
 }
 

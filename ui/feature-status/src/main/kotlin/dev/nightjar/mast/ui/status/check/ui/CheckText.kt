@@ -53,7 +53,7 @@ fun incidentTitle(type: IncidentType): Int = when (type) {
     IncidentType.MODEM_CRASHED -> R.string.check_type_modem_restarted
     IncidentType.SERVICE_DROPPED -> R.string.check_type_service_dropped
     IncidentType.DEVICE_INTEGRITY -> R.string.check_type_integrity
-    IncidentType.INFO_ONLY -> R.string.check_type_info
+    IncidentType.NETWORK_DOWNGRADED -> R.string.check_type_network_downgraded
 }
 
 @StringRes

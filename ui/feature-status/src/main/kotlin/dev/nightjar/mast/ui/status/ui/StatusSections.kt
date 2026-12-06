@@ -63,7 +63,7 @@ fun StatusSims(body: StatusBody, navigator: FeatureNavigator, modifier: Modifier
             dbm = sim.dbm,
             bars = sim.bars,
             encryption = encryptionOf(sim.encrypted, body.modemLogsEncrypted),
-            meta = simMeta(sim.cell, sim.trust),
+            meta = simMeta(sim.cell, sim.state),
             stale = sim.stale,
             staleLabel = lastValues.takeIf { sim.stale && sim.dbm != null },
             chartSummary = summary.takeIf { sim.bars.any { it.dbm != null } },

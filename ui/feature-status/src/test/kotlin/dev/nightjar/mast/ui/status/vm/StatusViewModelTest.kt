@@ -188,7 +188,7 @@ class StatusViewModelTest {
         val body = (fx.state(fx.allClear()) as WithBody).body
         val sim = body.sims.first()
         assertTrue(sim.bars.isNotEmpty())
-        assertNull(sim.trust, "no trust source: the row never invents one")
+        assertNull(sim.state, "no state source: the row never invents one")
     }
 
     @Test

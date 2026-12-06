@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** One stored map area whose data is on the phone: a region file or a box of an earlier version. Grid values only. */
+/** One stored map area whose tiles are all on the phone. Grid values only. */
 data class OfflineArea(
     val id: Long,
     val south: Double,
@@ -66,21 +66,16 @@ data class OfflineCircle(val latitude: Double, val longitude: Double, val radius
  * files cover. Colours in the style are tokens such as `"@water"`; the map screen fills them from
  * the theme (see [BaseMapRules.themed]).
  */
-data class OfflineBaseMap(
-    val style: String,
-    val areas: List<OfflineArea>,
-    /** True while the style also reads boxes that an earlier version downloaded: the attribution then names their source. */
-    val legacySources: Boolean = false,
-)
+data class OfflineBaseMap(val style: String, val areas: List<OfflineArea>)
 
 /**
- * The source of the offline base map. [baseMap] is null when no region or box is stored. It never gives a
+ * The source of the offline base map. [baseMap] is null when no area is stored. It never gives a
  * network URL.
  */
 interface OfflineBaseMapSource {
     val baseMap: Flow<OfflineBaseMap?>
 
-    /** Records that the map showed area [id], so the size limit removes it last. */
+    /** Records that the map showed area [id], so it is not offered for removal. */
     suspend fun markUsed(id: Long)
 }
 

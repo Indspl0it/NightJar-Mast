@@ -31,8 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.nightjar.mast.core.api.model.detection.Verdict
+import dev.nightjar.mast.core.api.model.tower.TowerState
 import dev.nightjar.mast.core.api.nav.Route
-import dev.nightjar.mast.core.api.read.TowerTrust
 import dev.nightjar.mast.core.api.ui.FeatureNavigator
 import dev.nightjar.mast.ui.design.chart.core.ChartLegend
 import dev.nightjar.mast.ui.design.chart.core.ChartMarkLevel
@@ -234,7 +234,7 @@ private fun LinkFacts(radio: RadioModel, navigator: FeatureNavigator) {
                 },
             )
         }
-        trustWord(tower.trust)?.let { Text(text = it, style = type.rowSub, color = colors.text2) }
+        stateWord(tower.state)?.let { Text(text = it, style = type.rowSub, color = colors.text2) }
         radio.rsrp?.let {
             Text(
                 text = stringResource(R.string.radio_dbm, signed(it)),
@@ -246,11 +246,12 @@ private fun LinkFacts(radio: RadioModel, navigator: FeatureNavigator) {
 }
 
 @Composable
-private fun trustWord(trust: TowerTrust): String? = when (trust) {
-    TowerTrust.TRUSTED -> stringResource(R.string.radio_trust_known)
-    TowerTrust.NEW -> stringResource(R.string.radio_trust_new)
-    TowerTrust.UNTRUSTED -> stringResource(R.string.radio_trust_untrusted)
-    TowerTrust.UNKNOWN -> null
+private fun stateWord(state: TowerState?): String? = when (state) {
+    TowerState.KNOWN -> stringResource(R.string.radio_trust_known)
+    TowerState.NEW -> stringResource(R.string.radio_trust_new)
+    TowerState.SUSPECT -> stringResource(R.string.radio_trust_suspect)
+    TowerState.UNTRUSTED -> stringResource(R.string.radio_trust_untrusted)
+    null -> null
 }
 
 @Composable
@@ -279,7 +280,7 @@ private fun ServingCellGroup(radio: RadioModel) {
         operator?.let { NjKeyValue(stringResource(R.string.radio_key_operator), it) },
         cellPci.takeIf { it.isNotEmpty() }?.let { NjKeyValue(stringResource(R.string.radio_key_cell_pci), it, code = true) },
         tacBand.takeIf { it.isNotEmpty() }?.let { NjKeyValue(stringResource(R.string.radio_key_tac_band), it, code = true) },
-        trustWord(tower.trust)?.let { NjKeyValue(stringResource(R.string.radio_key_trust), it) },
+        stateWord(tower.state)?.let { NjKeyValue(stringResource(R.string.radio_key_trust), it) },
         NjKeyValue(stringResource(R.string.radio_key_encryption), encryption),
         distance?.let { NjKeyValue(stringResource(R.string.radio_key_distance), it) },
     )

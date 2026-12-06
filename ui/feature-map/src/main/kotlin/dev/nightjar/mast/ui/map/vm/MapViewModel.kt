@@ -441,7 +441,6 @@ class MapViewModel @Inject constructor(
             cellId = proto?.cell_id?.takeIf { it > 0 },
             plmn = plmn,
             netType = tower.tower.netType,
-            trust = tower.tower.trust,
             position = tower.lat?.let { lat -> tower.lon?.let { lon -> MapPosition(lat, lon) } },
             rangeM = tower.rangeM,
             placeName = tower.tower.placeName,
@@ -454,6 +453,8 @@ class MapViewModel @Inject constructor(
             seenToMs = tower.seenToMs,
             trustReason = tower.trustReason,
             incidentType = tower.incidentType,
+            state = tower.tower.state,
+            stateSetBy = tower.tower.stateSetBy,
         )
     }
 
@@ -467,7 +468,7 @@ class MapViewModel @Inject constructor(
 /** The check family of an incident type, as the Timeline and Status group them. Null has no family. */
 internal fun checkKindOf(type: IncidentType?): CheckKind? = when (type) {
     IncidentType.ENCRYPTION_OFF -> CheckKind.ENCRYPTION
-    IncidentType.FORCED_2G -> CheckKind.NETWORK_TYPE
+    IncidentType.FORCED_2G, IncidentType.NETWORK_DOWNGRADED -> CheckKind.NETWORK_TYPE
     IncidentType.SIM_ID_REQUESTED -> CheckKind.IDENTITY_REQUESTS
     IncidentType.LOCATION_REQUESTED -> CheckKind.LOCATION_REQUESTS
     IncidentType.UNTRUSTED_TOWER -> CheckKind.CELL_IDENTITY
@@ -475,5 +476,5 @@ internal fun checkKindOf(type: IncidentType?): CheckKind? = when (type) {
     IncidentType.SIM_COMMAND -> CheckKind.SIM
     IncidentType.FORWARDING_CHANGED -> CheckKind.CALL_FORWARDING
     IncidentType.MODEM_CRASHED -> CheckKind.MODEM
-    IncidentType.DEVICE_INTEGRITY, IncidentType.INFO_ONLY, null -> null
+    IncidentType.DEVICE_INTEGRITY, null -> null
 }

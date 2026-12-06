@@ -45,7 +45,7 @@ import dev.nightjar.mast.core.api.model.detection.Verdict
 import dev.nightjar.mast.core.api.read.HexCell
 import dev.nightjar.mast.core.api.read.MapPosition
 import dev.nightjar.mast.core.api.read.PathPoint
-import dev.nightjar.mast.core.api.read.TowerTrust
+import dev.nightjar.mast.core.api.model.tower.TowerState
 import dev.nightjar.mast.ui.design.chart.core.ChartMarkLevel
 import dev.nightjar.mast.ui.design.chart.core.ChartNetworkType
 import dev.nightjar.mast.ui.design.chart.core.networkRampColor
@@ -127,11 +127,15 @@ internal fun dominantNet(cell: HexCell): ChartNetworkType? {
     return byType.maxByOrNull { it.value }?.key
 }
 
-/** The pin shape of a cell. Only an untrusted cell is the mark diamond. */
-internal fun MapCell.pinShape(): CellPinShape = when (trust) {
-    TowerTrust.UNTRUSTED -> CellPinShape.Untrusted
-    TowerTrust.NEW -> CellPinShape.New
-    TowerTrust.TRUSTED, TowerTrust.UNKNOWN -> CellPinShape.Known
+/**
+ * The pin shape of a cell. Only an untrusted cell is the mark diamond. A suspect cell is the rounded
+ * square of a cell tied to an alert. A cell without a state is the known shape.
+ */
+internal fun MapCell.pinShape(): CellPinShape = when (state) {
+    TowerState.UNTRUSTED -> CellPinShape.Untrusted
+    TowerState.SUSPECT -> CellPinShape.Incident
+    TowerState.NEW -> CellPinShape.New
+    TowerState.KNOWN, null -> CellPinShape.Known
 }
 
 private val PIN_HIT = 48.dp
@@ -268,7 +272,7 @@ internal fun MapOverlay(
                 Box(Modifier.offset(group.at.x.dp - CLUSTER_SIZE / 2, group.at.y.dp - CLUSTER_SIZE / 2)) {
                     ClusterPin(
                         count = group.cells.size,
-                        hasUntrusted = group.cells.any { it.trust == TowerTrust.UNTRUSTED },
+                        hasUntrusted = group.cells.any { it.state == TowerState.UNTRUSTED },
                         onClick = { latestActions.onCluster(group) },
                     )
                 }

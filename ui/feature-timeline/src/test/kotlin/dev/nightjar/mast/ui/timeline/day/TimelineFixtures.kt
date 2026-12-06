@@ -3,6 +3,7 @@ package dev.nightjar.mast.ui.timeline.day
 import dev.nightjar.mast.core.api.model.detection.IncidentId
 import dev.nightjar.mast.core.api.model.detection.IncidentType
 import dev.nightjar.mast.core.api.model.detection.Verdict
+import dev.nightjar.mast.core.api.model.tower.TowerState
 import dev.nightjar.mast.core.api.read.ChangeEntry
 import dev.nightjar.mast.core.api.read.ChangeOutcome
 import dev.nightjar.mast.core.api.read.ChangeSource
@@ -13,7 +14,6 @@ import dev.nightjar.mast.core.api.read.TimelineDay
 import dev.nightjar.mast.core.api.read.TimelineEvent
 import dev.nightjar.mast.core.api.read.TimelineEventKind
 import dev.nightjar.mast.core.api.read.TowerRef
-import dev.nightjar.mast.core.api.read.TowerTrust
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.ui.timeline.day.vm.TimelineClock
 import nightjar.contract.v1.NetType
@@ -38,8 +38,8 @@ internal object TimelineFixtures {
         override fun zone(): ZoneId = ZoneOffset.UTC
     }
 
-    val homeCell = TowerRef("lte:001-01:1:1", NetType.NET_TYPE_LTE, placeName = "Home", trust = TowerTrust.TRUSTED)
-    val newCell = TowerRef("gsm:001-01:1:2", NetType.NET_TYPE_GSM, placeName = "River Road", trust = TowerTrust.NEW)
+    val homeCell = TowerRef("lte:001-01:1:1", NetType.NET_TYPE_LTE, placeName = "Home", state = TowerState.KNOWN)
+    val newCell = TowerRef("gsm:001-01:1:2", NetType.NET_TYPE_GSM, placeName = "River Road", state = TowerState.NEW)
 
     /** Midnight of [day] in UTC. */
     fun startOf(day: LocalDate): Long = DAY_START + (day.toEpochDay() - TODAY.toEpochDay()) * DAY

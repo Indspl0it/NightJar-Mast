@@ -2,8 +2,8 @@ package dev.nightjar.mast.ui.map.ui
 
 import androidx.compose.ui.geometry.Offset
 import com.google.common.truth.Truth.assertThat
+import dev.nightjar.mast.core.api.model.tower.TowerState
 import dev.nightjar.mast.core.api.read.MapPosition
-import dev.nightjar.mast.core.api.read.TowerTrust
 import dev.nightjar.mast.ui.map.vm.MapCell
 import nightjar.contract.v1.NetType
 import org.junit.Test
@@ -17,7 +17,7 @@ class MapGeometryTest {
         cellId = id.toLong(),
         plmn = "001-01",
         netType = NetType.NET_TYPE_LTE,
-        trust = TowerTrust.TRUSTED,
+        state = TowerState.KNOWN,
         position = if (lat != null && lon != null) MapPosition(lat, lon) else null,
         rangeM = null,
         placeName = null,

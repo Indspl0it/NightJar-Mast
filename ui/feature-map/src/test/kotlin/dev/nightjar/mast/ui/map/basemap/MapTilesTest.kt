@@ -31,12 +31,22 @@ class MapTilesTest {
         override val downloading: Flow<Boolean> = running
         val noSource = MutableStateFlow(false)
         override val sourceUnavailable: Flow<Boolean> = noSource
-        val failed = MutableStateFlow(false)
-        override val fileFailed: Flow<Boolean> = failed
         val fixes = mutableListOf<Triple<Double, Double, Double?>>()
+        val areas = mutableListOf<List<Number>>()
 
         override suspend fun planAroundFix(latitude: Double, longitude: Double, accuracyMetres: Double?): MapTilesPlan {
             fixes += Triple(latitude, longitude, accuracyMetres)
+            return answer()
+        }
+
+        override suspend fun planVisibleArea(
+            south: Double,
+            west: Double,
+            north: Double,
+            east: Double,
+            zoom: Int,
+        ): MapTilesPlan {
+            areas += listOf(south, west, north, east, zoom)
             return answer()
         }
     }
@@ -97,28 +107,6 @@ class MapTilesTest {
     }
 
     @Test
-    fun aRegionFileThatFailedItsCheckShowsItsOwnReasonUntilItIsDownloadedAgain() = runTest {
-        val port = FakePort()
-        val vm = MapTilesViewModel(port, FakeNetwork(initial = false))
-
-        vm.uiState.test {
-            assertEquals(EmptyAreaReason.NO_CONNECTION, awaitItem().reason)
-            port.failed.value = true
-            assertEquals(EmptyAreaReason.FILE_FAILED_CHECK, awaitItem().reason)
-            port.failed.value = false
-            assertEquals(EmptyAreaReason.NO_CONNECTION, awaitItem().reason)
-        }
-        assertEquals(
-            EmptyAreaReason.FILE_FAILED_CHECK,
-            EmptyAreaRules.reason(true, online = true, serverNotSet = false, fileFailed = true),
-        )
-        assertEquals(
-            EmptyAreaReason.SERVER_NOT_SET,
-            EmptyAreaRules.reason(false, online = true, serverNotSet = true, fileFailed = true),
-        )
-    }
-
-    @Test
     fun aMockPositionWithoutAccuracyIsPassedOnce() {
         val port = FakePort()
         val vm = MapTilesViewModel(port, FakeNetwork())
@@ -143,33 +131,30 @@ class MapTilesTest {
     }
 
     @Test
-    fun aRegionHostThatIsNotSetShowsItsLineAndAPositionWithoutARegionShowsItsOwn() = runTest {
+    fun eachSettleEventAsksOnceWithItsBoundsAndZoom() {
+        val port = FakePort()
+        val vm = MapTilesViewModel(port, FakeNetwork())
+
+        vm.onCameraSettled(VisibleBounds(1.0, 2.0, 3.0, 4.0), 12)
+        vm.onCameraSettled(VisibleBounds(1.0, 2.0, 3.0, 4.0), 12)
+
+        assertEquals(2, port.areas.size)
+        assertEquals(listOf<Number>(1.0, 2.0, 3.0, 4.0, 12), port.areas.first())
+    }
+
+    @Test
+    fun aTileServerThatIsNotSetShowsItsLine() = runTest {
         val port = FakePort { MapTilesPlan.HOST_NOT_SET }
         val vm = MapTilesViewModel(port, FakeNetwork())
 
         vm.uiState.test {
             assertEquals(EmptyAreaReason.NOT_DOWNLOADED, awaitItem().reason)
-            vm.onPosition(1.0, 2.0, 5.0)
+            vm.onCameraSettled(VisibleBounds(1.0, 2.0, 3.0, 4.0), 12)
             assertEquals(EmptyAreaReason.SERVER_NOT_SET, awaitItem().reason)
-            port.answer = { MapTilesPlan.NO_REGION }
-            vm.onPosition(5.0, 2.0, 5.0)
-            assertEquals(EmptyAreaReason.NO_REGION, awaitItem().reason)
             port.answer = { MapTilesPlan.QUEUED }
-            vm.onPosition(9.0, 2.0, 5.0)
+            vm.onCameraSettled(VisibleBounds(1.0, 2.0, 3.0, 4.0), 12)
             assertEquals(EmptyAreaReason.NOT_DOWNLOADED, awaitItem().reason)
         }
-    }
-
-    @Test
-    fun aRunningDownloadComesBeforeTheNoRegionLine() {
-        assertEquals(
-            EmptyAreaReason.DOWNLOAD_RUNNING,
-            EmptyAreaRules.reason(true, online = true, serverNotSet = false, noRegion = true),
-        )
-        assertEquals(
-            EmptyAreaReason.NO_REGION,
-            EmptyAreaRules.reason(false, online = false, serverNotSet = false, noRegion = true),
-        )
     }
 
     @Test
@@ -177,6 +162,7 @@ class MapTilesTest {
         val vm = MapTilesViewModel(null, FakeNetwork())
 
         vm.onPosition(1.0, 2.0, null)
+        vm.onCameraSettled(VisibleBounds(1.0, 2.0, 3.0, 4.0), 5)
 
         assertEquals(EmptyAreaReason.NOT_DOWNLOADED, vm.uiState.value.reason)
     }

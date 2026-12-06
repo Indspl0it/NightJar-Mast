@@ -12,12 +12,23 @@
     <string name="cellscreen_verdict_known">Known</string>
     <string name="cellscreen_verdict_new">New</string>
     <string name="cellscreen_verdict_untrusted">Untrusted</string>
+    <string name="cellscreen_verdict_suspect">Suspect</string>
     <string name="cellscreen_verdict_not_checked">Unchecked</string>
 
     <!-- %1$s is the list of SIMs that use the cell now, for example "SIM 1 · SIM 2". -->
     <string name="cellscreen_sim">SIM %1$d</string>
 
     <string name="cellscreen_trust_label">Trust check</string>
+    <plurals name="cellscreen_seen_days">
+        <item quantity="one">Seen on %1$d day</item>
+        <item quantity="other">Seen on %1$d days</item>
+    </plurals>
+    <string name="cellscreen_state_set_by_user">Marked by you</string>
+    <string name="cellscreen_state_set_by_app">Marked by NightJar</string>
+    <!-- The area where the app made the mark. %1$s and %2$s are the latitude and the longitude of the centre of the 5 km area, for example 42.60 and -5.60. -->
+    <string name="cellscreen_state_area_gps">Marked near %1$.2f, %2$.2f</string>
+    <!-- %1$s is the network, for example 001-01. %2$d is the tracking area code. -->
+    <string name="cellscreen_state_area_tower">Marked in tracking area %2$d of network %1$s</string>
     <string name="cellscreen_stage_seen">Seen before</string>
     <string name="cellscreen_stage_distance">Distance</string>
     <string name="cellscreen_stage_band">Band</string>
@@ -71,6 +82,8 @@
     <string name="cellscreen_remove_untrusted">Remove untrusted mark</string>
     <string name="cellscreen_mark_trusted">Mark trusted</string>
     <string name="cellscreen_remove_trusted">Remove trusted mark</string>
+    <!-- Takes off the untrusted mark that NightJar made from evidence. Only newer evidence marks the cell again. -->
+    <string name="cellscreen_remove_app_mark">Remove mark</string>
     <string name="cellscreen_choice_failed">The choice did not save. Try again.</string>
 
     <string name="cellscreen_ids_label">Technical</string>

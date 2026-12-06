@@ -2,20 +2,23 @@ package dev.nightjar.mast.ui.timeline.day.ui
 
 import android.content.Context
 import android.content.res.Resources
+import dev.nightjar.mast.core.api.model.detection.IncidentCategory
 import dev.nightjar.mast.core.api.model.detection.IncidentType
+import dev.nightjar.mast.core.api.model.tower.TowerState
 import dev.nightjar.mast.core.api.read.ChangeEntry
 import dev.nightjar.mast.core.api.read.ChangeOutcome
 import dev.nightjar.mast.core.api.read.ChangeSource
 import dev.nightjar.mast.core.api.read.TimelineEventKind
-import dev.nightjar.mast.core.api.read.TowerTrust
 import dev.nightjar.mast.ui.design.chart.core.ChartMarkLevel
 import dev.nightjar.mast.ui.design.chart.core.ChartNetworkType
 import dev.nightjar.mast.ui.design.component.evidence.EventGlyph
 import dev.nightjar.mast.ui.design.component.kit.NjDelta
 import dev.nightjar.mast.ui.design.component.kit.NjDeltaDirection
 import dev.nightjar.mast.ui.timeline.R
+import dev.nightjar.mast.ui.timeline.day.vm.InfoRow
 import dev.nightjar.mast.ui.timeline.day.vm.RowLevel
 import dev.nightjar.mast.ui.timeline.day.vm.TileKind
+import dev.nightjar.mast.ui.timeline.day.vm.TimelineItem
 import dev.nightjar.mast.ui.timeline.day.vm.TimelineRange
 import dev.nightjar.mast.ui.timeline.day.vm.TimelineRow
 import dev.nightjar.mast.ui.timeline.day.vm.TimelineTile
@@ -52,7 +55,9 @@ fun TimelineRow.glyph(): EventGlyph = when (kind) {
     }
     TimelineEventKind.TOWER_CHANGE -> EventGlyph.Cell
     TimelineEventKind.NIGHTJAR_CHANGE -> EventGlyph.Change
-    TimelineEventKind.NETWORK_CHANGE, TimelineEventKind.ARRIVAL, TimelineEventKind.GAP -> EventGlyph.Plain
+    TimelineEventKind.NETWORK_CHANGE, TimelineEventKind.ARRIVAL, TimelineEventKind.GAP,
+    TimelineEventKind.MODEM_RESTART, TimelineEventKind.SERVICE_LOST,
+    -> EventGlyph.Plain
 }
 
 /** A time of day in 24-hour form, in [zone]. */
@@ -96,7 +101,8 @@ fun incidentTitleRes(type: IncidentType?): Int = when (type) {
     IncidentType.MODEM_CRASHED -> R.string.timeline_type_modem_crashed
     IncidentType.SERVICE_DROPPED -> R.string.timeline_type_service_dropped
     IncidentType.DEVICE_INTEGRITY -> R.string.timeline_type_integrity
-    IncidentType.INFO_ONLY, null -> R.string.timeline_type_info
+    IncidentType.NETWORK_DOWNGRADED -> R.string.timeline_type_network_downgraded
+    null -> R.string.timeline_type_alert
 }
 
 /** The plain name of a radio, for example "4G". */
@@ -193,9 +199,10 @@ fun rowTitle(row: TimelineRow, resources: Resources, featureTitle: String? = nul
             resources.getQuantityString(R.plurals.timeline_row_cell_folded, row.count, row.count)
         } else {
             resources.getString(
-                when (row.trust) {
-                    TowerTrust.NEW -> R.string.timeline_row_cell_new
-                    TowerTrust.UNTRUSTED -> R.string.timeline_row_cell_untrusted
+                when (row.state) {
+                    TowerState.NEW -> R.string.timeline_row_cell_new
+                    TowerState.SUSPECT -> R.string.timeline_row_cell_suspect
+                    TowerState.UNTRUSTED -> R.string.timeline_row_cell_untrusted
                     else -> R.string.timeline_row_cell
                 },
             )
@@ -205,6 +212,13 @@ fun rowTitle(row: TimelineRow, resources: Resources, featureTitle: String? = nul
         row.arrivalPlace ?: resources.getString(R.string.timeline_arrival_country_code, row.arrivalMcc.orEmpty()),
     )
     TimelineEventKind.NIGHTJAR_CHANGE -> featureTitle ?: resources.getString(R.string.timeline_row_change)
+    TimelineEventKind.MODEM_RESTART -> resources.getString(R.string.timeline_row_modem_restart)
+    TimelineEventKind.SERVICE_LOST ->
+        if (row.count > 1) {
+            resources.getQuantityString(R.plurals.timeline_row_service_lost_folded, row.count, row.count)
+        } else {
+            resources.getString(R.string.timeline_row_service_lost)
+        }
     // A monitoring gap is never a row of the list.
     TimelineEventKind.GAP -> ""
 }
@@ -256,6 +270,7 @@ fun rowSub(
                 parts += sourceText(change, resources)
             }
         }
+        TimelineEventKind.MODEM_RESTART, TimelineEventKind.SERVICE_LOST -> parts += sim
         TimelineEventKind.GAP -> Unit
     }
     when {
@@ -283,17 +298,58 @@ fun dayHeader(day: LocalDate, locale: Locale = Locale.getDefault()): String =
     day.format(DateTimeFormatter.ofPattern("EEE d MMM", locale))
 
 /**
- * The rows of the 7-day list in groups by local day, newest day first, in list order. A row goes
- * under the day of [rowAt].
+ * The entries of the 7-day list in groups by local day, newest day first, in list order. An event
+ * row goes under the day of [rowAt]. An Info row goes under the day of its fold, after the event rows
+ * of that day.
  */
-fun groupByDay(rows: List<TimelineRow>, zone: ZoneId): List<Pair<LocalDate, List<TimelineRow>>> {
-    val groups = ArrayList<Pair<LocalDate, MutableList<TimelineRow>>>()
-    for (row in rows) {
-        val day = localDayOf(rowAt(row), zone)
+fun groupByDay(items: List<TimelineItem>): List<Pair<LocalDate, List<TimelineItem>>> {
+    val groups = ArrayList<Pair<LocalDate, MutableList<TimelineItem>>>()
+    for (item in items) {
         val last = groups.lastOrNull()
-        if (last != null && last.first == day) last.second += row else groups += day to mutableListOf(row)
+        if (last != null && last.first == item.day) last.second += item else groups += item.day to mutableListOf(item)
     }
     return groups
+}
+
+/** The title of a folded Info row: the incident type. It is never the word "Info". */
+fun infoTitle(row: InfoRow, resources: Resources): String = resources.getString(incidentTitleRes(row.type))
+
+/**
+ * The sub-line of a folded Info row: the layer, the SIMs, the number of findings (only above one) and
+ * the time span of the findings. The month list shows the date at the end, so the span is always in the
+ * sub-line. In the day and 7-day lists the time at the end is the last finding.
+ */
+fun infoSub(row: InfoRow, zone: ZoneId, resources: Resources, locale: Locale = Locale.getDefault()): String {
+    val parts = ArrayList<String>()
+    parts += resources.getString(R.string.timeline_level_info)
+    parts += infoSims(row, resources)
+    if (row.count > 1) parts += resources.getString(R.string.timeline_sub_times, row.count)
+    val first = timeLabel(row.firstMs, zone, locale)
+    val last = timeLabel(row.lastMs, zone, locale)
+    parts += if (first == last) first else resources.getString(R.string.timeline_sub_span, first, last)
+    return parts.reduce { a, b -> resources.getString(R.string.timeline_sub_join, a, b) }
+}
+
+/** The end text of a folded Info row: the time of its last finding, the date in the month view. */
+fun infoEnd(row: InfoRow, range: TimelineRange, zone: ZoneId, locale: Locale = Locale.getDefault()): String =
+    if (range == TimelineRange.MONTH) dateLabel(row.day, locale) else timeLabel(row.lastMs, zone, locale)
+
+private fun infoSims(row: InfoRow, resources: Resources): String {
+    if (row.deviceWide) return resources.getString(R.string.timeline_sub_whole_phone)
+    return row.simIndexes
+        .map { resources.getString(R.string.timeline_sub_sim, it + 1) }
+        .reduce { a, b -> resources.getString(R.string.timeline_scope_join, a, b) }
+}
+
+/** The plain name of a category, for its chip and its empty text. */
+fun categoryLabelRes(category: IncidentCategory): Int = when (category) {
+    IncidentCategory.ENCRYPTION -> R.string.timeline_category_encryption
+    IncidentCategory.IDENTITY -> R.string.timeline_category_identity
+    IncidentCategory.TOWERS -> R.string.timeline_category_towers
+    IncidentCategory.NETWORK -> R.string.timeline_category_network
+    IncidentCategory.LOCATION -> R.string.timeline_category_location
+    IncidentCategory.SIM_AND_CALLS -> R.string.timeline_category_sim_and_calls
+    IncidentCategory.PHONE -> R.string.timeline_category_phone
 }
 
 private fun simText(row: TimelineRow, resources: Resources): String = when {

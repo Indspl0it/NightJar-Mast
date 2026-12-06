@@ -69,6 +69,7 @@
     <string name="status_trust_known">Known</string>
     <string name="status_trust_new">New</string>
     <string name="status_trust_untrusted">Untrusted</string>
+    <string name="status_trust_suspect">Suspect</string>
 
     <!-- Protection row. -->
     <string name="status_guard_title">Protection</string>
@@ -101,7 +102,7 @@
     <string name="status_check_sim">SIM</string>
     <string name="status_check_call_forwarding">Call forwarding</string>
     <string name="status_check_modem">Modem</string>
-    <string name="status_check_not_visible">Unseen</string>
+    <string name="status_check_not_visible">NA</string>
     <string name="status_check_off">Off</string>
 
     <!-- Last 7 days. -->

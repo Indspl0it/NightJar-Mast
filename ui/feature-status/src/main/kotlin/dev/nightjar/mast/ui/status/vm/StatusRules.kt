@@ -16,7 +16,6 @@ import dev.nightjar.mast.core.api.read.SourceState
 import dev.nightjar.mast.core.api.read.StatusSummary
 import dev.nightjar.mast.core.api.read.TimelineDay
 import dev.nightjar.mast.core.api.read.TimelineEventKind
-import dev.nightjar.mast.core.api.read.TowerTrust
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.ui.design.chart.core.ChartNetworkType
 import dev.nightjar.mast.ui.design.component.verdict.SimBar
@@ -70,7 +69,7 @@ object StatusRules {
                 dbm = reading?.dbm,
                 bars = reading?.bars.orEmpty(),
                 cell = cellLabel(reading?.cellKey),
-                trust = reading?.trust,
+                state = reading?.state,
                 stale = starting || reading?.stale == true,
             )
         }
@@ -274,7 +273,7 @@ object StatusRules {
     /**
      * The latest reading of one SIM. The bars cover the last hour in [BAR_COUNT] steps of [BAR_MS]: the
      * mean signal of the step, and the network type of its last sample. A step with no sample is an
-     * empty bar. The trust of an unknown serving cell is null, so the row shows no trust word.
+     * empty bar. The state of an unknown serving cell is null, so the row shows no state word.
      */
     fun radioOf(live: RadioLive?, samples: List<CellSample>, nowMs: Long): SimRadio {
         val sorted = samples.sortedBy { it.tsMs }
@@ -294,12 +293,12 @@ object StatusRules {
         }
         val serving = live?.serving ?: sorted.lastOrNull()
         val rsrp = serving?.rsrp?.takeIf { it.isFinite() }
-        val trust = live?.tower?.trust?.takeIf { it != TowerTrust.UNKNOWN }
+        val state = live?.tower?.state
         return SimRadio(
             dbm = rsrp?.let { Math.round(it).toInt() },
             bars = bars,
             cellKey = live?.tower?.cellKey ?: serving?.cellKey,
-            trust = trust,
+            state = state,
             stale = live?.stale == true,
         )
     }

@@ -7,12 +7,13 @@ import dev.nightjar.mast.core.api.read.MapPosition
 import dev.nightjar.mast.core.api.read.PositionSource
 import dev.nightjar.mast.core.api.read.TowerDetail
 import dev.nightjar.mast.core.api.read.TowerRef
-import dev.nightjar.mast.core.api.read.TowerTrust
 import dev.nightjar.mast.core.api.read.TrustCheck
 import dev.nightjar.mast.core.api.read.TrustCheckKind
 import dev.nightjar.mast.ui.map.tower.TowerIdentifiers
 import dev.nightjar.mast.ui.map.tower.TowerUiState
 import dev.nightjar.mast.ui.map.tower.TowerUseItem
+import dev.nightjar.mast.core.api.model.tower.TowerState
+import dev.nightjar.mast.core.api.model.tower.TowerStateSetter
 import dev.nightjar.mast.ui.map.tower.TowerVerdict
 import dev.nightjar.mast.ui.map.tower.TrustRow
 import dev.nightjar.mast.ui.map.tower.TrustSave
@@ -133,6 +134,24 @@ class CellModelTest {
     }
 
     @Test
+    fun theStateDecidesTheVerdictBeforeTheChecks() {
+        val unchecked = ready(checks = TrustCheckKind.entries.map { TrustRow(it, CheckResult.NOT_CHECKED) })
+        // An untrusted state (an app mark, or Threat-level evidence) is untrusted with no failed check.
+        val untrusted = unchecked.copy(state = TowerState.UNTRUSTED, stateSetBy = TowerStateSetter.APP)
+        assertThat(untrusted.verdict).isEqualTo(TowerVerdict.UNTRUSTED)
+        assertThat(untrusted.header()).isEqualTo(CellHeader.UNTRUSTED)
+        // A suspect tower is its own verdict and never reads as untrusted.
+        val suspect = unchecked.copy(state = TowerState.SUSPECT, stateSetBy = TowerStateSetter.APP)
+        assertThat(suspect.verdict).isEqualTo(TowerVerdict.SUSPECT)
+        assertThat(suspect.header()).isEqualTo(CellHeader.SUSPECT)
+        // A known tower with a state is trusted, a new one is new.
+        assertThat(unchecked.copy(trusted = true, state = TowerState.KNOWN).header()).isEqualTo(CellHeader.KNOWN)
+        assertThat(unchecked.copy(isNew = true, state = TowerState.NEW).header()).isEqualTo(CellHeader.NEW)
+        // The user's mark wins over a state of the app.
+        assertThat(unchecked.copy(userUntrusted = true, state = TowerState.KNOWN).header()).isEqualTo(CellHeader.UNTRUSTED)
+    }
+
+    @Test
     fun hexIsUpperCase() {
         assertThat(hexOf(31205)).isEqualTo("79E5")
     }
@@ -151,7 +170,7 @@ class CellModelTest {
             lastSeenMs = now - 1_000L,
         )
         val detail = TowerDetail(
-            tower = TowerRef("lte:001-01:1:7", NetType.NET_TYPE_LTE, trust = TowerTrust.TRUSTED),
+            tower = TowerRef("lte:001-01:1:7", NetType.NET_TYPE_LTE, state = TowerState.KNOWN),
             record = record,
             checks = listOf(TrustCheck(TrustCheckKind.SEEN_BEFORE, CheckResult.PASS)),
             positionUncertaintyM = 400,
@@ -171,7 +190,7 @@ class CellModelTest {
     @Test
     fun aCellWithNoRecordHasNoPosition() {
         val detail = TowerDetail(
-            tower = TowerRef("lte:001-01:1:7", NetType.NET_TYPE_LTE, trust = TowerTrust.UNKNOWN),
+            tower = TowerRef("lte:001-01:1:7", NetType.NET_TYPE_LTE),
             record = null,
             checks = emptyList(),
         )

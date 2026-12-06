@@ -16,12 +16,13 @@ import dev.nightjar.mast.core.api.read.CheckKind
 import dev.nightjar.mast.core.api.read.HexCell
 import dev.nightjar.mast.core.api.read.IncidentPositionSource
 import dev.nightjar.mast.core.api.read.MapDataStatus
+import dev.nightjar.mast.core.api.model.tower.TowerState
+import dev.nightjar.mast.core.api.model.tower.TowerStateSetter
 import dev.nightjar.mast.core.api.read.MapPosition
 import dev.nightjar.mast.core.api.read.PositionSource
 import dev.nightjar.mast.core.api.read.TrustReason
 import dev.nightjar.mast.core.api.read.NetTypeTime
 import dev.nightjar.mast.core.api.read.PathPoint
-import dev.nightjar.mast.core.api.read.TowerTrust
 import dev.nightjar.mast.core.api.read.fakes.RedesignSeed
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.ui.design.component.map.MapSheetHeight
@@ -67,12 +68,12 @@ class MapScreenshotTest {
     // Fixed time: Saturday 2026-11-21 14:00 UTC.
     private val now = 1_795_269_600_000L
 
-    private fun cell(id: Int, trust: TowerTrust, net: NetType, dLat: Double, dLon: Double, linked: Boolean = false) = MapCell(
+    private fun cell(id: Int, state: TowerState?, net: NetType, dLat: Double, dLon: Double, linked: Boolean = false) = MapCell(
         cellKey = "lte:001-01:1:$id",
         cellId = 1000L + id,
         plmn = if (id % 2 == 0) "405-840" else "404-90",
         netType = net,
-        trust = trust,
+        state = state,
         position = MapPosition(12.9 + dLat, 77.6 + dLon),
         rangeM = 800,
         placeName = null,
@@ -89,25 +90,41 @@ class MapScreenshotTest {
         seenToMs = if (id == 1) null else now - id * 30L * 60_000L,
         trustReason = when {
             linked -> TrustReason.LINKED_INCIDENT
-            trust == TowerTrust.TRUSTED -> TrustReason.FAMILIAR
-            trust == TowerTrust.NEW -> TrustReason.NEW_CELL
+            state == TowerState.KNOWN -> TrustReason.FAMILIAR
+            state == TowerState.NEW -> TrustReason.NEW_CELL
             else -> TrustReason.NOT_SEEN
         },
         incidentType = if (linked) IncidentType.ENCRYPTION_OFF else null,
     )
 
     private val cells = listOf(
-        cell(1, TowerTrust.TRUSTED, NetType.NET_TYPE_LTE, 0.0030, -0.0040),
-        cell(2, TowerTrust.TRUSTED, NetType.NET_TYPE_NR_SA, -0.0020, 0.0050),
-        cell(3, TowerTrust.NEW, NetType.NET_TYPE_LTE, 0.0060, 0.0030),
-        cell(4, TowerTrust.UNTRUSTED, NetType.NET_TYPE_GSM, -0.0050, -0.0030, linked = true),
-        cell(5, TowerTrust.UNKNOWN, NetType.NET_TYPE_UMTS, 0.0005, 0.0010),
+        cell(1, TowerState.KNOWN, NetType.NET_TYPE_LTE, 0.0030, -0.0040),
+        cell(2, TowerState.KNOWN, NetType.NET_TYPE_NR_SA, -0.0020, 0.0050),
+        cell(3, TowerState.NEW, NetType.NET_TYPE_LTE, 0.0060, 0.0030),
+        cell(4, TowerState.UNTRUSTED, NetType.NET_TYPE_GSM, -0.0050, -0.0030, linked = true),
+        cell(5, null, NetType.NET_TYPE_UMTS, 0.0005, 0.0010),
+    )
+
+    // One cell for each state of the known-towers list, and who set it.
+    private val stateCells = listOf(
+        cell(1, TowerState.NEW, NetType.NET_TYPE_LTE, 0.0030, -0.0040)
+            .copy(stateSetBy = TowerStateSetter.APP, trustReason = TrustReason.NEW_CELL),
+        cell(2, TowerState.KNOWN, NetType.NET_TYPE_NR_SA, -0.0020, 0.0050)
+            .copy(stateSetBy = TowerStateSetter.APP, trustReason = TrustReason.FAMILIAR),
+        cell(3, TowerState.KNOWN, NetType.NET_TYPE_LTE, 0.0060, 0.0030)
+            .copy(stateSetBy = TowerStateSetter.USER, trustReason = TrustReason.USER_TRUSTED),
+        cell(4, TowerState.SUSPECT, NetType.NET_TYPE_LTE, -0.0050, -0.0030, linked = true)
+            .copy(stateSetBy = TowerStateSetter.APP, trustReason = TrustReason.SUSPECT_EVIDENCE),
+        cell(5, TowerState.UNTRUSTED, NetType.NET_TYPE_GSM, 0.0005, 0.0010, linked = true)
+            .copy(stateSetBy = TowerStateSetter.APP, trustReason = TrustReason.APP_UNTRUSTED),
+        cell(6, TowerState.UNTRUSTED, NetType.NET_TYPE_UMTS, 0.0040, 0.0060)
+            .copy(stateSetBy = TowerStateSetter.USER, trustReason = TrustReason.USER_UNTRUSTED),
     )
 
     private val incidents = listOf(
         MapIncident(11, IncidentType.FORCED_2G, Verdict.LIKELY_ATTACK, now - 3_600_000L, MapPosition(12.8955, 77.5972), 40, IncidentPositionSource.PHONE_FIX),
         MapIncident(12, IncidentType.ENCRYPTION_OFF, Verdict.WORTH_A_LOOK, now - 90_000_000L, MapPosition(12.9040, 77.6050), null, IncidentPositionSource.CELL),
-        MapIncident(13, IncidentType.INFO_ONLY, Verdict.INFO, now - 180_000_000L, MapPosition(12.9070, 77.5950), null, IncidentPositionSource.CELL),
+        MapIncident(13, IncidentType.NETWORK_DOWNGRADED, Verdict.INFO, now - 180_000_000L, MapPosition(12.9070, 77.5950), null, IncidentPositionSource.CELL),
     )
 
     private val places = listOf(
@@ -143,8 +160,9 @@ class MapScreenshotTest {
         thinned: Boolean = false,
         withoutPosition: Int = 0,
         history: List<MapCell> = emptyList(),
+        cellList: List<MapCell> = cells,
     ) = MapData(
-        cells = cells,
+        cells = cellList,
         incidents = incidents,
         places = places,
         path = if (withHexes) emptyList() else pathPoints(),
@@ -212,6 +230,7 @@ class MapScreenshotTest {
         onPinPlace = {}, onListPlace = {}, onHex = {}, onClearSelection = {}, onClearCheck = {}, onOpenCell = {},
         onOpenIncident = {}, onOpenLayers = {}, onLayers = {}, onClosePanel = {}, onAddPlace = {}, onPlaceName = {},
         onPlaceLevel = {}, onPlaceRadius = {}, onSavePlace = {}, onAllowLocation = {}, onLocate = {}, onPan = {},
+        onSettled = {},
     )
 
     private val user = MapUser(MapPosition(12.9010, 77.5990), 35.0)
@@ -272,6 +291,36 @@ class MapScreenshotTest {
     @Test fun fullCells() = golden("map_full_cells", ready(sheet = MapSheetHeight.Full))
 
     @Test fun fullIncidents() = golden("map_full_incidents", ready(sheet = MapSheetHeight.Full, tab = MapListTab.INCIDENTS))
+
+    // ----- The state of each tower: new, known, suspect and untrusted, set by the app or by the user.
+
+    @Test fun towerStatesOnTheMap() = golden(
+        "map_tower_states",
+        ready(data = data(cellList = stateCells), sheet = MapSheetHeight.Peek),
+    )
+
+    @Test fun towerStatesInTheList() = golden(
+        "map_tower_states_list",
+        ready(data = data(cellList = stateCells), sheet = MapSheetHeight.Full),
+    )
+
+    @Test fun selectedSuspectCell() = golden(
+        "map_selected_cell_suspect",
+        ready(data = data(cellList = stateCells), sheet = MapSheetHeight.Half, selection = MapSelection.Cell("lte:001-01:1:4"))
+            .copy(cellDetail = weekDetail("lte:001-01:1:4", firstAgoMin = 9 * 24 * 60, lastAgoMin = 3, uses = listOf(1, 2, 0, 3, 1, 0, 2))),
+    )
+
+    @Test fun selectedUntrustedCellMarkedByTheApp() = golden(
+        "map_selected_cell_untrusted_by_app",
+        ready(data = data(cellList = stateCells), sheet = MapSheetHeight.Half, selection = MapSelection.Cell("lte:001-01:1:5"))
+            .copy(cellDetail = weekDetail("lte:001-01:1:5", firstAgoMin = 3 * 24 * 60, lastAgoMin = 5, uses = listOf(0, 0, 0, 0, 1, 2, 1))),
+    )
+
+    @Test fun selectedKnownCellMarkedByYou() = golden(
+        "map_selected_cell_known_by_you",
+        ready(data = data(cellList = stateCells), sheet = MapSheetHeight.Half, selection = MapSelection.Cell("lte:001-01:1:3"))
+            .copy(cellDetail = weekDetail("lte:001-01:1:3", firstAgoMin = 24 * 60, lastAgoMin = 30, uses = listOf(0, 0, 0, 0, 0, 1, 1))),
+    )
 
     // ----- Selection.
 
@@ -340,7 +389,7 @@ class MapScreenshotTest {
     @Test fun historyRings() = golden(
         "map_history",
         ready(
-            data = data(history = listOf(cell(21, TowerTrust.TRUSTED, NetType.NET_TYPE_LTE, -0.0040, 0.0020), cell(22, TowerTrust.TRUSTED, NetType.NET_TYPE_LTE, 0.0020, 0.0060))),
+            data = data(history = listOf(cell(21, TowerState.KNOWN, NetType.NET_TYPE_LTE, -0.0040, 0.0020), cell(22, TowerState.KNOWN, NetType.NET_TYPE_LTE, 0.0020, 0.0060))),
             layers = MapLayers(history = true),
         ),
     )

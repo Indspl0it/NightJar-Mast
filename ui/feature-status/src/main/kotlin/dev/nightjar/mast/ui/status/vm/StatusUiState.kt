@@ -2,12 +2,12 @@ package dev.nightjar.mast.ui.status.vm
 
 import dev.nightjar.mast.core.api.model.detection.IncidentId
 import dev.nightjar.mast.core.api.model.detection.Verdict
+import dev.nightjar.mast.core.api.model.tower.TowerState
 import dev.nightjar.mast.core.api.read.CheckKind
 import dev.nightjar.mast.core.api.read.MonitoringPart
 import dev.nightjar.mast.core.api.read.MonitoringState
 import dev.nightjar.mast.core.api.read.ProblemAction
 import dev.nightjar.mast.core.api.read.SourceState
-import dev.nightjar.mast.core.api.read.TowerTrust
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.ui.design.chart.core.ChartNetworkType
 import dev.nightjar.mast.ui.design.component.verdict.SimBar
@@ -116,7 +116,7 @@ sealed interface HeroSentence {
     data object NoSim : HeroSentence
 }
 
-/** One SIM row of the Status screen. [trust] is null when the phone does not know the serving cell. */
+/** One SIM row of the Status screen. [state] is null when the phone does not know the serving cell. */
 data class SimLine(
     val sim: SimSlot,
     val number: Int,
@@ -128,7 +128,7 @@ data class SimLine(
     val dbm: Int? = null,
     val bars: List<SimBar> = emptyList(),
     val cell: CellLabel? = null,
-    val trust: TowerTrust? = null,
+    val state: TowerState? = null,
     val stale: Boolean = false,
 )
 
@@ -140,7 +140,7 @@ data class SimRadio(
     val dbm: Int?,
     val bars: List<SimBar>,
     val cellKey: String?,
-    val trust: TowerTrust?,
+    val state: TowerState?,
     val stale: Boolean,
 )
 

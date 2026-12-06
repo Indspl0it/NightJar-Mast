@@ -10,7 +10,7 @@
     <string name="check_hero_clear">Secure</string>
     <string name="check_hero_look">Suspicious</string>
     <string name="check_hero_attack">Threat</string>
-    <string name="check_hero_not_visible">Unseen</string>
+    <string name="check_hero_not_visible">NA</string>
     <string name="check_hero_off">Off</string>
     <string name="check_verdict_info">Info</string>
     <plurals name="check_hero_detectors">
@@ -61,7 +61,7 @@
     <string name="check_type_modem_restarted">Modem restarted</string>
     <string name="check_type_service_dropped">Service dropped</string>
     <string name="check_type_integrity">Phone integrity changed</string>
-    <string name="check_type_info">Info</string>
+    <string name="check_type_network_downgraded">Lower network type</string>
 
     <!-- Related protections. -->
     <string name="check_related_title">Related protection</string>

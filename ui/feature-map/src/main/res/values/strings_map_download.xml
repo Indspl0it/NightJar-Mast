@@ -5,6 +5,4 @@
     <string name="map_empty_not_downloaded">Map for this area: not downloaded.</string>
     <string name="map_empty_source_unavailable">Map source unavailable. Cells only.</string>
     <string name="map_empty_server_not_set">Map download: not available.</string>
-    <string name="map_empty_no_region">Outside every map region. Cells only.</string>
-    <string name="map_empty_file_failed">Map file failed its check. Cells only.</string>
 </resources>

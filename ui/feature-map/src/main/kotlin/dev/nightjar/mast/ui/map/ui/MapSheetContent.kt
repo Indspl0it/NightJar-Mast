@@ -434,7 +434,7 @@ private fun CellCard(cell: MapCell, detail: MapCellDetail?, range: MapRange, act
         )
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Fact(stringResource(R.string.mapscreen_card_carrier), cell.plmn ?: notKnown, Modifier.weight(1f))
-            Fact(stringResource(R.string.mapscreen_card_trust), trustWord(cell.trust), Modifier.weight(1f))
+            Fact(stringResource(R.string.mapscreen_card_trust), cellStateWord(cell), Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Fact(

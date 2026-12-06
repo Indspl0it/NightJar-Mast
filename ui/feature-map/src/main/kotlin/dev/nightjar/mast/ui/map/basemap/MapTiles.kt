@@ -34,55 +34,45 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** The answer of the downloader to a map position. */
+/** The answer of the downloader to a map position or to the area the map shows. */
 enum class MapTilesPlan {
-    /** A download is queued for the region of the position. */
+    /** Tiles are queued for the area. */
     QUEUED,
 
-    /** The complete file of the region is on the phone. */
+    /** A stored or planned area already holds it. */
     COVERED,
 
-    /** The position cannot be used: no position, or an accuracy above 2 km. Nothing was queued. */
+    /** The position or the bounds cannot be used. Nothing was queued. */
     IGNORED,
 
-    /** No map region host is set, so nothing was queued. */
+    /** No map tile server is set, so nothing was queued. */
     HOST_NOT_SET,
-
-    /** No region outline holds the position or lies within 25 km of it. Nothing was queued. */
-    NO_REGION,
-
-    /** The region file of this build failed its hash check. The user can download it again in Settings. */
-    FAILED_CHECK,
 }
 
 /**
  * The map tiles that the map screen needs, planned from the screen's own location input.
  *
  * The map screen shows the position that it gets from the phone, a mock position too. The port
- * plans the map region for it. It plans map data only: no tower, place, geofence or detector reads
- * this input. The position stays on the phone: the region is found offline from the signed list of
- * regions. Each call is one try for one event. A call that fails is not tried again; the next event
- * asks again.
+ * plans map tiles for it and for the area on screen. It plans tiles only: no tower, place, geofence
+ * or detector reads this input. The position stays on the phone. Each call is one try for one
+ * event. A call that fails is not tried again; the next event asks again.
  */
 interface MapTilesPort {
     /** True while a map download runs. */
     val downloading: Flow<Boolean>
 
     /**
-     * True while the map source cannot give data: the list of regions did not pass its checks, or
-     * a request was blocked, so the download stopped. It changes with the next download run, which
-     * an event starts (a new place, an app start). Not every port knows it.
+     * True while the tile source has no map for the area: the source answered "not found" for the
+     * world tile, so the download stopped. It changes with the next download run, which an event
+     * starts (a new place, an app start). Not every port knows it.
      */
     val sourceUnavailable: Flow<Boolean> get() = flowOf(false)
 
-    /**
-     * True while the region of the map position has a file that failed its hash check and the phone
-     * has not downloaded it again. It ends when the user downloads it again or a new build replaces it.
-     */
-    val fileFailed: Flow<Boolean> get() = flowOf(false)
-
-    /** Plans the region file of the region that holds the position, when the phone has no complete file of it. */
+    /** Plans the 50 km circle around the position when no stored or planned area holds it. */
     suspend fun planAroundFix(latitude: Double, longitude: Double, accuracyMetres: Double?): MapTilesPlan
+
+    /** Plans the tiles of the area on screen. [zoom] is the zoom of the tiles that the map draws. */
+    suspend fun planVisibleArea(south: Double, west: Double, north: Double, east: Double, zoom: Int): MapTilesPlan
 }
 
 /** Why the area under the map has no tiles. The screen shows one line for the reason. */
@@ -96,17 +86,11 @@ enum class EmptyAreaReason {
     /** The tiles are not downloaded yet. */
     NOT_DOWNLOADED,
 
-    /** No map region host is set, so nothing can download. */
+    /** No map tile server is set, so nothing can download. */
     SERVER_NOT_SET,
 
-    /** The list of regions did not pass its checks. The download stopped. */
+    /** The tile source has no map for the area. The download stopped. */
     SOURCE_UNAVAILABLE,
-
-    /** No region of the list holds this position. */
-    NO_REGION,
-
-    /** The region file of this position failed its hash check. Settings has "Download again". */
-    FILE_FAILED_CHECK,
 }
 
 /** The map tile state of the map screen. */
@@ -123,13 +107,9 @@ object EmptyAreaRules {
         online: Boolean,
         serverNotSet: Boolean,
         sourceUnavailable: Boolean = false,
-        noRegion: Boolean = false,
-        fileFailed: Boolean = false,
     ): EmptyAreaReason = when {
         serverNotSet -> EmptyAreaReason.SERVER_NOT_SET
         sourceUnavailable -> EmptyAreaReason.SOURCE_UNAVAILABLE
-        fileFailed -> EmptyAreaReason.FILE_FAILED_CHECK
-        noRegion && !downloading -> EmptyAreaReason.NO_REGION
         downloading -> EmptyAreaReason.DOWNLOAD_RUNNING
         !online -> EmptyAreaReason.NO_CONNECTION
         else -> EmptyAreaReason.NOT_DOWNLOADED
@@ -232,7 +212,7 @@ class AndroidNetworkStatus @Inject constructor(
     }.distinctUntilChanged()
 }
 
-/** Plans the map region for the map screen and tells why the area under the map is empty. */
+/** Plans the map tiles for the map screen and tells why the area under the map is empty. */
 @HiltViewModel
 class MapTilesViewModel internal constructor(
     private val port: MapTilesPort?,
@@ -242,26 +222,16 @@ class MapTilesViewModel internal constructor(
     @Inject
     constructor(port: Optional<MapTilesPort>, network: NetworkStatus) : this(port.orElse(null), network)
 
-    private val lastPlan = MutableStateFlow<MapTilesPlan?>(null)
+    private val serverNotSet = MutableStateFlow(false)
     private var lastPlace: Pair<Int, Int>? = null
 
     val uiState: StateFlow<MapTilesUiState> = combine(
         port?.downloading ?: flowOf(false),
         network.online,
-        lastPlan,
+        serverNotSet,
         port?.sourceUnavailable ?: flowOf(false),
-        port?.fileFailed ?: flowOf(false),
-    ) { downloading, online, plan, noSource, failed ->
-        MapTilesUiState(
-            EmptyAreaRules.reason(
-                downloading = downloading,
-                online = online,
-                serverNotSet = plan == MapTilesPlan.HOST_NOT_SET,
-                sourceUnavailable = noSource,
-                noRegion = plan == MapTilesPlan.NO_REGION,
-                fileFailed = failed,
-            ),
-        )
+    ) { downloading, online, notSet, noSource ->
+        MapTilesUiState(EmptyAreaRules.reason(downloading, online, notSet, noSource))
     }
         .catch { e ->
             if (e is CancellationException) throw e
@@ -270,7 +240,7 @@ class MapTilesViewModel internal constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), MapTilesUiState())
 
     /**
-     * The map shows [latitude], [longitude] now. It asks for the region of it once for each new
+     * The map shows [latitude], [longitude] now. It asks for the circle around it once for each new
      * 1/16 degree cell. The same cell asks nothing: a failed ask waits for the next new place.
      */
     fun onPosition(latitude: Double, longitude: Double, accuracyMetres: Double?) {
@@ -281,10 +251,16 @@ class MapTilesViewModel internal constructor(
         ask { target.planAroundFix(latitude, longitude, accuracyMetres) }
     }
 
+    /** The camera settled over [bounds] at tile [zoom]. One ask for each settle event. */
+    fun onCameraSettled(bounds: VisibleBounds, zoom: Int) {
+        val target = port ?: return
+        ask { target.planVisibleArea(bounds.south, bounds.west, bounds.north, bounds.east, zoom) }
+    }
+
     private fun ask(plan: suspend () -> MapTilesPlan) {
         viewModelScope.launch {
             try {
-                lastPlan.value = plan()
+                serverNotSet.value = plan() == MapTilesPlan.HOST_NOT_SET
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

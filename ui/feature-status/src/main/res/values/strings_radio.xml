@@ -23,6 +23,7 @@
     <string name="radio_trust_known">Known</string>
     <string name="radio_trust_new">New</string>
     <string name="radio_trust_untrusted">Untrusted</string>
+    <string name="radio_trust_suspect">Suspect</string>
     <string name="radio_open_cell">Open cell %1$s</string>
 
     <!-- Serving cell. -->
@@ -36,7 +37,7 @@
     <string name="radio_value_joined">%1$s · %2$s</string>
     <string name="radio_encryption_on">On</string>
     <string name="radio_encryption_off">Off</string>
-    <string name="radio_encryption_not_visible">Unseen</string>
+    <string name="radio_encryption_not_visible">NA</string>
     <string name="radio_distance_metres">About %1$d m</string>
     <string name="radio_distance_not_5g">Unavailable on 5G</string>
 
@@ -88,5 +89,5 @@
     <string name="radio_services_forwarding_off">Off</string>
     <string name="radio_services_changed">Changed</string>
     <string name="radio_services_unchanged">Unchanged</string>
-    <string name="radio_services_not_seen">Unseen</string>
+    <string name="radio_services_not_seen">NA</string>
 </resources>

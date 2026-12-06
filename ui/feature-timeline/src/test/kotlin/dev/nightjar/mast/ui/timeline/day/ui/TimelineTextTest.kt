@@ -2,17 +2,19 @@ package dev.nightjar.mast.ui.timeline.day.ui
 
 import android.content.res.Resources
 import com.google.common.truth.Truth.assertThat
+import dev.nightjar.mast.core.api.model.detection.IncidentCategory
 import dev.nightjar.mast.core.api.model.detection.IncidentType
 import dev.nightjar.mast.core.api.model.detection.Verdict
+import dev.nightjar.mast.core.api.model.tower.TowerState
 import dev.nightjar.mast.core.api.read.TimeSpan
 import dev.nightjar.mast.core.api.read.TimelineEventKind
-import dev.nightjar.mast.core.api.read.TowerTrust
 import dev.nightjar.mast.ui.timeline.day.TimelineFixtures
 import dev.nightjar.mast.ui.timeline.day.TimelineFixtures.DAY_START
 import dev.nightjar.mast.ui.timeline.day.TimelineFixtures.HOUR
 import dev.nightjar.mast.ui.timeline.day.TimelineFixtures.MINUTE
 import dev.nightjar.mast.ui.timeline.day.TimelineFixtures.NOW
 import dev.nightjar.mast.ui.timeline.day.TimelineFixtures.TODAY
+import dev.nightjar.mast.ui.timeline.day.vm.InfoRow
 import dev.nightjar.mast.ui.timeline.day.vm.LoadedRange
 import dev.nightjar.mast.ui.timeline.day.vm.TileKind
 import dev.nightjar.mast.ui.timeline.day.vm.TimelineContent
@@ -25,6 +27,7 @@ import dev.nightjar.mast.ui.timeline.day.vm.TimelineTile
 import dev.nightjar.mast.ui.timeline.day.vm.TimelineUiState
 import dev.nightjar.mast.ui.timeline.day.vm.buildReady
 import dev.nightjar.mast.ui.timeline.day.vm.foldEvents
+import dev.nightjar.mast.ui.timeline.day.vm.mergeItems
 import dev.nightjar.mast.ui.timeline.day.vm.windowOf
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -125,10 +128,75 @@ class TimelineTextTest {
             TimelineFixtures.incident(DAY_START + 2 * HOUR, 2, Verdict.WORTH_A_LOOK),
             TimelineFixtures.incident(DAY_START - 3 * HOUR, 3, Verdict.WORTH_A_LOOK),
         )
-        val groups = groupByDay(rows, zone)
+        val groups = groupByDay(mergeItems(rows, emptyList(), zone))
         assertThat(groups.map { it.first }).containsExactly(TODAY, TODAY.minusDays(1)).inOrder()
         assertThat(groups.map { it.second.size }).containsExactly(2, 1).inOrder()
         assertThat(dayHeader(TODAY, locale)).isEqualTo("Sat 21 Nov")
+    }
+
+    private fun info(
+        day: LocalDate = TODAY,
+        type: IncidentType = IncidentType.SIM_ID_REQUESTED,
+        sims: List<Int> = listOf(0),
+        count: Int = 1,
+        firstMs: Long = DAY_START + 9 * HOUR + 12 * MINUTE,
+        lastMs: Long = firstMs,
+        incidentId: Long? = null,
+    ) = InfoRow("info:$day:${type.key}", day, type, sims, count, firstMs, lastMs, incidentId)
+
+    @Test
+    fun `an Info row has the incident type as its title, never the word Info`() {
+        IncidentType.entries.forEach { type ->
+            assertThat(infoTitle(info(type = type), resources)).isNotEqualTo("Info")
+        }
+        assertThat(infoTitle(info(type = IncidentType.SIM_ID_REQUESTED), resources)).isEqualTo("Identity requests")
+        // Even an alert lane mark without a type never reads Info.
+        assertThat(resources.getString(incidentTitleRes(null))).isEqualTo("Alert")
+    }
+
+    @Test
+    fun `an Info row names its layer, SIMs, count and time span`() {
+        val one = info()
+        assertThat(infoSub(one, zone, resources, locale)).isEqualTo("Info · SIM 1 · 09:12")
+        val many = info(sims = listOf(0, 1), count = 14, lastMs = DAY_START + 17 * HOUR + 40 * MINUTE)
+        assertThat(infoSub(many, zone, resources, locale)).isEqualTo("Info · SIM 1, SIM 2 · 14 times · 09:12–17:40")
+        val device = info(sims = emptyList(), count = 2, lastMs = DAY_START + 9 * HOUR + 12 * MINUTE + 5 * MINUTE)
+        assertThat(infoSub(device, zone, resources, locale)).isEqualTo("Info · Whole phone · 2 times · 09:12–09:17")
+        // Findings inside one minute show one time.
+        val burst = info(count = 5, lastMs = DAY_START + 9 * HOUR + 12 * MINUTE + 20_000L)
+        assertThat(infoSub(burst, zone, resources, locale)).isEqualTo("Info · SIM 1 · 5 times · 09:12")
+    }
+
+    @Test
+    fun `an Info row ends with the time of its last finding, and with the date in the month list`() {
+        val row = info(lastMs = DAY_START + 17 * HOUR + 40 * MINUTE)
+        assertThat(infoEnd(row, TimelineRange.DAY, zone, locale)).isEqualTo("17:40")
+        assertThat(infoEnd(row, TimelineRange.WEEK, zone, locale)).isEqualTo("17:40")
+        assertThat(infoEnd(row, TimelineRange.MONTH, zone, locale)).isEqualTo("21 Nov")
+    }
+
+    @Test
+    fun `an Info row sits under its day after the alerts of that day`() {
+        val alerts = rowsOf(
+            TimelineFixtures.incident(DAY_START + 2 * HOUR, 1, Verdict.WORTH_A_LOOK),
+            TimelineFixtures.incident(DAY_START - 3 * HOUR, 2, Verdict.LIKELY_ATTACK),
+        )
+        // The Info row is newer than the alert of the same day, and still comes after it.
+        val items = mergeItems(alerts, listOf(info(lastMs = DAY_START + 20 * HOUR)), zone)
+        assertThat(items.map { it::class.simpleName }).containsExactly("Event", "Info", "Event").inOrder()
+        val groups = groupByDay(items)
+        assertThat(groups.map { it.first }).containsExactly(TODAY, TODAY.minusDays(1)).inOrder()
+        assertThat(groups.map { it.second.size }).containsExactly(2, 1).inOrder()
+    }
+
+    @Test
+    fun `every category has a chip label`() {
+        val labels = IncidentCategory.entries.map { resources.getString(categoryLabelRes(it)) }
+        assertThat(labels).containsExactly(
+            "Encryption", "Identity", "Cells", "Network", "Location", "SIM and calls", "Phone",
+        ).inOrder()
+        assertThat(emptyText(TimelineFilter.ALL, resources, IncidentCategory.TOWERS))
+            .isEqualTo("Cells rows in this range: none.")
     }
 
     @Test
@@ -139,11 +207,11 @@ class TimelineTextTest {
     }
 
     @Test
-    fun `an info incident reads as info and not as an incident`() {
+    fun `an info incident shows its type and the info level`() {
         val row = rowsOf(
-            TimelineFixtures.incident(DAY_START + HOUR, 3, Verdict.INFO, IncidentType.INFO_ONLY),
+            TimelineFixtures.incident(DAY_START + HOUR, 3, Verdict.INFO, IncidentType.NETWORK_DOWNGRADED),
         ).single()
-        assertThat(rowTitle(row, resources)).isEqualTo("Info")
+        assertThat(rowTitle(row, resources)).isEqualTo("Lower network type")
         assertThat(rowSub(row, TimelineRange.DAY, zone, resources, locale)).isEqualTo("Info · SIM 1")
     }
 
@@ -162,7 +230,7 @@ class TimelineTextTest {
     @Test
     fun `a cell change says new or untrusted, a network change says where it goes`() {
         val fresh = rowsOf(TimelineFixtures.cellChange(DAY_START + HOUR, TimelineFixtures.newCell)).single()
-        assertThat(fresh.trust).isEqualTo(TowerTrust.NEW)
+        assertThat(fresh.state).isEqualTo(TowerState.NEW)
         assertThat(rowTitle(fresh, resources)).isEqualTo("New cell")
         assertThat(rowSub(fresh, TimelineRange.DAY, zone, resources, locale)).isEqualTo("River Road · 2G · SIM 1")
 
@@ -196,31 +264,28 @@ class TimelineTextTest {
         assertThat(emptyText(TimelineFilter.INCIDENTS, resources)).isEqualTo("Alerts in this range: none.")
         assertThat(emptyText(TimelineFilter.ALL, resources)).isEqualTo("Events in this range: none.")
         // The encryption state is not known: no claim.
-        assertThat(emptySub(TimelineFilter.INCIDENTS, watched, resources)).isNull()
+        assertThat(emptySub(watched, resources)).isNull()
 
         val noData = ready(listOf(TimelineFixtures.day(tracks = emptyList(), blind = listOf(TimeSpan(DAY_START, NOW)))))
         assertThat(emptyText(TimelineFilter.ALL, resources)).isEqualTo("Events in this range: none.")
-        assertThat(emptySub(TimelineFilter.ALL, noData, resources)).isNull()
+        assertThat(emptySub(noData, resources)).isNull()
     }
 
     @Test
     fun `all time encrypted shows only with the state known, no unencrypted time and no new cell`() {
         val encrypted = TimelineFixtures.fourG().copy(encryptionSeen = true)
         val secure = ready(listOf(TimelineFixtures.day(tracks = listOf(encrypted))))
-        assertThat(emptySub(TimelineFilter.INCIDENTS, secure, resources)).isEqualTo("All time encrypted. Known cells only.")
-        assertThat(emptySub(TimelineFilter.ALL, secure, resources)).isEqualTo("All time encrypted. Known cells only.")
-        // Another filter: the line is about incidents, so it does not show.
-        assertThat(emptySub(TimelineFilter.NETWORK, secure, resources)).isNull()
+        assertThat(emptySub(secure, resources)).isEqualTo("All time encrypted. Known cells only.")
 
         val off = encrypted.copy(notEncrypted = listOf(TimeSpan(DAY_START + HOUR, DAY_START + 2 * HOUR)))
-        assertThat(emptySub(TimelineFilter.INCIDENTS, ready(listOf(TimelineFixtures.day(tracks = listOf(off)))), resources))
+        assertThat(emptySub(ready(listOf(TimelineFixtures.day(tracks = listOf(off)))), resources))
             .isNull()
 
         val newCell = TimelineFixtures.day(
             tracks = listOf(encrypted),
             events = listOf(TimelineFixtures.cellChange(DAY_START + HOUR, TimelineFixtures.newCell)),
         )
-        assertThat(emptySub(TimelineFilter.INCIDENTS, ready(listOf(newCell)), resources)).isNull()
+        assertThat(emptySub(ready(listOf(newCell)), resources)).isNull()
     }
 
     @Test

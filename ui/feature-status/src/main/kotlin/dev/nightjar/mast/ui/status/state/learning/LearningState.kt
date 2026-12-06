@@ -26,10 +26,12 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /**
- * The learning progress of the usual-level (baseline) checks of one SIM.
+ * The learning progress of the area where the phone is now, for one SIM. An area is learned after
+ * the phone was seen there on [of] calendar days. Another area has its own progress: the banner hides
+ * in a learned area and shows again in an area that is not learned.
  *
- * @property day the number of days learned so far, from 0.
- * @property of the number of days the baseline needs, normally 7.
+ * @property day the number of days learned so far in this area, from 0.
+ * @property of the number of calendar days an area needs, normally 3. The source gives the real value.
  */
 data class SimLearning(val sim: SimSlot, val day: Int, val of: Int = LEARNING_DAYS) {
     init {
@@ -41,17 +43,20 @@ data class SimLearning(val sim: SimSlot, val day: Int, val of: Int = LEARNING_DA
     val learning: Boolean get() = day < of
 
     companion object {
-        /** The days a baseline needs before its checks can flag anything. */
-        const val LEARNING_DAYS: Int = 7
+        /** The calendar days that an area needs before its checks can flag anything. */
+        const val LEARNING_DAYS: Int = 3
     }
 }
 
 /**
- * The learning progress of each SIM. A later task binds the baseline engine here. Until then no
- * binding exists and the banner stays hidden.
+ * The learning progress of each SIM in the area where the phone is now. Without a binding the banner
+ * stays hidden.
  */
 interface LearningSource {
-    /** The progress of each SIM that has a baseline. Emits on each change. */
+    /**
+     * The progress of each SIM that has a known area. A SIM without a known area has no entry. Emits on
+     * each change, also when the phone moves to another area.
+     */
     fun learning(): Flow<List<SimLearning>>
 }
 
@@ -83,8 +88,9 @@ object LearningRules {
 }
 
 /**
- * The neutral "Learning your network" banner on the Status screen. It is never a severity mark:
- * while a baseline learns, its checks cap at Info.
+ * The neutral "Learning this area" banner on the Status screen. It is never a severity mark: while an
+ * area learns, its checks cap at Info. It hides when the area is learned and shows again in an area
+ * that is not learned.
  */
 class LearningBannerProvider(source: LearningSource?) : StateSlotProvider {
     override val id: String = "learning"

@@ -10,6 +10,7 @@ import dagger.hilt.components.SingletonComponent
 import dev.nightjar.mast.core.api.model.CellKeys
 import dev.nightjar.mast.core.api.model.detection.Verdict
 import dev.nightjar.mast.core.api.model.entity.CellSample
+import dev.nightjar.mast.core.api.model.tower.TowerState
 import dev.nightjar.mast.core.api.read.HealthFeed
 import dev.nightjar.mast.core.api.read.HealthStatus
 import dev.nightjar.mast.core.api.read.RadioLive
@@ -19,7 +20,6 @@ import dev.nightjar.mast.core.api.read.TimeSpan
 import dev.nightjar.mast.core.api.read.TimelineDay
 import dev.nightjar.mast.core.api.read.TimelineEventKind
 import dev.nightjar.mast.core.api.read.TimelineReader
-import dev.nightjar.mast.core.api.read.TowerTrust
 import dev.nightjar.mast.core.api.service.detection.CapabilityRegistry
 import dev.nightjar.mast.dal.api.capability.AvailabilityStatus
 import dev.nightjar.mast.dal.api.capability.CapabilityId
@@ -75,7 +75,7 @@ sealed interface RadioUiState {
 data class TowerLine(
     val cellKey: String?,
     val name: String?,
-    val trust: TowerTrust,
+    val state: TowerState?,
     val encrypted: Boolean?,
     val quality: Float?,
 )
@@ -358,7 +358,7 @@ object RadioRules {
             tower = TowerLine(
                 cellKey = key,
                 name = live.tower?.placeName ?: live.tower?.localityName,
-                trust = live.tower?.trust ?: TowerTrust.UNKNOWN,
+                state = live.tower?.state,
                 encrypted = live.encrypted,
                 quality = quality(serving?.rsrp),
             ),

@@ -68,6 +68,8 @@ import dev.nightjar.mast.ui.map.location.LocationViewModel
 import dev.nightjar.mast.ui.map.tower.LinkedIncident
 import dev.nightjar.mast.ui.map.tower.TowerUiState
 import dev.nightjar.mast.ui.map.tower.TowerVerdict
+import dev.nightjar.mast.core.api.model.tower.TowerState
+import dev.nightjar.mast.core.api.model.tower.TowerStateSetter
 import dev.nightjar.mast.ui.map.tower.TowerViewModel
 import dev.nightjar.mast.ui.map.tower.TrustRow
 import dev.nightjar.mast.ui.map.tower.TrustSave
@@ -96,6 +98,7 @@ internal class CellActions(
     val onClearTrusted: () -> Unit,
     val onMarkUntrusted: () -> Unit,
     val onClearUntrusted: () -> Unit,
+    val onDismissAppMark: () -> Unit,
 )
 
 private val SIDE = 16.dp
@@ -131,6 +134,7 @@ fun CellRoute(cellKey: String, navigator: FeatureNavigator) {
             onClearTrusted = vm::clearTrusted,
             onMarkUntrusted = vm::markUntrusted,
             onClearUntrusted = vm::clearUntrusted,
+            onDismissAppMark = vm::dismissAppMark,
         ),
     )
 }
@@ -209,9 +213,11 @@ private fun Header(state: TowerUiState.Ready, zone: ZoneId, user: MapPosition?) 
             CellHeader.KNOWN -> R.string.cellscreen_verdict_known
             CellHeader.NEW -> R.string.cellscreen_verdict_new
             CellHeader.UNTRUSTED -> R.string.cellscreen_verdict_untrusted
+            CellHeader.SUSPECT -> R.string.cellscreen_verdict_suspect
             CellHeader.NOT_CHECKED -> R.string.cellscreen_verdict_not_checked
         },
     )
+    val stateFacts = stateFactsOf(state)
     val carrier = PlmnNames.bundled(context).nameOf(state.identifiers.plmn) ?: state.identifiers.plmn
     val net = netLabel(context, state.identifiers.netType)
     val title = when {
@@ -249,6 +255,33 @@ private fun Header(state: TowerUiState.Ready, zone: ZoneId, user: MapPosition?) 
             style = NjMastTheme.type.rowTitle.copy(fontWeight = FontWeight.Medium),
             color = colors.text1,
         )
+        if (stateFacts.isNotEmpty()) {
+            Text(stateFacts.joinToString(SEPARATOR), style = NjMastTheme.type.rowSub, color = colors.text2)
+        }
+    }
+}
+
+/**
+ * The lines under the verdict: the calendar days on which the phone saw the tower, who set an
+ * untrusted or trusted state, and the area of the app's untrusted mark. A fact that is not known
+ * has no line.
+ */
+@Composable
+private fun stateFactsOf(state: TowerUiState.Ready): List<String> = buildList {
+    state.seenDays?.takeIf { it > 0 }?.let {
+        add(pluralStringResource(R.plurals.cellscreen_seen_days, it, it))
+    }
+    val marked = state.state == TowerState.UNTRUSTED || state.userTrusted
+    if (marked && state.stateSetBy == TowerStateSetter.USER) {
+        add(stringResource(R.string.cellscreen_state_set_by_user))
+    } else if (marked && state.stateSetBy == TowerStateSetter.APP) {
+        add(stringResource(R.string.cellscreen_state_set_by_app))
+    }
+    // The area shows as a place or a tracking area, never as the raw key text. A key without a readable form has no line.
+    when (val area = state.stateArea?.label()) {
+        is AreaLabel.Gps -> add(stringResource(R.string.cellscreen_state_area_gps, area.latitude, area.longitude))
+        is AreaLabel.Tower -> add(stringResource(R.string.cellscreen_state_area_tower, area.plmn, area.tac))
+        null -> Unit
     }
 }
 
@@ -377,6 +410,16 @@ private fun ButtonsRow(state: TowerUiState.Ready, actions: CellActions) {
             )
         }
         if (!state.userUntrusted && !state.userTrusted) {
+            // The mark that NightJar made from evidence stays until the user takes it off here.
+            if (state.appUntrusted) {
+                NjButton(
+                    text = stringResource(R.string.cellscreen_remove_app_mark),
+                    onClick = actions.onDismissAppMark,
+                    modifier = Modifier.fillMaxWidth(),
+                    style = NjButtonStyle.Tonal,
+                    enabled = idle,
+                )
+            }
             NjButton(
                 text = stringResource(R.string.cellscreen_mark_untrusted),
                 onClick = actions.onMarkUntrusted,
@@ -531,6 +574,7 @@ private const val UNCERTAINTY_FRACTION = 0.34f
 
 private fun pinOf(state: TowerUiState.Ready): CellPinShape = when (state.verdict) {
     TowerVerdict.UNTRUSTED -> CellPinShape.Untrusted
+    TowerVerdict.SUSPECT -> CellPinShape.Incident
     TowerVerdict.NEW -> CellPinShape.New
     TowerVerdict.TRUSTED, TowerVerdict.NOT_CHECKED -> CellPinShape.Known
 }

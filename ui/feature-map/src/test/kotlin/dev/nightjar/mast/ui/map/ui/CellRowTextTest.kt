@@ -3,9 +3,9 @@ package dev.nightjar.mast.ui.map.ui
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.core.api.model.detection.IncidentType
+import dev.nightjar.mast.core.api.model.tower.TowerState
 import dev.nightjar.mast.core.api.read.MapPosition
 import dev.nightjar.mast.core.api.read.PositionSource
-import dev.nightjar.mast.core.api.read.TowerTrust
 import dev.nightjar.mast.core.api.read.TrustReason
 import dev.nightjar.mast.ui.map.cell.PlmnNames
 import dev.nightjar.mast.ui.map.vm.MapCell
@@ -32,7 +32,7 @@ class CellRowTextTest {
         cellId = 7,
         plmn = plmn,
         netType = NetType.NET_TYPE_LTE,
-        trust = TowerTrust.NEW,
+        state = TowerState.NEW,
         position = at,
         rangeM = null,
         placeName = null,
@@ -85,12 +85,33 @@ class CellRowTextTest {
 
     @Test
     fun reasonPhrasesAreNeutralOrStrong() {
-        assertThat(reasonText(context, cell(TrustReason.NEW_CELL))).isEqualTo("New · not in the cell database yet")
+        assertThat(reasonText(context, cell(TrustReason.NEW_CELL))).isEqualTo("New · seen on fewer than 3 days")
         assertThat(cell(TrustReason.NEW_CELL).reasonIsStrong()).isFalse()
         assertThat(reasonText(context, cell(TrustReason.FAMILIAR))).startsWith("Known")
         assertThat(reasonText(context, cell(TrustReason.LINKED_INCIDENT, IncidentType.FORCED_2G))).isEqualTo("Forced to 2G")
         assertThat(cell(TrustReason.LINKED_INCIDENT, IncidentType.FORCED_2G).reasonIsStrong()).isTrue()
         assertThat(reasonText(context, cell(null))).isNull()
+    }
+
+    @Test
+    fun theStateReasonsReadForSuspectAndForTheAppMark() {
+        assertThat(reasonText(context, cell(TrustReason.SUSPECT_EVIDENCE))).isEqualTo("Suspect · alert evidence on this cell")
+        assertThat(cell(TrustReason.SUSPECT_EVIDENCE).reasonIsStrong()).isTrue()
+        assertThat(reasonText(context, cell(TrustReason.APP_UNTRUSTED)))
+            .isEqualTo("Untrusted · marked by NightJar, stays until you remove it")
+        assertThat(cell(TrustReason.APP_UNTRUSTED).reasonIsStrong()).isTrue()
+        assertThat(cell(TrustReason.FAMILIAR).reasonIsStrong()).isFalse()
+    }
+
+    @Test
+    fun theStateWordFollowsTheState() {
+        fun word(state: TowerState?) = context.getString(cellStateWordRes(cell().copy(state = state)))
+        assertThat(word(TowerState.KNOWN)).isEqualTo("Known")
+        assertThat(word(TowerState.NEW)).isEqualTo("New")
+        assertThat(word(TowerState.SUSPECT)).isEqualTo("Suspect")
+        assertThat(word(TowerState.UNTRUSTED)).isEqualTo("Untrusted")
+        // No state: the cell is unrated.
+        assertThat(word(null)).isEqualTo("Unrated")
     }
 
     @Test

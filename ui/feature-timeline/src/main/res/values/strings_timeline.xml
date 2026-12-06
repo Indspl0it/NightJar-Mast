@@ -52,12 +52,17 @@
     <string name="timeline_tile_sim">SIM %1$d</string>
     <string name="timeline_tile_previous">Before: %1$s</string>
 
-    <!-- Filters. -->
+    <!-- Chips: All, Alerts and one for each category. The count is the number of rows that the chip shows. -->
     <string name="timeline_filter_all">All</string>
     <string name="timeline_filter_incidents">Alerts</string>
-    <string name="timeline_filter_network">Network</string>
-    <string name="timeline_filter_cells">Cells</string>
-    <string name="timeline_filter_changes">Changes</string>
+    <string name="timeline_chip_count">%1$s %2$d</string>
+    <string name="timeline_category_encryption">Encryption</string>
+    <string name="timeline_category_identity">Identity</string>
+    <string name="timeline_category_towers">Cells</string>
+    <string name="timeline_category_network">Network</string>
+    <string name="timeline_category_location">Location</string>
+    <string name="timeline_category_sim_and_calls">SIM and calls</string>
+    <string name="timeline_category_phone">Phone</string>
 
     <!-- Scope banner: the list shows less than the range. %1$s lists what it shows. -->
     <string name="timeline_scope_banner">Showing %1$s</string>
@@ -71,9 +76,7 @@
     <!-- Empty list. -->
     <string name="timeline_empty_all">Events in this range: none.</string>
     <string name="timeline_empty_incidents">Alerts in this range: none.</string>
-    <string name="timeline_empty_network">Network changes in this range: none.</string>
-    <string name="timeline_empty_cells">Cell changes in this range: none.</string>
-    <string name="timeline_empty_changes">NightJar changes in this range: none.</string>
+    <string name="timeline_empty_category">%1$s rows in this range: none.</string>
     <!-- Shown only when the encryption state of every SIM was known all range, with no unencrypted time and no new cell. -->
     <string name="timeline_empty_secure">All time encrypted. Known cells only.</string>
     <string name="timeline_empty_action">Show all events</string>
@@ -96,6 +99,7 @@
     <string name="timeline_sub_blocked">Blocked</string>
     <string name="timeline_sub_times">%1$d times</string>
     <string name="timeline_sub_until">until %1$s</string>
+    <string name="timeline_sub_span">%1$s–%2$s</string>
     <string name="timeline_sub_from_net">from %1$s</string>
 
     <string name="timeline_row_network">Changed to %1$s</string>
@@ -106,6 +110,7 @@
     <string name="timeline_row_cell">Cell change</string>
     <string name="timeline_row_cell_new">New cell</string>
     <string name="timeline_row_cell_untrusted">Untrusted cell</string>
+    <string name="timeline_row_cell_suspect">Suspect cell</string>
     <plurals name="timeline_row_cell_folded">
         <item quantity="one">%1$d cell change</item>
         <item quantity="other">%1$d cell changes</item>
@@ -113,6 +118,12 @@
     <string name="timeline_row_arrived">Arrived: %1$s</string>
     <string name="timeline_arrival_country_code">country code %1$s</string>
     <string name="timeline_row_change">NightJar change</string>
+    <string name="timeline_row_modem_restart">Modem restarted</string>
+    <string name="timeline_row_service_lost">Lost service</string>
+    <plurals name="timeline_row_service_lost_folded">
+        <item quantity="one">%1$d service loss</item>
+        <item quantity="other">%1$d service losses</item>
+    </plurals>
 
     <string name="timeline_net_5g">5G</string>
     <string name="timeline_net_4g">4G</string>
@@ -129,6 +140,7 @@
     <string name="timeline_source_attack">Attack response</string>
 
     <string name="timeline_type_forced_2g">Forced onto 2G</string>
+    <string name="timeline_type_network_downgraded">Lower network type</string>
     <string name="timeline_type_encryption_off">Encryption off</string>
     <string name="timeline_type_sim_id">Identity requests</string>
     <string name="timeline_type_untrusted_cell">Unusual cell</string>
@@ -139,7 +151,7 @@
     <string name="timeline_type_modem_crashed">Modem restarted</string>
     <string name="timeline_type_service_dropped">Service dropped</string>
     <string name="timeline_type_integrity">Device integrity changed</string>
-    <string name="timeline_type_info">Info</string>
+    <string name="timeline_type_alert">Alert</string>
 
     <!-- Limits: one line at the bottom of the screen. -->
 </resources>

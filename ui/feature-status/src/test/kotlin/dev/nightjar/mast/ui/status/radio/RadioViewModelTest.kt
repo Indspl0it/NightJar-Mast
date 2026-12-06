@@ -18,7 +18,6 @@ import dev.nightjar.mast.core.api.read.TimeSpan
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import dev.nightjar.mast.core.api.read.TowerTrust
 import dev.nightjar.mast.ui.design.chart.core.ChartNetworkType
 import dev.nightjar.mast.ui.status.radio.vm.IdentifierKind
 import dev.nightjar.mast.ui.status.radio.vm.RadioRules
@@ -111,7 +110,7 @@ class RadioViewModelTest {
     @Test
     fun anUnknownCellIsNeverTrusted() {
         val model = RadioRules.model(live(serving(NetType.NET_TYPE_NR_NSA)), emptyList(), window, false)
-        assertEquals(TowerTrust.UNKNOWN, model.tower.trust)
+        assertNull(model.tower.state)
         val arfcn = model.identifiers.first { it.first == IdentifierKind.ARFCN }
         assertEquals(IdentifierKind.ARFCN to "627264 (n78)", arfcn)
     }

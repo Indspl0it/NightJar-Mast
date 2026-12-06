@@ -3,6 +3,13 @@ package dev.nightjar.mast.ui.timeline.day
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import dev.nightjar.mast.core.api.model.detection.Finding
+import dev.nightjar.mast.core.api.model.detection.Incident
+import dev.nightjar.mast.core.api.model.detection.IncidentCategory
+import dev.nightjar.mast.core.api.model.detection.IncidentId
+import dev.nightjar.mast.core.api.model.detection.IncidentType
+import dev.nightjar.mast.core.api.model.detection.InfoFold
+import dev.nightjar.mast.core.api.model.detection.UserVerdict
 import dev.nightjar.mast.core.api.model.detection.Verdict
 import dev.nightjar.mast.core.api.nav.Route
 import dev.nightjar.mast.core.api.nav.RouteRanges
@@ -20,7 +27,10 @@ import dev.nightjar.mast.core.api.read.RangeSummaryReader
 import dev.nightjar.mast.core.api.read.RangeTotals
 import dev.nightjar.mast.core.api.read.TimeSpan
 import dev.nightjar.mast.core.api.read.TimelineDay
+import dev.nightjar.mast.core.api.read.TimelineEvent
 import dev.nightjar.mast.core.api.read.TimelineReader
+import dev.nightjar.mast.core.api.store.IncidentStore
+import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.ui.timeline.day.TimelineFixtures.DAY_START
 import dev.nightjar.mast.ui.timeline.day.TimelineFixtures.HOUR
 import dev.nightjar.mast.ui.timeline.day.TimelineFixtures.TODAY
@@ -47,6 +57,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Optional
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -100,6 +111,7 @@ class TimelineViewModelTest {
         timeline: TimelineReader? = reader,
         range: RangeSummaryReader? = ranges,
         journal: JournalReadModel? = null,
+        store: IncidentStore? = null,
     ) = TimelineViewModel(
         Optional.ofNullable(timeline),
         Optional.ofNullable(range),
@@ -107,7 +119,48 @@ class TimelineViewModelTest {
         TimelineFixtures.clock,
         dispatcher,
         Optional.ofNullable(journal),
+        Optional.ofNullable(store),
     )
+
+    /** An incident store that gives [folds] as its Info rows, counts the reads and can fail. */
+    private class FoldStore(var folds: List<InfoFold>, var fail: Boolean = false) : IncidentStore {
+        var reads = 0
+        val spans = mutableListOf<Pair<Long, Long>>()
+
+        override suspend fun infoFolds(fromMs: Long, toMs: Long, zone: ZoneId): List<InfoFold> {
+            reads++
+            spans += fromMs to toMs
+            if (fail) error("The store is down.")
+            return folds
+        }
+
+        override suspend fun upsert(incident: Incident): IncidentId = error("Not used.")
+
+        override suspend fun addFindings(id: IncidentId, findings: List<Finding>) {
+            error("Not used.")
+        }
+
+        override suspend fun get(id: IncidentId): Incident? = null
+
+        override fun observeOpen(): Flow<List<Incident>> = flowOf(emptyList())
+
+        override suspend fun list(fromMs: Long, toMs: Long, limit: Int): List<Incident> = emptyList()
+
+        override suspend fun markReviewed(id: IncidentId) = Unit
+
+        override suspend fun setUserVerdict(id: IncidentId, verdict: UserVerdict) = Unit
+    }
+
+    private fun fold(type: IncidentType, count: Int = 1) =
+        InfoFold(TODAY, type, setOf(SimSlot(0)), count, DAY_START + 9 * HOUR, DAY_START + 9 * HOUR)
+
+    /** A day reader that gives [events] on today. */
+    private fun readerOf(vararg events: TimelineEvent) = object : TimelineReader {
+        override fun day(day: LocalDate): Flow<TimelineDay> =
+            flowOf(TimelineFixtures.day(day = day, events = if (day == TODAY) events.toList() else emptyList()))
+
+        override fun marks(from: LocalDate, to: LocalDate): Flow<List<DayMark>> = flowOf(emptyList())
+    }
 
     /** A change journal whose change read gives [changes]. */
     private fun journalOf(changes: Flow<List<ChangeEntry>>) = object : JournalReadModel {
@@ -176,12 +229,119 @@ class TimelineViewModelTest {
             awaitReady()
             val reads = requested.size
 
-            vm.selectFilter(TimelineFilter.CELLS)
+            vm.selectFilter(TimelineFilter.INCIDENTS)
             var state = awaitItem()
-            while (state.controls.filter != TimelineFilter.CELLS) state = awaitItem()
+            while (state.controls.filter != TimelineFilter.INCIDENTS) state = awaitItem()
             val ready = state.content as TimelineContent.Ready
-            assertThat(ready.rows.map { it.kind.name }).containsExactly("TOWER_CHANGE")
+            assertThat(ready.rows.map { it.kind.name }).containsExactly("INCIDENT")
             assertThat(requested.size).isEqualTo(reads)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `a route with the filter cells, network or changes opens All, and the cell change is no row`() = runTest {
+        val vm = viewModel()
+        vm.onRoute(Route.Timeline(range = RouteRanges.DAY, filter = Route.Timeline.FILTER_CELLS))
+        vm.uiState.test {
+            var state = awaitItem()
+            while (state.content !is TimelineContent.Ready) state = awaitItem()
+            assertThat(state.controls.filter).isEqualTo(TimelineFilter.ALL)
+            val ready = state.content as TimelineContent.Ready
+            assertThat(ready.rows.map { it.kind.name }).containsExactly("INCIDENT")
+            assertThat(ready.counts.all).isEqualTo(1)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `the Info rows come from the store for the window, and a category builds the list again`() = runTest {
+        val store = FoldStore(
+            listOf(fold(IncidentType.SIM_ID_REQUESTED, count = 4), fold(IncidentType.LOCATION_REQUESTED)),
+        )
+        val vm = viewModel(store = store)
+        vm.selectRange(TimelineRange.DAY)
+        vm.uiState.test {
+            val ready = awaitReady()
+            assertThat(ready.infoRows.map { it.type })
+                .containsExactly(IncidentType.SIM_ID_REQUESTED, IncidentType.LOCATION_REQUESTED)
+            // The read covers the whole day, to the last millisecond.
+            assertThat(store.spans.last()).isEqualTo(DAY_START to DAY_START + TimelineFixtures.DAY - 1L)
+            // One alert and two Info rows; the cell change is no row.
+            assertThat(ready.counts.all).isEqualTo(3)
+            val reads = store.reads
+            val dayReads = requested.size
+
+            vm.selectCategory(IncidentCategory.IDENTITY)
+            var state = awaitItem()
+            while (state.controls.category != IncidentCategory.IDENTITY) state = awaitItem()
+            val identity = state.content as TimelineContent.Ready
+            assertThat(state.controls.filter).isEqualTo(TimelineFilter.ALL)
+            assertThat(identity.infoRows.map { it.type }).containsExactly(IncidentType.SIM_ID_REQUESTED)
+            assertThat(identity.rows).isEmpty()
+            assertThat(identity.counts).isEqualTo(ready.counts)
+            // A chip does not read the store or the days again.
+            assertThat(store.reads).isEqualTo(reads)
+            assertThat(requested.size).isEqualTo(dayReads)
+
+            // Alerts leaves the category and drops the Info rows.
+            vm.selectFilter(TimelineFilter.INCIDENTS)
+            state = awaitItem()
+            while (state.controls.category != null) state = awaitItem()
+            val alerts = state.content as TimelineContent.Ready
+            assertThat(state.controls.filter).isEqualTo(TimelineFilter.INCIDENTS)
+            assertThat(alerts.infoRows).isEmpty()
+            assertThat(alerts.rows.map { it.incidentId }).containsExactly(1L)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `a route leaves the category, and the screen reads the store again for another window`() = runTest {
+        val store = FoldStore(listOf(fold(IncidentType.SIM_ID_REQUESTED)))
+        val vm = viewModel(store = store)
+        vm.selectRange(TimelineRange.DAY)
+        vm.selectCategory(IncidentCategory.NETWORK)
+        vm.uiState.test {
+            var state = awaitReadyState()
+            assertThat(state.controls.category).isEqualTo(IncidentCategory.NETWORK)
+            vm.onRoute(Route.Timeline(day = TODAY.toString(), range = RouteRanges.DAY))
+            while (state.controls.category != null) state = awaitItem()
+            val reads = store.reads
+            vm.step(-1)
+            while (state.controls.anchor != TODAY.minusDays(1) || state.content !is TimelineContent.Ready) {
+                state = awaitItem()
+            }
+            assertThat(store.reads).isGreaterThan(reads)
+            assertThat(store.spans.last().first).isEqualTo(DAY_START - TimelineFixtures.DAY)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `a failing store gives no Info rows of its own, the Info incidents of the day reads fold instead`() = runTest {
+        val info = TimelineFixtures.incident(DAY_START + 3 * HOUR, 3, Verdict.INFO, IncidentType.SIM_ID_REQUESTED)
+        val store = FoldStore(emptyList(), fail = true)
+        val vm = viewModel(timeline = readerOf(info), store = store)
+        vm.selectRange(TimelineRange.DAY)
+        vm.uiState.test {
+            val ready = awaitReady()
+            assertThat(ready.rows).isEmpty()
+            assertThat(ready.infoRows.map { it.type }).containsExactly(IncidentType.SIM_ID_REQUESTED)
+            assertThat(ready.infoRows.single().incidentId).isEqualTo(3L)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `without a store the Info incidents of the day reads fold too`() = runTest {
+        val info = TimelineFixtures.incident(DAY_START + 3 * HOUR, 3, Verdict.INFO, IncidentType.LOCATION_REQUESTED)
+        val vm = viewModel(timeline = readerOf(info), store = null)
+        vm.selectRange(TimelineRange.DAY)
+        vm.uiState.test {
+            val ready = awaitReady()
+            assertThat(ready.infoRows.map { it.type }).containsExactly(IncidentType.LOCATION_REQUESTED)
+            assertThat(ready.counts.of(IncidentCategory.LOCATION)).isEqualTo(1)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -323,7 +483,7 @@ class TimelineViewModelTest {
     }
 
     @Test
-    fun `the change rows come when the journal has read`() = runTest {
+    fun `the change ticks come when the journal has read, and the change is a Phone row`() = runTest {
         val change = ChangeEntry(
             atMs = DAY_START + 3 * HOUR,
             featureId = "block_2g",
@@ -337,11 +497,13 @@ class TimelineViewModelTest {
         val vm = viewModel(journal = journalOf(late))
         vm.uiState.test {
             val first = awaitReady()
-            assertThat(first.rows.map { it.kind.name }).doesNotContain("NIGHTJAR_CHANGE")
+            assertThat(first.days.sumOf { it.changesMs.size }).isEqualTo(0)
 
             late.emit(listOf(change))
             var next = awaitReady()
-            while (next.rows.none { it.kind.name == "NIGHTJAR_CHANGE" }) next = awaitReady()
+            while (next.days.sumOf { it.changesMs.size } == 0) next = awaitReady()
+            assertThat(next.rows.map { it.kind.name }).contains("NIGHTJAR_CHANGE")
+            assertThat(next.counts.all).isEqualTo(first.counts.all + 1)
             cancelAndIgnoreRemainingEvents()
         }
     }

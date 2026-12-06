@@ -38,6 +38,7 @@
     <string name="mapscreen_trust_known">Known</string>
     <string name="mapscreen_trust_new">New</string>
     <string name="mapscreen_trust_untrusted">Untrusted</string>
+    <string name="mapscreen_trust_suspect">Suspect</string>
     <string name="mapscreen_trust_unknown">Unrated</string>
     <string name="mapscreen_net_unknown">Unknown</string>
 
@@ -91,11 +92,14 @@
     <string name="mapscreen_dir_nw">north-west</string>
     <string name="mapscreen_reason_user_trusted">Marked trusted</string>
     <string name="mapscreen_reason_user_untrusted">Marked untrusted</string>
-    <string name="mapscreen_reason_familiar">Known · used here on several days</string>
-    <string name="mapscreen_reason_new">New · not in the cell database yet</string>
+    <string name="mapscreen_reason_familiar">Known · seen on 3 or more days</string>
+    <string name="mapscreen_reason_new">New · seen on fewer than 3 days</string>
+    <string name="mapscreen_reason_suspect">Suspect · alert evidence on this cell</string>
+    <string name="mapscreen_reason_app_untrusted">Untrusted · marked by NightJar, stays until you remove it</string>
     <string name="mapscreen_reason_not_seen">First seen</string>
     <string name="mapscreen_reason_encryption">Unencrypted</string>
     <string name="mapscreen_reason_forced_2g">Forced to 2G</string>
+    <string name="mapscreen_reason_network_downgraded">Moved to a lower network type</string>
     <string name="mapscreen_reason_identity">Cell identity check failed</string>
     <string name="mapscreen_reason_sim_id">Asked for the SIM identity</string>
     <string name="mapscreen_reason_location">Asked for the location</string>
@@ -136,6 +140,7 @@
 
     <!-- Incident types -->
     <string name="mapscreen_type_forced_2g">Forced onto 2G</string>
+    <string name="mapscreen_type_network_downgraded">Lower network type</string>
     <string name="mapscreen_type_encryption_off">Encryption off</string>
     <string name="mapscreen_type_sim_id">SIM ID requested</string>
     <string name="mapscreen_type_untrusted_cell">Untrusted cell</string>
@@ -169,6 +174,7 @@
     <string name="mapscreen_legend_title">Legend</string>
     <string name="mapscreen_legend_known">Known</string>
     <string name="mapscreen_legend_new">New</string>
+    <string name="mapscreen_legend_suspect">Suspect</string>
     <string name="mapscreen_legend_untrusted">Untrusted</string>
     <string name="mapscreen_legend_cluster">Cell cluster</string>
     <string name="mapscreen_legend_likely">Threat</string>
@@ -177,7 +183,7 @@
     <string name="mapscreen_legend_hex">Most-used network</string>
     <string name="mapscreen_legend_encrypted">Encrypted</string>
     <string name="mapscreen_legend_not_encrypted">Unencrypted</string>
-    <string name="mapscreen_legend_not_visible">Unseen</string>
+    <string name="mapscreen_legend_not_visible">NA</string>
 
     <!-- Add place sheet -->
     <string name="mapscreen_place_title">Add place here</string>

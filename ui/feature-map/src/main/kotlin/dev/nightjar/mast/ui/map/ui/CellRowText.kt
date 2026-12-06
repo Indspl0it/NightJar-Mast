@@ -96,7 +96,8 @@ internal fun carrierText(context: Context, cell: MapCell): String? =
 
 /** True when the reason line reads strong: a failed check or a choice of the user, not routine. */
 internal fun MapCell.reasonIsStrong(): Boolean =
-    trustReason == TrustReason.LINKED_INCIDENT || trustReason == TrustReason.USER_UNTRUSTED
+    trustReason == TrustReason.LINKED_INCIDENT || trustReason == TrustReason.USER_UNTRUSTED ||
+        trustReason == TrustReason.APP_UNTRUSTED || trustReason == TrustReason.SUSPECT_EVIDENCE
 
 /** The reason that the cell has its trust, in a short phrase. Null when the reader gave none. */
 internal fun reasonText(context: Context, cell: MapCell): String? {
@@ -104,6 +105,8 @@ internal fun reasonText(context: Context, cell: MapCell): String? {
         TrustReason.USER_TRUSTED -> R.string.mapscreen_reason_user_trusted
         TrustReason.USER_UNTRUSTED -> R.string.mapscreen_reason_user_untrusted
         TrustReason.LINKED_INCIDENT -> incidentReason(cell.incidentType)
+        TrustReason.SUSPECT_EVIDENCE -> R.string.mapscreen_reason_suspect
+        TrustReason.APP_UNTRUSTED -> R.string.mapscreen_reason_app_untrusted
         TrustReason.FAMILIAR -> R.string.mapscreen_reason_familiar
         TrustReason.NEW_CELL -> R.string.mapscreen_reason_new
         TrustReason.NOT_SEEN -> R.string.mapscreen_reason_not_seen
@@ -123,7 +126,8 @@ private fun incidentReason(type: IncidentType?): Int = when (type) {
     IncidentType.SIM_COMMAND -> R.string.mapscreen_reason_sim_command
     IncidentType.FORWARDING_CHANGED -> R.string.mapscreen_reason_forwarding
     IncidentType.MODEM_CRASHED -> R.string.mapscreen_reason_modem
-    IncidentType.DEVICE_INTEGRITY, IncidentType.INFO_ONLY, null -> R.string.mapscreen_reason_incident
+    IncidentType.NETWORK_DOWNGRADED -> R.string.mapscreen_reason_network_downgraded
+    IncidentType.DEVICE_INTEGRITY, null -> R.string.mapscreen_reason_incident
 }
 
 private const val EARTH_RADIUS_M = 6_371_008.8

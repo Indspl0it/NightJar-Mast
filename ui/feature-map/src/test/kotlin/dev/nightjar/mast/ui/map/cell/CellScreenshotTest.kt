@@ -1,8 +1,11 @@
 package dev.nightjar.mast.ui.map.cell
 
 import androidx.compose.ui.unit.dp
+import dev.nightjar.mast.core.api.model.AreaKey
 import dev.nightjar.mast.core.api.model.detection.IncidentType
 import dev.nightjar.mast.core.api.model.detection.Verdict
+import dev.nightjar.mast.core.api.model.tower.TowerState
+import dev.nightjar.mast.core.api.model.tower.TowerStateSetter
 import dev.nightjar.mast.core.api.read.CheckResult
 import dev.nightjar.mast.core.api.read.MapPosition
 import dev.nightjar.mast.core.api.read.PositionSource
@@ -103,7 +106,36 @@ class CellScreenshotTest {
         identifiers = known.identifiers.copy(firstSeenMs = null, arfcn = null, pci = null, area = null),
     )
 
-    private val noActions = CellActions({}, {}, {}, {}, {}, {}, {}, {}, {})
+    // The four states of the known-towers list. The days come from sightings with no position fix.
+    private val stateNew = newCell.copy(state = TowerState.NEW, stateSetBy = TowerStateSetter.APP, seenDays = 2)
+    private val stateKnown = known.copy(state = TowerState.KNOWN, stateSetBy = TowerStateSetter.APP, seenDays = 5)
+    private val stateKnownByYou = known.copy(
+        userTrusted = true,
+        state = TowerState.KNOWN,
+        stateSetBy = TowerStateSetter.USER,
+        seenDays = 1,
+    )
+    private val stateSuspect = known.copy(
+        trusted = false,
+        state = TowerState.SUSPECT,
+        stateSetBy = TowerStateSetter.APP,
+        seenDays = 9,
+        linkedIncident = 7L,
+    )
+    private val stateUntrustedByApp = untrusted.copy(
+        state = TowerState.UNTRUSTED,
+        stateSetBy = TowerStateSetter.APP,
+        seenDays = 3,
+        stateArea = AreaKey.gps(12.97, 77.64),
+    )
+    private val stateUntrustedByYou = untrusted.copy(
+        userUntrusted = true,
+        state = TowerState.UNTRUSTED,
+        stateSetBy = TowerStateSetter.USER,
+        seenDays = 3,
+    )
+
+    private val noActions = CellActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {})
 
     private val user = MapPosition(12.97, 77.62)
 
@@ -123,6 +155,18 @@ class CellScreenshotTest {
     @Test fun markedUntrusted() = golden("cell_marked_untrusted", markedUntrusted)
 
     @Test fun notCheckedNoPositionNoUse() = golden("cell_not_checked", notChecked, height = 1800)
+
+    @Test fun stateNew() = golden("cell_state_new", stateNew)
+
+    @Test fun stateKnownWithoutAPositionFix() = golden("cell_state_known", stateKnown.copy(position = null, uncertaintyM = null))
+
+    @Test fun stateKnownByYou() = golden("cell_state_known_by_you", stateKnownByYou)
+
+    @Test fun stateSuspect() = golden("cell_state_suspect", stateSuspect)
+
+    @Test fun stateUntrustedByNightJar() = golden("cell_state_untrusted_by_app", stateUntrustedByApp)
+
+    @Test fun stateUntrustedByYou() = golden("cell_state_untrusted_by_you", stateUntrustedByYou)
 
     @Test fun noPositionOnly() = golden("cell_no_position", known.copy(position = null, uncertaintyM = null))
 

@@ -233,7 +233,13 @@ class StatusScreenTest {
 
     @Test
     fun learningGolden() = golden("status_learning", fx.state(fx.allClear()), banner = {
-        LearningBannerCard(LearningBanner.AllSims(day = 2, of = 7))
+        LearningBannerCard(LearningBanner.AllSims(day = 1, of = 3))
+    })
+
+    /** One SIM learns the area, for example after a SIM change. */
+    @Test
+    fun learningOneSimGolden() = golden("status_learning_one_sim", fx.state(fx.allClear()), banner = {
+        LearningBannerCard(LearningBanner.OneSim(simNumber = 2, day = 0, of = 3))
     })
 
     // Width variants of the busiest state.

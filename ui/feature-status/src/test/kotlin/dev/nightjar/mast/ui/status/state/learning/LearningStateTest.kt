@@ -16,20 +16,27 @@ class LearningStateTest {
     private val sim2 = SimSlot(1)
 
     @Test
+    fun anAreaIsLearnedAfterThreeCalendarDays() {
+        assertEquals(3, SimLearning.LEARNING_DAYS)
+        assertEquals(true, SimLearning(sim1, 2).learning)
+        assertEquals(false, SimLearning(sim1, 3).learning)
+    }
+
+    @Test
     fun aNewSimShowsForThatSimOnly() {
-        val banner = LearningRules.banner(listOf(SimLearning(sim1, 9), SimLearning(sim2, 3)))
-        assertEquals(LearningBanner.OneSim(simNumber = 2, day = 3, of = 7), banner)
+        val banner = LearningRules.banner(listOf(SimLearning(sim1, 9), SimLearning(sim2, 1)))
+        assertEquals(LearningBanner.OneSim(simNumber = 2, day = 1, of = 3), banner)
     }
 
     @Test
     fun aNewInstallShowsAllSimsWithTheLowestDay() {
         val banner = LearningRules.banner(listOf(SimLearning(sim1, 2), SimLearning(sim2, 1)))
-        assertEquals(LearningBanner.AllSims(day = 1, of = 7), banner)
+        assertEquals(LearningBanner.AllSims(day = 1, of = 3), banner)
     }
 
     @Test
     fun noBannerWhenEverySimHasLearned() {
-        assertNull(LearningRules.banner(listOf(SimLearning(sim1, 7), SimLearning(sim2, 12))))
+        assertNull(LearningRules.banner(listOf(SimLearning(sim1, 3), SimLearning(sim2, 12))))
         assertNull(LearningRules.banner(emptyList()))
     }
 
@@ -39,9 +46,30 @@ class LearningStateTest {
         val provider = LearningBannerProvider(source)
         provider.visible.test {
             assertEquals(false, awaitItem())
-            source.state.value = listOf(SimLearning(sim1, 3))
+            source.state.value = listOf(SimLearning(sim1, 1))
             assertEquals(true, awaitItem())
-            source.state.value = listOf(SimLearning(sim1, 7))
+            source.state.value = listOf(SimLearning(sim1, 3))
+            assertEquals(false, awaitItem())
+        }
+    }
+
+    @Test
+    fun theBannerHidesInALearnedAreaAndShowsAgainInAnAreaThatIsNotLearned() = runTest {
+        val source = TestLearningSource()
+        val provider = LearningBannerProvider(source)
+        provider.visible.test {
+            assertEquals(false, awaitItem())
+            // First area, not learned.
+            source.state.value = listOf(SimLearning(sim1, 1))
+            assertEquals(true, awaitItem())
+            // The area is learned.
+            source.state.value = listOf(SimLearning(sim1, 3))
+            assertEquals(false, awaitItem())
+            // The phone moves to a new area. Its progress starts again.
+            source.state.value = listOf(SimLearning(sim1, 0))
+            assertEquals(true, awaitItem())
+            // The phone returns to the learned area.
+            source.state.value = listOf(SimLearning(sim1, 3))
             assertEquals(false, awaitItem())
         }
     }
@@ -67,10 +95,10 @@ class LearningStateTest {
     }
 
     @Test
-    fun theBannerDayCountsFromOneOnTheInstallDay() {
-        assertEquals(1, currentDay(daysLearned = 0, of = 7))
-        assertEquals(2, currentDay(daysLearned = 1, of = 7))
-        assertEquals(7, currentDay(daysLearned = 6, of = 7))
-        assertEquals(7, currentDay(daysLearned = 9, of = 7))
+    fun theBannerDayCountsFromOneOnTheFirstDayInTheArea() {
+        assertEquals(1, currentDay(daysLearned = 0, of = 3))
+        assertEquals(2, currentDay(daysLearned = 1, of = 3))
+        assertEquals(3, currentDay(daysLearned = 2, of = 3))
+        assertEquals(3, currentDay(daysLearned = 9, of = 3))
     }
 }

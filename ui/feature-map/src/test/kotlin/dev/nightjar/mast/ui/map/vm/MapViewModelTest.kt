@@ -7,6 +7,7 @@ import dev.nightjar.mast.core.api.model.detection.IncidentType
 import dev.nightjar.mast.core.api.model.detection.Verdict
 import dev.nightjar.mast.core.api.model.entity.TowerRecord
 import dev.nightjar.mast.core.api.model.policy.Level
+import dev.nightjar.mast.core.api.model.tower.TowerState
 import dev.nightjar.mast.core.api.nav.Route
 import dev.nightjar.mast.core.api.read.CheckKind
 import dev.nightjar.mast.core.api.read.IncidentPositionSource
@@ -21,7 +22,6 @@ import dev.nightjar.mast.core.api.read.TowerDetail
 import dev.nightjar.mast.core.api.read.TowerFilter
 import dev.nightjar.mast.core.api.read.TowerReader
 import dev.nightjar.mast.core.api.read.TowerRef
-import dev.nightjar.mast.core.api.read.TowerTrust
 import dev.nightjar.mast.core.api.read.TowerUse
 import dev.nightjar.mast.core.api.read.fakes.FakeMapDataStatusFeed
 import dev.nightjar.mast.core.api.read.fakes.FakeMapPathReader
@@ -133,9 +133,9 @@ class MapViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun tower(id: Int, trust: TowerTrust, lat: Double? = 12.9, lon: Double? = 77.6, linked: Boolean = false) =
+    private fun tower(id: Int, state: TowerState?, lat: Double? = 12.9, lon: Double? = 77.6, linked: Boolean = false) =
         MapTower(
-            tower = TowerRef("lte:001-01:1:$id", NetType.NET_TYPE_LTE, placeName = "Place $id", trust = trust),
+            tower = TowerRef("lte:001-01:1:$id", NetType.NET_TYPE_LTE, placeName = "Place $id", state = state),
             lat = lat,
             lon = lon,
             linkedToIncident = linked,
@@ -170,7 +170,7 @@ class MapViewModelTest {
 
     @Test
     fun theWeekIsTheDefaultRangeAndSpansSevenLocalDays() = runTest {
-        towers.towers.value = listOf(tower(1, TowerTrust.TRUSTED))
+        towers.towers.value = listOf(tower(1, TowerState.KNOWN))
         val vm = viewModel()
         vm.uiState.test {
             val state = settled()
@@ -186,7 +186,7 @@ class MapViewModelTest {
 
     @Test
     fun aMapOpenPastMidnightMovesTheRangeToTheNewDay() = runTest {
-        towers.towers.value = listOf(tower(1, TowerTrust.TRUSTED))
+        towers.towers.value = listOf(tower(1, TowerState.KNOWN))
         val clock = RollingClock(now)
         val vm = viewModel(clock = clock)
         vm.uiState.test {
@@ -212,7 +212,7 @@ class MapViewModelTest {
     @Test
     fun theRouteSetsRangeSimCheckAndSelection() = runTest {
         val key = "lte:001-01:1:7"
-        towers.towers.value = listOf(MapTower(TowerRef(key, NetType.NET_TYPE_LTE, trust = TowerTrust.NEW), 12.9, 77.6))
+        towers.towers.value = listOf(MapTower(TowerRef(key, NetType.NET_TYPE_LTE, state = TowerState.NEW), 12.9, 77.6))
         val vm = viewModel()
         vm.uiState.test {
             vm.onRoute(Route.Map(range = "30d", focusCellKey = key, simSlot = 1, checkId = CheckKind.ENCRYPTION.key))
@@ -229,7 +229,7 @@ class MapViewModelTest {
     @Test
     fun theRouteFocusMovesTheCameraOnceTheCellIsKnown() = runTest {
         val key = "lte:001-01:1:7"
-        towers.towers.value = listOf(MapTower(TowerRef(key, NetType.NET_TYPE_LTE, trust = TowerTrust.NEW), 12.91, 77.61))
+        towers.towers.value = listOf(MapTower(TowerRef(key, NetType.NET_TYPE_LTE, state = TowerState.NEW), 12.91, 77.61))
         val vm = viewModel()
         vm.uiState.test {
             vm.onRoute(Route.Map(focusCellKey = key))
@@ -242,7 +242,7 @@ class MapViewModelTest {
 
     @Test
     fun aRouteCellThatIsNotInTheRangeGivesNoCameraMove() = runTest {
-        towers.towers.value = listOf(tower(1, TowerTrust.TRUSTED))
+        towers.towers.value = listOf(tower(1, TowerState.KNOWN))
         val vm = viewModel()
         vm.uiState.test {
             vm.onRoute(Route.Map(focusCellKey = "lte:001-01:1:99"))
@@ -262,7 +262,7 @@ class MapViewModelTest {
             ),
         )
         val vm = viewModel(paths = FakeMapPathReader(points = points, hexes = hexes))
-        towers.towers.value = listOf(tower(1, TowerTrust.TRUSTED))
+        towers.towers.value = listOf(tower(1, TowerState.KNOWN))
         vm.uiState.test {
             val week = settled()
             assertThat(week.data().path).hasSize(2)
@@ -375,7 +375,7 @@ class MapViewModelTest {
 
     @Test
     fun aPinTapSelectsAndOpensTheSheetToHalf() = runTest {
-        towers.towers.value = listOf(tower(1, TowerTrust.UNTRUSTED))
+        towers.towers.value = listOf(tower(1, TowerState.UNTRUSTED))
         val vm = viewModel()
         vm.uiState.test {
             settled()
@@ -390,7 +390,7 @@ class MapViewModelTest {
 
     @Test
     fun aListTapAlsoMovesTheCameraAndEachRequestIsNew() = runTest {
-        towers.towers.value = listOf(tower(1, TowerTrust.TRUSTED, lat = 12.95, lon = 77.65))
+        towers.towers.value = listOf(tower(1, TowerState.KNOWN, lat = 12.95, lon = 77.65))
         val vm = viewModel()
         vm.uiState.test {
             settled()
@@ -406,7 +406,7 @@ class MapViewModelTest {
 
     @Test
     fun clearingTheSelectionReturnsTheSheetToThePeek() = runTest {
-        towers.towers.value = listOf(tower(1, TowerTrust.TRUSTED))
+        towers.towers.value = listOf(tower(1, TowerState.KNOWN))
         val vm = viewModel()
         vm.uiState.test {
             settled()
@@ -421,7 +421,7 @@ class MapViewModelTest {
 
     @Test
     fun changingTheRangeDropsTheSelection() = runTest {
-        towers.towers.value = listOf(tower(1, TowerTrust.TRUSTED))
+        towers.towers.value = listOf(tower(1, TowerState.KNOWN))
         val vm = viewModel()
         vm.uiState.test {
             settled()
@@ -632,10 +632,10 @@ class MapViewModelTest {
         val day = 86_400_000L
         // 2026-11-15 00:00 UTC is the first day of the week before now.
         val weekStart = now - now % day - 6 * day
-        towers.towers.value = listOf(MapTower(TowerRef(key, NetType.NET_TYPE_LTE, trust = TowerTrust.NEW), 12.9, 77.6))
+        towers.towers.value = listOf(MapTower(TowerRef(key, NetType.NET_TYPE_LTE, state = TowerState.NEW), 12.9, 77.6))
         towers.details[key] = MutableStateFlow(
             TowerDetail(
-                tower = TowerRef(key, NetType.NET_TYPE_LTE, trust = TowerTrust.NEW),
+                tower = TowerRef(key, NetType.NET_TYPE_LTE, state = TowerState.NEW),
                 record = TowerRecord(radio = NetType.NET_TYPE_LTE, mcc = 1, mnc = 1, area = 1, cid = 7, firstSeenMs = weekStart - 3 * day, lastSeenMs = now - 60_000L),
                 checks = emptyList(),
                 uses = listOf(
@@ -664,7 +664,7 @@ class MapViewModelTest {
     @Test
     fun theCellHistoryIsReadOnlyWhileACellIsSelected() = runTest {
         val key = "lte:001-01:1:7"
-        towers.towers.value = listOf(MapTower(TowerRef(key, NetType.NET_TYPE_LTE, trust = TowerTrust.NEW), 12.9, 77.6))
+        towers.towers.value = listOf(MapTower(TowerRef(key, NetType.NET_TYPE_LTE, state = TowerState.NEW), 12.9, 77.6))
         val vm = viewModel()
         vm.uiState.test {
             settled()
@@ -681,7 +681,7 @@ class MapViewModelTest {
     @Test
     fun aFailedCellHistoryReadLeavesTheCardWithItsOtherFacts() = runTest {
         val key = "lte:001-01:1:7"
-        towers.towers.value = listOf(MapTower(TowerRef(key, NetType.NET_TYPE_LTE, trust = TowerTrust.NEW), 12.9, 77.6))
+        towers.towers.value = listOf(MapTower(TowerRef(key, NetType.NET_TYPE_LTE, state = TowerState.NEW), 12.9, 77.6))
         val failing = object : TowerReader by towers {
             override fun tower(cellKey: String): Flow<TowerDetail?> = flow { throw IllegalStateException("read failed") }
         }
