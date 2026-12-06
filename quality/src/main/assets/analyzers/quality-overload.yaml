@@ -20,7 +20,7 @@ tiers: [T1, T2, T3, T4, T5]
 min_install_level: L1
 severity_out: [INFO]
 signal_class: CORROBORATION
-incident_type: INFO_ONLY
+incident_type: DEVICE_INTEGRITY
 gates: []
 strings:
   title: "@string/quality_overload_title"
