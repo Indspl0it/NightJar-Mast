@@ -498,7 +498,6 @@
   "mcfg_image_roots": ["/vendor/firmware_mnt/image/modem_pr/mcfg/configs/mcfg_sw"],
   "unsupported_requests": [],
   "qrtr_not_on_modem": ["rmtfs", "tftp"],
-  "nflog_groups": { "observe": 41, "reject": 42 },
   "modem_fs_partitions": ["modemst1", "modemst2"],
   "oem": {
     "oplus": {

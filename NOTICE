@@ -7,23 +7,10 @@ See the file LICENSE.
 This product bundles the third-party data listed below.
 
 OpenStreetMap
-  Map data, where a release includes it. The map region files that the app downloads are a Produced
-  Work of this data.
+  Map data, where a release includes it.
   Copyright OpenStreetMap contributors.
   Licence: Open Database License (ODbL) 1.0.
   Source and licence text: https://www.openstreetmap.org/copyright
-
-Protomaps basemap (map style and tile schema in app/src/main/assets/map/base_style.json)
-  The style layers follow the Protomaps Basemaps vector tile schema and layer definitions. The map
-  region files are extracts of the Protomaps basemap build in the PMTiles format.
-  Copyright (c) Protomaps LLC.
-  Licence: BSD 3-Clause. The licence text is in net/downloader/src/main/assets/attribution/protomaps.txt.
-  Source: https://github.com/protomaps/basemaps
-
-Natural Earth (region outlines in the signed map manifest, made by tools/mapdata)
-  Countries and states or provinces, 10 m scale, simplified to about 1 km.
-  Licence: public domain.
-  Source: https://www.naturalearthdata.com
 
 Noto Sans glyph files (app/src/main/assets/map/glyphs)
   Map label glyphs for Latin, Greek, Cyrillic, Armenian, Hebrew, Arabic, Indic, Thai, Myanmar,

@@ -302,16 +302,6 @@
       "uniqueItems": true,
       "items": { "$ref": "#/$defs/token" }
     },
-    "nflog_groups": {
-      "description": "The two NFLOG groups that Mast uses. Kernel-wide numbers: no other NightJar app may use them. Optional. Without it the bridge uses 41 for observation and 42 for app rejects.",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["observe", "reject"],
-      "properties": {
-        "observe": { "type": "integer", "minimum": 1, "maximum": 65535 },
-        "reject": { "type": "integer", "minimum": 1, "maximum": 65535 }
-      }
-    },
     "uplink_setup_length": {
       "description": "The inner length of the modem log header of the uplink connection setup message on this phone. The identity exposure analyzer counts the log headers of this length as connection setups, for phones whose modem logs are encrypted. Optional. Without it the analyzer uses the default length of the chipset family (uplink_setup_log in chipsets/<chipset>.json); when the family has none, it counts no log headers and uses the radio connection lines only.",
       "type": "integer",
