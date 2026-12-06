@@ -31,15 +31,17 @@ internal class StoreHarness(
     val db: FakeBaselinePersistence = FakeBaselinePersistence(),
     statsConfig: BaselineConfig = BaselineConfig(),
     storeConfig: BaselineStoreConfig = BaselineStoreConfig(),
+    val held: FakeHeldPersistence? = null,
 ) {
     val stats: BaselineStats = newStats(clock, statsConfig)
-    val store: BaselineStore = BaselineStore(stats, db, nowMs = { clock.nowMs }, config = storeConfig)
+    val store: BaselineStore =
+        BaselineStore(stats, db, nowMs = { clock.nowMs }, config = storeConfig, heldPersistence = held)
 
     /** A new process on the same database and clock: memory starts empty. */
     fun restart(
         storeConfig: BaselineStoreConfig = BaselineStoreConfig(),
         statsConfig: BaselineConfig = BaselineConfig(),
-    ): StoreHarness = StoreHarness(clock, db, statsConfig = statsConfig, storeConfig = storeConfig)
+    ): StoreHarness = StoreHarness(clock, db, statsConfig = statsConfig, storeConfig = storeConfig, held = held)
 
     /** Full exposure for the three past weeks, plus pages on Monday 10:00 of each of them. */
     fun seedRereads(key: BaselineKey = rereadsA) {

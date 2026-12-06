@@ -21,6 +21,13 @@
     <string name="alert_sim_id_asked_harmless">The network asks after a restart or a long offline period.</string>
     <string name="alert_sim_id_asked_limit">Who keeps the identity: not visible.</string>
 
+    <!-- SIM identity sent in clear: a SIM setting (SUCI null scheme), not a request of a cell. -->
+    <string name="alert_suci_clear_title">Identity sent in clear</string>
+    <string name="alert_suci_clear_summary">SIM setting: the SIM sends its identity unhidden.</string>
+    <string name="alert_suci_clear_harmless">Some carriers ship SIMs with ID hiding off.</string>
+    <string name="alert_suci_clear_limit">Use of the identity by the carrier: not visible.</string>
+    <string name="alert_action_suci_clear">Ask the carrier for a SIM that hides the identity</string>
+
     <!-- Untrusted cell. -->
     <string name="alert_untrusted_tower_title">Unusual cell</string>
     <string name="alert_untrusted_tower_summary">Cell behaviour does not match a normal cell.</string>
@@ -69,11 +76,11 @@
     <string name="alert_device_integrity_harmless">Update, or a change by the user.</string>
     <string name="alert_device_integrity_limit">App that made the change: not visible.</string>
 
-    <!-- Info: an event that is not a risk. -->
-    <string name="alert_info_title">Network event</string>
-    <string name="alert_info_summary">Network event, no risk now.</string>
-    <string name="alert_info_harmless">Normal network activity.</string>
-    <string name="alert_info_limit">Info only. No alert.</string>
+    <!-- Network type lowered: a move to 3G. -->
+    <string name="alert_network_downgraded_title">Lower network type</string>
+    <string name="alert_network_downgraded_summary">Phone moved to an older network type.</string>
+    <string name="alert_network_downgraded_harmless">Weak coverage, or network load.</string>
+    <string name="alert_network_downgraded_limit">Reason for the move: not visible.</string>
 
     <!-- The one primary action of an alert. The notification, the Incident screen and the export
          use the same text. -->

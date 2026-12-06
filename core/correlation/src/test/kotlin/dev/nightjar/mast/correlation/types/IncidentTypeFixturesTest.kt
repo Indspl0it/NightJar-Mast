@@ -1,7 +1,9 @@
 package dev.nightjar.mast.correlation.types
 
 import com.google.common.truth.Truth.assertThat
+import dev.nightjar.mast.core.api.model.detection.IncidentCategory
 import dev.nightjar.mast.core.api.model.detection.IncidentType
+import dev.nightjar.mast.core.api.model.detection.SignalClass.CORROBORATION
 import dev.nightjar.mast.core.api.model.detection.SignalClass.MEDIUM
 import dev.nightjar.mast.core.api.model.detection.SignalClass.STRONG
 import dev.nightjar.mast.core.api.model.detection.SignalClass.WEAK
@@ -31,11 +33,44 @@ class IncidentTypeFixturesTest {
     // Selection.
 
     @Test
-    fun signalsThatFeedNoCardKeepTheInfoType() {
-        val result = typed(listOf(sig("cb_logged", WEAK, IncidentType.INFO_ONLY)))
+    fun signalsThatFeedNoCardTakeTheTypeOfTheirHighestSignal() {
+        val result = typed(listOf(sig("cb_logged", WEAK, IncidentType.SIM_COMMAND)))
         assertThat(result.card).isNull()
-        assertThat(result.incidentType).isEqualTo(IncidentType.INFO_ONLY)
+        assertThat(result.incidentType).isEqualTo(IncidentType.SIM_COMMAND)
         assertThat(selector.select(emptyList())).isNull()
+    }
+
+    @Test
+    fun theFallbackTypeOfSeveralSignalsIsTheTypeOfTheHighestClassAndTheFirstOnATie() {
+        val signals = listOf(
+            sig("first_weak", WEAK, IncidentType.SIM_COMMAND),
+            sig("second_weak", WEAK, IncidentType.FORWARDING_CHANGED),
+        )
+        assertThat(typed(signals).incidentType).isEqualTo(IncidentType.SIM_COMMAND)
+    }
+
+    @Test
+    fun anIncidentWithNoCountedSignalTakesTheTypeOfItsHighestSignal() {
+        val signals = listOf(sig("restart_self", CORROBORATION, IncidentType.MODEM_CRASHED))
+        val result = conditions.apply(VerdictEngine.evaluate(signals), emptyList(), epochMs(0L), signals)
+
+        assertThat(result.card).isNull()
+        assertThat(result.verdict).isEqualTo(Verdict.INFO)
+        assertThat(result.incidentType).isEqualTo(IncidentType.MODEM_CRASHED)
+    }
+
+    @Test
+    fun anIncidentWithNoSignalAtAllTakesTheIntegrityType() {
+        val result = conditions.apply(VerdictEngine.evaluate(emptyList()), emptyList(), epochMs(0L), emptyList())
+
+        assertThat(result.incidentType).isEqualTo(IncidentType.DEVICE_INTEGRITY)
+        assertThat(selector.typeOf(emptyList())).isEqualTo(IncidentType.DEVICE_INTEGRITY)
+    }
+
+    @Test
+    fun noIncidentTypeIsAnInformationOnlyPlaceholder() {
+        assertThat(IncidentType.entries.map { it.key }).doesNotContain(IncidentType.RETIRED_INFO_KEY)
+        assertThat(IncidentType.entries.map { it.category }.toSet()).containsExactlyElementsIn(IncidentCategory.entries)
     }
 
     @Test
@@ -76,7 +111,7 @@ class IncidentTypeFixturesTest {
 
     @Test
     fun aTagCanFeedACard() {
-        val signals = listOf(sig("move", MEDIUM, IncidentType.INFO_ONLY, tags = listOf(VerdictEngine.DOWNGRADE_TAG)))
+        val signals = listOf(sig("move", MEDIUM, IncidentType.NETWORK_DOWNGRADED, tags = listOf(VerdictEngine.DOWNGRADE_TAG)))
         assertThat(typed(signals).card?.id).isEqualTo("forced-onto-2g")
     }
 

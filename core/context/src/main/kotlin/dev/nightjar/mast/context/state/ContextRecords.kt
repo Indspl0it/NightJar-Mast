@@ -85,15 +85,18 @@ class ContextRecords(
     }
 
     /**
-     * The context of [sim] for analyzers, at [nowNs]. The other SIM is the first other slot that
-     * has a registration, or null when no other SIM is registered.
+     * The context of [sim] for analyzers, at [nowNs]. The other SIM is the first other slot that is
+     * registered or in a connected state. When no other slot is, it is the first other slot that is
+     * known to hold a SIM (it has a home network) and has reported a registration state before: it
+     * may be out of service, and its state then reads as such, or as unknown when the state is too
+     * old. It is null when no other slot is known to hold a SIM that reports, so a phone with one
+     * SIM differs from a phone whose second SIM has no service.
      */
     fun simContext(sim: SimSlot, nowNs: Long): SimContext? {
         val record = flows[sim]?.value ?: return null
-        val other = flows.entries
-            .filter { it.key != sim }
-            .map { it.value.value }
-            .firstOrNull { it.registrationState.freshOrNull(nowNs) in ACTIVE }
+        val others = flows.entries.filter { it.key != sim }.map { it.value.value }
+        val other = others.firstOrNull { it.registrationState.freshOrNull(nowNs) in ACTIVE }
+            ?: others.firstOrNull { it.homePlmn != null && it.registrationState != null }
         return record.toSimContext(nowNs, other)
     }
 

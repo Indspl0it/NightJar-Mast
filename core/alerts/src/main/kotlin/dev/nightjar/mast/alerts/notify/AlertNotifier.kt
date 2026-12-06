@@ -161,7 +161,8 @@ class AlertNotifier(
             IncidentType.SERVICE_DROPPED -> R.string.alert_service_dropped_title to R.string.alert_service_dropped_summary
             IncidentType.DEVICE_INTEGRITY ->
                 R.string.alert_device_integrity_title to R.string.alert_device_integrity_summary
-            IncidentType.INFO_ONLY -> R.string.alert_info_title to R.string.alert_info_summary
+            IncidentType.NETWORK_DOWNGRADED ->
+                R.string.alert_network_downgraded_title to R.string.alert_network_downgraded_summary
         }
     }
 }

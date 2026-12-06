@@ -101,6 +101,46 @@ class RestoreEverythingTest {
     }
 
     @Test
+    fun `a restore releases the automatic tower blocks after the pause and before it reads the journal`() = runTest {
+        val order = mutableListOf<String>()
+        val release = AppBlockRelease { order += "release:pauses=$pauses" }
+        val action = action("block_2g", "allowed_network_types")
+        commit(action)
+
+        val result = restore(listOf(action), appBlocks = release).restore()
+
+        assertThat(result.complete).isTrue()
+        // The pause ran first (one pause), then the release ran once.
+        assertThat(order).containsExactly("release:pauses=1")
+    }
+
+    @Test
+    fun `a release that throws is logged and the restore still puts everything back`() = runTest {
+        val release = AppBlockRelease { throw java.io.IOException("synthetic") }
+        val action = action("block_2g", "allowed_network_types")
+        commit(action)
+
+        val result = restore(listOf(action), appBlocks = release).restore()
+
+        assertThat(result.complete).isTrue()
+        assertThat(action.inner.device.value).isEqualTo(Values.PREV)
+    }
+
+    @Test
+    fun `a restore during a call still releases the automatic tower blocks`() = runTest {
+        var released = 0
+        val release = AppBlockRelease { released += 1 }
+        val action = action("block_2g", "allowed_network_types")
+        commit(action)
+
+        val result = restore(listOf(action), FakeCallContext(CallActivity.CALL), release).restore()
+
+        // The reverts wait for the end of the call. The release only records a choice, so it runs.
+        assertThat(result.complete).isFalse()
+        assertThat(released).isEqualTo(1)
+    }
+
+    @Test
     fun `a restore during a call reverts nothing, keeps the pause and says so`() = runTest {
         val action = action("block_2g", "allowed_network_types")
         commit(action)
@@ -426,13 +466,18 @@ class RestoreEverythingTest {
         return (outcome as TransactionOutcome.Committed).txn
     }
 
-    private fun restore(actions: List<MechanismAction>, calls: CallContext = CallContext.NONE): RestoreEverything = RestoreEverything(
+    private fun restore(
+        actions: List<MechanismAction>,
+        calls: CallContext = CallContext.NONE,
+        appBlocks: AppBlockRelease? = null,
+    ): RestoreEverything = RestoreEverything(
         journal = rig.journal,
         actions = actions.toSet(),
         pause = pause,
         log = log,
         reverter = JournalReverter(rig.journal, rig.clock, log, calls = calls),
         calls = calls,
+        appBlocks = appBlocks,
     )
 
     /** [inner] with every plan made through [mechanism]. */

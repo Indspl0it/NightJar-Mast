@@ -295,22 +295,24 @@ class BaselineStoreSaveRestoreTest {
     }
 
     @Test
-    fun `a key learns until it holds seven days of data`() = runTest {
+    fun `a key learns until it holds three days of data`() = runTest {
         h.store.start(setOf(SIM_A))
-        h.store.addExposure(rereadsA, T0 - 5 * DAY, T0 + 10 * HOUR)
-        assertThat(h.store.learning(rereadsA)).isEqualTo(LearningInfo(learning = true, days = 6))
+        // Sunday and Monday: two days.
+        h.store.addExposure(rereadsA, T0 - 1 * DAY, T0 + 10 * HOUR)
+        assertThat(h.store.learning(rereadsA)).isEqualTo(LearningInfo(learning = true, days = 2))
         h.store.save()
         assertThat(h.db.all.map { it.learningState }.toSet()).containsExactly(StoredBin.LEARNING)
-        assertThat(h.db.all.map { it.learningDays }.toSet()).containsExactly(6)
+        assertThat(h.db.all.map { it.learningDays }.toSet()).containsExactly(2)
 
-        h.store.addExposure(rereadsA, T0 - 6 * DAY, T0 - 5 * DAY)
-        assertThat(h.store.learning(rereadsA)).isEqualTo(LearningInfo(learning = false, days = 7))
+        // Saturday: the third day.
+        h.store.addExposure(rereadsA, T0 - 2 * DAY, T0 - 1 * DAY)
+        assertThat(h.store.learning(rereadsA)).isEqualTo(LearningInfo(learning = false, days = 3))
         h.store.save()
 
         val written = h.db.batches.last()
         assertThat(written).hasSize(24)
         assertThat(written.map { it.learningState }.toSet()).containsExactly(StoredBin.READY)
-        assertThat(written.map { it.learningDays }.toSet()).containsExactly(7)
+        assertThat(written.map { it.learningDays }.toSet()).containsExactly(3)
     }
 
     @Test

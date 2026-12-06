@@ -32,7 +32,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import nightjar.contract.v1.EnforcementEvent.Phase
-import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration
@@ -141,7 +140,7 @@ class EnforcementRuntime internal constructor(
 
     private val boundChecks: List<PreflightCheck> = checks.sortedBy { it.name }
     private val ids = TxnIdSource.PROCESS
-    private val seq = AtomicLong(0L)
+    private val seq = WallSeq()
     // The newest notices are kept (replay), so a collector that starts after a failure still gets them.
     private val noticeFlow = MutableSharedFlow<ChangeNotice>(
         replay = NOTICE_BUFFER,
@@ -605,19 +604,20 @@ class EnforcementRuntime internal constructor(
 
     private fun publish(phase: Phase, txn: Txn) {
         try {
+            val wallMs = clock.wallMs()
             val event = EnforcementEvents.step(
                 phase,
                 txn.id,
                 txn.facts,
                 txn.plan.target,
-                seq.incrementAndGet(),
+                seq.next(wallMs),
                 clock.elapsedNs(),
-                clock.wallMs(),
+                wallMs,
             )
             bus.tryPublish(event)
             // A radio change of one SIM can drop the other SIM too: the drop detectors of every SIM hear it.
             if (EnforcementEvents.affectsAllSims(txn.plan.mechanism, txn.plan.target)) {
-                bus.tryPublish(EnforcementEvents.deviceWide(event, seq.incrementAndGet()))
+                bus.tryPublish(EnforcementEvents.deviceWide(event, seq.next(wallMs)))
             }
         } catch (e: Exception) {
             log.warn("${txn.label}: the step event was not published.", e)

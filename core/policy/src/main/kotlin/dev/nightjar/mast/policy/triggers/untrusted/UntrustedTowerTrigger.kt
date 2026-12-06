@@ -13,13 +13,14 @@ import kotlinx.coroutines.flow.map
 
 /**
  * The `untrusted_tower` trigger: active while the user keeps at least one tower marked as
- * untrusted. While it is active it sets "avoid suspect cell" to on for every SIM. The cell avoid
- * action reads the marked tower from the same marks, and ends the avoidance when the last mark is
- * removed, because this trigger then ends and the feature falls back to its preset.
+ * untrusted, or while the automatic block of the app holds a tower (see the auto-block coordinator).
+ * While it is active it sets "avoid suspect cell" to on for every SIM. The cell avoid
+ * action reads the marked tower from the same marks, and ends the avoidance when the last mark or
+ * block is removed, because this trigger then ends and the feature falls back to its preset.
  *
- * The user's own marks start and end it. No incident, level or timer does.
+ * The user's own marks and the automatic block start and end it. No incident, level or timer does.
  *
- * @param marked Emits true while at least one untrusted mark exists.
+ * @param marked Emits true while at least one untrusted mark or automatic block exists.
  */
 class UntrustedTowerTrigger(private val marked: Flow<Boolean>) : Trigger {
     override val meta: PluginMeta = PluginMeta(

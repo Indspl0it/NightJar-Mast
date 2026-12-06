@@ -50,8 +50,9 @@ class AlertContentBuilder(
 ) {
     /** Builds the content of [incident] at [level], with [tower] facts and the time [nowMs]. */
     fun build(incident: Incident, tower: TowerFacts?, nowMs: Long, level: AlertLevel): AlertContent {
-        val card = IncidentRuleCards.of(incident.type)
         val findings = incident.signals
+        val reasons = findings.map { it.reason }
+        val card = IncidentRuleCards.of(incident.type, reasons)
         val content = AlertContent(
             level = AlertLevel.TECHNICAL,
             incidentId = incident.id.value,
@@ -62,7 +63,12 @@ class AlertContentBuilder(
             whenPhrase = whenPhrase(incident.endEpochMs, nowMs),
             summary = card.summary,
             harmless = harmless(findings, card, incident),
-            action = IncidentRuleCards.primaryAction(incident.type, incident.verdict, incident.sims.singleOrNull()),
+            action = IncidentRuleCards.primaryAction(
+                incident.type,
+                incident.verdict,
+                incident.sims.singleOrNull(),
+                reasons,
+            ),
             evidence = evidence(findings),
             gates = gates(incident, findings),
             gateIds = incident.gatesApplied.sortedBy { it.id },
@@ -74,6 +80,7 @@ class AlertContentBuilder(
             cell = cellRef(incident),
             startEpochMs = incident.startEpochMs.takeIf { it > 0L },
             endEpochMs = incident.endEpochMs.takeIf { !incident.open && it > 0L },
+            reasons = reasons.distinct(),
         )
         return content.at(level)
     }

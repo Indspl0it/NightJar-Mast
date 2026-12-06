@@ -1,6 +1,7 @@
 package dev.nightjar.mast.correlation.notify
 
 import dev.nightjar.mast.core.api.model.detection.IncidentId
+import dev.nightjar.mast.core.api.model.detection.IncidentType
 import dev.nightjar.mast.core.api.model.detection.Verdict
 import dev.nightjar.mast.core.api.read.IncidentChange
 import dev.nightjar.mast.correlation.incident.IncidentEvent
@@ -40,6 +41,8 @@ public enum class IntentKind(public val key: String) {
  * @property limited true when a Threat became [IntentKind.SILENT] because of the heads-up
  *   limit of its SIM.
  * @property atMs when the policy made the intent, in wall-clock milliseconds.
+ * @property incidentType the incident type, or null for an intent that a caller made without it.
+ *   The type of an incident that no type card feeds is only here, not in [titleKey].
  */
 public data class NotificationIntent(
     public val kind: IntentKind,
@@ -53,6 +56,7 @@ public data class NotificationIntent(
     public val verdict: Verdict,
     public val limited: Boolean,
     public val atMs: Long,
+    public val incidentType: IncidentType? = null,
 ) {
     init {
         require(simLabel.isNotBlank() && towerKey.isNotBlank() && titleKey.isNotBlank()) {
@@ -200,6 +204,7 @@ public class IntentPolicy(
             verdict = event.update.incident.verdict,
             limited = limited,
             atMs = now,
+            incidentType = event.update.incident.type,
         )
     }
 

@@ -69,6 +69,9 @@ data class TechnicalDetail(val analyzers: List<AnalyzerRef>, val evidenceEventId
  * @property cell the first cell of the incident ("Cell 50117"), or null when the incident has none.
  * @property startEpochMs when the incident started, or null when not known. The notification shows it.
  * @property endEpochMs when the incident ended, or null while it goes on or when not known.
+ * @property reasons the finding reasons of the incident, as machine keys without duplicates. They are
+ *   never shown. The action button needs them, so a SIM setting incident gets no cell action. Every
+ *   level keeps them.
  */
 data class AlertContent(
     val level: AlertLevel,
@@ -89,6 +92,7 @@ data class AlertContent(
     val cell: TextRef? = null,
     val startEpochMs: Long? = null,
     val endEpochMs: Long? = null,
+    val reasons: List<String> = emptyList(),
 ) {
     init {
         require(harmless.isNotEmpty()) { "An alert needs at least one harmless explanation." }

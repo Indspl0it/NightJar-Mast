@@ -33,9 +33,11 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Avoids a cell that the user marked as untrusted ("avoid suspect cell"). The mark sets the feature
- * to on in the policy and names the cell ([ReactiveTriggerSource]); the avoidance ends only when
- * the user removes the mark. It has no time limit of its own.
+ * Avoids a cell that the user marked as untrusted, or that the app blocks from evidence ("avoid
+ * suspect cell"). The mark sets the feature to on in the policy and names the cell
+ * ([ReactiveTriggerSource]); the avoidance ends when the user removes the mark, or when the app
+ * lifts its own block because no other tower has service (the auto-block coordinator ends the
+ * trigger then). The action has no time limit of its own and does not know who set the trigger.
  *
  * Mechanisms, by the network type of the cell:
  * - 2G or 3G cell: the network-type controller blocks 2G or 3G on that SIM. The controller never

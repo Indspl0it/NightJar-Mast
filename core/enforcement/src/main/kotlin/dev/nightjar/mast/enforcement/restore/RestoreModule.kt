@@ -19,4 +19,7 @@ abstract class RestoreModule {
 
     @BindsOptionalOf
     abstract fun modemRestoreAll(): ModemRestoreAll
+
+    @BindsOptionalOf
+    abstract fun appBlockRelease(): AppBlockRelease
 }

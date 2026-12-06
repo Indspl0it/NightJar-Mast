@@ -68,7 +68,8 @@ data class BaselineConfig(
     companion object {
         const val DEFAULT_MAX_KEYS: Int = 256
         const val MAX_KEYS_LIMIT: Int = 4096
-        const val DEFAULT_LEARNING_DAYS: Int = 7
+        /** Days of data before a key stops learning. One value with the area learning (3 days). */
+        const val DEFAULT_LEARNING_DAYS: Int = 3
         const val DEFAULT_MIN_SLOTS: Int = 1
         const val DEFAULT_MIN_COVERAGE: Double = 0.25
         const val DEFAULT_MIN_TRIALS: Long = 1L

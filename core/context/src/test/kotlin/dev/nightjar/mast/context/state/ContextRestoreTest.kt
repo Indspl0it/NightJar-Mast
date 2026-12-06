@@ -161,6 +161,44 @@ class ContextRestoreTest {
     }
 
     @Test
+    fun theOtherSimIsKnownAlsoWhenItIsOutOfServiceOnceItHoldsASim() {
+        val records = ContextRecords(listOf(sim0, SimSlot(1)))
+        val none = RegistrationState.State.STATE_NO_SERVICE
+        records.apply(Ev.registration(MINUTE_NS * 10, none, sim = 1))
+
+        // A slot that reports no service but has no known SIM may be an empty slot: not another SIM.
+        assertThat(records.simContext(sim0, MINUTE_NS * 10)!!.otherSim).isNull()
+
+        // With a SIM in the slot (it has a home network) the state of the other SIM is out of service.
+        records.setHomePlmn(SimSlot(1), Plmn("001", "01"))
+        val other = records.simContext(sim0, MINUTE_NS * 10)!!.otherSim
+        assertThat(other?.sim).isEqualTo(SimSlot(1))
+        assertThat(other?.registrationState).isEqualTo(none)
+        // The other direction: SIM 1 sees SIM 0 only when SIM 0 holds a SIM that reports.
+        assertThat(records.simContext(SimSlot(1), MINUTE_NS * 10)!!.otherSim).isNull()
+
+        // A state that is too old reads as unknown, never as out of service.
+        val later = MINUTE_NS * 10 + ContextTiming.STALE_AFTER_NS + 1
+        val stale = records.simContext(sim0, later)!!.otherSim
+        assertThat(stale?.sim).isEqualTo(SimSlot(1))
+        assertThat(stale?.registrationState).isNull()
+
+        // A SIM that left the slot has no home network again: the slot is not another SIM.
+        records.setHomePlmn(SimSlot(1), null)
+        assertThat(records.simContext(sim0, MINUTE_NS * 10)!!.otherSim).isNull()
+    }
+
+    @Test
+    fun aRegisteredOtherSimComesBeforeAnOutOfServiceOne() {
+        val records = ContextRecords(listOf(sim0, SimSlot(1), SimSlot(2)))
+        records.apply(Ev.registration(MINUTE_NS * 10, RegistrationState.State.STATE_NO_SERVICE, sim = 1))
+        records.setHomePlmn(SimSlot(1), Plmn("001", "01"))
+        records.apply(Ev.registration(MINUTE_NS * 10, RegistrationState.State.STATE_REGISTERED_HOME, sim = 2))
+
+        assertThat(records.simContext(sim0, MINUTE_NS * 10)!!.otherSim?.sim).isEqualTo(SimSlot(2))
+    }
+
+    @Test
     fun theOtherSimIsTheRegisteredOne() {
         val records = ContextRecords(listOf(sim0, SimSlot(1)))
         records.apply(Ev.registration(MINUTE_NS * 10, RegistrationState.State.STATE_REGISTERED_HOME, sim = 1))

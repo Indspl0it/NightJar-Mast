@@ -17,7 +17,9 @@ public fun interface WallClock {
  * Windows and limits of [IncidentManager].
  *
  * @property foldWindowMs a new group folds into an incident on the same SIM and cluster whose last
- *   activity is at most this long before the first finding of the group. The edge is inclusive.
+ *   activity is at most this long before the first finding of the group. The edge is inclusive. An
+ *   Info incident without a cluster (a SIM-level or device-level finding) folds on the same SIM,
+ *   incident type and local day inside the same window.
  * @property statusLookbackLimit the most stored incidents that one status computation reads.
  * @property maxTracked the most incidents kept in memory. Open incidents are never dropped; the
  *   closed incident with the oldest activity goes first.

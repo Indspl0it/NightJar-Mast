@@ -174,6 +174,22 @@ class AlertPosterTest {
     }
 
     @Test
+    fun aSimSettingIncidentGetsNoCellButtonInTheNotification() {
+        val simSetting = content(6, Verdict.WORTH_A_LOOK).copy(reasons = listOf("suci_null_scheme"))
+
+        poster.post(silent(6), simSetting, IncidentType.SIM_ID_REQUESTED)
+
+        assertThat(checkNotNull(shown(6)).actions).isNull()
+    }
+
+    @Test
+    fun theReasonsOfTheContentSurviveTheCutToTheGlanceLevel() {
+        val simSetting = content(6, Verdict.WORTH_A_LOOK).copy(reasons = listOf("suci_null_scheme"))
+
+        assertThat(simSetting.at(AlertLevel.GLANCE).reasons).containsExactly("suci_null_scheme")
+    }
+
+    @Test
     fun theTextLeavesOutTheCellAndTheTimeWhenTheyAreNotKnown() {
         val bare = content(6, Verdict.WORTH_A_LOOK).copy(cell = null, startEpochMs = null)
 
@@ -194,7 +210,7 @@ class AlertPosterTest {
 
     @Test
     fun anInfoIncidentUsesTheWordNote() {
-        poster.post(silent(8, verdict = Verdict.INFO), content(8, Verdict.INFO), IncidentType.INFO_ONLY)
+        poster.post(silent(8, verdict = Verdict.INFO), content(8, Verdict.INFO), IncidentType.NETWORK_DOWNGRADED)
 
         assertThat(checkNotNull(shown(8)).title()).startsWith("Info · ")
     }
@@ -234,7 +250,7 @@ class AlertPosterTest {
         val result = poster.post(
             Decision.BackToNormal(IncidentId(9), Verdict.INFO, setOf(SimSlot(0))),
             content(9, Verdict.INFO),
-            IncidentType.INFO_ONLY,
+            IncidentType.NETWORK_DOWNGRADED,
         )
 
         assertThat(result).isEqualTo(PostResult.SKIPPED_INFO)

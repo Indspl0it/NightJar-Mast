@@ -141,6 +141,54 @@ class CellAvoidActionTest {
     }
 
     @Test
+    fun `a block of the app is applied like a mark of the user, saved and read back`() = runTest {
+        // The app names the cell with its own trigger id. The action does not tell the two apart.
+        reaction(gsmCell, id = "auto_block:$gsmCell")
+        val action = action()
+
+        val change = (action.plan(DesiredState(target, on, "reaction"), action.observe(target)) as PlanOutcome.Change).plan
+        assertThat(action.preflight(change)).isEqualTo(PreflightResult.Ready)
+        assertThat(action.apply(change, TxnId(1))).isEqualTo(ApplyResult.Applied(on))
+
+        // The avoidance is saved in the memory with the trigger of the app, and the state reads back as on.
+        val saved = store.load()?.of("$id@${sim.index}")
+        assertThat(saved?.trigger).isEqualTo("auto_block:$gsmCell")
+        assertThat(saved?.cellKey).isEqualTo(gsmCell)
+        assertThat(action.observe(target).value).isEqualTo(on)
+        assertThat(net.mask(0)).isEqualTo(Masks.NO_2G)
+    }
+
+    @Test
+    fun `a lift of an app block puts the network types back at once`() = runTest {
+        reaction(gsmCell, id = "auto_block:$gsmCell")
+        val action = action()
+        action.apply(plan(off, on), TxnId(1))
+
+        // The coordinator lifts the block: the trigger ends and the feature goes to off.
+        triggers.trigger = null
+        val removal = (action.plan(DesiredState(target, off, "policy"), action.observe(target)) as PlanOutcome.Change).plan
+
+        assertThat(action.apply(removal, TxnId(2))).isEqualTo(ApplyResult.Applied(off))
+        assertThat(action.observe(target).value).isEqualTo(off)
+        assertThat(net.mask(0)).isEqualTo(Masks.BASELINE)
+    }
+
+    @Test
+    fun `after an app kill the memory of an app block still lets the next run remove it`() = runTest {
+        reaction(gsmCell, id = "auto_block:$gsmCell")
+        action().apply(plan(off, on), TxnId(1))
+
+        // A new action object with the same memory: the process died and started again.
+        triggers.trigger = null
+        val next = action()
+
+        assertThat(next.observe(target).value).isEqualTo(on)
+        val removal = (next.plan(DesiredState(target, off, "policy"), next.observe(target)) as PlanOutcome.Change).plan
+        assertThat(next.apply(removal, TxnId(2))).isEqualTo(ApplyResult.Applied(off))
+        assertThat(net.mask(0)).isEqualTo(Masks.BASELINE)
+    }
+
+    @Test
     fun `a new avoidance applies at once`() = runTest {
         reaction(umtsCell)
         val action = action()

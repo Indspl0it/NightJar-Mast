@@ -20,9 +20,9 @@ public data class RuleLoadResult(public val rules: RuleSet, public val errors: L
  * A file holds one rule:
  *
  * ```yaml
- * id: cell_authenticity_fail
+ * id: example_double_weight
  * match:
- *   phenomenon: cell.authenticity_fail
+ *   phenomenon: cell.example_check
  * raise_class: strong
  * strong_weight: 2
  * incident_type: untrusted_tower

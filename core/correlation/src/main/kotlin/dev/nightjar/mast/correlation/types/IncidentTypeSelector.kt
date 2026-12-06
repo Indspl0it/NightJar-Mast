@@ -3,6 +3,7 @@ package dev.nightjar.mast.correlation.types
 import dev.nightjar.mast.core.api.model.detection.IncidentType
 import dev.nightjar.mast.core.api.model.detection.SignalClass
 import dev.nightjar.mast.correlation.verdict.CountedSignal
+import dev.nightjar.mast.correlation.verdict.VerdictSignal
 
 /**
  * Chooses the incident type of an incident from its counted signals.
@@ -16,7 +17,8 @@ import dev.nightjar.mast.correlation.verdict.CountedSignal
  *    as a supporting signal.
  * 4. Still tied: the table order, with `device-integrity` last.
  *
- * When no card feeds the highest-class signal, the incident has no card and keeps the type Info.
+ * When no card feeds the highest-class signal, the incident has no card and takes the type of that
+ * signal (see [fallbackType]).
  * The selector has no state and is safe to call from many threads.
  */
 public class IncidentTypeSelector(cards: List<IncidentTypeCard>) {
@@ -45,9 +47,28 @@ public class IncidentTypeSelector(cards: List<IncidentTypeCard>) {
         )
     }
 
-    /** The incident type for [counted]: the type of the chosen card, else Info. */
-    public fun typeOf(counted: List<CountedSignal>): IncidentType =
-        select(counted)?.incidentType ?: IncidentType.INFO_ONLY
+    /**
+     * The incident type for [counted]: the type of the chosen card, else [fallbackType]. [all] are
+     * the signals of the incident, counted or not.
+     */
+    public fun typeOf(counted: List<CountedSignal>, all: List<VerdictSignal> = emptyList()): IncidentType =
+        select(counted)?.incidentType ?: fallbackType(counted, all)
+
+    /**
+     * The incident type when no card feeds the highest-class counted signal: the type of that
+     * signal. Every incident names a real type, so it has a category.
+     *
+     * With no counted signal (the incident holds only corroboration or signals that do not count)
+     * the type of the highest-class signal of [all] decides. On a tie the first signal wins. With no
+     * signal at all (this does not happen for a stored incident) the type is
+     * [IncidentType.DEVICE_INTEGRITY], the category of notes about NightJar itself.
+     */
+    public fun fallbackType(counted: List<CountedSignal>, all: List<VerdictSignal> = emptyList()): IncidentType {
+        val top = counted.maxWithOrNull(compareBy { rank(it.signalClass) })
+        if (top != null) return top.source.signal.incidentType
+        val any = all.maxWithOrNull(compareBy { rank(it.signal.signalClass) })
+        return any?.signal?.incidentType ?: IncidentType.DEVICE_INTEGRITY
+    }
 
     public companion object {
         /** True when [card] has a feed for the class and one of the match terms of [signal]. */

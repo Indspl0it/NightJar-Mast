@@ -35,19 +35,19 @@ class LearningCapperTest {
 
     @Test
     fun `a rate finding whose baseline is learning is capped at Info and kept out of verdicts`() {
-        tracker.update(listOf(snapshot(SIM_0, days = 3)))
+        tracker.update(listOf(snapshot(SIM_0, days = REQUIRED_DAYS - 1)))
         val outcome = capper.apply(ratePaging())
         assertThat(outcome.cap).isEqualTo(CapReason.LEARNING)
         assertThat(outcome.cap?.marker).isEqualTo("capped=learning")
         assertThat(outcome.timelineSeverity).isEqualTo(RawSeverity.INFO)
         assertThat(outcome.countsForVerdict).isFalse()
         assertThat(outcome.forVerdict).isNull()
-        assertThat(outcome.learning).isEqualTo(MetricLearning(true, 3, 7))
+        assertThat(outcome.learning).isEqualTo(MetricLearning(true, REQUIRED_DAYS - 1, REQUIRED_DAYS))
     }
 
     @Test
     fun `a rate finding whose baseline is ready counts as before`() {
-        tracker.update(listOf(snapshot(SIM_0, days = 7)))
+        tracker.update(listOf(snapshot(SIM_0, days = REQUIRED_DAYS)))
         val classified = ratePaging()
         val outcome = capper.apply(classified)
         assertThat(outcome.capped).isFalse()
@@ -88,7 +88,7 @@ class LearningCapperTest {
             val outcome = capper.apply(ratePaging(cell = cell))
             assertThat(outcome.cap).isEqualTo(CapReason.LEARNING)
             assertThat(outcome.countsForVerdict).isFalse()
-            assertThat(outcome.learning).isEqualTo(MetricLearning(true, 10, 7))
+            assertThat(outcome.learning).isEqualTo(MetricLearning(true, 10, REQUIRED_DAYS))
         }
     }
 
@@ -113,7 +113,7 @@ class LearningCapperTest {
 
     @Test
     fun `applyAll keeps the order`() {
-        tracker.update(listOf(snapshot(SIM_0, days = 3)))
+        tracker.update(listOf(snapshot(SIM_0, days = REQUIRED_DAYS - 1)))
         val outcomes = capper.applyAll(listOf(classifier.classify(fakeBs()), ratePaging()))
         assertThat(outcomes.map { it.capped }).containsExactly(false, true).inOrder()
     }
@@ -128,7 +128,7 @@ class LearningCapperTest {
     private fun identityRate(sim: SimSlot = SIM_0) =
         identityClassifier.classify(pagingRate(sim = sim).copy(rateBased = true, cellKey = homeCell))
 
-    private fun hourBin(days: Int, bin: Int = HOUR_BIN, state: String = if (days >= 7) "ready" else "learning") =
+    private fun hourBin(days: Int, bin: Int = HOUR_BIN, state: String = if (days >= REQUIRED_DAYS) "ready" else "learning") =
         snapshot(SIM_0, metric = IDENTITY, days = days, state = state).copy(bin = bin)
 
     @Test
@@ -142,33 +142,33 @@ class LearningCapperTest {
         assertThat(outcome.capped).isFalse()
         assertThat(outcome.countsForVerdict).isTrue()
         assertThat(outcome.forVerdict).isSameInstanceAs(classified)
-        assertThat(outcome.learning).isEqualTo(MetricLearning(false, 9, 7))
+        assertThat(outcome.learning).isEqualTo(MetricLearning(false, 9, REQUIRED_DAYS))
         // The tracker is fed: its learning state for the metric agrees with the cap.
-        assertThat(fresh.stateOf(SIM_0).metrics[IDENTITY]).isEqualTo(MetricLearning(false, 9, 7))
+        assertThat(fresh.stateOf(SIM_0).metrics[IDENTITY]).isEqualTo(MetricLearning(false, 9, REQUIRED_DAYS))
     }
 
     @Test
     fun `with the baseline still learning the identity exposure finding is capped`() {
-        val baselines = MapBaselineQuery().apply { put(hourBin(days = 4)) }
+        val baselines = MapBaselineQuery().apply { put(hourBin(days = REQUIRED_DAYS - 1)) }
         val outcome = LearningCapper(LearningTracker(), identityLookup, baselines).apply(identityRate())
         assertThat(outcome.cap).isEqualTo(CapReason.LEARNING)
-        assertThat(outcome.learning).isEqualTo(MetricLearning(true, 4, 7))
+        assertThat(outcome.learning).isEqualTo(MetricLearning(true, REQUIRED_DAYS - 1, REQUIRED_DAYS))
     }
 
     @Test
     fun `the cap holds while the key learns and lifts when the key is ready`() {
         val fresh = LearningTracker()
-        val baselines = MapBaselineQuery().apply { put(hourBin(days = 6)) }
+        val baselines = MapBaselineQuery().apply { put(hourBin(days = REQUIRED_DAYS - 1)) }
         val capper = LearningCapper(fresh, identityLookup, baselines)
         assertThat(capper.apply(identityRate()).cap).isEqualTo(CapReason.LEARNING)
 
         // The engine learns one more day; the next finding reads the new state, with no timer.
-        baselines.put(hourBin(days = 7))
+        baselines.put(hourBin(days = REQUIRED_DAYS))
 
         val outcome = capper.apply(identityRate())
         assertThat(outcome.capped).isFalse()
         assertThat(outcome.countsForVerdict).isTrue()
-        assertThat(fresh.stateOf(SIM_0).metrics[IDENTITY]).isEqualTo(MetricLearning(false, 7, 7))
+        assertThat(fresh.stateOf(SIM_0).metrics[IDENTITY]).isEqualTo(MetricLearning(false, REQUIRED_DAYS, REQUIRED_DAYS))
     }
 
     @Test
@@ -178,7 +178,7 @@ class LearningCapperTest {
             put(hourBin(days = 9))
         }
         val outcome = LearningCapper(LearningTracker(), identityLookup, baselines).apply(identityRate())
-        assertThat(outcome.learning).isEqualTo(MetricLearning(true, 2, 7))
+        assertThat(outcome.learning).isEqualTo(MetricLearning(true, 2, REQUIRED_DAYS))
     }
 
     @Test

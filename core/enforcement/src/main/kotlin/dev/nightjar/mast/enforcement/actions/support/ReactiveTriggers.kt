@@ -4,7 +4,8 @@ import dev.nightjar.mast.dal.api.plugin.SimSlot
 
 /**
  * One active trigger of a feature: the policy set the feature to on because the user marked a
- * tower as untrusted. A trigger has no end time: it ends when the user removes the mark.
+ * tower as untrusted, or because the app blocks a tower that it marked from evidence. A trigger has
+ * no end time: it ends when the user removes the mark, or when the app lifts its own block.
  *
  * @property id The trigger ID. Unique among the active triggers.
  * @property cellKey The canonical cell key that the trigger acts on, or null.

@@ -41,14 +41,18 @@ class ServiceLostWatcherTest {
         }
     }
 
-    private class Rig(scope: TestScope, lookbackNs: Long = ServiceLostWatcher.LOOKBACK_NS) {
+    private class Rig(
+        scope: TestScope,
+        lookbackNs: Long = ServiceLostWatcher.LOOKBACK_NS,
+        ignoresChange: (String, Int) -> Boolean = { _, _ -> false },
+    ) {
         val bus = FakeEventBus(capacity = 256)
         val notices = FakeNotices()
         private var seq = 0L
         private var nowNs = 0L
 
         init {
-            ServiceLostWatcher(bus, notices, lookbackNs)
+            ServiceLostWatcher(bus, notices, lookbackNs, ignoresChange)
                 .start(scope.backgroundScope)
             scope.runCurrent()
         }
@@ -83,13 +87,14 @@ class ServiceLostWatcherTest {
             sim: Int,
             target: String = "fast_reregister/sim$sim",
             phase: EnforcementEvent.Phase = EnforcementEvent.Phase.PHASE_APPLIED,
+            feature: String = "fast_reregister",
         ) {
             bus.publish(
                 listOf(
                     event(-1).copy(
                         enforcement_event = EnforcementEvent(
-                            feature_id = "fast_reregister",
-                            action_id = "fast_reregister",
+                            feature_id = feature,
+                            action_id = feature,
                             txn_id = 5,
                             phase = phase,
                             target = target,
@@ -110,6 +115,37 @@ class ServiceLostWatcherTest {
 
         assertThat(rig.notices.shown).containsExactly(SimSlot(0))
         // The notice names the change that came before the loss.
+        assertThat(rig.notices.features).containsExactly("fast_reregister")
+    }
+
+    @Test
+    fun `a change that the app names as its own is not the cause of a loss`() = runTest {
+        val ignored = mutableListOf<Pair<String, Int>>()
+        val rig = Rig(this, ignoresChange = { feature, sim ->
+            ignored += feature to sim
+            feature == "avoid_suspect_cell"
+        })
+        rig.radioChange(1, feature = "avoid_suspect_cell", target = "avoid_suspect_cell/sim1")
+        rig.advanceSeconds(3)
+        rig.registration(1, RegistrationState.State.STATE_SEARCHING)
+        rig.registration(1, RegistrationState.State.STATE_NO_SERVICE)
+        runCurrent()
+
+        assertThat(rig.notices.shown).isEmpty()
+        assertThat(ignored).containsExactly("avoid_suspect_cell" to 1)
+    }
+
+    @Test
+    fun `an ignored change leaves the notice of an earlier change as it is, and other changes still count`() = runTest {
+        val rig = Rig(this, ignoresChange = { feature, _ -> feature == "avoid_suspect_cell" })
+        rig.radioChange(0)
+        rig.advanceSeconds(1)
+        rig.radioChange(0, feature = "avoid_suspect_cell", target = "avoid_suspect_cell/sim0")
+        rig.advanceSeconds(2)
+        rig.registration(0, RegistrationState.State.STATE_NO_SERVICE)
+        runCurrent()
+
+        // The earlier change of another feature stays the cause. The ignored change did not replace it.
         assertThat(rig.notices.features).containsExactly("fast_reregister")
     }
 

@@ -243,8 +243,7 @@ public object IncidentTypeCardLoader {
         if (order < 0) return error("Unknown card '$id'.")
         if (file.name != "$id.yaml") return error("The file name must be '$id.yaml'.")
         val typeKey = scalars.getValue("type")
-        val type = IncidentType.fromKey(typeKey)?.takeIf { it != IncidentType.INFO_ONLY }
-            ?: return error("Unknown incident type '$typeKey'.")
+        val type = IncidentType.fromKey(typeKey) ?: return error("Unknown incident type '$typeKey'.")
         val strings = listOf("title", "harmless", "action").associateWith { scalars.getValue(it) }
         strings.forEach { (key, value) ->
             if (!STRING_KEY.matches(value)) return error("The '$key' string key '$value' is not a lower-case word.")

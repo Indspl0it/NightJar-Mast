@@ -43,7 +43,7 @@ public data class LearningState(
  * The learning settings.
  *
  * @property daysRequired the days of data each metric needs, by metric ID.
- * @property defaultDaysRequired the days for a metric not in [daysRequired]: 7.
+ * @property defaultDaysRequired the days for a metric not in [daysRequired]: 3.
  * @property alwaysShown the metrics that every known SIM shows, also before any data arrives. Each
  *   shows as learning from the first day. None by default.
  * @property maxKeys the most baseline keys kept. Over the limit, the key updated longest ago goes.
@@ -64,8 +64,11 @@ public data class LearningConfig(
     public fun daysFor(metric: String): Int = daysRequired[metric] ?: defaultDaysRequired
 
     public companion object {
-        /** 7 days. */
-        public const val DEFAULT_DAYS_REQUIRED: Int = 7
+        /**
+         * 3 days. The same rule as the area learning and the baseline learning days: a metric is
+         * learned after 3 distinct calendar days of data. A replay test keeps the three equal.
+         */
+        public const val DEFAULT_DAYS_REQUIRED: Int = 3
 
         /** The default key limit. */
         public const val DEFAULT_MAX_KEYS: Int = 4096

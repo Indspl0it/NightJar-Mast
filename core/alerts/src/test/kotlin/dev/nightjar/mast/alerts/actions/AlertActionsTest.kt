@@ -102,8 +102,51 @@ class AlertActionsTest {
     }
 
     @Test
+    fun aSimSettingIncidentGetsNoCellButton() {
+        // The card of the type marks a cell. A SIM that sends its identity in clear has no cell.
+        val withoutReasons = AlertActions.buttons(Verdict.WORTH_A_LOOK, IncidentType.SIM_ID_REQUESTED, id, sim0)
+        val simSetting = AlertActions.buttons(
+            Verdict.WORTH_A_LOOK,
+            IncidentType.SIM_ID_REQUESTED,
+            id,
+            sim0,
+            listOf(IncidentRuleCards.SUCI_CLEAR_REASON),
+        )
+
+        assertThat(withoutReasons).hasSize(1)
+        assertThat(withoutReasons.single().sheet).isEqualTo(Route.ShieldSheet("avoid_suspect_cell", 0))
+        assertThat(simSetting).isEmpty()
+    }
+
+    @Test
+    fun aSimSettingReasonNextToAnotherReasonKeepsTheCellButton() {
+        val mixed = AlertActions.buttons(
+            Verdict.WORTH_A_LOOK,
+            IncidentType.SIM_ID_REQUESTED,
+            id,
+            sim0,
+            listOf(IncidentRuleCards.SUCI_CLEAR_REASON, "identity_request_burst"),
+        )
+
+        assertThat(mixed.single().sheet).isEqualTo(Route.ShieldSheet("avoid_suspect_cell", 0))
+    }
+
+    @Test
+    fun theReasonsDoNotChangeTheLockdownButton() {
+        val button = AlertActions.buttons(
+            Verdict.LIKELY_ATTACK,
+            IncidentType.SIM_ID_REQUESTED,
+            id,
+            sim0,
+            listOf(IncidentRuleCards.SUCI_CLEAR_REASON),
+        ).single()
+
+        assertThat(button.sheet).isEqualTo(Route.LockdownSheet(0))
+    }
+
+    @Test
     fun anInfoVerdictOffersNoButton() {
-        assertThat(AlertActions.buttons(Verdict.INFO, IncidentType.INFO_ONLY, id, sim0)).isEmpty()
+        assertThat(AlertActions.buttons(Verdict.INFO, IncidentType.NETWORK_DOWNGRADED, id, sim0)).isEmpty()
     }
 
     @Test

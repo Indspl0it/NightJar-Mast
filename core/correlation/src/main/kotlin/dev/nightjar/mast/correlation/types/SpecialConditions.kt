@@ -6,6 +6,7 @@ import dev.nightjar.mast.core.api.model.detection.Verdict
 import dev.nightjar.mast.correlation.verdict.CountedSignal
 import dev.nightjar.mast.correlation.verdict.VerdictEngine
 import dev.nightjar.mast.correlation.verdict.VerdictResult
+import dev.nightjar.mast.correlation.verdict.VerdictSignal
 
 /**
  * A counted signal of another incident on the same SIM and cluster.
@@ -61,10 +62,18 @@ public data class TypedVerdict(
  */
 public class SpecialConditions(private val selector: IncidentTypeSelector) {
 
-    /** The typed verdict of [result] at [nowMs], with [nearby] signals of other incidents. */
-    public fun apply(result: VerdictResult, nearby: List<NearbySignal>, nowMs: Long): TypedVerdict {
+    /**
+     * The typed verdict of [result] at [nowMs], with [nearby] signals of other incidents. [signals]
+     * are all signals of the incident: they give the type when no signal counts.
+     */
+    public fun apply(
+        result: VerdictResult,
+        nearby: List<NearbySignal>,
+        nowMs: Long,
+        signals: List<VerdictSignal> = emptyList(),
+    ): TypedVerdict {
         val card = selector.select(result.counted)
-        val type = card?.incidentType ?: IncidentType.INFO_ONLY
+        val type = card?.incidentType ?: selector.fallbackType(result.counted, signals)
         val inWindow = nearby.filter { it.atMs <= nowMs && nowMs - it.atMs <= LINK_WINDOW_MS }
         val own = result.counted.map { it.key }.toSet()
         return when (card?.requires) {

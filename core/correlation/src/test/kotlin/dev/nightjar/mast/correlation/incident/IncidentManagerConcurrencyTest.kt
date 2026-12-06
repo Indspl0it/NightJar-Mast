@@ -121,20 +121,34 @@ class IncidentManagerConcurrencyTest {
         }
     }
 
-    /** A store whose first [list] call reads, then waits for [release] before it returns. */
+    /**
+     * A store whose first list call (of any kind that the status read can use) reads, then waits
+     * for [release] before it returns.
+     */
     private class FirstListWaits(private val delegate: IncidentStore) : IncidentStore by delegate {
         private val first = AtomicBoolean(true)
         val entered = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
 
-        override suspend fun list(fromMs: Long, toMs: Long, limit: Int): List<Incident> {
-            val rows = delegate.list(fromMs, toMs, limit)
+        private suspend fun gate(rows: List<Incident>): List<Incident> {
             if (first.compareAndSet(true, false)) {
                 entered.complete(Unit)
                 release.await()
             }
             return rows
         }
+
+        override suspend fun list(fromMs: Long, toMs: Long, limit: Int): List<Incident> =
+            gate(delegate.list(fromMs, toMs, limit))
+
+        override suspend fun listSummaries(fromMs: Long, toMs: Long, limit: Int): List<Incident> =
+            gate(delegate.listSummaries(fromMs, toMs, limit))
+
+        override suspend fun listAlerts(fromMs: Long, toMs: Long, limit: Int): List<Incident> =
+            gate(delegate.listAlerts(fromMs, toMs, limit))
+
+        override suspend fun listAlertSummaries(fromMs: Long, toMs: Long, limit: Int): List<Incident> =
+            gate(delegate.listAlertSummaries(fromMs, toMs, limit))
     }
 
     private companion object {

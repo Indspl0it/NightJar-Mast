@@ -6,7 +6,6 @@ import dev.nightjar.mast.core.api.model.policy.Level
 import dev.nightjar.mast.core.api.model.policy.PolicyState
 import dev.nightjar.mast.core.api.store.PolicyStateStore
 import dev.nightjar.mast.dal.api.plugin.SimSlot
-import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import nightjar.contract.v1.Confidence
@@ -52,7 +51,7 @@ class PolicyStateRepository(
     private val clock: PolicyClock,
 ) {
     private val mutex = Mutex()
-    private val seq = AtomicLong()
+    private val seq = WallSeq(WallSeq.POLICY_STATE_OFFSET)
 
     /** The stored state of [sim], or the default state (Guard, no lockdown) when none is stored. */
     suspend fun load(sim: SimSlot): PolicyState =
@@ -147,24 +146,27 @@ class PolicyStateRepository(
     private fun valuesOf(entries: List<DesiredStateEntry>): Map<String, Pair<String, String>> =
         entries.associate { it.featureId to (it.value to it.source) }
 
-    private fun changedEvent(state: PolicyState, count: Int): NormalizedEvent = NormalizedEvent(
-        seq = seq.incrementAndGet(),
-        ts_elapsed_ns = clock.elapsedNs(),
-        sim = state.sim.index,
-        source = Source.SOURCE_APP,
-        confidence = Confidence.CONFIDENCE_HIGH,
-        backend = BACKEND,
-        ts_wall_ms = clock.wallMs(),
-        generic_event = GenericEvent(
-            type = EVENT_TYPE,
-            fields = mapOf(
-                "level" to state.level.key,
-                "effective_level" to state.effectiveLevel.key,
-                "lockdown_end" to (state.lockdown?.end?.key ?: ""),
-                "features" to count.toString(),
+    private fun changedEvent(state: PolicyState, count: Int): NormalizedEvent {
+        val wallMs = clock.wallMs()
+        return NormalizedEvent(
+            seq = seq.next(wallMs),
+            ts_elapsed_ns = clock.elapsedNs(),
+            sim = state.sim.index,
+            source = Source.SOURCE_APP,
+            confidence = Confidence.CONFIDENCE_HIGH,
+            backend = BACKEND,
+            ts_wall_ms = wallMs,
+            generic_event = GenericEvent(
+                type = EVENT_TYPE,
+                fields = mapOf(
+                    "level" to state.level.key,
+                    "effective_level" to state.effectiveLevel.key,
+                    "lockdown_end" to (state.lockdown?.end?.key ?: ""),
+                    "features" to count.toString(),
+                ),
             ),
-        ),
-    )
+        )
+    }
 
     companion object {
         /** The level of a SIM that has no stored state. */

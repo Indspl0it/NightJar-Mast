@@ -75,7 +75,7 @@ class IncidentRuleCardsTest {
             IncidentType.FORWARDING_CHANGED,
             IncidentType.MODEM_CRASHED,
             IncidentType.DEVICE_INTEGRITY,
-            IncidentType.INFO_ONLY,
+            IncidentType.NETWORK_DOWNGRADED,
             IncidentType.SIM_COMMAND,
         )
         for (type in cellTypes) {
@@ -106,6 +106,54 @@ class IncidentRuleCardsTest {
     @Test
     fun everyPrimaryActionKeyHasAText() {
         assertThat(strings.keys).containsAtLeastElementsIn(IncidentRuleCards.allKeys())
+    }
+
+    @Test
+    fun aSimIdentityInClearHasItsOwnCardWithNoCellAction() {
+        val suci = listOf(IncidentRuleCards.SUCI_CLEAR_REASON)
+        val card = IncidentRuleCards.of(IncidentType.SIM_ID_REQUESTED, suci)
+
+        assertThat(card).isNotEqualTo(IncidentRuleCards.of(IncidentType.SIM_ID_REQUESTED))
+        assertThat(strings.getValue(card.title.key)).isEqualTo("Identity sent in clear")
+        assertThat(strings.getValue(card.title.key)).isNotEqualTo(strings.getValue("alert_sim_id_asked_title"))
+        assertThat(card.action.featureId).isEqualTo(IncidentRuleCards.REVIEW_FEATURE)
+        assertThat(card.action.featureId).isNotEqualTo(IncidentRuleCards.MARK_UNTRUSTED_FEATURE)
+        assertThat(strings.getValue(card.action.label.key)).isEqualTo("Ask the carrier for a SIM that hides the identity")
+        assertThat(strings.getValue(card.title.key).length).isAtMost(MAX_TITLE)
+        for (line in listOf(card.summary, card.defaultHarmless, card.honestLimit, card.action.label)) {
+            assertThat(strings.getValue(line.key).length).isAtMost(MAX_LINE)
+        }
+    }
+
+    @Test
+    fun theSimSettingActionIsTheAdviceForSuspiciousAndTheReviewForInfo() {
+        val suci = listOf(IncidentRuleCards.SUCI_CLEAR_REASON)
+        val worth = IncidentRuleCards.primaryAction(IncidentType.SIM_ID_REQUESTED, Verdict.WORTH_A_LOOK, SimSlot(0), suci)
+        val info = IncidentRuleCards.primaryAction(IncidentType.SIM_ID_REQUESTED, Verdict.INFO, SimSlot(0), suci)
+
+        assertThat(worth.featureId).isEqualTo(IncidentRuleCards.REVIEW_FEATURE)
+        assertThat(worth.label.key).isEqualTo("alert_action_suci_clear")
+        assertThat(info.label.key).isEqualTo("alert_action_review_incident")
+    }
+
+    @Test
+    fun anIncidentWithAnotherReasonOrAnotherTypeKeepsTheCardOfItsType() {
+        val suci = IncidentRuleCards.SUCI_CLEAR_REASON
+        val mixed = listOf(suci, "identity_request_rate")
+
+        assertThat(IncidentRuleCards.of(IncidentType.SIM_ID_REQUESTED, mixed))
+            .isEqualTo(IncidentRuleCards.of(IncidentType.SIM_ID_REQUESTED))
+        assertThat(IncidentRuleCards.of(IncidentType.SIM_ID_REQUESTED, emptyList()))
+            .isEqualTo(IncidentRuleCards.of(IncidentType.SIM_ID_REQUESTED))
+        assertThat(IncidentRuleCards.of(IncidentType.FORCED_2G, listOf(suci)))
+            .isEqualTo(IncidentRuleCards.of(IncidentType.FORCED_2G))
+        assertThat(
+            IncidentRuleCards.primaryAction(IncidentType.SIM_ID_REQUESTED, Verdict.WORTH_A_LOOK, SimSlot(0), mixed).featureId,
+        ).isEqualTo(IncidentRuleCards.MARK_UNTRUSTED_FEATURE)
+        // The three-argument call is the card of the type.
+        assertThat(
+            IncidentRuleCards.primaryAction(IncidentType.SIM_ID_REQUESTED, Verdict.WORTH_A_LOOK, SimSlot(0)).featureId,
+        ).isEqualTo(IncidentRuleCards.MARK_UNTRUSTED_FEATURE)
     }
 
     @Test

@@ -114,7 +114,7 @@ class AlertPoster(
             .setStyle(Notification.BigTextStyle().bigText(bigText(line, content)))
             .setCategory(if (headsUp) Notification.CATEGORY_ALARM else Notification.CATEGORY_STATUS)
             .setGroupAlertBehavior(if (headsUp) Notification.GROUP_ALERT_CHILDREN else Notification.GROUP_ALERT_SUMMARY)
-        addAction(builder, decision.verdict, type, decision.incidentId, decision.sims)
+        addAction(builder, decision.verdict, type, decision.incidentId, decision.sims, content.reasons)
         sink.notify(TAG, AlertNotifier.notificationId(decision.incidentId), builder.build())
         refreshSummary(groupOf(decision.sims))
         return PostResult.POSTED
@@ -134,7 +134,7 @@ class AlertPoster(
             .setOnlyAlertOnce(true)
             .setCategory(Notification.CATEGORY_STATUS)
             .setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
-        addAction(builder, decision.verdict, type, decision.incidentId, decision.sims)
+        addAction(builder, decision.verdict, type, decision.incidentId, decision.sims, content.reasons)
         sink.notify(TAG, AlertNotifier.notificationId(decision.incidentId), builder.build())
         refreshSummary(groupOf(decision.sims))
         return PostResult.POSTED
@@ -206,8 +206,9 @@ class AlertPoster(
         type: IncidentType,
         incidentId: IncidentId,
         sims: Set<SimSlot>,
+        reasons: Collection<String>,
     ) {
-        val button = AlertActions.buttons(verdict, type, incidentId, buttonSlot(sims)).firstOrNull() ?: return
+        val button = AlertActions.buttons(verdict, type, incidentId, buttonSlot(sims), reasons).firstOrNull() ?: return
         val label = resolve(button.label) ?: return
         val intent = AlertActions.pending(context, button.target, incidentId)
         builder.addAction(Notification.Action.Builder(null, label, intent).build())

@@ -182,26 +182,41 @@ class BaselineStatsTest {
     }
 
     @Test
-    fun `a key with fewer than seven days is learning and marked so`() {
-        // Three days of exposure in week 2968, pages on Monday 10:00.
+    fun `a key with fewer than three days is learning and marked so`() {
+        assertThat(BaselineConfig().learningDays).isEqualTo(3)
+        // Two days of exposure in week 2968, pages on Monday 10:00.
         val start = weekStart(T0_WEEK - 1)
-        stats.addExposure(rereads, start, start + 3 * DAY)
+        stats.addExposure(rereads, start, start + 2 * DAY)
         stats.addCount(rereads, start + 10 * HOUR + MINUTE, 4)
         val result = stats.baseline(rereads).ratio(8.0)
         assertThat(result.status).isEqualTo(BaselineStatus.LEARNING)
         assertThat(result.learning).isTrue()
-        assertThat(result.daysOfData).isEqualTo(3)
+        assertThat(result.daysOfData).isEqualTo(2)
         assertThat(result.value).isEqualTo(2.0)
         assertThat(result.readyValue).isNull()
     }
 
     @Test
-    fun `learning days are configurable`() {
-        val short = newStats(clock, BaselineConfig(learningDays = 3))
+    fun `a key with three days is ready with the default learning days`() {
         val start = weekStart(T0_WEEK - 1)
-        short.addExposure(rereads, start, start + 3 * DAY)
+        stats.addExposure(rereads, start, start + 3 * DAY)
+        stats.addCount(rereads, start + 10 * HOUR + MINUTE, 4)
+        val result = stats.baseline(rereads).ratio(8.0)
+        assertThat(result.status).isEqualTo(BaselineStatus.READY)
+        assertThat(result.daysOfData).isEqualTo(3)
+    }
+
+    @Test
+    fun `learning days are configurable`() {
+        val short = newStats(clock, BaselineConfig(learningDays = 2))
+        val start = weekStart(T0_WEEK - 1)
+        short.addExposure(rereads, start, start + 2 * DAY)
         short.addCount(rereads, start + 10 * HOUR + MINUTE, 4)
         assertThat(short.baseline(rereads).ratio(8.0).status).isEqualTo(BaselineStatus.READY)
+        val long = newStats(clock, BaselineConfig(learningDays = 5))
+        long.addExposure(rereads, start, start + 3 * DAY)
+        long.addCount(rereads, start + 10 * HOUR + MINUTE, 4)
+        assertThat(long.baseline(rereads).ratio(8.0).status).isEqualTo(BaselineStatus.LEARNING)
     }
 
     @Test

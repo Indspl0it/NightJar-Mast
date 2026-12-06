@@ -7,7 +7,7 @@ import dev.nightjar.mast.correlation.signal.Signal
 /**
  * Which signals a rule applies to. Every condition that is set must hold. At least one is set.
  *
- * @property phenomenon the phenomenon of the signal, for example `cell.authenticity_fail`.
+ * @property phenomenon the phenomenon of the signal, for example `cell.example_check`.
  * @property analyzerId the analyzer ID of at least one member of the signal.
  * @property reason the reason of at least one member of the signal. With [analyzerId], the same
  *   member must have both.

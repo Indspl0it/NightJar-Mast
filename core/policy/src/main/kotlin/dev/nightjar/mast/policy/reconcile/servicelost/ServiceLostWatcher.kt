@@ -59,11 +59,15 @@ interface ServiceLostNotices {
  *
  * A put-back turns the features that it put back off in the settings of the user (the user's choice
  * is the wanted state), so nothing applies the same change again. There is no hidden hold.
+ *
+ * A change that [ignoresChange] names is not a cause. The app uses it for the automatic tower block,
+ * which lifts itself and tells the user itself when the SIM loses service.
  */
 class ServiceLostWatcher(
     private val bus: EventBus,
     private val notices: ServiceLostNotices,
     private val lookbackNs: Long = LOOKBACK_NS,
+    private val ignoresChange: (featureId: String, sim: Int) -> Boolean = { _, _ -> false },
 ) {
     // The collector is the only writer of a watch.
     private class SimWatch {
@@ -96,6 +100,10 @@ class ServiceLostWatcher(
         if (change.phase != EnforcementEvent.Phase.PHASE_APPLIED) return
         // A real device-wide target reads `sim-1`. Only the copy of a SIM radio change names a SIM.
         val sim = simOfTarget(change.target)?.takeIf { it >= 0 } ?: return
+        // A change that has its own notice (the automatic tower block tells the user itself, and lifts
+        // itself on a loss of service) is never the cause that this watcher names: the user gets one
+        // message for it, not two.
+        if (ignoresChange(change.feature_id, sim)) return
         val watch = watches.getOrPut(sim) { SimWatch() }
         // A SIM that is already out of service did not lose service because of this change.
         if (watch.outSinceNs != null) return

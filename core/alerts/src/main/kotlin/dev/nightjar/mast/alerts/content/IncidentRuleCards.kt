@@ -54,32 +54,73 @@ object IncidentRuleCards {
         IncidentType.MODEM_CRASHED -> card("modem_crashed", REVIEW_FEATURE)
         IncidentType.SERVICE_DROPPED -> card("service_dropped", MARK_UNTRUSTED_FEATURE)
         IncidentType.DEVICE_INTEGRITY -> card("device_integrity", REVIEW_FEATURE)
-        IncidentType.INFO_ONLY -> card("info", REVIEW_FEATURE)
+        // A move to 3G has no cell to mark by itself: the type has no rule card of the correlator.
+        IncidentType.NETWORK_DOWNGRADED -> card("network_downgraded", REVIEW_FEATURE)
     }
+
+    /**
+     * The finding reason of a SIM that sends its identity in clear (SUCI null scheme). It is a SIM
+     * setting, not an event of a cell.
+     */
+    const val SUCI_CLEAR_REASON: String = "suci_null_scheme"
+
+    /**
+     * True when an incident of [type] holds only the SIM setting finding [SUCI_CLEAR_REASON]. Such an
+     * incident is not a request of a cell: it has no request rate and no cell to mark. An incident
+     * that also holds any other reason keeps the card of its type, because that reason can be a real
+     * identity request.
+     */
+    fun isSimSettingOnly(type: IncidentType, reasons: Collection<String>): Boolean =
+        type == IncidentType.SIM_ID_REQUESTED && reasons.isNotEmpty() && reasons.all { it == SUCI_CLEAR_REASON }
+
+    /**
+     * The rule card of an incident of [type] that holds the finding [reasons]. Only a SIM setting
+     * incident ([isSimSettingOnly]) has its own card. Every other incident uses [of].
+     */
+    fun of(type: IncidentType, reasons: Collection<String>): IncidentRuleCard =
+        if (isSimSettingOnly(type, reasons)) SIM_SETTING_CARD else of(type)
 
     /**
      * The one primary action of an alert of [type] and [verdict] on [sim]. The notification button,
      * the Incident screen and the export use this one text.
      *
      * - Threat: "Lock down SIM n", or "Lock down" when [sim] is null or the device.
-     * - Suspicious: the action of the rule card of [type].
+     * - Suspicious: the action of the rule card of [type]. For a SIM setting incident ([reasons] holds
+     *   only [SUCI_CLEAR_REASON]) it is the advice to ask the carrier for a SIM that hides the
+     *   identity, with no cell action.
      * - Info: "See what happened". An Info incident offers no change.
      */
-    fun primaryAction(type: IncidentType, verdict: Verdict, sim: SimSlot?): AlertAction = when (verdict) {
+    fun primaryAction(
+        type: IncidentType,
+        verdict: Verdict,
+        sim: SimSlot?,
+        reasons: Collection<String> = emptyList(),
+    ): AlertAction = when (verdict) {
         Verdict.LIKELY_ATTACK -> if (sim == null || sim.isDevice) {
             AlertAction(LOCKDOWN_FEATURE, TextRef(LOCKDOWN_ALL_LABEL))
         } else {
             AlertAction(LOCKDOWN_FEATURE, TextRef(LOCKDOWN_SIM_LABEL, listOf((sim.index + 1).toString())))
         }
-        Verdict.WORTH_A_LOOK -> of(type).action
+        Verdict.WORTH_A_LOOK -> of(type, reasons).action
         Verdict.INFO -> AlertAction(REVIEW_FEATURE, TextRef("alert_action_$REVIEW_FEATURE"))
     }
 
     /** Every resource key that the rule cards use, for the resource check. */
-    fun allKeys(): Set<String> = IncidentType.entries.flatMap { type ->
-        val card = of(type)
+    fun allKeys(): Set<String> = (IncidentType.entries.map { of(it) } + SIM_SETTING_CARD).flatMap { card ->
         listOf(card.title, card.summary, card.defaultHarmless, card.action.label, card.honestLimit).map { it.key }
     }.toSet() + setOf(LOCKDOWN_ALL_LABEL, LOCKDOWN_SIM_LABEL, "alert_action_$REVIEW_FEATURE")
+
+    /**
+     * The card of a SIM setting incident: the SIM sends its identity in clear. The action is the
+     * advice to ask the carrier. It has no cell to mark, so its feature is [REVIEW_FEATURE].
+     */
+    private val SIM_SETTING_CARD = IncidentRuleCard(
+        title = TextRef("alert_suci_clear_title"),
+        summary = TextRef("alert_suci_clear_summary"),
+        defaultHarmless = TextRef("alert_suci_clear_harmless"),
+        action = AlertAction(REVIEW_FEATURE, TextRef("alert_action_suci_clear")),
+        honestLimit = TextRef("alert_suci_clear_limit"),
+    )
 
     private fun card(name: String, featureId: String) = IncidentRuleCard(
         title = TextRef("alert_${name}_title"),

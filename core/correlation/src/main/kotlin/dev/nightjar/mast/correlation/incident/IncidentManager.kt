@@ -4,6 +4,8 @@ import dev.nightjar.mast.core.api.model.detection.Finding
 import dev.nightjar.mast.core.api.model.detection.GateId
 import dev.nightjar.mast.core.api.model.detection.Incident
 import dev.nightjar.mast.core.api.model.detection.IncidentId
+import dev.nightjar.mast.core.api.model.detection.IncidentType
+import dev.nightjar.mast.core.api.model.detection.SignalClass
 import dev.nightjar.mast.core.api.model.detection.UserVerdict
 import dev.nightjar.mast.core.api.model.detection.Verdict
 import dev.nightjar.mast.core.api.read.IncidentChange
@@ -40,6 +42,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import nightjar.contract.v1.CellKey
+import java.time.Instant
+import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -49,6 +53,23 @@ import java.util.concurrent.atomic.AtomicLong
  * ([onGroup]), and every change of gate states ([onGateStates]).
  *
  * Rules:
+ * - A group with a medium or strong signal opens an incident of any verdict (an alert-level
+ *   incident). A group with a counted weak signal and no medium or strong signal (SIM-level,
+ *   device-level and tower-level findings alike) opens an Info incident: its verdict is Info and
+ *   never higher, it never notifies and it never changes the status. A group of corroboration
+ *   signals only, or of weak signals that do not count (learning, unknown evidence), opens nothing:
+ *   it joins an alert-level incident of the same SIM and tower inside the fold window, or it is
+ *   held back and counted ([heldBackGroupCount]).
+ * - A weak-only group joins an alert-level incident of the same SIM and tower first. Else it folds
+ *   into an Info incident of the same SIM and incident type that started on the same local day and
+ *   whose last activity is inside the fold window: on the same tower for a group with a tower, and
+ *   among the groups without a tower (SIM-level or device-level) otherwise. Else it opens a new Info
+ *   incident. Weak signals never raise an incident above Info: an incident that no medium or strong
+ *   signal ever joined stays Info, whatever its linked signals are.
+ * - A medium or strong group that finds no alert-level incident to fold into takes over the newest
+ *   Info incident of the same SIM and tower inside the fold window, so the weak evidence on that
+ *   tower counts with the new signal. The verdict rise that follows can notify; the weak
+ *   signals alone never did.
  * - A group is mapped to one incident. Each new finding re-evaluates that incident.
  * - Folding: a new group on the same SIM and cluster as an incident whose last activity is at
  *   most [IncidentConfig.foldWindowMs] before the group starts goes into that incident when its
@@ -92,6 +113,8 @@ public class IncidentManager(
     private val crashHistory: ModemCrashHistory = ModemCrashHistory(),
     private val config: IncidentConfig = IncidentConfig(),
     private val rules: RuleSet = RuleSet(emptyList()),
+    /** The time zone that gives the local day on which an Info incident folds. Read at each fold. */
+    private val zone: () -> ZoneId = { ZoneId.systemDefault() },
 ) : IncidentStream {
 
     // Stage 1: the state lock. It guards tracked, groupToIncident, nextKey, gateStates and every Tracked.
@@ -119,6 +142,16 @@ public class IncidentManager(
     private val statusState = MutableStateFlow(StatusResult.ALL_CLEAR)
     private var publishedTicket = 0L
     private var statusChangeAtMs: Long? = null
+
+    // Groups that no incident took and that opened none. Read without the state lock.
+    private val heldBackGroups = AtomicLong(0L)
+
+    /**
+     * The number of group snapshots that opened no incident and found none to join: groups of
+     * corroboration signals only, and groups whose weak signals do not count (learning, unknown
+     * evidence).
+     */
+    public fun heldBackGroupCount(): Long = heldBackGroups.get()
 
     /** The status verdict. It changes after each incident change and each [refreshStatus]. */
     public val status: StateFlow<StatusResult> = statusState.asStateFlow()
@@ -224,7 +257,7 @@ public class IncidentManager(
     public suspend fun refreshStatus(): StatusResult {
         val ticket = statusTickets.incrementAndGet()
         val now = clock.nowMs()
-        val stored = store.list(now - StatusCalculator.WINDOW_MS, now, config.statusLookbackLimit)
+        val stored = storedStatusWindow(now)
         val live = mutex.withLock {
             prune(now)
             tracked.values.mapNotNull { incident -> incident.current()?.let { incident.mergeKey() to it } }
@@ -248,6 +281,37 @@ public class IncidentManager(
             }
             statusState.value
         }
+    }
+
+    /**
+     * The stored alert incidents (Suspicious or Threat, never Info) of the last 24 h, newest first,
+     * without their findings (the status does not read them). The status never counts an Info
+     * incident, and the store filters Info out before it applies the page limit, so any number of
+     * newer Info incidents cannot push an older alert out of the status. When a page is full, the
+     * next page starts at the oldest start time of the page. That time is inclusive, so the next
+     * page is wider by the number of rows already read at that time: a run of alerts with one start
+     * time never stalls the read, even with a limit of 1. The read ends after [MAX_STATUS_PAGES]
+     * pages, when a page is not full, or when a page holds nothing older.
+     */
+    private suspend fun storedStatusWindow(now: Long): List<Incident> {
+        val from = now - StatusCalculator.WINDOW_MS
+        val limit = config.statusLookbackLimit
+        val widest = maxOf(limit, MAX_STATUS_PAGE_LIMIT)
+        val seen = LinkedHashMap<Long, Incident>()
+        var to = now
+        var pageLimit = limit
+        var pages = 0
+        while (pages++ < MAX_STATUS_PAGES) {
+            val rows = store.listAlertSummaries(from, to, pageLimit)
+            rows.forEach { seen[it.id.value] = it }
+            if (rows.size < pageLimit) break
+            val oldest = rows.minOf { it.startEpochMs }
+            if (oldest < from) break
+            to = oldest
+            val tied = seen.values.count { it.startEpochMs == oldest }
+            pageLimit = (limit.toLong() + tied).coerceAtMost(widest.toLong()).toInt()
+        }
+        return seen.values.toList()
     }
 
     /**
@@ -373,7 +437,13 @@ public class IncidentManager(
             reevaluate(mapped, VerdictCause.SIGNAL, change, fold = false, atMs = group.lastEpochMs, batch)
             return
         }
-        val target = foldTarget(group, signals)
+        // A medium or strong signal opens an incident of any verdict. A counted weak signal opens
+        // an Info incident, whatever its tower (a SIM-level or device-level finding has none).
+        // Corroboration alone opens nothing: it joins an alert-level incident or it is held back and
+        // counted. When a medium or strong signal joins the group later, the next snapshot of the
+        // group opens (or takes over) the incident with every finding of the group.
+        val opening = openingOf(signals)
+        val target = foldTarget(group, signals, opening)
         if (target != null) {
             target.foldCount = saturatingInc(target.foldCount)
             target.take(group, signals, config.maxFindingsPerIncident)
@@ -382,7 +452,35 @@ public class IncidentManager(
             reevaluate(target, VerdictCause.FOLD, change, fold = true, atMs = group.lastEpochMs, batch)
             return
         }
+        if (opening == Opening.NONE) {
+            heldBackGroups.incrementAndGet()
+            return
+        }
         open(group, signals, batch)
+    }
+
+    /** What a group of [VerdictSignal]s can open. */
+    private enum class Opening {
+        /** A medium or strong signal: an incident of any verdict. */
+        ALERT,
+
+        /** Counted weak signals and no medium or strong signal: an Info incident, never higher. */
+        INFO,
+
+        /** Nothing: only corroboration, or weak signals that do not count. */
+        NONE,
+    }
+
+    /**
+     * What [signals] can open. A medium or strong signal gives [Opening.ALERT], also one that does
+     * not count (the verdict then says Info). Else a weak signal that counts (no learning cap, no
+     * unknown evidence) gives [Opening.INFO]. This holds for every weak signal: the verdict table
+     * gives Info for weak signals alone, so a weak signal can never open an alert-level incident.
+     */
+    private fun openingOf(signals: List<VerdictSignal>): Opening = when {
+        signals.any { isOpener(it) } -> Opening.ALERT
+        signals.any { it.signal.signalClass == SignalClass.WEAK && it.exclusion() == null } -> Opening.INFO
+        else -> Opening.NONE
     }
 
     private fun open(group: FindingGroup, signals: List<VerdictSignal>, batch: Batch) {
@@ -490,7 +588,14 @@ public class IncidentManager(
         val all = incident.groupSignals.values.flatten()
         val signals = crashHistory.reclassify(all, incident.clusterKey)
         val result = VerdictEngine.evaluate(signals, gateStates)
-        val typed = conditions.apply(result, nearbyFor(incident), incident.endMs)
+        val conditioned = conditions.apply(result, nearbyFor(incident), incident.endMs, signals)
+        // An incident that no medium or strong signal ever joined is an Info incident. Signals of
+        // other incidents that link into it never lift it: weak evidence alone is never above Info.
+        val typed = if (incident.alertLevel) {
+            conditioned
+        } else {
+            conditioned.copy(verdict = Verdict.INFO, verdictBeforeGates = Verdict.INFO, linked = emptyList())
+        }
         incident.counted = result.counted
         return Evaluation(signals, result, typed)
     }
@@ -504,22 +609,70 @@ public class IncidentManager(
             .toList()
     }
 
-    private fun foldTarget(group: FindingGroup, signals: List<VerdictSignal>): Tracked? {
-        val cluster = group.clusterKey ?: return null
-        val candidate = tracked.values
-            .filter { it.sim == group.sim && it.clusterKey == cluster }
-            .filter { group.firstEpochMs - it.endMs <= config.foldWindowMs }
-            .maxByOrNull { it.endMs }
-            ?: return null
-        val own = VerdictEngine.evaluate(crashHistory.reclassify(signals, cluster), gateStates)
-        val ownVerdict = conditions.apply(own, nearbyFor(candidate), group.lastEpochMs).verdict
-        val ownKeys = own.counted.map { it.key }.toSet()
-        val candidateKeys = candidate.signature()
-        return when {
-            ownVerdict.isAbove(candidate.verdict) -> candidate
-            candidateKeys.containsAll(ownKeys) -> candidate
-            else -> null
+    /** The incident that [group] folds into, or null. See the class rules for each [opening]. */
+    private fun foldTarget(group: FindingGroup, signals: List<VerdictSignal>, opening: Opening): Tracked? =
+        when (opening) {
+            Opening.ALERT -> alertFoldTarget(group, signals)
+            Opening.INFO -> infoFoldTarget(group, signals)
+            // Corroboration only: it supports an alert-level incident of the same SIM and tower.
+            Opening.NONE -> sameTower(group)?.filter { it.alertLevel }?.maxByOrNull { it.endMs }
         }
+
+    /** The incidents of the same SIM and tower as [group] inside the fold window, or null with no tower. */
+    private fun sameTower(group: FindingGroup): List<Tracked>? {
+        val cluster = group.clusterKey ?: return null
+        return tracked.values.filter { it.sim == group.sim && it.clusterKey == cluster && inFoldWindow(group, it) }
+    }
+
+    private fun inFoldWindow(group: FindingGroup, incident: Tracked): Boolean =
+        group.firstEpochMs - incident.endMs <= config.foldWindowMs
+
+    /**
+     * The target of a group with a medium or strong signal. The newest alert-level incident of the
+     * same SIM and tower takes it when its verdict is higher or its signal keys are a subset of the
+     * incident's keys. Else the newest Info incident of the same SIM and tower takes it over, so the
+     * weak evidence on that tower counts with the new signal. Else null: the group opens an incident.
+     */
+    private fun alertFoldTarget(group: FindingGroup, signals: List<VerdictSignal>): Tracked? {
+        val cluster = group.clusterKey ?: return null
+        val candidates = sameTower(group).orEmpty()
+        val candidate = candidates.filter { it.alertLevel }.maxByOrNull { it.endMs }
+        if (candidate != null) {
+            val own = VerdictEngine.evaluate(crashHistory.reclassify(signals, cluster), gateStates)
+            val ownVerdict = conditions.apply(own, nearbyFor(candidate), group.lastEpochMs).verdict
+            val ownKeys = own.counted.map { it.key }.toSet()
+            val candidateKeys = candidate.signature()
+            if (ownVerdict.isAbove(candidate.verdict) || candidateKeys.containsAll(ownKeys)) return candidate
+        }
+        return candidates.filter { !it.alertLevel }.maxByOrNull { it.endMs }
+    }
+
+    /**
+     * The target of a group of counted weak signals. A group with a tower joins the newest alert-level
+     * incident of the same SIM and tower. Else, with or without a tower (a SIM-level or device-level
+     * finding has none), the newest Info incident of the same SIM, same tower (or none), same incident
+     * type and same local day, inside the fold window, takes it. Else null: the group opens an Info
+     * incident.
+     */
+    private fun infoFoldTarget(group: FindingGroup, signals: List<VerdictSignal>): Tracked? {
+        sameTower(group)?.filter { it.alertLevel }?.maxByOrNull { it.endMs }?.let { return it }
+        val type = typeOfGroup(group, signals)
+        return tracked.values
+            .filter { !it.alertLevel && it.sim == group.sim && it.clusterKey == group.clusterKey }
+            .filter { inFoldWindow(group, it) && it.last?.type == type && sameLocalDay(group.firstEpochMs, it.startMs) }
+            .maxByOrNull { it.endMs }
+    }
+
+    /** The incident type that a group of [signals] gets on its own. */
+    private fun typeOfGroup(group: FindingGroup, signals: List<VerdictSignal>): IncidentType {
+        val result = VerdictEngine.evaluate(signals, gateStates)
+        return conditions.apply(result, emptyList(), group.lastEpochMs, signals).incidentType
+    }
+
+    /** True when both times are on one calendar day of the current time zone. */
+    private fun sameLocalDay(aMs: Long, bMs: Long): Boolean {
+        val z = zone()
+        return Instant.ofEpochMilli(aMs).atZone(z).toLocalDate() == Instant.ofEpochMilli(bMs).atZone(z).toLocalDate()
     }
 
     private fun signalsOf(group: FindingGroup): List<VerdictSignal> {
@@ -614,6 +767,12 @@ public class IncidentManager(
         /** The evaluation that set [verdict]: the evidence that the incident shows. */
         var evidence: Evaluation? = null
         var foldCount: Int = 1
+
+        /**
+         * True once a medium or strong signal joined the incident. Until then it is an Info
+         * incident: its verdict stays Info, whatever its signals and links are.
+         */
+        var alertLevel: Boolean = false
         var startNs: Long = firstGroup.firstNs
         var endNs: Long = firstGroup.lastNs
         var startMs: Long = firstGroup.firstEpochMs
@@ -644,6 +803,7 @@ public class IncidentManager(
         fun signature(): Set<String> = keys + counted.map { it.key }
 
         fun take(group: FindingGroup, signals: List<VerdictSignal>, maxFindings: Int) {
+            if (!alertLevel && signals.any { isOpener(it) }) alertLevel = true
             keys += counted.map { it.key }
             groupSignals[group.id] = signals
             if (group.open) openGroups += group.id else openGroups -= group.id
@@ -704,6 +864,16 @@ public class IncidentManager(
             val b = current.signal.signalClass.strength
             return a > b || (a == b && candidate.signal.firstNs < current.signal.firstNs)
         }
+
+        /** The most status pages that one status read takes from the store. */
+        private const val MAX_STATUS_PAGES = 8
+
+        /** The widest page of one status read, kept under the variable limit of one SQL statement. */
+        private const val MAX_STATUS_PAGE_LIMIT = 20_000
+
+        /** True when [signal] is strong or medium: it can open an alert-level incident. */
+        private fun isOpener(signal: VerdictSignal): Boolean =
+            signal.signal.signalClass == SignalClass.STRONG || signal.signal.signalClass == SignalClass.MEDIUM
 
         private fun maxVerdict(a: Verdict, b: Verdict): Verdict = if (b.code > a.code) b else a
 

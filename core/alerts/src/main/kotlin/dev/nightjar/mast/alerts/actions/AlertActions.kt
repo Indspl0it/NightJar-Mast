@@ -102,13 +102,16 @@ object AlertActions {
         )
 
     /**
-     * The action buttons of an alert of [verdict] for incident [incidentId] of [type] on [sim].
+     * The action buttons of an alert of [verdict] for incident [incidentId] of [type] on [sim]. The
+     * incident holds the finding [reasons]. A SIM setting incident ([IncidentRuleCards.isSimSettingOnly])
+     * has no cell, so it gets no cell button.
      */
     fun buttons(
         verdict: Verdict,
         type: IncidentType,
         incidentId: IncidentId,
         sim: SimSlot,
+        reasons: Collection<String> = emptyList(),
     ): List<AlertActionButton> {
         val over = Route.Incident(incidentId.value)
         val simIndex = if (sim.isDevice) null else sim.index
@@ -116,14 +119,14 @@ object AlertActions {
             Verdict.LIKELY_ATTACK -> listOf(
                 AlertActionButton(
                     RouteAction.LOCKDOWN,
-                    IncidentRuleCards.primaryAction(type, verdict, sim).label,
+                    IncidentRuleCards.primaryAction(type, verdict, sim, reasons).label,
                     Route.LockdownSheet(simIndex),
                     over,
                     RouteBackstack.TIMELINE,
                 ),
             )
             Verdict.WORTH_A_LOOK -> {
-                val card = IncidentRuleCards.primaryAction(type, verdict, sim)
+                val card = IncidentRuleCards.primaryAction(type, verdict, sim, reasons)
                 if (card.featureId == IncidentRuleCards.REVIEW_FEATURE) {
                     emptyList()
                 } else {

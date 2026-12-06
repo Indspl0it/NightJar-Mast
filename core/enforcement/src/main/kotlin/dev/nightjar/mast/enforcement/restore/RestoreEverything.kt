@@ -45,6 +45,17 @@ fun interface ModemRestoreAll {
 }
 
 /**
+ * Ends every automatic tower block that the app made, and records that the app never blocks those
+ * towers again in the area where they are now. Restore everything calls it right after the pause,
+ * before it reads the journal. The block of a tower that the user marked by hand is not an app block
+ * and stays under the pause. The app binds it to the auto-block coordinator.
+ */
+fun interface AppBlockRelease {
+    /** Releases the app blocks. Returns when the list of blocks is empty and the release is stored. */
+    suspend fun releaseAppBlocks()
+}
+
+/**
  * Restore everything: one tap puts every setting that NightJar changed back to its stock value,
  * and reads each revert back.
  *
@@ -75,6 +86,7 @@ class RestoreEverything internal constructor(
     private val reverter: JournalReverter,
     private val modemRestore: ModemRestoreAll? = null,
     private val calls: CallContext = CallContext.NONE,
+    private val appBlocks: AppBlockRelease? = null,
 ) {
     @Inject
     constructor(
@@ -86,6 +98,7 @@ class RestoreEverything internal constructor(
         modemRestore: Optional<ModemRestoreAll> = Optional.empty(),
         targetLocks: TargetLocks = TargetLocks(),
         calls: CallContext = CallContext.NONE,
+        appBlocks: Optional<AppBlockRelease> = Optional.empty(),
     ) : this(
         journal = journal,
         actions = actions,
@@ -94,6 +107,7 @@ class RestoreEverything internal constructor(
         reverter = JournalReverter(journal, clock, log, ReverterConfig.DEFAULT, targetLocks = targetLocks, calls = calls),
         modemRestore = modemRestore.orElse(null),
         calls = calls,
+        appBlocks = appBlocks.orElse(null),
     )
 
     private val byId: Map<String, ActionPlugin> = actions.associateBy { it.meta.id }
@@ -149,6 +163,7 @@ class RestoreEverything internal constructor(
         onProgress: suspend (RestoreProgress) -> Unit = {},
     ): RestoreResult = runLock.withLock {
         val paused = pauseSafely()
+        releaseAppBlocksSafely()
         val chains = readChains()
         if (chains == null) {
             // The bridge restore-all is a modem change too: it waits for the end of a call.
@@ -294,6 +309,20 @@ class RestoreEverything internal constructor(
     } catch (e: Exception) {
         log.warn("restore: the pause failed.", e)
         false
+    }
+
+    /**
+     * Ends the automatic tower blocks that the app made, so that nothing blocks the same towers again
+     * in this area after the run. A failure is logged and never stops the run.
+     */
+    private suspend fun releaseAppBlocksSafely() {
+        try {
+            appBlocks?.releaseAppBlocks()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log.warn("restore: the automatic tower blocks were not released.", e)
+        }
     }
 
     /**

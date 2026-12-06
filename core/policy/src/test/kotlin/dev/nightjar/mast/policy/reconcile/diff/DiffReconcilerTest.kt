@@ -34,6 +34,7 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import nightjar.contract.v1.EnforcementEvent
@@ -1084,6 +1085,12 @@ class DiffReconcilerTest {
 
     @Test
     fun `an action call and the paused read run on the injected dispatcher and not on the caller`() = runTest {
+        // A real thread runs the call, so the call timeout has to count real time: the test scheduler
+        // would jump its virtual clock past the timeout while the thread still works.
+        withContext(Dispatchers.Default) { pausedReadRunsOnTheInjectedDispatcher() }
+    }
+
+    private suspend fun pausedReadRunsOnTheInjectedDispatcher() {
         val executor = Executors.newSingleThreadExecutor { task -> Thread(task, "reconcile-test-thread") }
         val dispatcher = executor.asCoroutineDispatcher()
         try {

@@ -83,7 +83,7 @@ class AlertContentBuilderTest {
     fun aWorthALookOfACellTypeOffersMarkUntrustedAndANoteOffersNoChange() {
         val worth = builder().build(TestIncidents.incident(verdict = Verdict.WORTH_A_LOOK), null, now, AlertLevel.GLANCE)
         val note = builder().build(
-            TestIncidents.incident(verdict = Verdict.INFO, type = IncidentType.INFO_ONLY),
+            TestIncidents.incident(verdict = Verdict.INFO, type = IncidentType.NETWORK_DOWNGRADED),
             null,
             now,
             AlertLevel.GLANCE,

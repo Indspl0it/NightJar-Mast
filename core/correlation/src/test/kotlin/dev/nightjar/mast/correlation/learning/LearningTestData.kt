@@ -7,6 +7,8 @@ internal const val HOME_PLMN: String = "001-01"
 internal const val OTHER_PLMN: String = "001-02"
 internal const val RATE: String = "rejects_per_hour"
 internal const val IDENTITY: String = "identity_exposure_per_connection"
+/** The days a metric needs: the same 3 distinct days as the area learning. */
+internal const val REQUIRED_DAYS: Int = LearningConfig.DEFAULT_DAYS_REQUIRED
 internal const val DAY_MS: Long = 86_400_000L
 internal const val START_MS: Long = 1_700_000_000_000L
 
@@ -15,7 +17,7 @@ internal fun snapshot(
     sim: SimSlot,
     metric: String = RATE,
     days: Int,
-    state: String = if (days >= 7) "ready" else "learning",
+    state: String = if (days >= REQUIRED_DAYS) "ready" else "learning",
     plmn: String = HOME_PLMN,
     updatedMs: Long = START_MS + days * DAY_MS,
 ): BaselineSnapshot = BaselineSnapshot(

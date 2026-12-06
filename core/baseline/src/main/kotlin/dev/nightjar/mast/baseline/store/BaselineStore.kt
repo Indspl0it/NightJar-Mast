@@ -207,6 +207,9 @@ sealed interface ImportResult {
  * @property rowsPurged Saved bins deleted by the retention check.
  * @property pendingBins Changed bins that wait for a save now.
  * @property gate The counters of the samples held during incidents.
+ * @property heldSaveFailures Writes of the held samples that the store refused.
+ * @property binsHeldForHeldDelete Changed bins that a save left waiting because the held row of a
+ *   sample folded into them was not deleted yet. A bin counts once for each save that waited for it.
  */
 data class StoreCounters(
     val invalidRows: Long,
@@ -218,6 +221,8 @@ data class StoreCounters(
     val rowsPurged: Long,
     val pendingBins: Int,
     val gate: GateCounters,
+    val heldSaveFailures: Long = 0L,
+    val binsHeldForHeldDelete: Long = 0L,
 )
 
 /**
@@ -240,7 +245,17 @@ data class StoreCounters(
  *   So a partial memory state never replaces a saved history.
  * - Before [start], and for a SIM that is not announced by [start] or [simsChanged], no learned bin
  *   is written. Its samples wait until the SIM is announced and its saved bins are merged in.
- * - Held samples, open incidents and a reset that is not deleted yet live in memory only.
+ * - Held samples are saved too, when a [HeldSamplePersistence] is given: a held sample asks for a
+ *   save at once, so a process kill loses none of them. A save that fails leaves the changes on the
+ *   list and the next save writes them again. [start] puts the saved samples back with the
+ *   incidents they wait for, and [incidentsReconciled] discards the samples of an incident that
+ *   closed while the app did not run. The held rows are written before the bins, so a sample that
+ *   folded is not held again after a kill. If the held write fails, the bins of a key that holds
+ *   a folded sample whose row is not deleted wait for the next save, so a kill never folds that
+ *   sample twice. The bins of every other key are still written, so a broken held table never
+ *   blocks learning. The other order of failure (the delete works and the bin write fails) loses
+ *   the sample on a kill, which is the safe direction.
+ * - Open incidents and a reset that is not deleted yet live in memory only.
  * - Memory holds at most [dev.nightjar.mast.baseline.stats.BaselineConfig.maxKeys] keys. A key that
  *   comes back after an eviction, or that a start deferred, merges its saved rows before any of
  *   its bins is written, so travel past the key cap never replaces saved weeks.
@@ -253,12 +268,14 @@ data class StoreCounters(
  * @param persistence Where the bins are saved.
  * @param nowMs The clock, in UTC epoch milliseconds. It gives the save time of each row.
  * @param config The settings.
+ * @param heldPersistence Where the held samples are saved, or null to keep them in memory only.
  */
 class BaselineStore(
     private val stats: BaselineStats,
     private val persistence: BaselinePersistence,
     private val nowMs: () -> Long,
     private val config: BaselineStoreConfig = BaselineStoreConfig(),
+    private val heldPersistence: HeldSamplePersistence? = null,
 ) {
     /**
      * A changed bin that waits for a save. [approved] is true when the bin may be written whatever
@@ -309,12 +326,17 @@ class BaselineStore(
     private val purgeFailures = AtomicLong()
     private val pendingDropped = AtomicLong()
     private val rowsPurged = AtomicLong()
+    private val heldSaveFailures = AtomicLong()
+    private val binsHeldForHeldDelete = AtomicLong()
 
     @Volatile
     private var pendingCount = 0
 
     // Guarded by mutex. Before the start no SIM is known, so no learned bin is written.
     private var started = false
+
+    // Guarded by mutex. True when the saved held rows were read, so held rows may be written.
+    private var heldReady = false
 
     /**
      * Restores the saved bins of [currentSims] (ICCID hashes) and runs the retention check. Samples
@@ -331,6 +353,7 @@ class BaselineStore(
         for (hash in current) {
             if (!restoreSim(hash, tally, protect)) notLoaded++
         }
+        restoreHeldLocked()
         val purge = purgeLocked(plausibleNow())
         updatePendingCount()
         StartResult(tally.result(), notLoaded, purge)
@@ -362,22 +385,29 @@ class BaselineStore(
         }
     }
 
-    private fun marked() {
-        changesSinceBatch.incrementAndGet()
+    private fun marked(weight: Int = 1) {
+        changesSinceBatch.addAndGet(weight)
         changed.trySend(Unit)
     }
 
+    /**
+     * The weight of a sample. A held sample asks for a save at once, because only a save keeps it
+     * through a process kill. Samples that come while a save runs share the next save.
+     */
+    private fun weightOf(result: RecordResult): Int =
+        if (result is RecordResult.Held && heldPersistence != null) config.saveAfterChanges else 1
+
     /** Adds [amount] events or units of a count or amount metric at [atMs]. */
     fun addCount(key: BaselineKey, atMs: Long, amount: Long = 1L): RecordResult =
-        gate.addCount(key, atMs, amount).also { marked() }
+        gate.addCount(key, atMs, amount).also { marked(weightOf(it)) }
 
     /** Adds [successes] out of [trials] of a ratio metric at [atMs]. */
     fun addTrials(key: BaselineKey, atMs: Long, successes: Long, trials: Long): RecordResult =
-        gate.addTrials(key, atMs, successes, trials).also { marked() }
+        gate.addTrials(key, atMs, successes, trials).also { marked(weightOf(it)) }
 
     /** Adds observed time from [fromMs] (inclusive) to [toMs] (exclusive) of a count or amount metric. */
     fun addExposure(key: BaselineKey, fromMs: Long, toMs: Long): RecordResult =
-        gate.addExposure(key, fromMs, toMs).also { marked() }
+        gate.addExposure(key, fromMs, toMs).also { marked(weightOf(it)) }
 
     /** Notes that the incident [id] is open on the SIM [iccidHash]. Its samples are held from now on. */
     fun incidentOpened(iccidHash: String, id: IncidentId): OpenResult = gate.incidentOpened(iccidHash, id)
@@ -387,7 +417,25 @@ class BaselineStore(
      * only when [verdict] is [Verdict.INFO]. A null (unknown) verdict discards them.
      */
     fun incidentClosed(iccidHash: String, id: IncidentId, verdict: Verdict?): CloseResult =
-        gate.incidentClosed(iccidHash, id, verdict).also { marked() }
+        gate.incidentClosed(iccidHash, id, verdict).also { marked(weightOfClose(it)) }
+
+    /**
+     * Closes every incident that the start brought back from the saved held samples and that no
+     * [incidentOpened] call confirmed, with an unknown verdict. The samples that wait for them are
+     * discarded. Call it once the open incidents are known after a start. Returns the number of
+     * incidents that it closed.
+     */
+    fun incidentsReconciled(): Int {
+        val closed = gate.reconcileRestored()
+        if (closed > 0) marked(if (heldPersistence != null) config.saveAfterChanges else 1)
+        return closed
+    }
+
+    // A close that moved held samples changes the saved rows, so it asks for a save at once.
+    private fun weightOfClose(result: CloseResult): Int {
+        val moved = result is CloseResult.Closed && (result.folded > 0 || result.discarded > 0)
+        return if (moved && heldPersistence != null) config.saveAfterChanges else 1
+    }
 
     /** Returns the learning state of [key]. A key with no data is learning with 0 days. */
     fun learning(key: BaselineKey): LearningInfo = learningOf(key)
@@ -421,6 +469,8 @@ class BaselineStore(
             if (!restoreSim(hash, tally, protect)) notLoaded++
         }
         val purge = purgeLocked(plausibleNow())
+        // The held rows of the SIMs that left are deleted with them.
+        if (started) saveHeldLocked()
         updatePendingCount()
         SimChangeResult(save, gone.size, keysRetired, heldDiscarded, tally.result(), notLoaded, purge)
     }
@@ -436,6 +486,8 @@ class BaselineStore(
         unrestored.remove(iccidHash)
         resetPending.add(iccidHash)
         val deleted = retryDelete(iccidHash)
+        // The held rows of the SIM go with its other data.
+        if (started) saveHeldLocked()
         updatePendingCount()
         if (deleted != null) {
             ResetResult.Done(keysRemoved, deleted, heldDiscarded)
@@ -560,6 +612,8 @@ class BaselineStore(
         rowsPurged = rowsPurged.get(),
         pendingBins = pendingCount,
         gate = gate.counters(),
+        heldSaveFailures = heldSaveFailures.get(),
+        binsHeldForHeldDelete = binsHeldForHeldDelete.get(),
     )
 
     // Everything below runs with the mutex held.
@@ -568,6 +622,53 @@ class BaselineStore(
         // Before the start no SIM is known or read, so nothing may be written. The changed bins
         // stay marked in the statistics and merge with the saved bins at the start.
         if (!started) return SaveResult.NothingToSave(pending.size)
+        // The held rows go first, so a sample that folded is gone from the saved rows before its
+        // bin is written. A failure here holds back only the bins that a folded sample changed.
+        saveHeldLocked()
+        return saveBinsLocked()
+    }
+
+    /** Writes the changes of the held samples. A failed write leaves them on the list. */
+    private suspend fun saveHeldLocked() {
+        val target = heldPersistence ?: return
+        // Nothing is written until the saved rows were read: a new row could replace a saved row
+        // that was never read. The next save tries the read again.
+        if (!heldReady) restoreHeldLocked()
+        if (!heldReady) return
+        val changes = gate.pendingChanges()
+        if (changes.isEmpty) return
+        try {
+            target.apply(changes.deleteIds, changes.upserts)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            heldSaveFailures.incrementAndGet()
+            return
+        }
+        gate.acknowledge(changes)
+    }
+
+    /**
+     * Puts the saved held samples back, for the SIMs that are in the phone. Rows of other SIMs and
+     * rows that are not valid are deleted. A read that fails is counted and leaves the gate empty:
+     * the saved rows stay, and the next start reads them again.
+     */
+    private suspend fun restoreHeldLocked() {
+        val source = heldPersistence ?: return
+        val rows = try {
+            source.loadAll()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            loadFailures.incrementAndGet()
+            return
+        }
+        val result = gate.restore(rows, current)
+        heldReady = true
+        if (result.restored + result.discarded + result.dropped > 0) marked(config.saveAfterChanges)
+    }
+
+    private suspend fun saveBinsLocked(): SaveResult {
         val now = plausibleNow() ?: return SaveResult.ClockUnknown(pending.size)
         retryLocked()
         // Keys made since the last save (new, or back after an eviction) take their saved rows
@@ -584,12 +685,20 @@ class BaselineStore(
         }
         val lastPurge = lastPurgeMs
         if (lastPurge == null || now < lastPurge || now - lastPurge >= config.purgeIntervalMs) purgeLocked(now)
+        // A bin that holds a sample whose held row is not deleted yet waits: a kill after the bin
+        // write would restore the row and fold the sample a second time. Taken after the dirty bins,
+        // so a fold that reached the statistics is always in this set. The bins of other keys go on.
+        val awaitingHeldDelete = if (heldPersistence != null) gate.keysAwaitingHeldDelete() else emptySet()
         val batch = pending.entries
             .filter { (k, p) ->
                 val hash = k.first.iccidHash
-                hash !in resetPending && hash !in unrestored && (p.approved || isWritable(hash))
+                hash !in resetPending && hash !in unrestored && (p.approved || isWritable(hash)) &&
+                    k.first !in awaitingHeldDelete
             }
             .map { it.key to it.value }
+        if (awaitingHeldDelete.isNotEmpty()) {
+            binsHeldForHeldDelete.addAndGet(pending.keys.count { it.first in awaitingHeldDelete }.toLong())
+        }
         if (batch.isEmpty()) {
             updatePendingCount()
             return SaveResult.NothingToSave(pending.size)

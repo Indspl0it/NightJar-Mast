@@ -2,7 +2,6 @@ package dev.nightjar.mast.correlation.types
 
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
-import dev.nightjar.mast.core.api.model.detection.IncidentType
 import dev.nightjar.mast.core.api.model.detection.SignalClass
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
@@ -32,7 +31,6 @@ class IncidentTypeCardLoaderTest {
     fun eachCardHasItsOwnIncidentType() {
         val types = SHIPPED.cards.map { it.incidentType }
         assertThat(types).containsNoDuplicates()
-        assertThat(types).doesNotContain(IncidentType.INFO_ONLY)
         assertThat(types).hasSize(11)
     }
 

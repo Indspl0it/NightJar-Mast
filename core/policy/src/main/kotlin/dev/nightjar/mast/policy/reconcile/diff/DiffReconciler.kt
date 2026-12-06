@@ -23,6 +23,7 @@ import dev.nightjar.mast.core.api.store.PolicyStateStore
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.dal.api.plugin.TxnId
 import dev.nightjar.mast.policy.merge.PolicyClock
+import dev.nightjar.mast.policy.merge.WallSeq
 import dev.nightjar.mast.policy.reconcile.schedule.ReconcileRunner
 import dev.nightjar.mast.policy.reconcile.schedule.TriggerCause
 import kotlinx.coroutines.CancellationException
@@ -44,7 +45,6 @@ import nightjar.contract.v1.EnforcementEvent
 import nightjar.contract.v1.NormalizedEvent
 import nightjar.contract.v1.Source
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 
 /** Why the reconciler did not plan a change for one action. */
@@ -179,7 +179,7 @@ class DiffReconciler @Inject constructor(
     private val servedFeatures: Set<String> = this.actions.mapTo(HashSet()) { it.featureId }
     private val warnedUnhandled = ConcurrentHashMap.newKeySet<String>()
     private val unhandledBySim = ConcurrentHashMap<SimSlot, List<String>>()
-    private val seq = AtomicLong(0L)
+    private val seq = WallSeq(WallSeq.DRIFT_OFFSET)
     private val refusals = RefusalMemo()
 
     /**
@@ -622,7 +622,7 @@ class DiffReconciler @Inject constructor(
     }
 
     private fun busEvent(event: DriftEvent, from: JournalRecord): NormalizedEvent = NormalizedEvent(
-        seq = seq.incrementAndGet(),
+        seq = seq.next(event.report.detectedMs),
         ts_elapsed_ns = clock.elapsedNs(),
         sim = event.report.target.sim.index,
         source = Source.SOURCE_APP,
