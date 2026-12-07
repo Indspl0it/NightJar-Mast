@@ -155,13 +155,13 @@
 
     <!-- Check families (filter chip) -->
     <string name="mapscreen_check_encryption">Encryption</string>
-    <string name="mapscreen_check_network">Network type</string>
-    <string name="mapscreen_check_identity">Identity requests</string>
-    <string name="mapscreen_check_location">Location requests</string>
-    <string name="mapscreen_check_cell">Cell identity</string>
+    <string name="mapscreen_check_network">Network</string>
+    <string name="mapscreen_check_identity">Identity</string>
+    <string name="mapscreen_check_location">Location</string>
+    <string name="mapscreen_check_cell">Cell ID</string>
     <string name="mapscreen_check_service">Service</string>
     <string name="mapscreen_check_sim">SIM</string>
-    <string name="mapscreen_check_forwarding">Call forwarding</string>
+    <string name="mapscreen_check_forwarding">Forward</string>
     <string name="mapscreen_check_modem">Modem</string>
 
     <!-- Layers sheet -->

@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.semantics
 import dev.nightjar.mast.core.api.model.detection.Verdict
 import dev.nightjar.mast.core.api.nav.Route
 import dev.nightjar.mast.core.api.nav.RouteRanges
+import dev.nightjar.mast.core.api.read.CheckKind
 import dev.nightjar.mast.core.api.read.MonitoringState
 import dev.nightjar.mast.core.api.ui.FeatureNavigator
 import dev.nightjar.mast.ui.design.chart.core.ChartLegend
@@ -90,12 +91,19 @@ fun StatusGuard(body: StatusBody, navigator: FeatureNavigator, modifier: Modifie
     }
 }
 
-/** The 9 check tiles. A tile opens the page of its check. */
+/**
+ * The 9 check tiles. A tile opens the page of its check.
+ *
+ * A clear tile has no second line. The Encryption tile reads "Off" only when a SIM reports a link
+ * without ciphering. A state that the modem does not report stays "NA".
+ */
 @Composable
 fun StatusChecks(body: StatusBody, navigator: FeatureNavigator, modifier: Modifier = Modifier) {
     val starting = body.monitoring == MonitoringState.STARTING
     val notVisible = stringResource(R.string.status_check_not_visible)
     val off = stringResource(R.string.status_check_off)
+    val encryptionOff = stringResource(R.string.status_check_encryption_off)
+    val plainLink = body.sims.any { it.encrypted == false }
     val tiles = body.checks.map { line ->
         NjTile(
             name = stringResource(checkTitle(line.kind)),
@@ -103,6 +111,7 @@ fun StatusChecks(body: StatusBody, navigator: FeatureNavigator, modifier: Modifi
             state = tileState(line, starting),
             sub = when {
                 starting -> null
+                line.kind == CheckKind.ENCRYPTION && line.state == CheckLineState.UNKNOWN && plainLink -> encryptionOff
                 line.state == CheckLineState.UNKNOWN -> notVisible
                 line.state == CheckLineState.OFF -> off
                 else -> null

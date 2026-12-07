@@ -187,10 +187,27 @@ class StatusChecksTest {
 
     @Test
     fun beforeTheFirstCapabilityMergeEveryCheckIsNotSeen() {
-        val summary = StoreVerdictFeed.summarize(emptyList(), listOf(lte.copy(encrypted = true)), live, 1, capable = emptySet())
+        val summary = StoreVerdictFeed.summarize(emptyList(), listOf(lte), stock, 1, capable = emptySet())
 
         assertThat(summary.checks.map { it.state }.toSet()).containsExactly(CheckState.NOT_SEEN)
         assertThat(summary.verdict).isNull()
+    }
+
+    @Test
+    fun liveModemDataMakesEncryptionClearWithoutACapableDetectorUntilASimReportsAPlainLink() {
+        val withoutEncryption = CheckKind.entries.toSet() - CheckKind.ENCRYPTION
+        val on = lte.copy(encrypted = true)
+        val off = SimStatus(sim = sim1, netType = NetType.NET_TYPE_GSM, encrypted = false, inService = true)
+
+        val ciphered = StoreVerdictFeed.summarize(emptyList(), listOf(on), live, 1, capable = withoutEncryption)
+        val notReported = StoreVerdictFeed.summarize(emptyList(), listOf(lte), live, 1, capable = withoutEncryption)
+        val noModemData = StoreVerdictFeed.summarize(emptyList(), listOf(lte), stock, 1, capable = withoutEncryption)
+        val onePlain = StoreVerdictFeed.summarize(emptyList(), listOf(on, off), live, 1, capable = withoutEncryption)
+
+        assertThat(checkOf(ciphered, CheckKind.ENCRYPTION).state).isEqualTo(CheckState.CLEAR)
+        assertThat(checkOf(notReported, CheckKind.ENCRYPTION).state).isEqualTo(CheckState.CLEAR)
+        assertThat(checkOf(noModemData, CheckKind.ENCRYPTION).state).isEqualTo(CheckState.NOT_SEEN)
+        assertThat(checkOf(onePlain, CheckKind.ENCRYPTION).state).isEqualTo(CheckState.NOT_SEEN)
     }
 
     @Test

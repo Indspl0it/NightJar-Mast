@@ -426,7 +426,12 @@ class StoreVerdictFeed(
                 if (flagged != null) {
                     flaggedCheck(kind, flagged, sims, previousNet[flagged.id])
                 } else {
-                    CheckSummary(kind = kind, state = if (kind in capable && dataIsThere(kind, sims, view, seen)) CheckState.CLEAR else CheckState.NOT_SEEN)
+                    // The encryption family needs no capable detector: the live modem data is its data source.
+                    // A phone with encrypted modem logs has no capable encryption detector, and its check still
+                    // reads clear while the modem data is live (or a SIM reports ciphering on) and no SIM reports
+                    // ciphering off. Only a clear report of a plain link takes the check out of clear.
+                    val there = (kind in capable || kind == CheckKind.ENCRYPTION) && dataIsThere(kind, sims, view, seen)
+                    CheckSummary(kind = kind, state = if (there) CheckState.CLEAR else CheckState.NOT_SEEN)
                 }
             }
             val showLast = monitoring == MonitoringState.STARTING && sims.isEmpty() && lastKnown != null
