@@ -13,13 +13,6 @@
     <string name="welcome_hardening_text">Modem and network settings. Stock values are saved first.</string>
     <string name="welcome_research_title">Research mode</string>
     <string name="welcome_research_text">Live modem log, QMI console, NV and EFS explorer, capture and replay.</string>
-    <string name="welcome_requirements">Requirements</string>
-    <string name="welcome_req_root">Root</string>
-    <string name="welcome_req_root_value">Required</string>
-    <string name="welcome_req_lsposed">LSPosed module</string>
-    <string name="welcome_req_lsposed_value">Optional, more checks</string>
-    <string name="welcome_req_boot">Boot module</string>
-    <string name="welcome_req_boot_value">Optional, applies at boot</string>
     <string name="welcome_continue">Continue</string>
     <string name="welcome_next">Next</string>
 </resources>

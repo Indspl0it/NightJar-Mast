@@ -25,17 +25,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.nightjar.mast.ui.design.component.kit.NjButton
+import dev.nightjar.mast.ui.design.icon.NjLogo
 import dev.nightjar.mast.ui.design.icon.NjSymbol
 import dev.nightjar.mast.ui.design.theme.NjMastTheme
 import dev.nightjar.mast.ui.onboarding.R
 
 /**
  * The first onboarding step: what NightJar does and what it needs. The layout follows the approved
- * mockup: the app mark, the name, the headline, one line, three feature rows, a requirements card,
- * the page dots and one button.
+ * mockup: the suite logo, the name, the headline, three feature rows, the page dots and one button.
+ * The access step that follows shows the requirements with their live state.
  *
  * @param replay true when the user opens onboarding again from Settings. The button then reads
  *   "Next". This screen never writes the first-run state in any mode.
@@ -68,12 +68,7 @@ fun WelcomeScreen(
                 .padding(horizontal = spacing.screenSide, vertical = spacing.l),
             verticalArrangement = Arrangement.spacedBy(spacing.m),
         ) {
-            Box(
-                modifier = Modifier.size(MARK).background(colors.primaryContainer, NjMastTheme.shapes.card),
-                contentAlignment = Alignment.Center,
-            ) {
-                NjSymbol(name = "cell_tower", contentDescription = null, color = colors.primary, size = MARK_ICON)
-            }
+            NjLogo(size = MARK)
             Text(stringResource(R.string.welcome_name), style = type.body, color = colors.text2)
             Text(
                 text = stringResource(R.string.welcome_headline),
@@ -92,7 +87,6 @@ fun WelcomeScreen(
                     }
                 }
             }
-            Requirements()
         }
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.screenSide).padding(bottom = spacing.m),
@@ -117,34 +111,6 @@ private val FEATURES = listOf(
     Feature("terminal", R.string.welcome_research_title, R.string.welcome_research_text),
 )
 
-/** What the app needs: root is required, the two modules are optional. */
-@Composable
-private fun Requirements() {
-    val colors = NjMastTheme.colors
-    val type = NjMastTheme.type
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(colors.surface1, NjMastTheme.shapes.card)
-            .padding(NjMastTheme.spacing.m),
-        verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.s),
-    ) {
-        Text(stringResource(R.string.welcome_requirements), style = type.sub, color = colors.text3)
-        REQUIREMENTS.forEach { (name, value) ->
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(stringResource(name), style = type.body, color = colors.text1)
-                Text(stringResource(value), style = type.body, color = colors.text2, textAlign = TextAlign.End)
-            }
-        }
-    }
-}
-
-private val REQUIREMENTS = listOf(
-    R.string.welcome_req_root to R.string.welcome_req_root_value,
-    R.string.welcome_req_lsposed to R.string.welcome_req_lsposed_value,
-    R.string.welcome_req_boot to R.string.welcome_req_boot_value,
-)
-
 /** Three page dots. The current page is a wide pill in `primary`; the others are `surface3` circles. */
 @Composable
 private fun PageDots(selected: Int) {
@@ -161,7 +127,6 @@ private fun PageDots(selected: Int) {
 }
 
 private val MARK = 56.dp
-private val MARK_ICON = 32.dp
 private val DOT = 6.dp
 private val DOT_GAP = 8.dp
 private val PILL_WIDTH = 20.dp

@@ -5,35 +5,44 @@
     <string name="how_done">Done</string>
 
     <!-- Level, read only. -->
-    <string name="how_level_title">Your protection level</string>
     <string name="how_level_current">Current</string>
-    <string name="how_level_unknown">NightJar cannot read your level now.</string>
-    <string name="how_level_change">Change in Protect</string>
+    <string name="how_level_unknown">Level unavailable.</string>
+    <string name="how_level_change">Open Protect</string>
 
     <!-- Limits. -->
-    <string name="how_limits_title">What NightJar can\'t see</string>
-    <string name="how_group_cant_see">Can\'t see</string>
-    <string name="how_group_cant_stop">Can see, can\'t stop</string>
-    <string name="how_group_fooled">Can be fooled</string>
-    <string name="how_group_read_alerts">How to read alerts</string>
+    <string name="how_limits_title">Limits</string>
+    <string name="how_group_cant_see">Out of view</string>
+    <string name="how_group_cant_stop">Detect only</string>
+    <string name="how_group_fooled">Evasion</string>
+    <string name="how_group_read_alerts">Evidence</string>
 
-    <string name="limit_modem_visibility">Message contents are encrypted in the modem\'s logs on this phone. NightJar reads events and metadata.</string>
+    <string name="limit_modem_visibility">Encrypted in the modem logs of this phone. NightJar reads events and metadata.</string>
     <string name="limit_answers_before_action">NightJar can detect and react to this, not refuse it.</string>
-    <string name="limit_passive_localisation">Passive tracking of your phone\'s position from outside cannot be detected.</string>
-    <string name="limit_core_network_queries">Queries made inside the carrier\'s network leave no trace on your phone.</string>
+    <string name="limit_passive_localisation">A receiver that only listens leaves no trace on the phone.</string>
+    <string name="limit_core_network_queries">SS7 and Diameter lookups stay inside the carrier network.</string>
     <string name="limit_overshadowing">A well-built overshadowing attack can get past every detection method known today.</string>
-    <string name="limit_cloned_tower">A careful fake cell can copy a real cell\'s settings, so a passing trust check is not a guarantee.</string>
-    <string name="limit_phy_tracking">Tracking at the radio signal level cannot be seen by NightJar.</string>
+    <string name="limit_cloned_tower">A copy of a real cell can pass the trust check.</string>
+    <string name="limit_phy_tracking">Signal measurement gives no modem event.</string>
     <string name="limit_carrier_internal">NightJar cannot see problems inside your carrier, including the sale of location data.</string>
-    <string name="limit_silent_modem_exploit">An attack on the modem that does not crash it may leave no trace.</string>
+    <string name="limit_silent_modem_exploit">A modem attack without a crash can leave no trace.</string>
     <string name="limit_evidence_not_proof">An alert is evidence, not proof.</string>
 
-    <string name="how_works_title">What works on this phone</string>
-    <string name="how_works_not_checked">NightJar has not checked this phone yet.</string>
-    <string name="how_works_checking">NightJar is checking this phone.</string>
-    <string name="how_works_failed">The phone check did not finish.</string>
-    <string name="how_works_available">Works</string>
-    <string name="how_works_not_available">Does not work</string>
-    <string name="how_other_title">Other phones</string>
-    <string name="how_other_not_available">The list of other phones cannot be read. Restart NightJar.</string>
+    <!-- The name of each limit: the title of its row. -->
+    <string name="limit_modem_visibility_title">Message content</string>
+    <string name="limit_answers_before_action_title">Automatic modem replies</string>
+    <string name="limit_passive_localisation_title">Passive tracking</string>
+    <string name="limit_core_network_queries_title">Carrier core queries</string>
+    <string name="limit_overshadowing_title">Overshadowing</string>
+    <string name="limit_cloned_tower_title">Cloned cell</string>
+    <string name="limit_phy_tracking_title">Radio-layer tracking</string>
+    <string name="limit_carrier_internal_title">Carrier internals</string>
+    <string name="limit_silent_modem_exploit_title">Silent modem exploit</string>
+    <string name="limit_evidence_not_proof_title">Alerts</string>
+
+    <string name="how_works_title">On this phone</string>
+    <string name="how_works_not_checked">Phone check pending.</string>
+    <string name="how_works_checking">Phone check in progress.</string>
+    <string name="how_works_failed">Phone check failed.</string>
+    <string name="how_works_available">Available</string>
+    <string name="how_works_not_available">Unavailable</string>
 </resources>

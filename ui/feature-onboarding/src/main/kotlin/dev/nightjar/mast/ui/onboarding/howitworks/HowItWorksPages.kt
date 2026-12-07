@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -25,9 +26,8 @@ import dev.nightjar.mast.ui.design.component.kit.NjButton
 import dev.nightjar.mast.ui.design.component.kit.NjButtonStyle
 import dev.nightjar.mast.ui.design.component.kit.NjCard
 import dev.nightjar.mast.ui.design.component.kit.NjRow
-import dev.nightjar.mast.ui.design.component.kit.NjSection
+import dev.nightjar.mast.ui.design.component.kit.NjSectionLabel
 import dev.nightjar.mast.ui.design.component.kit.NjTopBar
-import dev.nightjar.mast.ui.design.icon.NjSymbol
 import dev.nightjar.mast.ui.design.theme.NjMastTheme
 import dev.nightjar.mast.ui.onboarding.R
 import dev.nightjar.mast.ui.onboarding.check.DeviceCheckContent
@@ -37,6 +37,8 @@ import dev.nightjar.mast.ui.onboarding.check.model.ProbeSnapshot
 import dev.nightjar.mast.ui.onboarding.check.model.RowAction
 import dev.nightjar.mast.ui.onboarding.check.model.ShareText
 import dev.nightjar.mast.ui.onboarding.check.model.ShareWords
+import dev.nightjar.mast.ui.onboarding.level.LevelPolicies
+import dev.nightjar.mast.ui.onboarding.level.LevelSummaryCard
 
 /**
  * The device check in replay mode: the live probe result, Continue always open, and no permission
@@ -80,56 +82,41 @@ internal fun replayState(state: DeviceCheckUiState): DeviceCheckUiState = state.
     rootRequired = false,
 )
 
-/** The level page: the current level, read only, with a link to Protect. */
+/**
+ * The level page: the three level cards of the first run, read only, with the level in use marked,
+ * and a button that opens Protect. With an unknown [level] no card is marked and one line says so.
+ */
 @Composable
 internal fun ReplayLevel(level: Level?, onChange: () -> Unit, onNext: () -> Unit, onBack: () -> Unit) {
-    PageFrame(title = stringResource(R.string.how_level_title), onBack = onBack, button = {
-        NjButton(text = stringResource(R.string.how_next), onClick = onNext, modifier = Modifier.fillMaxWidth())
-    }) {
-        if (level == null) Body(stringResource(R.string.how_level_unknown))
-        NjCard(flush = true) {
-            LEVELS.forEach { (value, name) ->
-                NjRow(
-                    title = stringResource(name),
-                    end = if (value == level) stringResource(R.string.how_level_current) else null,
-                    lead = if (value == level) {
-                        { NjSymbol(name = "check", contentDescription = null, color = NjMastTheme.colors.primary) }
-                    } else {
-                        null
-                    },
-                )
-            }
+    val options = remember { LevelPolicies.options() }
+    PageFrame(title = stringResource(R.string.level_title), onBack = onBack, button = {
+        Column(verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.s)) {
+            NjButton(
+                text = stringResource(R.string.how_level_change),
+                onClick = onChange,
+                style = NjButtonStyle.Tonal,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            NjButton(text = stringResource(R.string.how_next), onClick = onNext, modifier = Modifier.fillMaxWidth())
         }
-        NjButton(
-            text = stringResource(R.string.how_level_change),
-            onClick = onChange,
-            style = NjButtonStyle.Outlined,
-            modifier = Modifier.fillMaxWidth(),
-        )
+    }) {
+        Column(verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.s)) {
+            options.forEach { option -> LevelSummaryCard(option = option, current = option.level == level) }
+        }
+        if (level == null) Body(stringResource(R.string.how_level_unknown))
     }
 }
 
-/** The final page: what NightJar can't see, and what works on this phone. */
+/** The final page: the limits of NightJar, and the features of this phone. */
 @Composable
 internal fun LimitsPage(probe: ProbeSnapshot?, onDone: () -> Unit, onBack: () -> Unit) {
     PageFrame(title = stringResource(R.string.how_limits_title), onBack = onBack, button = {
         NjButton(text = stringResource(R.string.how_done), onClick = onDone, modifier = Modifier.fillMaxWidth())
     }) {
-        LimitGroup.entries.forEach { group ->
-            Column {
-                NjSection(title = stringResource(group.title))
-                NjCard(flush = true) {
-                    HonestLimits.of(group).forEach { limit -> NjRow(title = stringResource(limit.text)) }
-                }
-            }
-        }
+        LimitGroups()
         Column {
-            NjSection(title = stringResource(R.string.how_works_title))
+            NjSectionLabel(title = stringResource(R.string.how_works_title))
             WorksOnThisPhone(probe)
-        }
-        Column {
-            NjSection(title = stringResource(R.string.how_other_title))
-            Body(stringResource(R.string.how_other_not_available))
         }
     }
 }
@@ -196,8 +183,3 @@ private fun Body(text: String) {
     Text(text = text, style = NjMastTheme.type.body, color = NjMastTheme.colors.text2)
 }
 
-private val LEVELS = listOf(
-    Level.WATCH to R.string.level_watch,
-    Level.GUARD to R.string.level_guard,
-    Level.LOCKDOWN to R.string.level_lockdown,
-)

@@ -172,6 +172,41 @@ private fun LevelCard(
 }
 
 /**
+ * A level card that only shows: the level name, the matrix of allowed network types, and a
+ * "Current" tag and the selected look when [current] is true. It takes no input.
+ */
+@Composable
+internal fun LevelSummaryCard(option: LevelOption, current: Boolean, modifier: Modifier = Modifier) {
+    val colors = NjMastTheme.colors
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(if (current) colors.surface2 else colors.surface1, NjMastTheme.shapes.card)
+            .then(
+                if (current) {
+                    Modifier.border(BorderStroke(2.dp, colors.primary), NjMastTheme.shapes.card)
+                } else {
+                    Modifier
+                },
+            )
+            .semantics(mergeDescendants = true) { selected = current }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.s),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                text = stringResource(nameRes(option.level)),
+                style = NjMastTheme.type.cardTitle,
+                color = colors.text1,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            if (current) NjTag(text = stringResource(R.string.how_level_current), emphasis = true)
+        }
+        Matrix(option = option)
+    }
+}
+
+/**
  * One square per network type: filled in the network hue when allowed, dashed with a cross when
  * blocked. The last square is the encryption rule.
  */

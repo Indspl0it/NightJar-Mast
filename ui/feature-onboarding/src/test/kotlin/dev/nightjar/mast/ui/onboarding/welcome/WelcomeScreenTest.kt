@@ -31,8 +31,6 @@ class WelcomeScreenTest {
         compose.onNodeWithText("Detection").assertIsDisplayed()
         compose.onNodeWithText("Hardening").assertIsDisplayed()
         compose.onNodeWithText("Research mode").assertIsDisplayed()
-        compose.onNodeWithText("Requirements").assertIsDisplayed()
-        compose.onNodeWithText("Optional, applies at boot").assertIsDisplayed()
         compose.onNodeWithText("Continue").performClick()
         assertEquals(1, opened)
     }

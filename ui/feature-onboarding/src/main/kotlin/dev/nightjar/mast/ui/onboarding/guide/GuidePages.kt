@@ -21,13 +21,11 @@ import dev.nightjar.mast.ui.design.component.kit.NjButton
 import dev.nightjar.mast.ui.design.component.kit.NjButtonStyle
 import dev.nightjar.mast.ui.design.component.kit.NjCard
 import dev.nightjar.mast.ui.design.component.kit.NjRow
-import dev.nightjar.mast.ui.design.component.kit.NjSectionLabel
 import dev.nightjar.mast.ui.design.component.kit.NjTopBar
 import dev.nightjar.mast.ui.design.icon.NjSymbol
 import dev.nightjar.mast.ui.design.theme.NjMastTheme
 import dev.nightjar.mast.ui.onboarding.R
-import dev.nightjar.mast.ui.onboarding.howitworks.HonestLimits
-import dev.nightjar.mast.ui.onboarding.howitworks.LimitGroup
+import dev.nightjar.mast.ui.onboarding.howitworks.LimitGroups
 
 /** The guide page of the LSPosed plug-in. It is not one of the fixed page ids of the route model. */
 const val GUIDE_PAGE_LSPOSED: String = "lsposed"
@@ -126,7 +124,7 @@ internal fun GuideHomePage(onOpen: (String) -> Unit, onBack: () -> Unit, modifie
     }
 }
 
-/** What NightJar cannot see, in the four groups of the public limits text. */
+/** The limits of NightJar, in the four groups of the public limits text. */
 @Composable
 internal fun LimitsGuidePage(onBack: () -> Unit, modifier: Modifier = Modifier) {
     GuideFrame(
@@ -134,14 +132,7 @@ internal fun LimitsGuidePage(onBack: () -> Unit, modifier: Modifier = Modifier) 
         onBack = onBack,
         modifier = modifier,
     ) {
-        LimitGroup.entries.forEach { group ->
-            Column {
-                NjSectionLabel(title = stringResource(group.title))
-                NjCard(flush = true) {
-                    HonestLimits.of(group).forEach { limit -> NjRow(title = stringResource(limit.text)) }
-                }
-            }
-        }
+        LimitGroups()
     }
 }
 
