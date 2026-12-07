@@ -9,7 +9,7 @@
 // the zip of its build type into its assets, with the sha256 file next to it.
 //
 // Properties (gradle.properties or -P):
-//   nightjar.versionName       Module version. Default: 0.1.0. Keep it equal to the app version.
+//   nightjar.versionName       Module version. Default: 0.5.0. Keep it equal to the app version.
 //   nightjar.versionCode       Module version code. Default: 1.
 //   nightjar.module.bridgeDir  A folder with <abi>/libnjbridge.so. Default: the bridge build output of the
 //                              build type, which makes the zip depend on the bridge build task.
@@ -209,7 +209,7 @@ fun registerBootModuleTasks(suffix: String, folder: String, bridgeTask: String, 
             bridgeDir.set(rootProject.layout.projectDirectory.dir(bridgeJniLibs))
             dependsOn(bridgeTask)
         }
-        versionName.set(providers.gradleProperty("nightjar.versionName").orElse("0.1.0"))
+        versionName.set(providers.gradleProperty("nightjar.versionName").orElse("0.5.0"))
         versionCode.set(providers.gradleProperty("nightjar.versionCode").orElse("1"))
         stageDir.set(layout.buildDirectory.dir("module/${folder}stage"))
     }
