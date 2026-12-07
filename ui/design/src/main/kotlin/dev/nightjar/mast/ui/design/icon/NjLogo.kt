@@ -60,8 +60,9 @@ internal object NjLogoGeometry {
 /**
  * The NightJar bird over three radio arcs, drawn from the design kit geometry.
  *
- * Arcs use `primary`, the bird uses `text1` and the eye uses the amber of the kit. The logo is a
- * brand mark, so the eye is the one place where this module paints amber outside a verdict.
+ * Arcs use the teal of the launcher icon (`net3G`), the bird uses `text1` and the eye uses the amber of
+ * the kit. The logo is a brand mark, so it is the one place where this module paints teal outside the
+ * network ramp and amber outside a verdict.
  *
  * @param size width of the logo. A negative or unset size is corrected. The logo is not mirrored in a
  * right-to-left layout, because it is a brand mark. The height is [njLogoHeight] of it.
@@ -86,7 +87,7 @@ fun NjLogo(modifier: Modifier = Modifier, size: Dp = 28.dp) {
                         arcPaths.forEachIndexed { index, path ->
                             drawPath(
                                 path = path,
-                                color = colors.primary.copy(alpha = NjLogoGeometry.arcAlphas[index]),
+                                color = colors.net3G.copy(alpha = NjLogoGeometry.arcAlphas[index]),
                                 style = Stroke(width = ARC_STROKE, cap = StrokeCap.Round),
                             )
                         }

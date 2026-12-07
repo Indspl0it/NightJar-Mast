@@ -6,6 +6,6 @@
       palette, so a phone in light mode never shows a dark flash at start.
     -->
     <color name="nj_window_background">#F9F9FF</color>
-    <!-- The disc behind the splash icon: the brand navy of the launcher icon, in both modes. -->
-    <color name="nj_splash_icon_background">#23395A</color>
+    <!-- The disc behind the splash icon: the dark navy of the launcher icon, in both modes. -->
+    <color name="nj_splash_icon_background">#0E1626</color>
 </resources>

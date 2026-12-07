@@ -1,31 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Monochrome layer of the adaptive launcher icon (themed icons). One colour: the system tints it.
-  The eye is a hole in the body of the bird.
+  The eye is a hole in the head of the bird. Keep the paths the same as in
+  ic_launcher_foreground.xml.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
   android:width="108dp"
   android:height="108dp"
   android:viewportWidth="108"
   android:viewportHeight="108">
-  <path
-    android:pathData="M54,49 V81 M49.5,81 H58.5 M50.8,59 H57.2 M49.8,69 H58.2"
-    android:strokeColor="#FFFFFF"
-    android:strokeWidth="3.2"
-    android:strokeLineCap="round"
-    android:strokeLineJoin="round" />
-  <path
-    android:pathData="M38.5,52.5 A15,15 0 0 0 38.5,67.5 M31.5,48 A22,22 0 0 0 31.5,72 M69.5,52.5 A15,15 0 0 1 69.5,67.5 M76.5,48 A22,22 0 0 1 76.5,72"
-    android:strokeColor="#FFFFFF"
-    android:strokeWidth="3"
-    android:strokeLineCap="round" />
-  <path
-    android:pathData="M53.4,46.2 L54,49"
-    android:strokeColor="#FFFFFF"
-    android:strokeWidth="1.6"
-    android:strokeLineCap="round" />
-  <path
-    android:fillColor="#FFFFFF"
-    android:fillType="evenOdd"
-    android:pathData="M33,38.4 L35.6,36.6 Q38,32.4 43,32.2 Q48.6,32 52.6,34.8 Q60.5,37.8 78,43.4 Q78.8,44.6 77.4,45.3 Q66,45.2 57,46.4 Q47,47.6 40.6,44 Q36.2,41.8 35.4,39.6 Z M42.05,36 A1.45,1.45 0 1 0 39.15,36 A1.45,1.45 0 1 0 42.05,36 Z" />
+  <group
+    android:pivotX="54"
+    android:pivotY="54"
+    android:scaleX="0.785"
+    android:scaleY="0.785"
+    android:translateY="-2">
+    <path
+      android:pathData="M24 82A30 30 0 0 1 84 82"
+      android:strokeColor="#FFFFFF"
+      android:strokeWidth="4"
+      android:strokeLineCap="round" />
+    <path
+      android:pathData="M34 82A20 20 0 0 1 74 82"
+      android:strokeColor="#FFFFFF"
+      android:strokeWidth="4"
+      android:strokeLineCap="round" />
+    <path
+      android:pathData="M44 82A10 10 0 0 1 64 82"
+      android:strokeColor="#FFFFFF"
+      android:strokeWidth="4"
+      android:strokeLineCap="round" />
+    <group
+      android:translateX="8"
+      android:translateY="6"
+      android:scaleX="0.44"
+      android:scaleY="0.44">
+      <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M105 70C97 64 82 58 34 54C68 66 82 71 94 76L88 94L105 85L122 94L116 76C128 71 142 66 176 54C128 58 113 64 105 70Z" />
+      <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M99 68a6 6 0 1 0 12 0a6 6 0 1 0-12 0ZM104.8 67a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0Z" />
+    </group>
+  </group>
 </vector>
