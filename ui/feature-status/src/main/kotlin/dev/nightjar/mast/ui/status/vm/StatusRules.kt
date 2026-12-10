@@ -242,7 +242,10 @@ object StatusRules {
         return WeekSummary(
             rows = rows,
             facts = WeekFacts(
-                incidents = present.sumOf { day -> day.events.count { it.kind == TimelineEventKind.INCIDENT } },
+                // An alert is a Suspicious or Threat incident, as on the marks above. An Info incident is not counted.
+                incidents = present.sumOf { day ->
+                    day.events.count { it.kind == TimelineEventKind.INCIDENT && it.verdict != null && it.verdict != Verdict.INFO }
+                },
                 twoGMs = twoG,
                 cells = present.flatMap { day -> day.tracks.flatMap { track -> track.towers.map { it.tower.cellKey } } }
                     .toSet().size,

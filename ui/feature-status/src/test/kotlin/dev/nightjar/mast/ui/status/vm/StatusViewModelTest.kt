@@ -213,6 +213,15 @@ class StatusViewModelTest {
     }
 
     @Test
+    fun weekCountsSuspiciousAndThreatIncidentsAndLeavesOutInfo() {
+        val day = fx.day()
+        val info = day.events.first().copy(verdict = dev.nightjar.mast.core.api.model.detection.Verdict.INFO)
+        val week = StatusRules.week(listOf(fx.TODAY to day.copy(events = listOf(info) + day.events)), fx.NOW_MS, fx.TODAY)
+        assertEquals(2, week.facts.incidents)
+        assertEquals(2, week.rows.single().marks.size)
+    }
+
+    @Test
     fun noVerdictSourceIsUnavailableNotClear() = runTest {
         vm(null).uiState.test {
             var item = awaitItem()
