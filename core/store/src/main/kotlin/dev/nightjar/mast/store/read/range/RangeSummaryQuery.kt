@@ -1,6 +1,8 @@
 package dev.nightjar.mast.store.read.range
 
+import dev.nightjar.mast.core.api.model.detection.AlertLayer
 import dev.nightjar.mast.core.api.model.detection.Verdict
+import dev.nightjar.mast.core.api.model.detection.layer
 import dev.nightjar.mast.core.api.model.policy.JournalState
 import dev.nightjar.mast.core.api.read.NetTypeTime
 import dev.nightjar.mast.core.api.read.RangeDay
@@ -100,14 +102,17 @@ class RangeSummaryQuery(
         val rangeDays = (0 until 2 * days).map { i ->
             val range = TimeRange(dayStarts[i], dayStarts[i + 1])
             val verdicts = incidentsByDay[i]
-            val verdict = verdicts.mapNotNull { Verdict.fromCode(it) }.maxByOrNull { it.code }
+            // Only alerts count (the same layer rule as the list chips and the shell badge). An Info
+            // incident proves monitoring but is a quiet row: it is not in the count or the day verdict.
+            val alerts = verdicts.mapNotNull { Verdict.fromCode(it) }.filter { it.layer == AlertLayer.ALERT }
+            val verdict = alerts.maxByOrNull { it.code }
             val seen = range.startMs < now &&
                 Ranges.totalMs(covered.mapNotNull { Ranges.clip(it.startMs, it.endMs, range) }) > 0
             RangeDay(
                 day = first.plusDays(i.toLong()),
                 monitored = seen || verdicts.isNotEmpty(),
-                verdict = if (verdicts.isEmpty()) null else verdict ?: Verdict.INFO,
-                incidentCount = verdicts.size,
+                verdict = verdict,
+                incidentCount = alerts.size,
                 changeCount = changesByDay[i],
                 newCells = newCellsByDay[i],
                 timeOnNetwork = netTimes[i].map { (key, ms) -> NetTypeTime(key.second, ms, key.first) },

@@ -73,11 +73,11 @@ class ShellModelTest {
         healthFeed,
     )
 
-    private fun incident(id: Long, reviewed: Boolean) = Incident(
+    private fun incident(id: Long, reviewed: Boolean, verdict: Verdict = Verdict.WORTH_A_LOOK) = Incident(
         id = IncidentId(id),
         type = IncidentType.FORCED_2G,
-        verdict = Verdict.WORTH_A_LOOK,
-        verdictBeforeGates = Verdict.WORTH_A_LOOK,
+        verdict = verdict,
+        verdictBeforeGates = verdict,
         sims = setOf(SimSlot(0)),
         cells = emptyList(),
         startNs = 0L,
@@ -105,6 +105,23 @@ class ShellModelTest {
             assertThat(expectMostRecentItem().unread).isEqualTo(2)
 
             incidents.list.value = listOf(incident(1, reviewed = true))
+
+            assertThat(awaitItem().unread).isEqualTo(0)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `the badge does not count an Info incident that is not reviewed`() = runTest {
+        incidents.list.value = listOf(
+            incident(1, reviewed = false, verdict = Verdict.INFO),
+            incident(2, reviewed = false, verdict = Verdict.LIKELY_ATTACK),
+        )
+
+        model().uiState.test {
+            assertThat(expectMostRecentItem().unread).isEqualTo(1)
+
+            incidents.list.value = listOf(incident(1, reviewed = false, verdict = Verdict.INFO))
 
             assertThat(awaitItem().unread).isEqualTo(0)
             cancelAndIgnoreRemainingEvents()

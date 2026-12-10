@@ -1,5 +1,7 @@
 package dev.nightjar.mast.app.shell
 
+import dev.nightjar.mast.core.api.model.detection.AlertLayer
+import dev.nightjar.mast.core.api.model.detection.layer
 import dev.nightjar.mast.core.api.read.HealthFeed
 import dev.nightjar.mast.core.api.read.IncidentReader
 import dev.nightjar.mast.core.api.read.MonitoringState
@@ -25,7 +27,7 @@ import kotlinx.coroutines.flow.stateIn
 /**
  * The state of the shell around the screens.
  *
- * @property unread The incidents that the user has not reviewed, or null when the count is not
+ * @property unread The alerts (verdict Suspicious or Threat) that the user has not reviewed, or null when the count is not
  *   known (no incident reader, or the reader failed). The badge shows only a known count above 0.
  * @property firstRunDone Whether the first run is finished, or null until the flag is read. The
  *   first run shows over the Status tab, and the bottom bar stays hidden until it ends.
@@ -79,7 +81,7 @@ internal class ShellModel(
             emit(null)
             return@flow
         }
-        emitAll(reader.recent(ReadLimits.MAX_ITEMS).map<_, Int?> { list -> list.count { !it.reviewed } })
+        emitAll(reader.recent(ReadLimits.MAX_ITEMS).map<_, Int?> { list -> list.count { !it.reviewed && it.verdict.layer == AlertLayer.ALERT } })
     }
         .onStart { emit(null) }
         .catch { emit(null) }

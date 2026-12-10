@@ -171,7 +171,7 @@ class RangeSummaryQueryTest {
     }
 
     @Test
-    fun theStrongestVerdictAndTheCountOfTheIncidentsThatStartedOnTheDay() = runTest {
+    fun theStrongestVerdictAndTheCountOfTheAlertsThatStartedOnTheDay() = runTest {
         val a = sim(0)
         span(a, dayMs(from, 0), null, "lte")
         incident(dayMs(from.plusDays(1), 3), 0)
@@ -181,8 +181,8 @@ class RangeSummaryQueryTest {
         assertNull(summary.days[0].verdict)
         assertEquals(0, summary.days[0].incidentCount)
         assertEquals(Verdict.LIKELY_ATTACK, summary.days[1].verdict)
-        assertEquals(3, summary.days[1].incidentCount)
-        assertEquals(3, summary.totals.incidents)
+        assertEquals(2, summary.days[1].incidentCount)
+        assertEquals(2, summary.totals.incidents)
     }
 
     @Test
@@ -197,11 +197,22 @@ class RangeSummaryQueryTest {
 
     @Test
     fun anIncidentProvesMonitoringOnItsDay() = runTest {
-        incident(dayMs(from, 3), 0)
+        incident(dayMs(from, 3), 1)
         val day = query.summary(from, 1).days.single()
         assertTrue(day.monitored)
-        assertEquals(Verdict.INFO, day.verdict)
+        assertEquals(Verdict.WORTH_A_LOOK, day.verdict)
         assertEquals(1, day.incidentCount)
+    }
+
+    @Test
+    fun anInfoIncidentProvesMonitoringButIsNotCounted() = runTest {
+        incident(dayMs(from, 3), 0)
+        val summary = query.summary(from, 1)
+        val day = summary.days.single()
+        assertTrue(day.monitored)
+        assertNull(day.verdict)
+        assertEquals(0, day.incidentCount)
+        assertEquals(0, summary.totals.incidents)
     }
 
     @Test

@@ -580,6 +580,34 @@ class TimelineBuilderTest {
     }
 
     @Test
+    fun `one closed Info incident is no alert in the tile or the chip, and is one findable Info row under All`() {
+        val closedInfo = TimelineFixtures.incident(
+            TimelineFixtures.startOf(TODAY.minusDays(5)) + HOUR, 7, Verdict.INFO, IncidentType.UNTRUSTED_TOWER,
+        )
+        val days = listOf(TimelineFixtures.day(day = TODAY.minusDays(5), events = listOf(closedInfo)))
+        val folds = listOf(
+            fold(IncidentType.UNTRUSTED_TOWER, day = TODAY.minusDays(5), ids = listOf(7)),
+        )
+        // The range summary of the store counts alerts only, so one Info incident gives 0.
+        val summary = RangeSummary(
+            from = TODAY.minusDays(6),
+            days = (0L..6L).map { RangeDay(TODAY.minusDays(6 - it), monitored = true) },
+            totals = RangeTotals(incidents = 0),
+        )
+        for (withSummary in listOf(summary, null)) {
+            val content = ready(days, range = TimelineRange.WEEK, summary = withSummary, folds = folds)
+            assertThat(content.tiles.first { it.kind == TileKind.INCIDENTS }.value).isEqualTo(0L)
+            assertThat(content.counts.alerts).isEqualTo(0)
+            assertThat(content.counts.all).isEqualTo(1)
+            assertThat(content.rows).isEmpty()
+            assertThat(content.infoRows.map { it.incidentId }).containsExactly(7L)
+            val alerts = ready(days, range = TimelineRange.WEEK, summary = withSummary, filter = TimelineFilter.INCIDENTS, folds = folds)
+            assertThat(alerts.rows).isEmpty()
+            assertThat(alerts.infoRows).isEmpty()
+        }
+    }
+
+    @Test
     fun `a category shows its alert rows and Info rows, and the counts ignore the chip`() {
         val days = listOf(
             TimelineFixtures.day(events = listOf(alertEncryption, alertIdentity, TimelineFixtures.cellChange(DAY_START + 4 * HOUR))),
