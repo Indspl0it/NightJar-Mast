@@ -130,8 +130,8 @@ private fun PluginTile(
     val version = row.version
     val sub = when {
         !row.valid || version == null -> stringResource(R.string.plugins_row_invalid)
-        row.disabled -> stringResource(R.string.plugins_row_sub_off, version)
-        else -> stringResource(R.string.plugins_row_sub, version)
+        row.disabled -> stringResource(R.string.plugins_row_sub_off)
+        else -> stringResource(R.string.plugins_row_sub)
     }
     ResearchTile {
         Text(row.id, style = type.rowTitle, color = colors.text1)
@@ -195,9 +195,9 @@ private fun ImportResult(import: PluginImport, onDismiss: () -> Unit) {
         PluginImport.Working -> Message(stringResource(R.string.plugins_working), null)
         is PluginImport.Done -> Message(
             if (import.replaced == null) {
-                stringResource(R.string.plugins_done, import.id, import.version)
+                stringResource(R.string.plugins_done, import.id)
             } else {
-                stringResource(R.string.plugins_done_replaced, import.id, import.version, import.replaced)
+                stringResource(R.string.plugins_done_replaced, import.id)
             },
             onDismiss,
         )

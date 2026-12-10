@@ -135,7 +135,7 @@ internal fun CorpusTab(
         ) {
             state.analyzers.forEach { version ->
                 NjChip(
-                    label = version.key,
+                    label = version.analyzerId,
                     selected = version.key in state.selected,
                     onClick = { onToggle(version.key) },
                 )
@@ -178,7 +178,7 @@ private fun ResultsTable(scores: List<CorpusScore>) {
             val precision = ratio(score.precision) ?: none
             val recall = ratio(score.recall) ?: none
             val counts = stringResource(R.string.testrule_corpus_counts, score.tp, score.fp, score.fn)
-            val name = "${score.analyzerId}@${score.analyzerVersion}"
+            val name = score.analyzerId
             val spoken = stringResource(R.string.testrule_corpus_row_spoken, name, precision, recall, counts)
             Row(
                 modifier = Modifier

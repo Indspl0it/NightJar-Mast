@@ -9,6 +9,7 @@ import dev.nightjar.mast.context.state.ContextRecords
 import dev.nightjar.mast.context.state.freshOrNull
 import dev.nightjar.mast.context.travel.ArrivalGate
 import dev.nightjar.mast.context.travel.OnBoardGate
+import dev.nightjar.mast.core.api.event.EventType
 import dev.nightjar.mast.context.travel.TravelContext
 import dev.nightjar.mast.context.twog.TwoGPresenceLearner
 import dev.nightjar.mast.core.api.model.detection.Finding
@@ -37,6 +38,7 @@ import nightjar.contract.v1.Confidence
 import nightjar.contract.v1.MonitoringGap
 import nightjar.contract.v1.NormalizedEvent
 import nightjar.contract.v1.Source
+import java.util.EnumMap
 import java.util.TreeMap
 import java.util.concurrent.atomic.AtomicLong
 
@@ -118,6 +120,7 @@ internal class ReplayRun(
     private val findingsByAnalyzer = HashMap<String, Long>()
     private val undecodableSamples = ArrayList<String>()
     private var stats = ReplayStats()
+    private val typeCounts = EnumMap<EventType, Long>(EventType::class.java)
 
     private var started = false
     private var offsetNs = 0L
@@ -228,6 +231,7 @@ internal class ReplayRun(
         val event = if (at == raw.ts_elapsed_ns) raw else raw.copy(ts_elapsed_ns = at)
         clock.anchorWall(event.ts_wall_ms, clock.nowNs)
         stats = stats.copy(eventsReplayed = stats.eventsReplayed + 1)
+        EventType.of(event)?.let { typeCounts.merge(it, 1L, Long::plus) }
         feed(event)
     }
 
@@ -425,6 +429,7 @@ internal class ReplayRun(
             correlatorFailures = failures + handlerFailures.get(),
             truncated = truncated,
             lastNs = if (started) clock.nowNs else null,
+            eventsByType = typeCounts.toMap(),
         )
         if (truncated) prepared.problems.add("The source has more than ${selection.maxEvents} events; the rest were not read.")
         if (contextFailures > 0L) prepared.problems.add("The travel or 2G context failed $contextFailures times.")

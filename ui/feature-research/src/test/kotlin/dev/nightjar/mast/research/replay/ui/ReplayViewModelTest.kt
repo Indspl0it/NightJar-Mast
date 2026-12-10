@@ -77,7 +77,8 @@ class ReplayViewModelTest {
             val request = runner.requests.single()
             val source = request.source as ReplaySource.RecorderRange
             assertThat(source.sims).containsExactly(1)
-            assertThat(source.toMs - source.fromMs).isEqualTo(QuickRange.DAY.durationMs)
+            // The default range covers everything the recorder holds.
+            assertThat(source.fromMs).isEqualTo(0L)
             assertThat(expectMostRecentItem().run).isInstanceOf(RunState.Done::class.java)
             cancelAndIgnoreRemainingEvents()
         }

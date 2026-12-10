@@ -79,6 +79,7 @@ class EngineReplayPipeline(
             eventsUndecodable = result.stats.eventsUndecodable.coerceAtLeast(0),
             findingsDropped = result.stats.findingsDropped.coerceAtLeast(0),
             problems = result.problems,
+            eventsByType = result.stats.eventsByType,
         )
     }
 }

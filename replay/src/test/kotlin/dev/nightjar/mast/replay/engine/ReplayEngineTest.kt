@@ -26,6 +26,18 @@ class ReplayEngineTest {
     }
 
     @Test
+    fun `the replayed events are counted by body type`() = runTest {
+        val result = engine.run(
+            eventsOf(identityRequest(1, 10 * SECOND_NS), reject(2, 10 * SECOND_NS + MINUTE_NS)),
+            only(FORCING_REJECT),
+        )
+
+        assertThat(result.stats.eventsByType.values.sum()).isEqualTo(result.stats.eventsReplayed)
+        assertThat(result.stats.eventsByType[dev.nightjar.mast.core.api.event.EventType.IDENTITY_REQUESTED]).isEqualTo(1L)
+        assertThat(result.stats.eventsByType[dev.nightjar.mast.core.api.event.EventType.REJECT_RECEIVED]).isEqualTo(1L)
+    }
+
+    @Test
     fun `the two minute timer ends on event time, with no wait`() = runTest {
         val started = System.nanoTime()
         val result = engine.run(

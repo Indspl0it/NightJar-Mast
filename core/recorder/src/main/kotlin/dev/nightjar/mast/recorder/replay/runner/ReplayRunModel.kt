@@ -1,5 +1,6 @@
 package dev.nightjar.mast.recorder.replay.runner
 
+import dev.nightjar.mast.core.api.event.EventType
 import dev.nightjar.mast.core.api.model.detection.Finding
 import dev.nightjar.mast.core.api.model.detection.Incident
 import dev.nightjar.mast.recorder.replay.source.ReplayRange
@@ -117,6 +118,8 @@ data class ReplayAnalyzerRun(val id: String, val version: Int, val origin: Strin
  * @property incidents the incidents with their verdicts. They are never written to the incidents table.
  * @property findingsDropped the findings the pipeline left out of [findings] because of its limit.
  * @property problems what did not load or could not run, in plain words.
+ * @property eventsByType the replayed events by body type, so a caller can say how many events of the
+ *   types an analyzer needs the segment held.
  */
 data class ReplaySegmentResult(
     val findings: List<Finding>,
@@ -127,6 +130,7 @@ data class ReplaySegmentResult(
     val eventsUndecodable: Long,
     val findingsDropped: Long = 0,
     val problems: List<String> = emptyList(),
+    val eventsByType: Map<EventType, Long> = emptyMap(),
 ) {
     init {
         require(eventsRead >= 0 && eventsReplayed >= 0 && eventsUndecodable >= 0 && findingsDropped >= 0) {

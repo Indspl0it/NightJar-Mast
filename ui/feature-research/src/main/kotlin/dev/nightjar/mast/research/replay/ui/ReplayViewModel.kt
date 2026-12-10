@@ -35,6 +35,9 @@ enum class QuickRange(val durationMs: Long) {
     HOUR(60L * 60 * 1000),
     DAY(24L * 60 * 60 * 1000),
     WEEK(7L * 24 * 60 * 60 * 1000),
+
+    /** Everything the recorder holds: from time 0 to now. */
+    ALL(Long.MAX_VALUE),
 }
 
 /** Where a file import is. */
@@ -51,7 +54,7 @@ data class ReplayForm(
     val kind: SourceKind = SourceKind.RECORDER,
     val fromMs: Long? = null,
     val toMs: Long? = null,
-    val quick: QuickRange? = QuickRange.DAY,
+    val quick: QuickRange? = QuickRange.ALL,
     val sims: Set<Int> = emptySet(),
     val captureId: String? = null,
     val selected: List<String> = emptyList(),

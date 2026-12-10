@@ -15,6 +15,7 @@ import dev.nightjar.mast.backend.bridgeclient.ipc.BridgeRequests
 import dev.nightjar.mast.detection.runtime.compile.AssetManagerAnalyzerSource
 import dev.nightjar.mast.recorder.capture.ResearchModeFlag
 import dev.nightjar.mast.recorder.replay.runner.ReplayPipeline
+import dev.nightjar.mast.recorder.replay.runner.ReplayRunStore
 import dev.nightjar.mast.recorder.replay.source.RecordedEventReader
 import dev.nightjar.mast.research.captures.CaptureLibrary
 import dev.nightjar.mast.research.livelog.data.RawConsoleStream
@@ -166,6 +167,7 @@ object ResearchPortsWiringModule {
         reader: RecordedEventReader,
         descriptors: BundledDescriptors,
         files: CaptureFileReplay,
+        runs: ReplayRunStore,
     ): ResearchReplayRunner {
         val strings = StringLookup.of(context)
         return RecorderResearchReplayRunner(
@@ -174,6 +176,10 @@ object ResearchPortsWiringModule {
             titleOf = { finding -> RecorderResearchReplayRunner.findingTitle(finding, descriptors, strings) },
             nowMs = System::currentTimeMillis,
             files = files,
+            inputTypes = { analyzerId ->
+                descriptors.all().firstOrNull { it.id == analyzerId }?.consumedEventTypes?.toSet().orEmpty()
+            },
+            ledger = StoreReplayLedger(runs, System::currentTimeMillis),
         )
     }
 }

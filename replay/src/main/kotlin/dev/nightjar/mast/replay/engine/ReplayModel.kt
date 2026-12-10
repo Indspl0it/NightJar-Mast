@@ -1,5 +1,6 @@
 package dev.nightjar.mast.replay.engine
 
+import dev.nightjar.mast.core.api.event.EventType
 import dev.nightjar.mast.core.api.model.detection.Finding
 import dev.nightjar.mast.core.api.model.detection.Incident
 import dev.nightjar.mast.core.api.service.control.CallActivity
@@ -113,6 +114,7 @@ data class AnalyzerRun(val id: String, val version: Int, val source: String, val
  * @property correlatorFailures the correlator steps that failed.
  * @property firstNs the virtual time of the first event, or null with no event.
  * @property lastNs the virtual time when the replay ended, or null with no event.
+ * @property eventsByType the replayed events by body type. An event with no known body type is not counted here.
  */
 data class ReplayStats(
     val eventsRead: Long = 0,
@@ -135,6 +137,7 @@ data class ReplayStats(
     val correlatorFailures: Long = 0,
     val firstNs: Long? = null,
     val lastNs: Long? = null,
+    val eventsByType: Map<EventType, Long> = emptyMap(),
 )
 
 /**

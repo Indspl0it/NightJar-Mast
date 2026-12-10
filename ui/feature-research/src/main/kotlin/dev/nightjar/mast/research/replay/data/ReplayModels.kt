@@ -105,18 +105,51 @@ data class ReplayFinding(
     val evidence: List<String> = emptyList(),
 )
 
-/** The findings of one analyzer version. */
-data class VersionResult(val version: AnalyzerVersion, val findings: List<ReplayFinding>) {
+/**
+ * The findings of one analyzer version.
+ *
+ * @property inputEvents how many replayed events had a type that the analyzer reads; for an analyzer
+ *   that names no event type, every replayed event. Null when the runner cannot tell. 0 means the
+ *   analyzer had no input in the range, so its 0 findings say nothing about the analyzer.
+ */
+data class VersionResult(
+    val version: AnalyzerVersion,
+    val findings: List<ReplayFinding>,
+    val inputEvents: Long? = null,
+) {
     fun verdictCounts(): Map<ReplayVerdict, Int> =
         ReplayVerdict.entries.associateWith { verdict -> findings.count { it.verdict == verdict } }
 }
+
+/**
+ * What a whole run read.
+ *
+ * @property eventsRead the events read from the source.
+ * @property eventsReplayed the events that went through the analyzers.
+ * @property eventsUndecodable the source records that held no readable event.
+ * @property segments the recorded boots that the range was cut into.
+ * @property fromMs the range start, or null for a file.
+ * @property toMs the range end, or null for a file.
+ * @property runId the row of the saved run, or null when the run is not saved.
+ * @property saveFailed true when the run could not be saved, so the history does not hold it.
+ */
+data class ReplayTotals(
+    val eventsRead: Long = 0,
+    val eventsReplayed: Long = 0,
+    val eventsUndecodable: Long = 0,
+    val segments: Int = 0,
+    val fromMs: Long? = null,
+    val toMs: Long? = null,
+    val runId: Long? = null,
+    val saveFailed: Boolean = false,
+)
 
 /** One step of a running replay. */
 sealed interface ReplayProgress {
     /** [fraction] is 0 to 1. */
     data class Running(val fraction: Float) : ReplayProgress
 
-    data class Done(val results: List<VersionResult>) : ReplayProgress
+    data class Done(val results: List<VersionResult>, val totals: ReplayTotals = ReplayTotals()) : ReplayProgress
 
     /**
      * The run stopped. A decode failure never gives findings. [reason] is a short technical text

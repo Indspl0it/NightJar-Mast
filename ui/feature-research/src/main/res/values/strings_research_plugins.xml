@@ -7,8 +7,8 @@
     <string name="plugins_loading">Loading the plug-ins.</string>
     <string name="plugins_empty">Plug-ins: none</string>
     <string name="plugins_list">Local plug-ins</string>
-    <string name="plugins_row_sub">Version %1$d · On</string>
-    <string name="plugins_row_sub_off">Version %1$d · Off</string>
+    <string name="plugins_row_sub">On</string>
+    <string name="plugins_row_sub_off">Off</string>
     <string name="plugins_row_invalid">This file is not valid for this app version. It does not run.</string>
     <string name="plugins_needs">Needs: %1$s</string>
     <string name="plugins_needs_none">Needs no capabilities</string>
@@ -20,8 +20,8 @@
     <string name="plugins_delete">Delete</string>
     <string name="plugins_close">Close</string>
     <string name="plugins_working">Checking the file…</string>
-    <string name="plugins_done">Imported %1$s version %2$d. It runs.</string>
-    <string name="plugins_done_replaced">Imported %1$s version %2$d. It replaces version %3$d. It runs.</string>
+    <string name="plugins_done">Imported %1$s. It runs.</string>
+    <string name="plugins_done_replaced">Imported %1$s. It replaces the stored file. It runs.</string>
     <string name="plugins_invalid">The file is not valid:</string>
     <string name="plugins_problem_line">Line %1$d: %2$s</string>
     <string name="plugins_problem">%1$s</string>

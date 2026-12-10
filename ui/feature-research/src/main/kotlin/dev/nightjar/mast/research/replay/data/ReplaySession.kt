@@ -31,7 +31,11 @@ sealed interface RunState {
 
     data class Running(val request: ReplayRequest, val fraction: Float) : RunState
 
-    data class Done(val request: ReplayRequest, val results: List<VersionResult>) : RunState
+    data class Done(
+        val request: ReplayRequest,
+        val results: List<VersionResult>,
+        val totals: ReplayTotals = ReplayTotals(),
+    ) : RunState
 
     data class Failed(val request: ReplayRequest, val reason: String, val decodeError: Boolean) : RunState
 
@@ -123,7 +127,7 @@ class ReplaySession internal constructor(
                 runner.get().run(request).collect { progress ->
                     state.value = when (progress) {
                         is ReplayProgress.Running -> RunState.Running(request, progress.fraction.coerceIn(0f, 1f))
-                        is ReplayProgress.Done -> RunState.Done(request, progress.results)
+                        is ReplayProgress.Done -> RunState.Done(request, progress.results, progress.totals)
                         is ReplayProgress.Failed -> {
                             NjLog.w(TAG, "Replay failed: decodeError=${progress.decodeError}, reason=${progress.reason}.")
                             RunState.Failed(request, progress.reason, progress.decodeError)

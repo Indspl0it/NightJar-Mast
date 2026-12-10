@@ -4,8 +4,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,6 +12,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
@@ -23,11 +24,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -49,6 +53,8 @@ import dev.nightjar.mast.research.replay.data.CaptureImport
 import dev.nightjar.mast.research.replay.data.DiffRow
 import dev.nightjar.mast.research.replay.data.ReplayDiff
 import dev.nightjar.mast.research.replay.data.ReplayFinding
+import dev.nightjar.mast.research.replay.data.ReplaySource
+import dev.nightjar.mast.research.replay.data.ReplayTotals
 import dev.nightjar.mast.research.replay.data.ReplayVerdict
 import dev.nightjar.mast.research.replay.data.RunState
 import dev.nightjar.mast.research.replay.data.VersionOrigin
@@ -277,7 +283,7 @@ private fun VersionSection(state: ReplayUiState, actions: ReplayActions) {
             else -> NjGroupedList(items = state.versions) { version ->
                 val selected = version.key in state.form.selected
                 NjRow(
-                    title = stringResource(R.string.research_replay_version_title, version.title, version.version),
+                    title = version.title,
                     sub = stringResource(originLabel(version.origin)),
                     lead = { NjRowLead(icon = if (selected) "check_box" else "check_box_outline_blank") },
                     onClick = { actions.onVersion(version.key) },
@@ -320,6 +326,21 @@ private fun RunSection(state: ReplayUiState, actions: ReplayActions) {
 
 @Composable
 private fun ResultSection(state: ReplayUiState, actions: ReplayActions, zone: ZoneId) {
+    // The result is below the detector list. When a run ends, the screen moves to it, so the end of
+    // a run is visible from the Start button.
+    val requester = remember { BringIntoViewRequester() }
+    val ended = state.run.let { it is RunState.Done || it is RunState.Failed || it is RunState.Cancelled }
+    LaunchedEffect(state.run) {
+        if (ended) requester.bringIntoView()
+    }
+    if (!ended) return
+    Column(modifier = Modifier.bringIntoViewRequester(requester)) {
+        ResultBody(state, actions, zone)
+    }
+}
+
+@Composable
+private fun ResultBody(state: ReplayUiState, actions: ReplayActions, zone: ZoneId) {
     when (val run = state.run) {
         is RunState.Failed -> NjEmptyLine(stringResource(ReplayFailureText.of(run.reason, run.decodeError)))
         is RunState.Cancelled -> NjEmptyLine(stringResource(R.string.research_replay_cancelled))
@@ -334,11 +355,67 @@ private fun ResultSection(state: ReplayUiState, actions: ReplayActions, zone: Zo
                 style = NjMastTheme.type.rowSub,
                 color = NjMastTheme.colors.text2,
             )
+            TotalsBlock(run.totals, run.request.source, zone, hasFindings = run.results.any { it.findings.isNotEmpty() })
             val range = timeRange(run.results)
             run.results.forEach { result -> ResultTile(result, range) }
-            if (run.results.size >= 2) DiffSection(run.results, state.form, actions, zone)
+            // A diff compares two results of one detector. Results of different detectors have no diff.
+            val same = run.results.groupBy { it.version.analyzerId }.values.firstOrNull { it.size >= 2 }
+            if (same != null) DiffSection(same, state.form, actions, zone)
         }
         else -> Unit
+    }
+}
+
+@Composable
+private fun TotalsBlock(totals: ReplayTotals, source: ReplaySource, zone: ZoneId, hasFindings: Boolean) {
+    val colors = NjMastTheme.colors
+    val type = NjMastTheme.type
+    Column(verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.xs)) {
+        Text(
+            stringResource(R.string.research_replay_totals, totals.eventsRead, totals.eventsReplayed),
+            style = type.rowSub,
+            color = colors.text2,
+        )
+        val from = totals.fromMs
+        val to = totals.toMs
+        if (from != null && to != null) {
+            Text(
+                stringResource(
+                    R.string.research_replay_totals_range,
+                    // A range from time 0 is all the recorded data: a start in 1970 says nothing.
+                    if (from <= 0L) {
+                        stringResource(R.string.research_replay_range_all)
+                    } else {
+                        stringResource(
+                            R.string.research_replay_range_custom,
+                            ResearchFormat.weekdayAndClock(from, zone),
+                            ResearchFormat.weekdayAndClock(to, zone),
+                        )
+                    },
+                ),
+                style = type.rowSub,
+                color = colors.text2,
+            )
+        }
+        if (totals.eventsUndecodable > 0) {
+            Text(
+                stringResource(R.string.research_replay_totals_undecodable, totals.eventsUndecodable),
+                style = type.rowSub,
+                color = colors.text2,
+            )
+        }
+        val none = when {
+            // Findings prove input, so an empty count (a runner that gives no totals) says nothing.
+            totals.eventsReplayed > 0 || hasFindings -> null
+            totals.eventsUndecodable > 0 -> stringResource(R.string.research_replay_totals_none_read, totals.eventsUndecodable)
+            source is ReplaySource.File -> stringResource(R.string.research_replay_totals_none_file)
+            else -> stringResource(R.string.research_replay_totals_none_recorded)
+        }
+        none?.let { Text(it, style = type.rowSub, color = colors.text1) }
+        when {
+            totals.saveFailed -> Text(stringResource(R.string.research_replay_save_failed), style = type.rowSub, color = colors.text2)
+            totals.runId != null -> Text(stringResource(R.string.research_replay_saved), style = type.rowSub, color = colors.text3)
+        }
     }
 }
 
@@ -363,7 +440,7 @@ private fun ResultTile(result: VersionResult, range: LongRange?) {
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
-                stringResource(R.string.research_replay_version_title, result.version.title, result.version.version),
+                result.version.title,
                 style = type.rowTitle,
                 color = colors.text1,
             )
@@ -374,6 +451,17 @@ private fun ResultTile(result: VersionResult, range: LongRange?) {
             )
         }
         Text(stringResource(originLabel(result.version.origin)), style = type.rowSub, color = colors.text3)
+        result.inputEvents?.let { input ->
+            Text(
+                text = if (input == 0L) {
+                    stringResource(R.string.research_replay_input_none)
+                } else {
+                    pluralStringResource(R.plurals.research_replay_input, input.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), input.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+                },
+                style = type.rowSub,
+                color = colors.text2,
+            )
+        }
         FindingStrip(result.findings, range, summary)
         Text(summary, style = type.rowSub, color = colors.text2)
     }
@@ -405,7 +493,7 @@ private fun DiffSection(results: List<VersionResult>, form: ReplayForm, actions:
     val b = results.getOrNull(form.compareB)?.takeIf { it !== a } ?: results.first { it !== a }
     val rows = ReplayDiff.of(a, b)
     Column(verticalArrangement = Arrangement.spacedBy(NjMastTheme.spacing.s)) {
-        NjSectionLabel(title = stringResource(R.string.research_replay_diff, a.version.version, b.version.version))
+        NjSectionLabel(title = stringResource(R.string.research_replay_diff, results.indexOfFirst { it === a } + 1, results.indexOfFirst { it === b } + 1))
         if (results.size > 2) {
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -414,7 +502,7 @@ private fun DiffSection(results: List<VersionResult>, form: ReplayForm, actions:
                 results.indices.forEach { i ->
                     results.indices.filter { it > i }.forEach { j ->
                         NjChip(
-                            label = "${results[i].version.version} · ${results[j].version.version}",
+                            label = "${i + 1} · ${j + 1}",
                             selected = form.compareA == i && form.compareB == j,
                             onClick = { actions.onCompare(i, j) },
                         )
@@ -466,6 +554,7 @@ private fun quickLabel(range: QuickRange): Int = when (range) {
     QuickRange.HOUR -> R.string.research_replay_range_hour
     QuickRange.DAY -> R.string.research_replay_range_day
     QuickRange.WEEK -> R.string.research_replay_range_week
+    QuickRange.ALL -> R.string.research_replay_range_all
 }
 
 private fun originLabel(origin: VersionOrigin): Int = when (origin) {
