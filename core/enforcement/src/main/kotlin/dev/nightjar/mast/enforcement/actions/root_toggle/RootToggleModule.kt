@@ -125,6 +125,10 @@ abstract class RootToggleModule {
     @BindsOptionalOf
     abstract fun settingGuard(): SettingGuardPort
 
+    /** The drift holds of the reconciler, when the app binds them. A held-back action holds nothing in the phone process. */
+    @BindsOptionalOf
+    abstract fun heldBack(): HeldBackQuery
+
     companion object {
         /** The toggle port: the hook first, the root binder when the hook did nothing. */
         @Provides
@@ -146,6 +150,7 @@ abstract class RootToggleModule {
             @ApplicationContext context: Context,
             port: RootTogglePort,
             guard: Optional<SettingGuardPort>,
+            heldBack: Optional<HeldBackQuery>,
         ): ActionPlugin = RootToggleAction(
             featureId = RootToggleFeatures.REQUIRE_ENCRYPTION_ID,
             configs = RootToggleFeatures.REQUIRE_ENCRYPTION,
@@ -155,6 +160,7 @@ abstract class RootToggleModule {
             // The modem still allows null algorithms for emergency calls.
             signallingCost = false,
             guard = guard.orElse(null),
+            heldBack = heldBack.orElse(null),
         )
 
         @Provides
@@ -167,6 +173,7 @@ abstract class RootToggleModule {
             networkTypes: NetworkTypeController,
             enable2g: RootBinderEnable2gPort,
             guard: Optional<SettingGuardPort>,
+            heldBack: Optional<HeldBackQuery>,
         ): ActionPlugin = RootToggleAction(
             featureId = RootToggleFeatures.VOLTE_VOWIFI_ID,
             // Without Wi-Fi data no network counts as known.
@@ -178,6 +185,7 @@ abstract class RootToggleModule {
             // VoLTE off while 2G is blocked on the SIM leaves no voice: that change is refused.
             twoG = TwoGBlocked.of(networkTypes, enable2g),
             guard = guard.orElse(null),
+            heldBack = heldBack.orElse(null),
         )
 
         @Provides
@@ -187,6 +195,7 @@ abstract class RootToggleModule {
             @ApplicationContext context: Context,
             port: RootTogglePort,
             guard: Optional<SettingGuardPort>,
+            heldBack: Optional<HeldBackQuery>,
         ): ActionPlugin = RootToggleAction(
             featureId = RootToggleFeatures.TRANSPARENCY_ID,
             configs = RootToggleFeatures.TRANSPARENCY,
@@ -196,6 +205,7 @@ abstract class RootToggleModule {
             // Only indications change; the connection does not.
             signallingCost = false,
             guard = guard.orElse(null),
+            heldBack = heldBack.orElse(null),
         )
     }
 }

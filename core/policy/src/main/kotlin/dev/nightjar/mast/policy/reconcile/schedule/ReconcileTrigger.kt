@@ -48,6 +48,14 @@ enum class TriggerCause(val key: String) {
      * their own modem settings again at each radio power-on, so the settings are checked again.
      */
     RADIO_ON("radio_on"),
+
+    /**
+     * A SIM is registered on a network again after a modem restart, a SIM change or a time without
+     * service. A modem restart makes the phone process load the SIM and its settings again, and the
+     * pass at the restart event can come before that load. This pass checks the settings once the
+     * phone is ready, so a value that the load reset is put back then, with no timer.
+     */
+    PHONE_READY("phone_ready"),
     ;
 
     companion object {

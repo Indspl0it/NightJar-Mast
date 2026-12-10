@@ -85,7 +85,11 @@ class ImsSettingGuardPlugin internal constructor(
     private var phoneIdField: Pair<Class<*>, Field?>? = null
 
     override fun install(classLoader: ClassLoader, sink: HookSink) {
-        registerPolicy(ImsGuardPolicy::apply)
+        // One line in the phone process each time the holds change, so the lab can see that the
+        // holds of the app arrived here (after an app restart, a phone-process restart or a push).
+        registerPolicy { snapshot ->
+            if (ImsGuardPolicy.apply(snapshot)) log("holds ${ImsGuardPolicy.describe(ImsGuardPolicy.current)}")
+        }
         var hooked = 0
         val boolean = java.lang.Boolean.TYPE
         val int = Integer.TYPE

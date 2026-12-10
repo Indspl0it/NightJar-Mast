@@ -20,6 +20,7 @@ import nightjar.contract.v1.ModemBuildInfo
 import nightjar.contract.v1.ModemCrash
 import nightjar.contract.v1.NormalizedEvent
 import nightjar.contract.v1.RadioPowerChanged
+import nightjar.contract.v1.RegistrationState
 import nightjar.contract.v1.SimChanged
 import org.junit.Test
 import java.io.IOException
@@ -98,6 +99,79 @@ class ReconcileTriggerSourcesTest {
         assertThat(out).containsExactly(
             ReconcileTrigger(TriggerCause.SIM_CHANGED, SimSlot(0)),
             ReconcileTrigger(TriggerCause.SIM_CHANGED, SimSlot(1)),
+        ).inOrder()
+    }
+
+    private fun registration(sim: Int, state: RegistrationState.State, present: Boolean = true) =
+        NormalizedEvent(sim = sim, registration_state = RegistrationState(state = state, sim_present = present))
+
+    @Test
+    fun `a SIM registered again after a modem restart asks for a phone ready pass of that SIM`() {
+        val home = RegistrationState.State.STATE_REGISTERED_HOME
+        val roaming = RegistrationState.State.STATE_REGISTERED_ROAMING
+        val noService = RegistrationState.State.STATE_NO_SERVICE
+        val running = ModemCrash.ModemState.MODEM_STATE_RUNNING
+        val offline = ModemCrash.ModemState.MODEM_STATE_OFFLINE
+        val tracker = PhoneReadyTracker()
+
+        // The first state after the start gives nothing: the boot pass covers it.
+        assertThat(tracker.onEvent(registration(0, home))).isNull()
+        assertThat(tracker.onEvent(registration(1, home))).isNull()
+        // The modem restarts. The phone tracker of SIM 0 starts over with a registered state and
+        // never sends a state without service; SIM 1 sends one.
+        assertThat(tracker.onEvent(crash(offline, running))).isNull()
+        assertThat(tracker.onEvent(registration(1, noService))).isNull()
+        assertThat(tracker.onEvent(registration(0, home))).isEqualTo(ReconcileTrigger(TriggerCause.PHONE_READY, SimSlot(0)))
+        assertThat(tracker.onEvent(registration(1, roaming))).isEqualTo(ReconcileTrigger(TriggerCause.PHONE_READY, SimSlot(1)))
+        // A second registered state (a new network type) is no new readiness.
+        assertThat(tracker.onEvent(registration(0, home))).isNull()
+        // A slot that sent nothing before the restart counts as not ready after it.
+        assertThat(tracker.onEvent(registration(2, home))).isEqualTo(ReconcileTrigger(TriggerCause.PHONE_READY, SimSlot(2)))
+    }
+
+    @Test
+    fun `service lost and found, a SIM change and a radio power cycle each ask for one phone ready pass`() {
+        val home = RegistrationState.State.STATE_REGISTERED_HOME
+        val searching = RegistrationState.State.STATE_SEARCHING
+        val connected = RegistrationState.State.STATE_CONNECTED
+        val tracker = PhoneReadyTracker()
+        val ready0 = ReconcileTrigger(TriggerCause.PHONE_READY, SimSlot(0))
+        assertThat(tracker.onEvent(registration(0, home))).isNull()
+
+        assertThat(tracker.onEvent(registration(0, searching))).isNull()
+        // A connection state changes nothing.
+        assertThat(tracker.onEvent(registration(0, connected))).isNull()
+        assertThat(tracker.onEvent(registration(0, home))).isEqualTo(ready0)
+
+        assertThat(tracker.onEvent(simChanged(0))).isNull()
+        assertThat(tracker.onEvent(registration(0, home))).isEqualTo(ready0)
+
+        assertThat(tracker.onEvent(registration(0, home, present = false))).isNull()
+        assertThat(tracker.onEvent(registration(0, home))).isEqualTo(ready0)
+
+        val off = NormalizedEvent(sim = -1, radio_power_changed = RadioPowerChanged(airplane_mode = true, radio_on = false))
+        assertThat(tracker.onEvent(off)).isNull()
+        assertThat(tracker.onEvent(registration(0, home))).isEqualTo(ready0)
+        assertThat(tracker.onEvent(registration(0, home))).isNull()
+    }
+
+    @Test
+    fun `the bus source sends the phone ready pass after the modem restart pass`() = runTest {
+        val bus = FakeEventBus()
+        val out = collect(BusTriggerSource(bus).triggers())
+        bus.subscriptionCount.first { it > 0 }
+        val home = RegistrationState.State.STATE_REGISTERED_HOME
+        bus.publish(
+            listOf(
+                registration(0, home),
+                crash(ModemCrash.ModemState.MODEM_STATE_OFFLINE, ModemCrash.ModemState.MODEM_STATE_RUNNING),
+                registration(0, home),
+            ),
+        )
+        runCurrent()
+        assertThat(out).containsExactly(
+            ReconcileTrigger(TriggerCause.MODEM_RESTART),
+            ReconcileTrigger(TriggerCause.PHONE_READY, SimSlot(0)),
         ).inOrder()
     }
 

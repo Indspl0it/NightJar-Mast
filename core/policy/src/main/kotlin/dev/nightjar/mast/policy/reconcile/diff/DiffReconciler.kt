@@ -142,6 +142,15 @@ data class RunReport(
  *   again only when the action's preflight passes.
  * - A drift puts the value back. When the phone resets the same feature a second time in a row, the
  *   [DriftLedger] holds it and the reconciler stops applying it (no timer, a count only).
+ * - A drift that NightJar or a restart caused does not count towards that hold ([DriftExemption]):
+ *   the value of a transaction that was the newest one when a pass for a modem restart, a SIM load
+ *   ([TriggerCause.PHONE_READY]), a SIM change, a radio power-on, a phone update or an app start ran
+ *   ([RESET_CAUSES]), and a value that the action must change because a condition of its own
+ *   changed ([isOwnCondition]). Such a drift is put back like any other. A write of a reset pass is
+ *   exposed to the same reset, because it can land before the phone loads the SIM. A transaction stays exposed
+ *   to the restart until a [TriggerCause.PHONE_READY] pass finds its value in place, so a later reset
+ *   by the phone counts again. The exposure is kept in memory only: an app start is itself a reset
+ *   cause, so it needs no store.
  * - A feature that the [DriftLedger] holds is not applied again until the user changes it. A change
  *   of the user ends the hold at once and applies.
  * - A current value that cannot be read does not stop a change: the runtime applies it without an
@@ -174,6 +183,7 @@ class DiffReconciler @Inject constructor(
     private val userChanges: UserChangeLedger = UserChangeLedger(),
     private val isHookDependent: (ActionPlugin) -> Boolean = { false },
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val isOwnCondition: suspend (action: ActionPlugin, target: Target) -> Boolean = { _, _ -> false },
 ) : ReconcileRunner {
     private val actions: List<ActionPlugin> = usable(actions)
     private val servedFeatures: Set<String> = this.actions.mapTo(HashSet()) { it.featureId }
@@ -181,6 +191,16 @@ class DiffReconciler @Inject constructor(
     private val unhandledBySim = ConcurrentHashMap<SimSlot, List<String>>()
     private val seq = WallSeq(WallSeq.DRIFT_OFFSET)
     private val refusals = RefusalMemo()
+
+    /**
+     * For each SIM, the journal transactions whose values a reset may have changed: the newest
+     * transaction of each action when a pass with a [RESET_CAUSES] cause ran. The scheduler runs one
+     * pass at a time per SIM, so each entry has one writer; the map is concurrent for the SIMs.
+     */
+    private val resetExposed = ConcurrentHashMap<SimSlot, Set<Long>>()
+
+    /** The drift that was logged last as not counted, by feature and SIM: one log line per transaction. */
+    private val loggedExempt = ConcurrentHashMap<DriftKey, Long>()
 
     /**
      * The features that wait for a cause to clear, with the cause. The app shows it on the feature
@@ -250,6 +270,8 @@ class DiffReconciler @Inject constructor(
         ledger.load()
         val desired = desiredFor(sim)
         val journalView = journalView(sim)
+        val resetPass = causes.any { it in RESET_CAUSES }
+        val exposed = exposeToReset(sim, journalView, resetPass)
         val observed = ArrayList<String>()
         val executed = LinkedHashMap<String, ExecutionResult>()
         val skipped = LinkedHashMap<String, SkipReason>()
@@ -272,7 +294,7 @@ class DiffReconciler @Inject constructor(
             val canonical = entry?.let { encode(action, it) }
             val record = journalView.newest[id]
             if (record != null && actual.known) {
-                drift(record, target, actual, canonical, causes)?.let { drifts += it }
+                drift(action, record, target, actual, canonical, causes, exposed)?.let { drifts += it }
             }
             val reason = decide(action, target, actual, entry, canonical, paused, causes, journalView, executed, fresh)
             if (reason != null) skipped[id] = reason
@@ -284,6 +306,10 @@ class DiffReconciler @Inject constructor(
                 refusals.reasonOf(action.featureId, sim)?.let { unavailable[id] = it }
             }
         }
+        // A write of a reset pass can land before the phone has loaded the SIM again, and the load
+        // can reset it once more: its transaction is exposed to the same reset.
+        if (resetPass && executed.isNotEmpty()) exposeNewWrites(sim, journalView, exposed)
+        resetExposed[sim] = exposed.toSet()
         userChanges.endPass(sim, passStart)
         setCallHeld(sim, callSkips)
         reportHolds()
@@ -566,13 +592,51 @@ class DiffReconciler @Inject constructor(
         NjLog.i(POLICY_TAG, "$verb ${action.featureId} sim=${sim.index}: $old to $canonical via ${mechanism ?: "unknown"} result=$text")
     }
 
-    /** Checks one action for drift. Returns the event when the drift is new or still there. */
+    /**
+     * The transactions of [sim] that a reset may have changed, for this pass. A pass with a
+     * [RESET_CAUSES] cause exposes the newest transaction of every action. Otherwise the transactions
+     * exposed before stay exposed while they are still the newest; a newer transaction replaces one,
+     * so the set stays as small as the action list. A journal that cannot be read keeps the set.
+     */
+    private fun exposeToReset(sim: SimSlot, view: JournalView, resetPass: Boolean): MutableSet<Long> {
+        val before = resetExposed[sim].orEmpty()
+        if (!view.read) return before.toHashSet()
+        val newest = view.newest.values.mapTo(HashSet()) { it.txnId.value }
+        if (resetPass) return newest
+        newest.retainAll(before)
+        return newest
+    }
+
+    /**
+     * Adds to [exposed] the transactions that this reset pass wrote: the newest transactions of
+     * [sim] now that were not the newest ones in [before], the view at the start of the pass.
+     */
+    private suspend fun exposeNewWrites(sim: SimSlot, before: JournalView, exposed: MutableSet<Long>) {
+        val after = journalView(sim)
+        if (!after.read) return
+        val old = before.newest.values.mapTo(HashSet()) { it.txnId.value }
+        for (record in after.newest.values) {
+            if (record.txnId.value !in old) exposed += record.txnId.value
+        }
+    }
+
+    /**
+     * Checks one action for drift. Returns the event when the drift is new or still there.
+     *
+     * A drift of a transaction in [exposed] (a reset came after it), or one that the action must make
+     * itself because its own condition changed, is reported and put back, but it is not counted in
+     * the [DriftLedger]. A [TriggerCause.PHONE_READY] pass that finds the value of an exposed
+     * transaction in place ends its exposure: the reset is over and the value survived it.
+     */
+    @Suppress("LongParameterList")
     private suspend fun drift(
+        action: ActionPlugin,
         record: JournalRecord,
         target: Target,
         actual: ActualState,
         canonical: String?,
         causes: Set<TriggerCause>,
+        exposed: MutableSet<Long>,
     ): DriftEvent? {
         val (expected, expectedAbsent) = when (record.state) {
             JournalState.COMMITTED -> (record.newValue ?: return null) to false
@@ -580,10 +644,12 @@ class DiffReconciler @Inject constructor(
             else -> return null
         }
         val matches = if (expectedAbsent) actual.absent else actual.value == expected
-        if (matches) return null
+        if (matches) {
+            if (TriggerCause.PHONE_READY in causes) exposed.remove(record.txnId.value)
+            return null
+        }
         // A value that is already the desired one is not a drift to act on.
         if (canonical != null && actual.value == canonical) return null
-        val count = ledger.recordDrift(target.featureId, target.sim, record.txnId, clock.wallMs())
         val report = DriftReport(
             target = target,
             desired = expected ?: ABSENT_TEXT,
@@ -591,7 +657,45 @@ class DiffReconciler @Inject constructor(
             cause = DriftCause.EXTERNAL_CHANGE,
             detectedMs = clock.wallMs(),
         )
+        val exemption = when {
+            record.txnId.value in exposed -> DriftExemption.RESTART
+            ownCondition(action, target) -> DriftExemption.OWN_CONDITION
+            else -> null
+        }
+        if (exemption != null) {
+            logExempt(target, record, actual, expected, exemption, causes)
+            return emitDrift(report, causes, recurrences = 0, held = false, from = record, notCounted = exemption)
+        }
+        val count = ledger.recordDrift(target.featureId, target.sim, record.txnId, clock.wallMs())
         return emitDrift(report, causes, count.recurrences, count.held, record)
+    }
+
+    /**
+     * True when the action says that its own condition explains the value. It runs like every action
+     * call (dispatcher and timeout); a check that fails or times out counts as false, so the drift
+     * counts as it did before.
+     */
+    private suspend fun ownCondition(action: ActionPlugin, target: Target): Boolean =
+        call { isOwnCondition(action, target) } ?: false
+
+    /** One log line for each transaction whose drift does not count, so the lab can see why. */
+    @Suppress("LongParameterList")
+    private fun logExempt(
+        target: Target,
+        record: JournalRecord,
+        actual: ActualState,
+        expected: String?,
+        exemption: DriftExemption,
+        causes: Set<TriggerCause>,
+    ) {
+        val key = DriftKey(target.featureId, target.sim)
+        if (loggedExempt.put(key, record.txnId.value) == record.txnId.value) return
+        val found = actual.value ?: ABSENT_TEXT
+        NjLog.i(
+            POLICY_TAG,
+            "drift ${target.featureId} sim=${target.sim.index}: ${expected ?: ABSENT_TEXT} to $found not counted: " +
+                "${exemption.key} causes=${causes.joinToString(",") { it.key }}",
+        )
     }
 
     /**
@@ -607,8 +711,9 @@ class DiffReconciler @Inject constructor(
         recurrences: Int,
         held: Boolean,
         from: JournalRecord? = null,
+        notCounted: DriftExemption? = null,
     ): DriftEvent {
-        val event = DriftEvent(report, causes, recurrences, held)
+        val event = DriftEvent(report, causes, recurrences, held, notCounted)
         driftFlow.tryEmit(event)
         if (from == null) return event
         try {
@@ -822,6 +927,21 @@ class DiffReconciler @Inject constructor(
 
         /** The journal records read per page by the drift check. */
         const val JOURNAL_PAGE: Int = 200
+
+        /**
+         * The pass causes after which the phone may have loaded its settings again, so a drift of a
+         * transaction that was the newest one at that pass is a reset, not the phone that keeps
+         * changing the value back. A modem restart covers both the restart event and the OEM pass
+         * some time after it.
+         */
+        val RESET_CAUSES: Set<TriggerCause> = setOf(
+            TriggerCause.BOOT,
+            TriggerCause.MODEM_RESTART,
+            TriggerCause.PHONE_READY,
+            TriggerCause.SIM_CHANGED,
+            TriggerCause.RADIO_ON,
+            TriggerCause.OTA,
+        )
 
         private const val DRIFT_BUFFER: Int = 64
         private const val TAG: String = "DiffReconciler"

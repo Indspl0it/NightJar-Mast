@@ -626,4 +626,115 @@ class RootToggleActionTest {
         assertThat(action.apply(planFor(action, "mode:vowifi_off_volte_if_fallback"), TxnId(1L))).isEqualTo(ApplyResult.Applied("02"))
         assertThat(port.values[wifi0]).isFalse()
     }
+
+    /** The Wi-Fi calling mode "trusted Wi-Fi only" with a switch for the trusted network and a guard. */
+    private inner class TrustedRig(heldBack: HeldBackQuery? = null) {
+        var onTrusted = false
+        val events = mutableListOf<String>()
+        val guard = RecordingGuard(events)
+        val action = RootToggleAction(
+            featureId = RootToggleFeatures.VOLTE_VOWIFI_ID,
+            configs = RootToggleFeatures.volteVowifi { !onTrusted },
+            port = port,
+            memory = volteStore,
+            capabilities = setOf(RootToggleFeatures.IMS_VOLTE, RootToggleFeatures.IMS_VOWIFI),
+            signallingCost = true,
+            guard = guard,
+            heldBack = heldBack,
+        )
+        val target: Target = Target(action.featureId, SimSlot(0))
+    }
+
+    @Test
+    fun `a value that the trusted Wi-Fi condition changed is the action's own, a reset by the phone is not`() = runTest {
+        val rig = TrustedRig()
+        port.values[wifi0] = true
+        port.values[volte0] = true
+        assertThat(rig.action.apply(planFor(rig.action, "mode:vowifi_trusted_only"), TxnId(1L))).isEqualTo(ApplyResult.Applied("03"))
+        assertThat(rig.action.ownConditionChanged(rig.target)).isFalse()
+
+        // The phone joins a trusted network: the user's own value must come back. Nothing outside changed it.
+        rig.onTrusted = true
+        assertThat(rig.action.observe(rig.target).value).isEqualTo("00")
+        assertThat(rig.action.ownConditionChanged(rig.target)).isTrue()
+        assertThat(rig.action.apply(planFor(rig.action, "mode:vowifi_trusted_only"), TxnId(2L))).isEqualTo(ApplyResult.Applied("03"))
+        assertThat(port.values[wifi0]).isTrue()
+        assertThat(rig.action.ownConditionChanged(rig.target)).isFalse()
+
+        // The phone leaves the trusted network: Wi-Fi calling must go off again. Still the action's own change.
+        rig.onTrusted = false
+        assertThat(rig.action.observe(rig.target).value).isEqualTo("00")
+        assertThat(rig.action.ownConditionChanged(rig.target)).isTrue()
+        assertThat(rig.action.apply(planFor(rig.action, "mode:vowifi_trusted_only"), TxnId(3L))).isEqualTo(ApplyResult.Applied("03"))
+        assertThat(port.values[wifi0]).isFalse()
+
+        // The phone turns Wi-Fi calling back on while the condition stays: that is a reset by the phone.
+        port.values[wifi0] = true
+        assertThat(rig.action.observe(rig.target).value).isEqualTo("00")
+        assertThat(rig.action.ownConditionChanged(rig.target)).isFalse()
+        // A configuration without a condition never calls a difference its own.
+        val plain = guardedVolte(mutableListOf(), RecordingGuard(mutableListOf()))
+        assertThat(plain.ownConditionChanged(Target(plain.featureId, SimSlot(1)))).isFalse()
+    }
+
+    @Test
+    fun `a revert while on a trusted network clears the memory and the phone hold and puts the user's value back`() = runTest {
+        val rig = TrustedRig()
+        port.values[wifi0] = true
+        port.values[volte0] = true
+        val plan = planFor(rig.action, "mode:vowifi_trusted_only")
+        rig.action.apply(plan, TxnId(1L))
+        // On a trusted network the value reads as off before any pass put the user's value back.
+        rig.onTrusted = true
+        assertThat(rig.action.observe(rig.target).value).isEqualTo("00")
+
+        val result = rig.action.revert(recordOf(rig.action, plan))
+
+        assertThat(result).isEqualTo(RevertResult.Reverted("00"))
+        assertThat(port.values[wifi0]).isTrue()
+        assertThat(volteStore.memory.entries).isEmpty()
+        assertThat(rig.guard.holds["volte_vowifi_kill@0"]).isEmpty()
+        // Off the trusted network again, the reverted feature holds nothing and reads off.
+        rig.onTrusted = false
+        assertThat(rig.action.observe(rig.target).value).isEqualTo("00")
+        assertThat(rig.guard.holds["volte_vowifi_kill@0"]).isEmpty()
+    }
+
+    @Test
+    fun `off clears a configuration that holds no values, so the phone hold ends`() = runTest {
+        val rig = TrustedRig()
+        port.values[wifi0] = true
+        port.values[volte0] = true
+        // The memory names the trusted-only mode with no saved values, as after a time on a trusted network.
+        volteStore.memory = ToggleMemory().with("volte_vowifi_kill@0", ToggleEntry(3, emptyMap()))
+        val actual = rig.action.observe(rig.target)
+        assertThat(actual.value).isEqualTo("00")
+        assertThat(rig.guard.holds["volte_vowifi_kill@0"]).isNotEmpty()
+
+        val plan = (rig.action.plan(DesiredState(rig.target, "00", "test"), actual) as PlanOutcome.Change).plan
+        assertThat(rig.action.apply(plan, TxnId(1L))).isEqualTo(ApplyResult.Applied("00"))
+
+        assertThat(volteStore.memory.entries).isEmpty()
+        assertThat(rig.guard.holds["volte_vowifi_kill@0"]).isEmpty()
+        assertThat(port.values[wifi0]).isTrue()
+    }
+
+    @Test
+    fun `a feature that the reconciler holds back holds nothing in the phone process`() = runTest {
+        var held = false
+        val rig = TrustedRig(heldBack = HeldBackQuery { featureId, sim -> held && featureId == "volte_vowifi_kill" && sim == SimSlot(0) })
+        port.values[wifi0] = true
+        port.values[volte0] = true
+        rig.action.apply(planFor(rig.action, "mode:vowifi_trusted_only"), TxnId(1L))
+        assertThat(rig.guard.holds["volte_vowifi_kill@0"]).containsExactly(HeldSetting(RootToggle.IMS_WIFI_CALLING, 0), false)
+
+        held = true
+        rig.action.observe(rig.target)
+        assertThat(rig.guard.holds["volte_vowifi_kill@0"]).isEmpty()
+
+        // Resume ends the hold: the next read holds the value again.
+        held = false
+        rig.action.observe(rig.target)
+        assertThat(rig.guard.holds["volte_vowifi_kill@0"]).containsExactly(HeldSetting(RootToggle.IMS_WIFI_CALLING, 0), false)
+    }
 }

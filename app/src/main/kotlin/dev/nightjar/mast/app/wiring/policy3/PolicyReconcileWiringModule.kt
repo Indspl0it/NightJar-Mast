@@ -4,6 +4,9 @@ import dev.nightjar.mast.enforcement.watchdog.BridgeWatchdog
 import dev.nightjar.mast.enforcement.watchdog.BridgeLinkState
 import dev.nightjar.mast.enforcement.journal.JournalStartupResolver
 import dev.nightjar.mast.enforcement.runtime.HookDependentAction
+import dev.nightjar.mast.enforcement.actions.root_toggle.HeldBackQuery
+import dev.nightjar.mast.enforcement.actions.root_toggle.OwnConditionAction
+import dev.nightjar.mast.policy.reconcile.diff.DriftKey
 import dev.nightjar.mast.policy.reconcile.diff.UserChangeLedger
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.emitAll
@@ -164,6 +167,16 @@ abstract class PolicyReconcileWiringModule {
         fun driftLedger(@ApplicationContext context: Context): DriftLedger =
             DriftLedger(FileDriftStateStore(file(context, DRIFT_FILE), Dispatchers.IO))
 
+        /**
+         * The drift holds for the toggle actions: a held-back feature holds nothing in the phone
+         * process. It reads the published holds, so it never blocks; the reconciler loads the ledger
+         * at the start of each pass, before any action is read.
+         */
+        @Provides
+        @Singleton
+        fun heldBackQuery(ledger: DriftLedger): HeldBackQuery =
+            HeldBackQuery { featureId, sim -> DriftKey(featureId, sim) in ledger.holds.value }
+
         @Provides
         @Singleton
         @PolicyHealth
@@ -212,6 +225,8 @@ abstract class PolicyReconcileWiringModule {
                 // The "not available" answer of such an action waits for its hook.
                 isHookDependent = { it is HookDependentAction },
                 dispatcher = dispatcher,
+                // A value that the action changes for its own condition (trusted Wi-Fi) is no reset by the phone.
+                isOwnCondition = { action, target -> (action as? OwnConditionAction)?.ownConditionChanged(target) == true },
             )
         }
 

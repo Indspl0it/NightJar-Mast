@@ -72,10 +72,33 @@ fun interface DesiredEncoder {
  * @property trigger what started the reconcile run that found the drift.
  * @property recurrences how often the drift of this feature came back in the last 24 hours.
  * @property held true when the reconciler stopped applying the feature because of this drift.
+ * @property notCounted why the drift does not count as a reset by the phone, or null when it counts:
+ *   [DriftExemption.RESTART] for a value that a modem restart, a SIM load or an app start reset,
+ *   [DriftExemption.OWN_CONDITION] for a value that the action itself must change because a
+ *   condition that it follows changed. A drift that does not count is put back like any other, but
+ *   it never moves the [DriftLedger] towards a hold.
  */
 data class DriftEvent(
     val report: DriftReport,
     val trigger: Set<TriggerCause>,
     val recurrences: Int,
     val held: Boolean,
+    val notCounted: DriftExemption? = null,
 )
+
+/** Why a drift does not count as a reset by the phone. [key] is the stable lower-case key for logs. */
+enum class DriftExemption(val key: String) {
+    /**
+     * A modem restart, a SIM load, a radio power-on, a phone update or an app start came after the
+     * transaction whose value drifted. The phone loads its settings again at such an event, so a
+     * changed value is the reset of that event, not the phone that keeps changing the value back.
+     */
+    RESTART("restart"),
+
+    /**
+     * The action follows a condition of its own (for example "Wi-Fi calling off while not on a
+     * trusted Wi-Fi network"), and the condition changed since its last transaction. The action must
+     * change the setting itself; nothing outside NightJar changed it.
+     */
+    OWN_CONDITION("own_condition"),
+}

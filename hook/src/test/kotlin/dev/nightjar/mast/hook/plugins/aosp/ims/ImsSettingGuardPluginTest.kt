@@ -130,7 +130,28 @@ class ImsSettingGuardPluginTest {
         h.backend.invoke(entryWfc, phone, arrayOf(10 + 0, on)) { _ -> wfc(manager, on) }
     }
 
-    private fun nextLog(): String? = logs.poll(2, TimeUnit.SECONDS)
+    /** The next line about a write. The lines about a change of the holds have their own test. */
+    private fun nextLog(): String? {
+        while (true) {
+            val line = logs.poll(2, TimeUnit.SECONDS) ?: return null
+            if (!line.startsWith("holds ")) return line
+        }
+    }
+
+    @Test
+    fun eachChangeOfTheHoldsIsLoggedOnceInThePhoneProcess() {
+        start()
+        holdWifiCallingOff()
+        // The same holds again (a push of another hook, an app restart) log nothing.
+        holdWifiCallingOff()
+        policy(2)
+
+        val lines = logs.toList()
+        assertThat(lines).containsExactly(
+            "holds volte.1=0 wfc.0=0 wfc.1=0 writers=0,10234",
+            "holds none writers=",
+        ).inOrder()
+    }
 
     @After
     fun clearPolicy() {

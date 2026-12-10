@@ -557,13 +557,16 @@ class DiffReconcilerTest {
         s.reconciler.reconcile(sim0, causes)
         block.setValue(target, "00")
 
-        val report = s.reconciler.reconcile(sim0, setOf(TriggerCause.OTA))
+        // A trigger that is not a reset: the drift is an outside change and counts. A reset cause
+        // (an update, a modem restart) has its own tests below.
+        val report = s.reconciler.reconcile(sim0, setOf(TriggerCause.TRIGGER))
         val drift = report.drifts.single()
         assertThat(drift.report.cause).isEqualTo(DriftCause.EXTERNAL_CHANGE)
         assertThat(drift.report.desired).isEqualTo("01")
         assertThat(drift.report.actual.value).isEqualTo("00")
-        assertThat(drift.trigger).containsExactly(TriggerCause.OTA)
+        assertThat(drift.trigger).containsExactly(TriggerCause.TRIGGER)
         assertThat(drift.recurrences).isEqualTo(1)
+        assertThat(drift.notCounted).isNull()
         assertThat(report.executed).containsKey(block.meta.id)
         // The drift is an info enforcement event of phase drift, for the transaction whose value
         // changed. No generic drift event goes to the bus.
@@ -1169,5 +1172,138 @@ class DiffReconcilerTest {
         // A feature that the phone cannot do is unsupported: the change is not failed.
         assertThat(UserPassOutcomes.classify(first)).isEqualTo(PassOutcome.APPLIED)
         assertThat(UserPassOutcomes.classify(second)).isEqualTo(PassOutcome.APPLIED)
+    }
+
+    /**
+     * The sequence seen on a phone: Block 2G applied, NightJar restarts the modem, the OEM pass
+     * after the restart finds the stock value, the value goes back, the next modem restart resets it
+     * at once. Both resets come from restarts, so the feature must not be held.
+     */
+    @Test
+    fun `two resets by modem restarts put the value back and hold nothing`() = runTest {
+        val lines = mutableListOf<String>()
+        val saved = NjLog.sink
+        NjLog.sink = NjLog.Sink { _, tag, message -> lines += "$tag $message" }
+        try {
+            val block = action("block_2g")
+            val target = Target("block_2g", sim0)
+            block.setValue(target, "00")
+            val s = setup(listOf(block))
+            s.want("block_2g", "on")
+            s.reconciler.reconcile(sim0, setOf(TriggerCause.DESIRED_STATE_CHANGED))
+
+            // The pass at the restart event: the phone has not loaded the SIM yet, the value still reads applied.
+            wallMs += 2_000
+            assertThat(s.reconciler.reconcile(sim0, setOf(TriggerCause.MODEM_RESTART)).drifts).isEmpty()
+            // The SIM load put the stock value back; the OEM pass after the restart finds it.
+            wallMs += 90_000
+            block.setValue(target, "00")
+            val first = s.reconciler.reconcile(sim0, setOf(TriggerCause.MODEM_RESTART))
+            // The next modem restart resets the value that was put back, and its pass finds it at once.
+            wallMs += 180_000
+            block.setValue(target, "00")
+            val second = s.reconciler.reconcile(sim0, setOf(TriggerCause.MODEM_RESTART))
+
+            for (report in listOf(first, second)) {
+                val drift = report.drifts.single()
+                assertThat(drift.notCounted).isEqualTo(DriftExemption.RESTART)
+                assertThat(drift.held).isFalse()
+                assertThat(drift.recurrences).isEqualTo(0)
+                assertThat(report.executed).containsKey(block.meta.id)
+                assertThat(report.skipped).isEmpty()
+            }
+            assertThat(s.ledger.isHeld("block_2g", sim0)).isFalse()
+            assertThat(block.valueOf(target).value).isEqualTo("01")
+            // The drift still goes to the bus as context for the analyzers.
+            val busDrifts = s.bus.publishedEvents.mapNotNull { it.enforcement_event }
+                .filter { it.phase == EnforcementEvent.Phase.PHASE_DRIFT }
+            assertThat(busDrifts).hasSize(2)
+            // One line for each transaction tells the lab why the drift did not count.
+            val notCounted = lines.filter { it.startsWith("NjPolicy drift block_2g sim=0: 01 to 00 not counted: restart") }
+            assertThat(notCounted).hasSize(2)
+        } finally {
+            NjLog.sink = saved
+        }
+    }
+
+    @Test
+    fun `a value put back by a restart pass and reset by the SIM load does not count`() = runTest {
+        val block = action("block_2g")
+        val target = Target("block_2g", sim0)
+        block.setValue(target, "00")
+        val s = setup(listOf(block))
+        s.want("block_2g", "on")
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.DESIRED_STATE_CHANGED))
+
+        // The modem restart reset the value before its pass; the pass puts it back before the SIM load.
+        block.setValue(target, "00")
+        val restart = s.reconciler.reconcile(sim0, setOf(TriggerCause.MODEM_RESTART))
+        assertThat(restart.drifts.single().notCounted).isEqualTo(DriftExemption.RESTART)
+        // The SIM load resets the write of the restart pass. A pass for another cause finds it.
+        block.setValue(target, "00")
+        val later = s.reconciler.reconcile(sim0, setOf(TriggerCause.DESIRED_STATE_CHANGED))
+
+        assertThat(later.drifts.single().notCounted).isEqualTo(DriftExemption.RESTART)
+        assertThat(later.executed).containsKey(block.meta.id)
+        assertThat(s.ledger.isHeld("block_2g", sim0)).isFalse()
+    }
+
+    @Test
+    fun `once the phone is ready two resets by the phone in a row hold the feature again`() = runTest {
+        val block = action("block_2g")
+        val target = Target("block_2g", sim0)
+        block.setValue(target, "00")
+        val s = setup(listOf(block))
+        s.want("block_2g", "on")
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.DESIRED_STATE_CHANGED))
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.MODEM_RESTART))
+        // The SIM is registered again and the value survived the restart: the exposure ends.
+        assertThat(s.reconciler.reconcile(sim0, setOf(TriggerCause.PHONE_READY)).drifts).isEmpty()
+
+        block.setValue(target, "00")
+        val first = s.reconciler.reconcile(sim0, setOf(TriggerCause.TRIGGER))
+        assertThat(first.drifts.single().notCounted).isNull()
+        assertThat(first.drifts.single().held).isFalse()
+        block.setValue(target, "00")
+        val second = s.reconciler.reconcile(sim0, setOf(TriggerCause.TRIGGER))
+
+        assertThat(second.drifts.single().notCounted).isNull()
+        assertThat(second.drifts.single().held).isTrue()
+        assertThat(second.skipped).containsExactly(block.meta.id, SkipReason.DRIFT_HOLD)
+        assertThat(s.ledger.isHeld("block_2g", sim0)).isTrue()
+    }
+
+    @Test
+    fun `a value that the action changes for its own condition is put back and never held`() = runTest {
+        val wifi = action("volte_vowifi_kill")
+        val target = Target("volte_vowifi_kill", sim0)
+        wifi.setValue(target, "00")
+        val plain = setup(listOf(wifi))
+        plain.want("volte_vowifi_kill", "on")
+        // The trusted Wi-Fi state of the action changed: it says so for the drift check.
+        var conditionChanged = false
+        val reconciler = DiffReconciler(
+            setOf(wifi), plain.policy, plain.journal, encoder, plain.runtime, plain.ledger, plain.health, plain.bus,
+            clock, dispatcher = Dispatchers.Unconfined,
+            isOwnCondition = { action, _ -> conditionChanged && action.featureId == "volte_vowifi_kill" },
+        )
+        reconciler.reconcile(sim0, setOf(TriggerCause.DESIRED_STATE_CHANGED))
+
+        conditionChanged = true
+        repeat(3) {
+            wallMs += 60_000
+            wifi.setValue(target, "00")
+            val report = reconciler.reconcile(sim0, setOf(TriggerCause.TRIGGER))
+            assertThat(report.drifts.single().notCounted).isEqualTo(DriftExemption.OWN_CONDITION)
+            assertThat(report.executed).containsKey(wifi.meta.id)
+        }
+        assertThat(plain.ledger.isHeld("volte_vowifi_kill", sim0)).isFalse()
+
+        // A reset that the condition does not explain counts again.
+        conditionChanged = false
+        wifi.setValue(target, "00")
+        assertThat(reconciler.reconcile(sim0, setOf(TriggerCause.TRIGGER)).drifts.single().held).isFalse()
+        wifi.setValue(target, "00")
+        assertThat(reconciler.reconcile(sim0, setOf(TriggerCause.TRIGGER)).drifts.single().held).isTrue()
     }
 }

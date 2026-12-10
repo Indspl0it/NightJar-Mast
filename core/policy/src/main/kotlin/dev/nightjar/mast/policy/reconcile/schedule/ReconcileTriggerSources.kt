@@ -6,10 +6,11 @@ import dev.nightjar.mast.core.api.event.EventType
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.policy.merge.PolicyStateRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.mapNotNull
 import nightjar.contract.v1.ModemCrash
 import nightjar.contract.v1.NormalizedEvent
+import nightjar.contract.v1.RegistrationState
 
 /**
  * One source of reconcile requests, for example the boot signal or a bus event. No source runs on a timer. A module
@@ -40,16 +41,31 @@ class BootTriggerSource : ReconcileTriggerSource {
  *
  * A SIM change of an unknown kind still asks for a pass: an unknown change never counts as no
  * change.
+ *
+ * It also asks for a [TriggerCause.PHONE_READY] pass of a SIM when the SIM is registered on a
+ * network again after a modem restart, a SIM change or a time without service (see
+ * [PhoneReadyTracker]). Each collection keeps its own tracker.
  */
 class BusTriggerSource(private val bus: EventBus) : ReconcileTriggerSource {
     override val name: String = "bus"
 
-    override fun triggers(): Flow<ReconcileTrigger> =
-        bus.events(FILTER).mapNotNull { triggerOf(it) }
+    override fun triggers(): Flow<ReconcileTrigger> = flow {
+        val ready = PhoneReadyTracker()
+        bus.events(FILTER).collect { event ->
+            triggerOf(event)?.let { emit(it) }
+            ready.onEvent(event)?.let { emit(it) }
+        }
+    }
 
     companion object {
         private val FILTER = EventFilter(
-            types = setOf(EventType.SIM_CHANGED, EventType.MODEM_CRASH, EventType.RADIO_POWER_CHANGED, EventType.GENERIC),
+            types = setOf(
+                EventType.SIM_CHANGED,
+                EventType.MODEM_CRASH,
+                EventType.RADIO_POWER_CHANGED,
+                EventType.REGISTRATION_STATE,
+                EventType.GENERIC,
+            ),
         )
 
         /** The request for [event], or null when the event does not need a pass. */
@@ -83,5 +99,81 @@ class BusTriggerSource(private val bus: EventBus) : ReconcileTriggerSource {
             index == SimSlot.DEVICE.index -> if (deviceIsAll) null else SimSlot.DEVICE
             else -> SimSlot(index)
         }
+    }
+}
+
+/**
+ * Finds the moment when a SIM is ready again: registered on a network after it was not.
+ *
+ * - A registration event of a SIM slot with a registered state (home or roaming) after a state that
+ *   was not registered gives one [TriggerCause.PHONE_READY] request for that slot.
+ * - A modem restart or crash, a radio that goes off and a SIM change of every slot mark every slot
+ *   as not ready, also the slots that sent no registration event yet: the phone process loads each
+ *   SIM again after them, and its tracker can start over with a registered state.
+ * - A SIM change of one slot marks that slot as not ready.
+ * - The first registered state of a slot after the start, with no restart or change before it, gives
+ *   no request: the boot pass checks every SIM at the start.
+ * - Connection states (connected, idle, disconnected) and an unspecified state change nothing.
+ *
+ * It keeps no time and no timer: each request comes from one event. It is not safe for concurrent
+ * calls; [BusTriggerSource] calls it from one collector.
+ */
+class PhoneReadyTracker {
+    /** The ready state of each slot that sent an event: true registered, false not registered. */
+    private val ready = HashMap<Int, Boolean>()
+
+    /** True after a restart or a change of every slot: a slot with no state yet counts as not ready. */
+    private var unseenNotReady = false
+
+    /** The request that [event] gives, or null. */
+    fun onEvent(event: NormalizedEvent): ReconcileTrigger? {
+        event.modem_crash?.let {
+            allNotReady()
+            return null
+        }
+        event.radio_power_changed?.let { power ->
+            if (!power.radio_on || power.airplane_mode) allNotReady()
+            return null
+        }
+        event.sim_changed?.let {
+            if (event.sim < 0) allNotReady() else ready[event.sim] = false
+            return null
+        }
+        val registration = event.registration_state ?: return null
+        val slot = event.sim
+        if (slot < 0) return null
+        return when {
+            !registration.sim_present || registration.state in NOT_REGISTERED -> {
+                ready[slot] = false
+                null
+            }
+            registration.state in REGISTERED -> {
+                val before = ready[slot] ?: !unseenNotReady
+                ready[slot] = true
+                if (before) null else ReconcileTrigger(TriggerCause.PHONE_READY, SimSlot(slot))
+            }
+            else -> null
+        }
+    }
+
+    private fun allNotReady() {
+        for (slot in ready.keys) ready[slot] = false
+        unseenNotReady = true
+    }
+
+    private companion object {
+        val REGISTERED: Set<RegistrationState.State> = setOf(
+            RegistrationState.State.STATE_REGISTERED_HOME,
+            RegistrationState.State.STATE_REGISTERED_ROAMING,
+        )
+
+        val NOT_REGISTERED: Set<RegistrationState.State> = setOf(
+            RegistrationState.State.STATE_SEARCHING,
+            RegistrationState.State.STATE_DENIED,
+            RegistrationState.State.STATE_LIMITED_SERVICE,
+            RegistrationState.State.STATE_EMERGENCY_ONLY,
+            RegistrationState.State.STATE_NO_SERVICE,
+            RegistrationState.State.STATE_DEREGISTERED,
+        )
     }
 }

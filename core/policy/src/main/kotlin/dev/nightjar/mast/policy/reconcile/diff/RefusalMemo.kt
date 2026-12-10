@@ -89,6 +89,7 @@ private val AVAILABILITY_EVENTS: Set<TriggerCause> = setOf(
     TriggerCause.MODEM_RESTART,
     TriggerCause.OTA,
     TriggerCause.RADIO_ON,
+    TriggerCause.PHONE_READY,
     TriggerCause.USER,
 )
 

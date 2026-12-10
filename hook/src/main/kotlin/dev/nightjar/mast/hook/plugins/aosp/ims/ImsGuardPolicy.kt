@@ -95,8 +95,23 @@ object ImsGuardPolicy {
         return ImsHolds(held, writers)
     }
 
-    /** Sets [current] from [snapshot]. */
-    fun apply(snapshot: PolicySnapshot) {
-        current = holdsOf(snapshot)
+    /** Sets [current] from [snapshot]. Returns true when the holds changed. */
+    fun apply(snapshot: PolicySnapshot): Boolean {
+        val next = holdsOf(snapshot)
+        if (next == current) return false
+        current = next
+        return true
+    }
+
+    /**
+     * One log text for [holds]: each held setting as `<setting>.<slot>=<0|1>`, sorted, and the writer
+     * uids. Setting codes and uids only, never an identifier. `none` when nothing is held.
+     */
+    fun describe(holds: ImsHolds): String {
+        val settings = holds.held.entries
+            .map { (key, value) -> "${key.first.wire}.${key.second}=${if (value) ON else OFF}" }
+            .sorted()
+        val text = if (settings.isEmpty()) "none" else settings.joinToString(" ")
+        return "$text writers=${holds.writerUids.sorted().joinToString(",")}"
     }
 }

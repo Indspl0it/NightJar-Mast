@@ -12,6 +12,7 @@ import dev.nightjar.mast.core.api.action.RevertResult
 import dev.nightjar.mast.core.api.action.Target
 import dev.nightjar.mast.core.api.action.VerifyResult
 import dev.nightjar.mast.core.api.model.entity.JournalRecord
+import dev.nightjar.mast.core.api.model.policy.JournalState
 import dev.nightjar.mast.dal.api.capability.CapabilityId
 import dev.nightjar.mast.dal.api.plugin.CORE_API_LEVEL
 import dev.nightjar.mast.dal.api.plugin.PluginMeta
@@ -134,6 +135,13 @@ fun interface TwoGBlocked {
  *   write (and is released before a revert writes the old values back), and every observe puts it
  *   back in place, for example after a reboot or an app restart. Null: nothing is held, and a
  *   change by the phone shows as drift.
+ * @param heldBack Tells whether the reconciler holds the feature back (the phone kept changing it
+ *   back). While it does, the action holds nothing in the phone process, so the setting is free for
+ *   the user and the phone, as the screen says. Null: never held back.
+ *
+ * A configuration with a condition ([ToggleConfig.onlyWhen]) changes its settings when the
+ * condition changes: the reconciler asks [ownConditionChanged] before it counts that as a reset by
+ * the phone.
  */
 @Suppress("LongParameterList")
 class RootToggleAction(
@@ -145,7 +153,8 @@ class RootToggleAction(
     override val signallingCost: Boolean,
     private val twoG: TwoGBlocked? = null,
     private val guard: SettingGuardPort? = null,
-) : ActionPlugin {
+    private val heldBack: HeldBackQuery? = null,
+) : ActionPlugin, OwnConditionAction {
     init {
         require(configs.isNotEmpty() && configs.size <= ToggleEntry.MAX_CONFIG) { "Not a valid configuration list." }
     }
@@ -174,9 +183,39 @@ class RootToggleAction(
         val place = placeOf(target.sim) ?: return ActualState.unknown(target)
         return mutex.withLock {
             val stored = memory.load() ?: ToggleMemory()
-            hold(place, heldOf(stored.entry(place.key).config, place))
-            val value = valueOf(stored.entry(place.key), place) ?: return@withLock ActualState.unknown(target)
+            val entry = stored.entry(place.key)
+            // A feature that the reconciler holds back enforces nothing now: its settings are not held.
+            val enforced = if (heldBack?.heldBack(featureId, target.sim) == true) 0 else entry.config
+            hold(place, heldOf(enforced, place))
+            val value = valueOf(entry, place) ?: return@withLock ActualState.unknown(target)
             ActualState(target, value)
+        }
+    }
+
+    /**
+     * True when the stored configuration of [target] has a condition and the current value differs
+     * from it only because that condition changed since the last change of the action:
+     * - the condition is off now (for example the phone joined a trusted Wi-Fi network) and the
+     *   memory still holds the user's own values, which the action must put back;
+     * - the condition is on again and the memory holds no values (the action put them back while the
+     *   condition was off), and a setting is not at its wanted value, which the action must set.
+     *
+     * A setting that the phone changed while the condition stayed on, with the user's values in the
+     * memory, is not explained by the condition: that is a reset by the phone. It reads a snapshot
+     * of the memory and the settings without the action lock, so no I/O runs under a lock; the
+     * reconciler calls it after [observe] in the same pass.
+     */
+    override suspend fun ownConditionChanged(target: Target): Boolean {
+        if (target.featureId != featureId) return false
+        val place = placeOf(target.sim) ?: return false
+        val entry = (memory.load() ?: return false).entry(place.key)
+        val chosen = configs.getOrNull(entry.config - 1)?.takeIf { it.onlyWhen != null } ?: return false
+        val now = chosen.wantedNow()
+        if (now.isEmpty()) return entry.held.isNotEmpty()
+        if (entry.held.isNotEmpty()) return false
+        return now.any { (toggle, wanted) ->
+            val read = port.read(toggle, place.slotFor(toggle))
+            read != null && read != wanted
         }
     }
 
@@ -184,9 +223,11 @@ class RootToggleAction(
         if (desired.target.featureId != featureId || configOf(desired.value) == null) return PlanOutcome.Unknown
         if (!actual.known || actual.absent) return PlanOutcome.Unknown
         if (desired.value == actual.value) {
-            // Off while values are still held (a setting changed by someone else): put them back.
+            // Off while the memory still names a configuration or holds values (a setting changed by
+            // someone else, or a condition that set nothing): clear it, so the values go back and the
+            // phone-process guard holds nothing for a feature that is off.
             val leftover = desired.value == OFF && placeOf(desired.target.sim)?.let { place ->
-                memory.load()?.entry(place.key)?.held?.isNotEmpty()
+                memory.load()?.entry(place.key)?.let { it.config != 0 || it.held.isNotEmpty() }
             } == true
             if (!leftover) return PlanOutcome.NoChange
         }
@@ -272,11 +313,23 @@ class RootToggleAction(
                     ?: return@withLock RevertResult.NothingToRevert("The action memory cannot be read, so no earlier values are known.")
                 // Settings that cannot be read do not stop the revert.
                 val target = Target(featureId, sim)
-                val current = valueOf(stored.entry(place.key), place)
+                val entry = stored.entry(place.key)
+                val current = valueOf(entry, place)
                     ?.let { ActualState(target, it) } ?: ActualState.unknown(target)
-                revertPrecheck(record, current)?.let { return@withLock it }
+                // The value can already read as the old one while the memory still names the
+                // configuration: a setting that someone else changed, or a condition that set nothing
+                // now (on a trusted Wi-Fi network). The precheck would stop there and leave the
+                // memory and the phone-process hold in place, so the action would keep holding a
+                // setting of a feature that is off. The move to the old configuration clears both
+                // and puts the user's own values back.
+                val precheck = revertPrecheck(record, current)
+                val leftover = record.state != JournalState.ABORTED && record.state != JournalState.REVERTED &&
+                    current.value == backValue && (entry.config != back || (back == 0 && entry.held.isNotEmpty()))
+                if (precheck != null && !leftover) return@withLock precheck
                 when (val step = transition(stored, place, back)) {
-                    is Step.Done -> RevertResult.Reverted(step.readBack)
+                    // A clean-up that wrote no setting keeps the answer of the precheck: nothing to revert.
+                    is Step.Done ->
+                        if (precheck is RevertResult.NothingToRevert && !step.wrote) precheck else RevertResult.Reverted(step.readBack)
                     is Step.NotWritten -> RevertResult.Failed(step.detail)
                     is Step.Uncertain -> RevertResult.Uncertain(step.detail)
                     is Step.Refused -> RevertResult.Refused(step.reason, step.detail)
@@ -334,7 +387,7 @@ class RootToggleAction(
     }
 
     private sealed interface Step {
-        data class Done(val readBack: String, val saved: Boolean, val oldUnknown: Boolean = false) : Step
+        data class Done(val readBack: String, val saved: Boolean, val oldUnknown: Boolean = false, val wrote: Boolean = true) : Step
         data class NotWritten(val detail: String) : Step
         data class Uncertain(val detail: String) : Step
         data class Refused(val reason: RefuseReason, val detail: String) : Step
@@ -398,7 +451,7 @@ class RootToggleAction(
         val kept = memory.save(final)
         val readBack = valueOf((if (kept) final else ahead).entry(place.key), place)
             ?: return Step.Uncertain("The settings cannot be read back.")
-        return Step.Done(readBack, kept, oldUnknown)
+        return Step.Done(readBack, kept, oldUnknown, wrote = writes.isNotEmpty())
     }
 
     companion object {
