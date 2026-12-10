@@ -388,8 +388,8 @@ private fun TotalsBlock(totals: ReplayTotals, source: ReplaySource, zone: ZoneId
                     } else {
                         stringResource(
                             R.string.research_replay_range_custom,
-                            ResearchFormat.weekdayAndClock(from, zone),
-                            ResearchFormat.weekdayAndClock(to, zone),
+                            ResearchFormat.dayAndClock(from, zone),
+                            ResearchFormat.dayAndClock(to, zone),
                         )
                     },
                 ),
