@@ -6,6 +6,7 @@ import dev.nightjar.mast.core.api.model.AreaKey
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.ui.status.state.learning.LearningRules
 import dev.nightjar.mast.ui.status.state.learning.SimLearning
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -14,6 +15,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class StatusBannerSourcesTest {
     private val gps = checkNotNull(AreaKey.gps(42.605, -5.603))
 

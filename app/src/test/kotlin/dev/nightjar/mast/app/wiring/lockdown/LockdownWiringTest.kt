@@ -26,6 +26,7 @@ import dev.nightjar.mast.policy.model.PresetEntry
 import dev.nightjar.mast.policy.model.PresetSet
 import dev.nightjar.mast.policy.reconcile.schedule.SimRoster
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
@@ -35,6 +36,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class LockdownWiringTest {
     private val slot0 = SimSlot(0)
     private val slot1 = SimSlot(1)

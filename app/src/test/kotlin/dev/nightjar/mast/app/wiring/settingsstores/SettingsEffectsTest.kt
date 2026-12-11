@@ -8,6 +8,7 @@ import dev.nightjar.mast.ui.settings.home.AlertFrequencyChoice
 import dev.nightjar.mast.ui.settings.home.SettingsPreferences
 import dev.nightjar.mast.ui.settings.home.SettingsPrefs
 import dev.nightjar.mast.ui.settings.home.ThemeChoice
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -16,6 +17,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SettingsEffectsTest {
 
     private class Alerts : AlertSettingsStore {

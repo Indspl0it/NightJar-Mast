@@ -14,6 +14,7 @@ import dev.nightjar.mast.dal.api.model.ObservationConfig
 import dev.nightjar.mast.dal.api.model.ProbeContext
 import dev.nightjar.mast.dal.api.model.ProviderHealth
 import dev.nightjar.mast.dal.api.plugin.SimSlot
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +34,7 @@ import kotlin.test.assertNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class QualcommObservationProviderTest {
 
     private class FakeLink : BridgeLink {

@@ -62,7 +62,7 @@ class DownloaderApiSurfaceTest {
 
     /** The classes and the type arguments that [type] names, at any depth. */
     private fun rawTypesOf(type: Type): List<Class<*>> = when (type) {
-        is Class<*> -> if (type.isArray) rawTypesOf(type.componentType) else listOf(type)
+        is Class<*> -> if (type.isArray) type.componentType?.let { rawTypesOf(it) }.orEmpty() else listOf(type)
         is ParameterizedType -> rawTypesOf(type.rawType) + type.actualTypeArguments.flatMap { rawTypesOf(it) }
         is WildcardType -> (type.upperBounds + type.lowerBounds).flatMap { rawTypesOf(it) }
         is GenericArrayType -> rawTypesOf(type.genericComponentType)
@@ -80,15 +80,15 @@ class DownloaderApiSurfaceTest {
     /** Every class of the downloader's main code, without the test classes. */
     private fun mainClasses(): List<Class<*>> {
         val loader = javaClass.classLoader
-        val testRoot = javaClass.protectionDomain.codeSource?.location
+        val testRoot = javaClass.protectionDomain?.codeSource?.location
         val names = LinkedHashSet<String>()
-        for (url in loader.getResources(PACKAGE_PATH).toList()) {
+        for (url in loader?.getResources(PACKAGE_PATH)?.toList().orEmpty()) {
             if (url == null || sameRoot(url, testRoot)) continue
             names += classNamesAt(url)
         }
         return names.mapNotNull { name ->
             runCatching { Class.forName(name, false, loader) }.getOrNull()
-        }.filter { it.protectionDomain.codeSource?.location != testRoot }
+        }.filter { it.protectionDomain?.codeSource?.location != testRoot }
     }
 
     private fun sameRoot(url: URL, testRoot: URL?): Boolean =

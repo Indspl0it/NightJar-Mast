@@ -20,6 +20,7 @@ import dev.nightjar.mast.dal.api.provider.extra.HookState
 import dev.nightjar.mast.dal.registry.capability.CapabilityRegistry
 import dev.nightjar.mast.dal.registry.capability.MergeInputs
 import dev.nightjar.mast.dal.registry.capability.ProviderKind
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,6 +36,7 @@ import nightjar.contract.v1.PipelineHealth
 import nightjar.contract.v1.Source
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class OemExtensionRunnerTest {
     private val cap = CapabilityId("oem.fakebs.blocked_event")
     private val view = DeviceProfileView(profileId = "test-profile", manufacturer = "TestMaker", model = "TEST-1", device = "test", sdkInt = 35)

@@ -91,17 +91,17 @@ class HookTimingTest {
                 release.await(10, TimeUnit.SECONDS)
             }
             assertThat(started.await(5, TimeUnit.SECONDS)).isTrue()
-            repeat(BackgroundRunner.DEFAULT_QUEUE_CAPACITY) { assertThat(sink!!.background {}).isTrue() }
+            repeat(BackgroundRunner.DEFAULT_QUEUE_CAPACITY) { assertThat(sink.background {}).isTrue() }
 
             val begin = System.nanoTime()
-            val accepted = sink!!.background {}
+            val accepted = sink.background {}
             val elapsed = System.nanoTime() - begin
 
             assertThat(accepted).isFalse()
             assertThat(elapsed).isLessThan(TimeUnit.MILLISECONDS.toNanos(50))
             assertThat(h.runtime.stateOf("bg_full")!!.droppedBackgroundCount).isEqualTo(1)
 
-            repeat(4) { assertThat(sink!!.background {}).isFalse() }
+            repeat(4) { assertThat(sink.background {}).isFalse() }
 
             assertThat(h.runtime.stateOf("bg_full")!!.droppedBackgroundCount).isEqualTo(5)
             assertThat(h.reporter.of<HookReport.BackgroundDropped>().map { it.dropped })
@@ -133,8 +133,8 @@ class HookTimingTest {
         }
         assertThat(started.await(5, TimeUnit.SECONDS)).isTrue()
         val done = CountDownLatch(1)
-        sink!!.background { ranLate.set(true) }
-        sink!!.background { done.countDown() }
+        sink.background { ranLate.set(true) }
+        sink.background { done.countDown() }
 
         h.runtime.switches.setAllOff(true)
         release.countDown()

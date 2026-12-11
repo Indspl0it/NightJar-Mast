@@ -188,7 +188,8 @@ class ConventionPluginsTest {
             .file("core/store/src/main/kotlin/dev/nightjar/mast/store/Old.kt", deprecatedCall("dev.nightjar.mast.store"))
         val tasks = arrayOf(":core:context:compileKotlin", ":core:store:compileDebugKotlin")
 
-        val local = sample.build(*tasks)
+        // A CI runner sets CI=true for every process; the local case needs it off.
+        val local = sample.build(*tasks, environment = mapOf("CI" to "false"))
         tasks.forEach { assertThat(local.task(it)?.outcome).isEqualTo(TaskOutcome.SUCCESS) }
 
         val byProperty = sample.buildAndFail(*tasks, "--continue", "-P${ModuleRules.CI_PROPERTY}=true")

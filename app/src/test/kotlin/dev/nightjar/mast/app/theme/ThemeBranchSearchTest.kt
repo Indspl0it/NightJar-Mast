@@ -63,7 +63,7 @@ class ThemeBranchSearchTest {
 
     /** The repository root: the nearest folder above the working folder with the settings script. */
     private fun repositoryRoot(): File {
-        var dir: File? = File(System.getProperty("user.dir")).absoluteFile
+        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
         repeat(MAX_DEPTH) {
             val current = dir ?: return@repeat
             if (File(current, "settings.gradle.kts").isFile) return current

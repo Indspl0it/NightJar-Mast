@@ -38,7 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.Binds
 import dagger.Module
@@ -241,8 +241,8 @@ private fun DateRangeChip(form: ReplayForm, onRange: (Long, Long) -> Unit, zone:
     val label = if (custom) {
         stringResource(
             R.string.research_replay_range_custom,
-            ResearchFormat.day(form.fromMs ?: 0, zone),
-            ResearchFormat.day(form.toMs ?: 0, zone),
+            ResearchFormat.day(form.fromMs, zone),
+            ResearchFormat.day(form.toMs, zone),
         )
     } else {
         stringResource(R.string.research_replay_range_pick)

@@ -61,8 +61,8 @@ class DaoPolicyStateStore(
                 lockdownActive = lockdown != null,
                 lockdownEndKind = lockdown?.end?.key,
                 lockdownEndValue = when (lockdown?.end) {
-                    LockdownEnd.ONE_HOUR -> lockdown?.untilMs?.toString()
-                    LockdownEnd.HERE -> lockdown?.placeKey
+                    LockdownEnd.ONE_HOUR -> lockdown.untilMs?.toString()
+                    LockdownEnd.HERE -> lockdown.placeKey
                     LockdownEnd.UNTIL_STOPPED, null -> null
                 },
                 lockdownStartedMs = lockdown?.startedMs,

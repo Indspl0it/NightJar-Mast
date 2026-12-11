@@ -87,7 +87,7 @@ class StoreRecoveryFaultTest {
 
         // The fault: a read of the corrupt table raises SQLite's corruption error.
         val error = runCatching {
-            host.open().query("SELECT * FROM `$corruptTable`").use { while (it.moveToNext()) Unit }
+            host.open().query("SELECT * FROM `$corruptTable`").use { cursor -> while (cursor.moveToNext()) { /* read every row */ } }
         }.exceptionOrNull()
         assertThat(error).isNotNull()
         assertThat(isCorruption(checkNotNull(error))).isTrue()

@@ -3,6 +3,7 @@ package dev.nightjar.mast.backend.bridgeclient.health
 import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.backend.bridgeclient.ipc.BridgeHealth
 import dev.nightjar.mast.backend.bridgeclient.ipc.BridgeState
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -11,6 +12,7 @@ import nightjar.contract.v1.ProbeReport
 import org.junit.Test
 import java.io.IOException
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class CachingDiagProbeTest {
 
     private val report = ProbeReport(ext_build_id = "TEST.BUILD.1")

@@ -6,6 +6,7 @@ import dev.nightjar.mast.dal.api.model.EfReadResult
 import dev.nightjar.mast.dal.api.model.ElementaryFile
 import dev.nightjar.mast.dal.api.model.SimInfo
 import dev.nightjar.mast.dal.api.plugin.SimSlot
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -15,6 +16,7 @@ import nightjar.contract.v1.SimChanged.Change
 import org.junit.Test
 import kotlin.test.assertFailsWith
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AospSimProviderTest {
 
     private val hasher = TestIccidHasher()

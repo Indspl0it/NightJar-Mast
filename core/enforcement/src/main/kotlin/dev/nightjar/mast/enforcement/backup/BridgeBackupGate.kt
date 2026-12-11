@@ -57,7 +57,7 @@ class BridgeBackupGate(
             }
             if (other != null) return Checked(BackupValidity.BuildChanged(other))
             if (set.any { !BridgeManifestText.isValidItem(it) }) return Checked(BackupValidity.Incomplete(names.first()))
-            return Checked(BackupValidity.Valid(BackupSet(current, tsOf(folder).toLong(), set)))
+            return Checked(BackupValidity.Valid(BackupSet(current, tsOf(folder), set)))
         }
         val newest = newestFirst.first()
         val gap = names.firstOrNull { name -> rowOf(newest, name, folders.getValue(newest))?.verifiedMs == null }

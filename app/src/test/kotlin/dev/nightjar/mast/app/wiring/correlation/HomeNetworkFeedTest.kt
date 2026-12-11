@@ -17,6 +17,7 @@ import dev.nightjar.mast.detection.analyzers.second_sim_witness.WitnessOutcome
 import dev.nightjar.mast.detection.analyzers.second_sim_witness.WitnessRule
 import dev.nightjar.mast.detection.analyzers.second_sim_witness.WitnessRules
 import dev.nightjar.mast.detection.analyzers.second_sim_witness.WitnessStrings
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +36,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** The home network feed. Synthetic networks 001-01 and 001-02 only. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class HomeNetworkFeedTest {
     private val sim0 = SimSlot(0)
     private val sim1 = SimSlot(1)

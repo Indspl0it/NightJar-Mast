@@ -9,6 +9,7 @@ import dev.nightjar.mast.research.masks.data.LogCodeRange
 import dev.nightjar.mast.research.masks.data.MaskTrialResult
 import dev.nightjar.mast.research.masks.data.SsidRange
 import dev.nightjar.mast.store.api.ModemRateRow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import nightjar.contract.v1.MaskSet
@@ -19,6 +20,7 @@ import dev.nightjar.mast.dal.registry.profile.LogCodeRange as ProfileLogCodeRang
 import dev.nightjar.mast.dal.registry.profile.ProfileMaskSets as DeviceMaskSets
 import dev.nightjar.mast.dal.registry.profile.SsidRange as ProfileSsidRange
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class MaskAdaptersTest {
 
     @get:Rule

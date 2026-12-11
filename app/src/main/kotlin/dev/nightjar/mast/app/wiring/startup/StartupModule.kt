@@ -159,9 +159,9 @@ object AppStartupFactory {
         val entry = EntryPointAccessors.fromApplication(application, AppStartEntryPoint::class.java)
         return AppStartup(
             earlySteps = listOf(
-                AppStartup.CONTEXT_BUS_STEP to {
+                // A function with a block body returns Unit; the wiring object itself is not needed.
+                AppStartup.CONTEXT_BUS_STEP to fun() {
                     entry.contextBusWiring()
-                    Unit
                 },
             ),
             tasks = { entry.appStartTasks() },

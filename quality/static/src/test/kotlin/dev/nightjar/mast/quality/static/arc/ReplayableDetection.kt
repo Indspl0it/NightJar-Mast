@@ -41,7 +41,7 @@ internal object ReplayableDetection {
     private val ANDROID_PLUGIN = Regex("""libs\.plugins\.nightjar\.android\.|com\.android\.(application|library)""")
     private val ANDROID_LIBRARY = Regex("""libs\.plugins\.nightjar\.android\.library\b|com\.android\.library""")
     private val CLI_IN_LOCAL_TESTS =
-        Regex("""getByName\(\s*"test"\s*\)\s*\{[^}]*java\.srcDir\(\s*"src/cli/kotlin"\s*\)""")
+        Regex("""getByName\(\s*"test"\s*\)\s*\{[^}]*kotlin\.directories\.add\(\s*"src/cli/kotlin"\s*\)""")
 
     data class Result(val findings: List<StructureFinding>, val staleAdapters: List<String>)
 
@@ -113,7 +113,7 @@ internal object ReplayableDetection {
                 StructureFinding(
                     REPLAY_BUILD,
                     "applies an Android plug-in and does not run its command line on the JVM test class path " +
-                        "(java.srcDir(\"src/cli/kotlin\") in the test source set). The replay must run on a plain JVM",
+                        "(kotlin.directories.add(\"src/cli/kotlin\") in the test source set). The replay must run on a plain JVM",
                 ),
             )
             else -> listOf(StructureFinding(REPLAY_BUILD, "applies no JVM plug-in (nightjar.jvm.application)"))

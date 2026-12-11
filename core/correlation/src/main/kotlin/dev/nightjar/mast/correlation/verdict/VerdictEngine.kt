@@ -320,7 +320,7 @@ public class VerdictTracker {
         val previous = held
         val replace = previous == null ||
             replaces(result.verdict, result.verdictBeforeGates, previous.verdict, previous.verdictBeforeGates)
-        if (!replace && previous != null) return previous
+        if (!replace) return previous
         // The verdict before gates is never lower than the verdict itself.
         val kept = if (result.verdictBeforeGates.code < result.verdict.code) {
             result.copy(verdictBeforeGates = result.verdict)

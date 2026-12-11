@@ -12,6 +12,7 @@ import dev.nightjar.mast.enforcement.backup.BackupPartitionList
 import dev.nightjar.mast.enforcement.backup.BackupValidity
 import dev.nightjar.mast.ui.protect.rules.modem.ModemBackupFailure
 import dev.nightjar.mast.ui.protect.rules.modem.ModemBackupRun
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.TestScope
@@ -24,6 +25,7 @@ import nightjar.contract.v1.NormalizedEvent
 import org.junit.Test
 import java.io.ByteArrayOutputStream
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ModemBackupRunnerTest {
     private val names = listOf("modemst1", "modemst2", "fsg")
 

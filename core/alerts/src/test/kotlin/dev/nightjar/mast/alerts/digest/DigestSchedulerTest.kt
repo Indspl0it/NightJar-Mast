@@ -7,6 +7,7 @@ import dev.nightjar.mast.core.api.model.detection.IncidentId
 import dev.nightjar.mast.core.api.model.detection.Verdict
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -17,6 +18,7 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DigestSchedulerTest {
 
     private class FakeStore : DigestStore {

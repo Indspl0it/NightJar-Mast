@@ -7,6 +7,7 @@ import dev.nightjar.mast.store.crypto.DatabaseCorruptException
 import dev.nightjar.mast.store.crypto.StoreKeyException
 import dev.nightjar.mast.store.crypto.StoreKeyUnavailableException
 import dev.nightjar.mast.store.db.StoreHealthMonitor
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -19,6 +20,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** A store key error must never start a recovery that moves the healthy database aside. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class StoreRecoveryWatcherTest {
 
     // The watcher runs in backgroundScope. advanceUntilIdle() does not wait for background work, so

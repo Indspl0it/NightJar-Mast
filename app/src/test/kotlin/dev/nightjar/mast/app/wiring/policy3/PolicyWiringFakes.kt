@@ -25,6 +25,7 @@ import dev.nightjar.mast.dal.api.plugin.PluginMeta
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.dal.api.plugin.TxnId
 import dev.nightjar.mast.policy.merge.PolicyClock
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -97,6 +98,7 @@ internal class EmptyJournal : JournalStore {
 }
 
 /** A clock on the test scheduler, starting at [baseMs]. */
+@OptIn(ExperimentalCoroutinesApi::class)
 internal fun TestScope.testClock(baseMs: Long = BASE_MS): PolicyClock = object : PolicyClock {
     override fun wallMs(): Long = baseMs + testScheduler.currentTime
 

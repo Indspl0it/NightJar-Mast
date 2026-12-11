@@ -156,7 +156,7 @@ object GenericFallback {
         val chosen = selection.profile
         val realMatch = chosen != null &&
             !(selection.origin == ProfileSelection.Origin.MATCHED && ProfileIds.isGeneric(chosen.profile.profile))
-        if (realMatch && chosen != null) {
+        if (realMatch) {
             val id = chosen.profile.profile
             val generic = ProfileIds.isGeneric(id)
             return FallbackDecision(

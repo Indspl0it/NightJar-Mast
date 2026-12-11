@@ -8,11 +8,13 @@ import dev.nightjar.mast.bridge.module.ModuleFolders
 import dev.nightjar.mast.bridge.module.ModuleVersion
 import dev.nightjar.mast.dal.api.capability.InstallLevel
 import dev.nightjar.mast.hook.host.HookProcessInfo
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class InstallFactsTest {
     private fun process(name: String, hooks: List<String>) = HookProcessInfo(
         uid = 1001,

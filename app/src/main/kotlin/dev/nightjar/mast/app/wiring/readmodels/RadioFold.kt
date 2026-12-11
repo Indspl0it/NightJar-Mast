@@ -152,7 +152,7 @@ class RadioFold {
                     netType = servingType,
                     band = serving.cell?.band?.ifBlank { null },
                     arfcn = serving.cell?.arfcn?.takeIf { it >= 0 },
-                    bandwidthKhz = serving.bandwidth_khz?.toInt()?.takeIf { it > 0 },
+                    bandwidthKhz = serving.bandwidth_khz?.takeIf { it > 0 },
                     primary = true,
                 ),
             )

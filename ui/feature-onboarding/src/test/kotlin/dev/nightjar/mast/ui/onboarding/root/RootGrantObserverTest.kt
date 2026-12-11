@@ -6,6 +6,7 @@ import dev.nightjar.mast.ui.onboarding.check.model.DeviceCheckSource
 import dev.nightjar.mast.ui.onboarding.check.model.ProbeResult
 import dev.nightjar.mast.ui.onboarding.check.model.ProbeSnapshot
 import dev.nightjar.mast.ui.onboarding.check.model.RootState
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flow
@@ -19,6 +20,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** The recorder start request on a root grant: timing, once per grant, retries and missing inputs. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class RootGrantObserverTest {
 
     private val probe = MutableSharedFlow<ProbeSnapshot>(replay = 1)

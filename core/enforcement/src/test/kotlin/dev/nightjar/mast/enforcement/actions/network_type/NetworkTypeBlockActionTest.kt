@@ -15,9 +15,11 @@ import dev.nightjar.mast.enforcement.mechanisms.nettype.NetworkTypeBits
 import dev.nightjar.mast.enforcement.mechanisms.nettype.NetworkTypeMechanism
 import dev.nightjar.mast.enforcement.runtime.EnforcementRequest
 import dev.nightjar.mast.enforcement.runtime.TransactionOutcome
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class NetworkTypeBlockActionTest {
     private val net = NetRig()
     private val block2g = NetworkTypeBlockAction(

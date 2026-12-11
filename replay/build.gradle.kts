@@ -21,8 +21,8 @@ plugins {
 android {
     sourceSets {
         getByName("test") {
-            java.srcDir("src/cli/kotlin")
-            java.srcDir("src/cli/test/kotlin")
+            kotlin.directories.add("src/cli/kotlin")
+            kotlin.directories.add("src/cli/test/kotlin")
         }
     }
 }

@@ -5,6 +5,7 @@ import dev.nightjar.mast.core.api.security.NjLog
 import dev.nightjar.mast.enforcement.actions.carrier_app_inventory.CarrierApp
 import dev.nightjar.mast.enforcement.actions.carrier_app_inventory.CarrierInventory
 import dev.nightjar.mast.enforcement.actions.carrier_app_inventory.PrivilegeSource
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -19,6 +20,7 @@ import nightjar.contract.v1.Source
 import okio.ByteString
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class CarrierPrivilegeInputTest {
 
     private val hash = "ab".repeat(32)

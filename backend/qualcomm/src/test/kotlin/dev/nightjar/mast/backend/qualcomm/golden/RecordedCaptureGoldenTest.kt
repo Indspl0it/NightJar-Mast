@@ -3,6 +3,7 @@ package dev.nightjar.mast.backend.qualcomm.golden
 import dev.nightjar.mast.backend.qualcomm.observe.QualcommObservationProvider
 import dev.nightjar.mast.dal.api.model.MaskSet
 import dev.nightjar.mast.dal.api.model.ObservationConfig
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -15,6 +16,7 @@ import kotlin.test.assertTrue
  * Replays the bridge output for the masked reference records of five captures through the
  * Qualcomm provider and checks the exact event list of each capture.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class RecordedCaptureGoldenTest {
     private val rows = GoldenEvents.load()
 

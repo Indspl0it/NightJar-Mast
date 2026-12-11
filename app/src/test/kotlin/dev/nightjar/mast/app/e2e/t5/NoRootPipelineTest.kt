@@ -21,6 +21,7 @@ import dev.nightjar.mast.detection.runtime.exec.ActivationPlanner
 import dev.nightjar.mast.detection.runtime.exec.BlockReason
 import dev.nightjar.mast.detection.runtime.exec.Blocker
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -36,6 +37,7 @@ import org.junit.Test
  * bundled analyzer descriptors. No bridge runs: the root check, the connection, the DIAG probe and
  * the bridge backend are fakes.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class NoRootPipelineTest {
 
     private class Rig(

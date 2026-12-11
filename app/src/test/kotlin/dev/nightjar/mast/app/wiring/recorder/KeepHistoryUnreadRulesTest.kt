@@ -5,6 +5,7 @@ import dev.nightjar.mast.core.api.service.platform.PrefKey
 import dev.nightjar.mast.core.api.service.platform.PreferenceStore
 import dev.nightjar.mast.recorder.budget.KeepHistoryPrefs
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,6 +18,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 /** The retention job never deletes recorder rows with Keep history defaults that were not read. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class KeepHistoryUnreadRulesTest {
 
     private class MemoryPreferences(values: Map<String, String> = emptyMap()) : PreferenceStore {

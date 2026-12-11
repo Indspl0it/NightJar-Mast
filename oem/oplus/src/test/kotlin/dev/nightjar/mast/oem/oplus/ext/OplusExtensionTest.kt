@@ -18,6 +18,7 @@ import dev.nightjar.mast.oem.oplus.ril.SubsysRadioMethod
 import dev.nightjar.mast.oem.oplus.ui.ExtraState
 import dev.nightjar.mast.oem.oplus.ui.OplusFakeBsContribution
 import dev.nightjar.mast.oem.oplus.ui.OplusHealthSummary
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flow
@@ -29,6 +30,7 @@ import nightjar.contract.v1.PipelineHealth
 import nightjar.contract.v1.Source
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class OplusExtensionTest {
     // A profile that lists every method, so each served RIL capability can be checked.
     private val oplusFacts = OplusProfileFacts(

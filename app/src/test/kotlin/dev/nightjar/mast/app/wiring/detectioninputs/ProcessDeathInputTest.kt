@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.app.wiring.resume.ResumeSignal
 import dev.nightjar.mast.bridge.launcher.BridgeLauncher
 import dev.nightjar.mast.dal.api.capability.AvailabilityStatus
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -15,6 +16,7 @@ import nightjar.contract.v1.NormalizedEvent
 import nightjar.contract.v1.ProcessCrash
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ProcessDeathInputTest {
 
     private val start = 1_795_536_000_000L

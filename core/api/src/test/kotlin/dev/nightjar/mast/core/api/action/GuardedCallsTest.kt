@@ -2,6 +2,7 @@ package dev.nightjar.mast.core.api.action
 
 import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.dal.api.plugin.ControlResult
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
@@ -14,6 +15,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class GuardedCallsTest {
 
     @Test

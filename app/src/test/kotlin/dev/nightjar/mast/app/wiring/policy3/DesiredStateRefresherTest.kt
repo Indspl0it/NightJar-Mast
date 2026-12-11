@@ -34,6 +34,7 @@ import dev.nightjar.mast.policy.triggers.schedule.ScheduleAlarms
 import dev.nightjar.mast.policy.triggers.schedule.ScheduleSource
 import dev.nightjar.mast.policy.triggers.schedule.ScheduleTarget
 import dev.nightjar.mast.policy.triggers.schedule.ScheduleTrigger
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,6 +47,7 @@ import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.ZoneOffset
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DesiredStateRefresherTest {
     private val sim0 = SimSlot(0)
     private val key = "block_2g"

@@ -12,6 +12,7 @@ import dev.nightjar.mast.backend.aosp.sim.slots
 import dev.nightjar.mast.backend.aosp.telephony.TelephonyCollector
 import dev.nightjar.mast.dal.api.capability.AvailabilityStatus
 import dev.nightjar.mast.dal.api.capability.CapabilityCatalog
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
@@ -22,6 +23,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AospStreamTest {
 
     @Test

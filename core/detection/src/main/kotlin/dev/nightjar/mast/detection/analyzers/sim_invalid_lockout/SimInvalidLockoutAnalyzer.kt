@@ -81,7 +81,7 @@ class SimInvalidLockoutAnalyzer @Inject constructor() : Analyzer {
     private fun onReject(old: SimInvalidLockoutState, reject: RejectReceived, event: NormalizedEvent): SimInvalidLockoutState {
         val cause = when (protectionOf(reject)) {
             true -> return old.copy(reject = null)
-            false -> reject.cause.toInt()
+            false -> reject.cause
             null -> UNKNOWN_PROTECTION
         }
         return old.copy(reject = Seen(event.seq, event.ts_elapsed_ns, rank(event.confidence), cause))
@@ -159,7 +159,7 @@ class SimInvalidLockoutAnalyzer @Inject constructor() : Analyzer {
 
     companion object {
         const val ID: String = "sim_invalid_lockout"
-        const val VERSION: Int = 4
+        const val VERSION: Int = 5
         const val REASON_SIM_INVALID: String = "sim_invalid_after_reject"
         const val REASON_DENIED: String = "denied_after_reject"
         const val PHENOMENON: String = "sim_invalid_lockout.locked_out"

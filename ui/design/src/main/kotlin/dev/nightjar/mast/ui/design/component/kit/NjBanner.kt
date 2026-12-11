@@ -96,7 +96,7 @@ fun NjBanner(
         when {
             textAction -> NjButton(
                 text = actionLabel.orEmpty(),
-                onClick = onAction ?: {},
+                onClick = onAction,
                 style = NjButtonStyle.Text,
                 compact = true,
             )

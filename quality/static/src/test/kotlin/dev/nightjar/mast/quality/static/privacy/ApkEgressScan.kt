@@ -5,6 +5,7 @@ import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.util.ExceptionWithContext
 import java.io.File
 import java.io.IOException
 import java.util.zip.ZipFile
@@ -25,6 +26,11 @@ internal data class DexContent(val classes: Set<String>, val refs: List<DexRef>)
  *   library with network code needs a review.
  * - [sdkFindings]: no class of an analytics, crash-reporting or ads SDK is present.
  *
+ * R8 merges small classes that it makes itself (lambda and outline classes) across packages. The
+ * name of such a class in a minified APK does not tell whose code it holds, so the scan of a
+ * minified APK leaves these classes out ([isR8Synthetic]). The debug APK is not minified: its names
+ * are true and it holds all the code, so the full rule is checked there.
+ *
  * Class names are compared as written in the dex. An APK whose names are obfuscated, or which has
  * no downloader class, cannot be checked and fails ([coverageFindings]).
  */
@@ -44,6 +50,24 @@ internal object ApkEgressScan {
         "java.nio.channels.SocketChannel", "java.nio.channels.ServerSocketChannel", "java.nio.channels.DatagramChannel",
     )
 
+    /** The mark in the name of a class that R8 or D8 made. */
+    private const val SYNTHETIC_MARKER: String = "\$\$ExternalSynthetic"
+
+    /**
+     * Helper classes of the Kotlin and AndroidX libraries that name a socket or a URL stream and that
+     * the app does not call: a socket tag wrapper, a text reader for a URL, a service file reader. R8
+     * removes them from the release APK, so they are allowed only in an APK that is not minified. The
+     * release scan has no such allowance and fails if one of them stays.
+     */
+    val UNUSED_LIBRARY_HELPERS: List<String> = listOf(
+        "androidx.core.net.DatagramSocketWrapper",
+        "kotlin.io.TextStreamsKt",
+        "kotlinx.coroutines.internal.FastServiceLoader",
+    )
+
+    /** Packages of the platform class stubs that the build tools add to a dex file. */
+    val PLATFORM_STUBS: List<String> = listOf("java.", "javax.", "jdk.", "sun.")
+
     /** `java.net.URL` is a value type. Only these methods open a connection. */
     val URL_CONNECT_METHODS: Set<String> = setOf("openConnection", "openStream")
 
@@ -56,8 +80,10 @@ internal object ApkEgressScan {
     /**
      * Library packages that may hold network code: the HTTP client of the downloader and the I/O
      * library it uses. Our code reaches them only from the downloader, which the egress rule checks.
+     * The map library has its own HTTP module on the same client; the map draws from files on the
+     * phone.
      */
-    val LIBRARY_ALLOWANCES: List<String> = listOf("okhttp3.", "okio.")
+    val LIBRARY_ALLOWANCES: List<String> = listOf("okhttp3.", "okio.", "org.maplibre.android.module.http.")
 
     /** Reads every `classes*.dex` entry of [apk]. */
     fun readApk(apk: File): DexContent {
@@ -92,13 +118,20 @@ internal object ApkEgressScan {
             classes += caller
             for (method in classDef.methods) {
                 val implementation = method.implementation ?: continue
-                for (instruction in implementation.instructions) {
-                    if (instruction !is ReferenceInstruction) continue
-                    when (val reference = instruction.reference) {
-                        is MethodReference -> refs += DexRef(caller, className(reference.definingClass), reference.name)
-                        is TypeReference -> refs += DexRef(caller, className(reference.type), null)
-                        else -> Unit
+                try {
+                    for (instruction in implementation.instructions) {
+                        if (instruction !is ReferenceInstruction) continue
+                        when (val reference = instruction.reference) {
+                            is MethodReference ->
+                                refs += DexRef(caller, className(reference.definingClass), reference.name)
+                            is TypeReference -> refs += DexRef(caller, className(reference.type), null)
+                            else -> Unit
+                        }
                     }
+                } catch (e: ExceptionWithContext) {
+                    // The build tools add stubs of platform classes with code that the reader refuses.
+                    // A stub of a platform class is not app or library code. Any other class must be read.
+                    if (PLATFORM_STUBS.none { caller.startsWith(it) }) throw IOException("$caller cannot be read", e)
                 }
             }
         }
@@ -115,6 +148,13 @@ internal object ApkEgressScan {
         }
     }
 
+    /** True for a class that R8 or D8 made, for example `a.B$$ExternalSyntheticLambda0`. */
+    fun isR8Synthetic(name: String): Boolean = name.contains(SYNTHETIC_MARKER)
+
+    /** True for a class of [UNUSED_LIBRARY_HELPERS] or a class nested in one. */
+    fun isUnusedHelper(name: String): Boolean =
+        UNUSED_LIBRARY_HELPERS.any { name == it || name.startsWith("$it$") }
+
     /** The network API that [ref] uses, or null. */
     fun networkApi(ref: DexRef): String? {
         if (ref.target == "java.net.URL") {
@@ -129,14 +169,20 @@ internal object ApkEgressScan {
         }
     }
 
-    fun egressFindings(content: DexContent): List<String> {
+    /**
+     * The classes that use a network API against the rule. With [minified] true, references from
+     * and to the classes that R8 made are left out, because R8 merged them across packages.
+     */
+    fun egressFindings(content: DexContent, minified: Boolean = false): List<String> {
         val bad = sortedMapOf<String, MutableSet<String>>()
         for (ref in content.refs) {
+            if (minified && (isR8Synthetic(ref.caller) || isR8Synthetic(ref.target))) continue
             val api = networkApi(ref) ?: continue
             val allowed = when {
                 ref.caller.startsWith(DOWNLOADER_PACKAGE) -> true
                 ref.caller.startsWith(OUR_PREFIX) -> false
-                else -> LIBRARY_ALLOWANCES.any { ref.caller.startsWith(it) }
+                else -> LIBRARY_ALLOWANCES.any { ref.caller.startsWith(it) } ||
+                    (!minified && isUnusedHelper(ref.caller))
             }
             if (!allowed) bad.getOrPut(ref.caller) { sortedSetOf() } += api
         }

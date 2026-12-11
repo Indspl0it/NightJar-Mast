@@ -41,7 +41,7 @@ internal object FixtureYaml {
         } catch (_: EmptyYamlDocumentException) {
             return null
         } catch (e: YamlException) {
-            throw YamlProblem(e.line, e.message?.lineSequence()?.firstOrNull()?.ifBlank { null } ?: "not valid YAML")
+            throw YamlProblem(e.line, e.message.lineSequence().firstOrNull()?.ifBlank { null } ?: "not valid YAML")
         } catch (e: IllegalArgumentException) {
             // A SerializationException that is not a YamlException has no location.
             throw YamlProblem(0, e.message?.lineSequence()?.firstOrNull()?.ifBlank { null } ?: "not valid YAML")

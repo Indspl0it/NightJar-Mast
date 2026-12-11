@@ -7,6 +7,7 @@ import dev.nightjar.mast.store.db.SchemaRetention
 import dev.nightjar.mast.store.export.bundle.ExportFiles
 import dev.nightjar.mast.store.retention.RetentionFixture
 import dev.nightjar.mast.store.retention.RetentionHolds
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -26,6 +27,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class SecureWiperTest {

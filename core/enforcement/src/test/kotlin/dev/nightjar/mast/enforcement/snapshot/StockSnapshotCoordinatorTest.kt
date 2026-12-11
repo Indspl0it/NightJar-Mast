@@ -3,12 +3,14 @@ package dev.nightjar.mast.enforcement.snapshot
 import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.enforcement.runtime.FakeLog
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class StockSnapshotCoordinatorTest {
     private class Begin(
         val scope: SnapshotScope,

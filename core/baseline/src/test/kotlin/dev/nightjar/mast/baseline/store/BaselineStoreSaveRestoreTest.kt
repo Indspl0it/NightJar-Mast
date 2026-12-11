@@ -9,6 +9,7 @@ import dev.nightjar.mast.baseline.stats.TestTimes.HOUR
 import dev.nightjar.mast.baseline.stats.TestTimes.MINUTE
 import dev.nightjar.mast.baseline.stats.TestTimes.T0
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -16,6 +17,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.test.assertFailsWith
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class BaselineStoreSaveRestoreTest {
 
     private val h = StoreHarness()

@@ -8,6 +8,7 @@ import dev.nightjar.mast.backend.bridgeclient.ipc.BridgeRequests
 import dev.nightjar.mast.bridge.launcher.BridgeLauncher
 import dev.nightjar.mast.dal.api.plugin.ControlResult
 import dev.nightjar.mast.dal.api.plugin.RefuseReason
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -27,6 +28,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class BridgeAirplaneModePortTest {

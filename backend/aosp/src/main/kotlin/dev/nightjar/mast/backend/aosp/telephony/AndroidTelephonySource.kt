@@ -335,8 +335,8 @@ private fun connectionOf(status: Int): ConnectionStatus = when (status) {
 }
 
 private fun channelConnectionOf(status: Int): ConnectionStatus = when (status) {
-    PhysicalChannelConfig.CONNECTION_PRIMARY_SERVING -> ConnectionStatus.PRIMARY
-    PhysicalChannelConfig.CONNECTION_SECONDARY_SERVING -> ConnectionStatus.SECONDARY
+    CellInfo.CONNECTION_PRIMARY_SERVING -> ConnectionStatus.PRIMARY
+    CellInfo.CONNECTION_SECONDARY_SERVING -> ConnectionStatus.SECONDARY
     else -> ConnectionStatus.UNKNOWN
 }
 

@@ -140,10 +140,10 @@ class BridgeHealthMonitor(
                 decoderSeen = false
                 lastModemState = null
                 NjLog.i(TAG, "New bridge session: the DIAG probe starts.")
-                startProbeLocked(session!!)
+                startProbeLocked(session)
                 followEvidenceLocked(health, session)
             } else if (up) {
-                followEvidenceLocked(health, session!!)
+                followEvidenceLocked(health, session)
             }
             diag
         }

@@ -18,9 +18,14 @@ import java.security.MessageDigest
 
 /** Stages the module tree: scripts with LF line ends, module.prop, binaries and SHA256SUMS. */
 abstract class StageBootModule : DefaultTask() {
-    @get:InputDirectory
-    @get:PathSensitive(PathSensitivity.RELATIVE)
+    @get:Internal
     abstract val moduleDir: DirectoryProperty
+
+    /** The module sources. The build folder is left out, because the zip tasks write there. */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    val moduleSources: FileTree
+        get() = moduleDir.asFileTree.matching { exclude("build/**") }
 
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)

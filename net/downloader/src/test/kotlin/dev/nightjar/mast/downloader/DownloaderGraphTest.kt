@@ -17,6 +17,7 @@ import dev.nightjar.mast.store.api.fake.FakeDataPackDao
 import dev.nightjar.mast.store.api.fake.FakeDownloadLogDao
 import dev.nightjar.mast.store.api.fake.FakeLocationDao
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -31,6 +32,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class DownloaderGraphTest {
 

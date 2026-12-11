@@ -6,7 +6,7 @@
 # The class is MEDIUM, never STRONG: a modem framework sometimes reports a stale cell ID with a new
 # physical cell ID, so one mismatch does not prove a copy. The raw severity stays HIGH.
 id: cloned_cell
-version: 5
+version: 6
 feature_id: cloned_cell
 kind: consistency
 implementation: kotlin:dev.nightjar.mast.detection.analyzers.cloned_cell.ClonedCellAnalyzer
@@ -42,4 +42,5 @@ changelog:
   - { version: 3, date: "2026-11-29", change: "The analyzer gives no time deadline, because only an event can change its state. Detection logic unchanged." }
   - { version: 4, date: "2026-12-05", change: "The signal class is MEDIUM instead of STRONG: a framework can report a stale cell ID with a new physical cell ID." }
   - { version: 5, date: "2026-12-05", change: "The one finding per tower ID per window rule stays after a lane reset and after a restart of the phone. The reasons and the detection logic are unchanged." }
+  - { version: 6, date: "2026-12-11", change: "A repeated null check is removed. Detection logic unchanged." }
 budget_ms: 2

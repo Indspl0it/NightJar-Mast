@@ -136,8 +136,8 @@ public class TileFetchJob(
         try {
             return sink.use { fetchAll(row, plan, it, file, onProgress) }
         } finally {
-            if (token != null) running?.remove(token)
-            if (worldToken != null) running?.remove(worldToken)
+            if (token != null) running.remove(token)
+            if (worldToken != null) running.remove(worldToken)
         }
     }
 
@@ -303,7 +303,7 @@ public class TileFetchJob(
                 when {
                     response.code == HTTP_NO_CONTENT -> Outcome.Empty
                     response.code == HTTP_NOT_FOUND -> Outcome.NotFound
-                    response.isSuccessful -> readBody(response.body?.source())
+                    response.isSuccessful -> readBody(response.body.source())
                     response.code == HTTP_TOO_MANY || response.code >= HTTP_SERVER_ERROR -> null
                     else -> Outcome.Stop(FailReason.Network)
                 }

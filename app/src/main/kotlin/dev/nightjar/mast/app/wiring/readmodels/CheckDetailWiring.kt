@@ -225,7 +225,7 @@ class StoreCheckDetailReader(
         internal fun unavailableReason(blocked: FeatureAvailability.Unavailable?, tier: Tier?): UnavailableReason {
             val entry = blocked?.blockedBy?.let { CapabilityCatalog[it] }
             val level = blocked?.requiredLevel
-                ?: entry?.minInstallLevel?.takeIf { blocked?.status == AvailabilityStatus.NEEDS_INSTALL }
+                ?: entry?.minInstallLevel?.takeIf { blocked.status == AvailabilityStatus.NEEDS_INSTALL }
             return when {
                 level == InstallLevel.L3 -> UnavailableReason.NEEDS_LSPOSED
                 level == InstallLevel.L2 -> UnavailableReason.NEEDS_BOOT_MODULE

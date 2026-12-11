@@ -10,12 +10,14 @@ import dev.nightjar.mast.baseline.stats.TestTimes.T0
 import dev.nightjar.mast.core.api.model.detection.IncidentId
 import dev.nightjar.mast.core.api.model.detection.Verdict
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 /** Held samples survive a process kill, and a restart treats them exactly as a live hold. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class HeldSamplePersistenceTest {
 
     private val held = FakeHeldPersistence()

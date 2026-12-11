@@ -1,3 +1,5 @@
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+
 package dev.nightjar.mast.app.wiring.snapshot
 
 import com.google.common.truth.Truth.assertThat

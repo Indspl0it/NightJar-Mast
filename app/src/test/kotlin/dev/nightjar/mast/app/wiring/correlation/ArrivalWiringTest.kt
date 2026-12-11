@@ -6,10 +6,12 @@ import dev.nightjar.mast.context.travel.ArrivalReason
 import dev.nightjar.mast.core.api.store.ArrivalRecord
 import dev.nightjar.mast.core.api.store.ArrivalStore
 import dev.nightjar.mast.dal.api.plugin.SimSlot
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.util.Locale
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ArrivalWiringTest {
     private class MemoryStore(var failWith: Exception? = null) : ArrivalStore {
         val rows = mutableListOf<ArrivalRecord>()

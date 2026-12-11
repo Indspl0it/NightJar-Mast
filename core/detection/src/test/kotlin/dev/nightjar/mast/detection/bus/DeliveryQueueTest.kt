@@ -1,6 +1,7 @@
 package dev.nightjar.mast.detection.bus
 
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
@@ -8,6 +9,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.test.assertFailsWith
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DeliveryQueueTest {
     private fun delivery(seq: Long, releasedNs: Long = 0) =
         Delivery(BusEnvelope(event(tsNs = seq * MS, seq = seq), late = false), releasedNs)

@@ -146,13 +146,13 @@ internal object NitzInput {
      * A value that the network sent after the last accepted value [base] has a network time of at
      * least the network time of [base] plus the elapsed time between the read that gave [base] and
      * the previous read (the network sent it after that read, and the network clock runs at the
-     * speed of the phone clock). A smaller value is older than that bound, so it is [Verdict.STALE]:
+     * speed of the phone clock). A smaller value is older than that bound, so it is [Age.STALE]:
      * the modem kept it. The check uses the elapsed clock only, so a change of the phone wall clock
      * does not move the bound. One call at a time.
      */
     class Freshness {
         /** The result of one read. */
-        enum class Verdict {
+        enum class Age {
             /** The first value of this tracker. It can be hours old, so it only sets the base. */
             FIRST,
 
@@ -172,26 +172,26 @@ internal object NitzInput {
         private var previousReadNs: Long = 0L
 
         /** Judges [time], which a read at elapsed time [readNs] gave. */
-        fun judge(time: NetworkTime, readNs: Long): Verdict {
+        fun judge(time: NetworkTime, readNs: Long): Age {
             val accepted = base
             if (accepted == null) {
                 base = time
                 baseReadNs = readNs
                 lastValue = time
                 previousReadNs = readNs
-                return Verdict.FIRST
+                return Age.FIRST
             }
             val previousNs = previousReadNs
             previousReadNs = maxOf(previousNs, readNs)
-            if (time == lastValue) return Verdict.REPEAT
+            if (time == lastValue) return Age.REPEAT
             lastValue = time
-            if (time == accepted) return Verdict.REPEAT
+            if (time == accepted) return Age.REPEAT
             val watchedMs = (maxOf(previousNs, baseReadNs) - baseReadNs) / NS_PER_MS
             val floorMs = accepted.utcMs + watchedMs - STALE_TOLERANCE_MS
-            if (time.utcMs < floorMs) return Verdict.STALE
+            if (time.utcMs < floorMs) return Age.STALE
             base = time
             baseReadNs = readNs
-            return Verdict.NEW
+            return Age.NEW
         }
     }
 
@@ -221,7 +221,7 @@ internal object NitzInput {
                 is CommandOutcome.Success -> {
                     val time = parse(outcome.payload)
                     seen(if (time != null) Seen.TIME else Seen.NO_TIME)
-                    if (time != null && freshness.judge(time, askedNs) == Freshness.Verdict.NEW) {
+                    if (time != null && freshness.judge(time, askedNs) == Freshness.Age.NEW) {
                         lastSeq = maxOf(lastSeq + 1, askedMs * SEQ_PER_MS + SEQ_OFFSET)
                         emit(event(time, askedMs, askedNs, lastSeq))
                     }

@@ -44,11 +44,17 @@ class LaneFaultConcurrencyTest {
     }
 
     private class Rig(config: SchedulerConfig) : AutoCloseable {
-        val bus = FakeEventBus(capacity = 8192)
+        // Room for every event of the storm test and its health events. A full bus refuses a health
+        // event, and then the fault starts and the fault ends no longer pair up.
+        val bus = FakeEventBus(capacity = BUS_CAPACITY)
         val sink = GatedSink()
         private val laneExecutor = Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "test-lane") }
         private val laneDispatcher = laneExecutor.asCoroutineDispatcher()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+        // The collector runs in the thread that publishes. Every event is thus in its lane queue or
+        // dropped when the publish call returns, and no late event starts a fault after the test
+        // went on. The lane keeps its own thread, so two real threads still share the flag.
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val scheduler = DetectorScheduler(
             bus = bus,
             analyzers = listOf(Analyzers.nullCipher),
@@ -143,6 +149,7 @@ class LaneFaultConcurrencyTest {
             }
             val degraded = rig.count(PipelineHealth.State.STATE_DEGRADED)
             assertThat(degraded).isEqualTo(rig.count(PipelineHealth.State.STATE_OK))
+            assertThat(rig.scheduler.stats.value.healthNotPublished).isEqualTo(0L)
             // The flag allows one DEGRADED event for each fault, so a fault run never repeats it.
             assertThat(rig.scheduler.stats.value.laneOverflow).isAtLeast(degraded.toLong())
         }
@@ -152,5 +159,6 @@ class LaneFaultConcurrencyTest {
         const val WAIT_MS: Long = 15_000L
         const val POLL_MS: Long = 10L
         const val SETTLED_CHECKS: Int = 20
+        const val BUS_CAPACITY: Int = 32_768
     }
 }

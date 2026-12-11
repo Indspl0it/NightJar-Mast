@@ -3,6 +3,7 @@ package dev.nightjar.mast.backend.iradio3.probe
 import dev.nightjar.mast.dal.api.capability.AvailabilityStatus
 import dev.nightjar.mast.dal.api.capability.CapabilityReasons
 import dev.nightjar.mast.dal.api.capability.InstallLevel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -11,6 +12,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class Hal3ProbeTest {
 
     /** Answers each getter from [answers]: a Boolean, or an exception to throw. */

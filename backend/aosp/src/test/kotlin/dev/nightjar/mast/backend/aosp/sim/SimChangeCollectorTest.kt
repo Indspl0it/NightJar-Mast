@@ -3,6 +3,7 @@ package dev.nightjar.mast.backend.aosp.sim
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.dal.api.plugin.SimSlot
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -14,6 +15,7 @@ import nightjar.contract.v1.Source
 import org.junit.Test
 import kotlin.test.assertFailsWith
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SimChangeCollectorTest {
 
     private val hasher = TestIccidHasher()

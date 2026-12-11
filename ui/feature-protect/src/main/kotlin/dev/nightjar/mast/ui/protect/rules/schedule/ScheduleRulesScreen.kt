@@ -28,7 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.nightjar.mast.core.api.model.policy.Level
 import dev.nightjar.mast.ui.design.chart.core.ChartLegend
@@ -178,7 +178,7 @@ private fun WindowsSection(schedules: List<ScheduleRow>, state: ScheduleRulesUiS
         }
         schedules.forEach { row ->
             val open = editor?.id == row.id
-            if (open && editor != null) {
+            if (open) {
                 WindowItem(WindowModel.of(editor), open = true, saving = state.saving, actions = actions)
             } else {
                 WindowItem(WindowModel.of(row), open = false, saving = state.saving, actions = actions)

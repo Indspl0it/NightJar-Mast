@@ -402,8 +402,8 @@ object RadioRules {
         val plmn = proto?.takeIf { it.mcc.isNotBlank() && it.mnc.isNotBlank() }?.let { "${it.mcc}-${it.mnc}" }
         return ServingCell(
             plmn = plmn,
-            cellId = proto?.cell_id?.toLong()?.takeIf { it > 0L },
-            pci = serving?.pci ?: proto?.pci?.toInt()?.takeIf { it > 0 },
+            cellId = proto?.cell_id?.takeIf { it > 0L },
+            pci = serving?.pci ?: proto?.pci?.takeIf { it > 0 },
             tac = serving?.tac ?: proto?.tac_or_lac?.toLong()?.takeIf { it > 0L },
             band = serving?.band?.takeIf { it.isNotBlank() },
         )

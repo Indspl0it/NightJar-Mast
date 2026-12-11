@@ -405,7 +405,7 @@ public class ProfileLinter(
                                 "The result must be a value name of $type.$name.",
                             )
 
-                            text?.endsWith(UNSPECIFIED_SUFFIX) == true ->
+                            text.endsWith(UNSPECIFIED_SUFFIX) ->
                                 f.add(resultAt, LintRule.UNKNOWN_ENUM_VALUE, unspecifiedMessage(text.orEmpty()))
                         }
                     }

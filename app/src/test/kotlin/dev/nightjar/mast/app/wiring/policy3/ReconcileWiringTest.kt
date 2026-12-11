@@ -18,6 +18,7 @@ import dev.nightjar.mast.policy.reconcile.schedule.BusTriggerSource
 import dev.nightjar.mast.policy.reconcile.schedule.ReconcileScheduler
 import dev.nightjar.mast.policy.reconcile.schedule.ReconcileTriggerHub
 import dev.nightjar.mast.policy.reconcile.schedule.TriggerCause
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
@@ -27,6 +28,7 @@ import nightjar.contract.v1.NormalizedEvent
 import org.junit.Test
 
 /** The reconciler as the app wires it: trigger sources, scheduler, encoder and plan executor. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class ReconcileWiringTest {
     private val sim0 = SimSlot(0)
     private val logUpload = DisableLogUploadAction.ID

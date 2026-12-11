@@ -6,6 +6,7 @@ import dev.nightjar.mast.backend.bridgeclient.health.BridgeAvailabilityState
 import dev.nightjar.mast.backend.bridgeclient.health.RootCheck
 import dev.nightjar.mast.backend.bridgeclient.ipc.BridgeHealth
 import dev.nightjar.mast.backend.bridgeclient.ipc.BridgeState
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
@@ -14,6 +15,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class BridgeKeeperTest {
 
     private val availability = MutableStateFlow(BridgeAvailability.INITIAL)

@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.core.api.event.BusStats
 import dev.nightjar.mast.core.api.event.EventBus
 import dev.nightjar.mast.core.api.event.EventFilter
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,6 +18,7 @@ import nightjar.contract.v1.Source
 import org.junit.Test
 import kotlin.test.assertFailsWith
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class OverloadLoadTest {
 
     /** Takes events until [capacity] is reached, then refuses. */

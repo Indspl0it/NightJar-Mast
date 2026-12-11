@@ -3,6 +3,7 @@ package dev.nightjar.mast.threading
 import dev.nightjar.mast.detection.bus.BusClock
 import dev.nightjar.mast.detection.bus.BusConfig
 import dev.nightjar.mast.detection.bus.ReorderingEventBus
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import nightjar.contract.v1.CellKey
@@ -24,6 +25,7 @@ internal const val WINDOW_MS: Long = 250L
  * scheduler time, and each lane runs on its own test dispatcher of that scheduler. The scope of
  * the bus is the background scope, so the bus stops when the test ends.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 internal fun TestScope.virtualBus(config: BusConfig = BusConfig(reorderWindowMs = WINDOW_MS)): ReorderingEventBus = ReorderingEventBus(
     scope = backgroundScope,
     config = config,

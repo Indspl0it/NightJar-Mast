@@ -47,11 +47,13 @@ import dev.nightjar.mast.dal.registry.profile.NvApplies
 import dev.nightjar.mast.dal.registry.profile.NvRevert
 import dev.nightjar.mast.dal.registry.profile.ProfileNvItem
 import dev.nightjar.mast.enforcement.mechanisms.rootbinder.RootBinderRequest
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ControlCapabilitiesTest {
 
     private val disable2g = CapabilityId("ctl.net_type.disable_2g")

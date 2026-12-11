@@ -7,6 +7,7 @@ import dev.nightjar.mast.backend.bridgeclient.ipc.BridgeReplyReasons
 import dev.nightjar.mast.backend.bridgeclient.ipc.BridgeRequests
 import dev.nightjar.mast.bridge.launcher.BridgeLauncher
 import dev.nightjar.mast.enforcement.actions.support.PackageChange
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.runTest
@@ -21,6 +22,7 @@ import nightjar.contract.v1.WriteResult
 import okio.ByteString
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class PackageChangeThroughBridgeTest {
     private class FakeRequests : BridgeRequests {
         val sent = mutableListOf<SystemCommand>()

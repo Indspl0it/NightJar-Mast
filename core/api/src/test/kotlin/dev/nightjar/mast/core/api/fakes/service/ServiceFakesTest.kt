@@ -41,6 +41,7 @@ import dev.nightjar.mast.dal.api.capability.CapabilityRequirement
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.dal.api.plugin.TxnId
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
@@ -55,6 +56,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 
 /** Behaviour of the service fakes beyond the shared contract. Identifiers are synthetic. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class ServiceFakesTest {
     @get:Rule
     val tmp = TemporaryFolder()

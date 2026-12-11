@@ -1,7 +1,7 @@
 package dev.nightjar.mast.ui.protect.lockdown
 
 import android.app.Application
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.core.api.nav.Route
 import dev.nightjar.mast.ui.design.theme.NjMastTheme

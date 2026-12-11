@@ -80,6 +80,8 @@ class AndroidCarrierAppDevice(
         }
         val subId = subscriptionsBlocking()[slot] ?: return@framework null
         val manager = context.getSystemService(CarrierConfigManager::class.java) ?: return@framework null
+        // The replacement with a key list needs API 35; the minimum is API 34.
+        @Suppress("DEPRECATION")
         val entries = manager.getConfigForSubId(subId)
             ?.getStringArray(CarrierConfigManager.KEY_CARRIER_CERTIFICATE_STRING_ARRAY)
             .orEmpty()

@@ -20,6 +20,7 @@ import dev.nightjar.mast.core.api.model.detection.Incident
 import dev.nightjar.mast.core.api.model.detection.Verdict
 import dev.nightjar.mast.core.api.read.IncidentUpdate
 import dev.nightjar.mast.dal.api.plugin.SimSlot
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
@@ -29,6 +30,7 @@ import org.junit.Test
 import java.io.IOException
 
 /** End-to-end alert pipeline: incident changes in, posts and log rows out. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class AlertPipelineTest {
     private val updates = MutableSharedFlow<IncidentUpdate>()
     private val settings = MutableStateFlow(AlertSettings())

@@ -155,7 +155,7 @@ public class FakeNvStore(
         return synchronized(lock) {
             checkTarget(path, size = 0) ?: checkCurrent(path, expectPrev) ?: run {
                 rememberOriginal(path)
-                val corrupt = (fault as? FakeFault.AppliedButReadBackDiffers)?.readBack
+                val corrupt = fault?.readBack
                 if (corrupt != null) store[path] = corrupt else store.remove(path)
                 if (fault is FakeFault.AppliedButReadBackDiffers) {
                     ControlResult.Failed(READ_BACK_MISMATCH_TEXT)

@@ -1,3 +1,63 @@
-version https://git-lfs.github.com/spec/v1
-oid sha256:74f879f7e374a9963bdfd0437701f2bd29966167919b2b8ca782dd2e7696d299
-size 4692
+# Fuzz targets that the bridge must have, one per parser of untrusted modem data.
+#
+# Format: <target> <crate> <state> <parser>
+#   target  the cargo-fuzz target name ([[bin]] name in bridge/crates/<crate>/fuzz/Cargo.toml)
+#   crate   the bridge crate that holds the target
+#   state   required: the target must exist. The check fails with its name when it is missing.
+#           planned:  the parser has no target yet. The check fails when a planned target appears,
+#                     so that its line changes to required.
+#   parser  what the target covers (free text)
+#
+# Every target in the bridge must have a line here. The check is
+# quality/static/src/test/kotlin/dev/nightjar/mast/quality/static/fuzz/FuzzTargetCheckTest.kt.
+#
+# Open reproducers: a crash, timeout or out-of-memory input that is not fixed yet goes into
+# quality/fuzz-corpus/<target>/open/. The check fails while that folder holds a file, and a
+# release build runs the check, so no release is made with an open reproducer. After the fix,
+# move the input into quality/fuzz-corpus/<target>/ and add a regression test under
+# bridge/crates/<crate>/tests/regress/.
+
+# Parsers that the fuzz campaign covers.
+diag_reply        nj-diag        required  DIAG frame parser (echo, identity replies, allow-list check)
+mask_decode       nj-diag        required  log-mask loader, mask replies and the saved-masks file
+f3_decode         nj-f3          required  F3 decoder: qdb hash lookup and argument formatter
+qdb_tables        nj-f3          required  qdb file loader
+meta_decoder      nj-meta        required  0x9E header parser and metadata decoder
+log_packet        nj-logpkt      required  plaintext log-packet parser and OTA header parser
+qmi_message       nj-qmi         required  QMI header and TLV parser, result TLV, client dispatch
+efs2_reply        nj-efs2        required  EFS2 response parser
+profile_parse     nj-profile     required  device profile parser and research import check
+hdlc_deframe      nj-hdlc        required  HDLC deframer
+qrtr_control      nj-qrtr        required  QRTR control-message parser
+chunk_assembler   nj-ipc         required  IPC chunk reassembly for large commands
+ipc_frame         nj-ipc         required  IPC frame decoder
+ota_decode        nj-ota         required  OTA PDU decoder (RRC and NAS)
+apk_signing_block nj-peerauth    required  APK Signing Block parser
+packages_list     nj-peerauth    required  packages.list parser
+
+# Further targets in the bridge.
+f3_map            nj-f3          required  F3 map applied to decoded records
+profile_verify    nj-profile     required  profile signature check
+qmi_decoders      nj-qmi         required  QMI service decoders (SIM files, card status, calls, NAS)
+remoteproc_frame  nj-remoteproc  required  modem restart watcher frame decoder
+remoteproc_state  nj-remoteproc  required  modem restart state text parser and state machine
+typed_fields      nj-exec        required  typed field parsers and allowed network types output
+diag_channel      nj-diag        required  DIAG command channel with untrusted replies
+stream_source     nj-diag        required  log stream readers: frame source, /proc stat parser, flood guard
+hdlc_roundtrip    nj-hdlc        required  HDLC encoder against the deframer
+raw_ring          nj-ipc         required  raw data ring, frame classifier and HDLC window writer
+path_validators  nj-ipc         required  file read request path check
+probe_parse       nj-probe       required  porting probe text and frame parsers (build properties, VINTF manifests, DIAG frames)
+stock_files       nj-restore     required  stock snapshot and notes file readers
+qmi_nas_reject    nj-qmi         required  NAS network-reject message and indication decoder
+qmi_nas_system_info nj-qmi       required  NAS system-information ciphering decoder (2G and 3G call ciphering)
+qmi_pdc           nj-qmi         required  PDC config decoders (selected config, list, config info)
+qrtr_lookup       nj-qrtr        required  one-shot name service lookup with untrusted replies
+qrtr_transport    nj-qrtr        required  QRTR transport read path
+capture_decode    nj-hdlc        required  capture file decoder (recorded HDLC captures)
+mcfg_image        nj-mcfg        required  MCFG image parser (carrier default values)
+qmdl_deframe      nj-mdlog       required  log file tailer and HDLC cut of a diag_mdlog file
+parse_uevent      nj-qrtr        required  kernel uevent datagram parser
+crash_snapshot    nj-ringbuf     required  crash snapshot file reader
+sockaudit_parse   nj-sockaudit   required  /proc socket table, DIAG socket list and link text parsers
+sockaudit_wire    nj-sockaudit   required  socket audit frame decoder

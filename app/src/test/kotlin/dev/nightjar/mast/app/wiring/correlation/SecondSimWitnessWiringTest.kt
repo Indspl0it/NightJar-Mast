@@ -7,6 +7,7 @@ import dev.nightjar.mast.context.state.Stamped
 import dev.nightjar.mast.dal.api.model.Plmn
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.detection.analyzers.second_sim_witness.SecondSimWitness
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -19,6 +20,7 @@ import nightjar.contract.v1.NormalizedEvent
 import nightjar.contract.v1.RegistrationState
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SecondSimWitnessWiringTest {
     private val sim0 = SimSlot(0)
     private val home = Plmn("001", "01")

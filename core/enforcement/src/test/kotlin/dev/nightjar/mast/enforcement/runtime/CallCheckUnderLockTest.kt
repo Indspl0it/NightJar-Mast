@@ -5,6 +5,7 @@ import dev.nightjar.mast.core.api.fakes.service.FakeCallContext
 import dev.nightjar.mast.core.api.service.control.CallActivity
 import dev.nightjar.mast.core.api.service.control.CallContext
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -14,6 +15,7 @@ import org.junit.Test
  * The one call check runs after the setting lock is taken. A request that waited for a busy setting
  * while a call started must not apply when it gets the lock.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class CallCheckUnderLockTest {
 
     @Test

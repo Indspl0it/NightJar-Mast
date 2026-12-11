@@ -10,11 +10,13 @@ import dev.nightjar.mast.enforcement.actions.disable_log_upload.SettingNamespace
 import dev.nightjar.mast.enforcement.actions.disable_log_upload.SettingRead
 import dev.nightjar.mast.enforcement.actions.support.PackageChange
 import dev.nightjar.mast.portability.Profiles
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class RootLogUploadDeviceTest {
     private class FakeShell : BridgeLauncher.RootShell {
         val scripts: MutableList<String> = mutableListOf()

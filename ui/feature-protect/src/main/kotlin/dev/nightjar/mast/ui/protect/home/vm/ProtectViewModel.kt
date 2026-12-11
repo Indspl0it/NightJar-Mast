@@ -394,7 +394,7 @@ class ProtectViewModel internal constructor(
             return
         }
         if (level == shown) {
-            NjLog.i(TAG, "level tap: want=${level.key} shown=${shown?.key} saving=$saving result=dropped:same")
+            NjLog.i(TAG, "level tap: want=${level.key} shown=${shown.key} saving=$saving result=dropped:same")
             return
         }
         var startLoop = false

@@ -13,6 +13,7 @@ import dev.nightjar.mast.core.api.read.IncidentUpdate
 import dev.nightjar.mast.core.api.service.detection.IncidentFeed
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
@@ -28,6 +29,7 @@ import org.junit.Test
 
 // Synthetic test data only: test network 001-01, made-up cells.
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SuspectCellsFeedTest {
     private val sim0 = SimSlot(0)
     private val sim1 = SimSlot(1)

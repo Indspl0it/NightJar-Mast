@@ -22,9 +22,11 @@ import dev.nightjar.mast.enforcement.mechanisms.nettype.Masks
 import dev.nightjar.mast.enforcement.mechanisms.nettype.NetRig
 import dev.nightjar.mast.enforcement.mechanisms.rootbinder.RootBinderReasons
 import dev.nightjar.mast.enforcement.mechanisms.rootbinder.RootToggle
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class RootToggleActionTest {
 
     /** A phone with settings in memory. A missing setting cannot be read. */

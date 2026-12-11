@@ -16,7 +16,7 @@ env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
   CARGO_FUZZ_VERSION: "0.13.2"
-  CARGO_DENY_VERSION: "0.18.3"
+  CARGO_DENY_VERSION: "0.22.3"
   # The Android NDK of the release bridge. Same value as NDK_REVISION in android.yml and
   # RELEASE_NDK_REVISION in bridge/build.gradle.kts.
   NDK_REVISION: "30.0.16248370"
@@ -213,7 +213,7 @@ jobs:
           workspaces: bridge
           key: aarch64-linux-android
 
-      - name: Build static aarch64-linux-android binaries
+      - name: Build aarch64-linux-android binaries
         if: steps.detect.outputs.present == 'true'
         shell: bash
         run: |
@@ -236,27 +236,9 @@ jobs:
           export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$cc"
           export CC_aarch64_linux_android="$cc"
           export AR_aarch64_linux_android="$ar"
-          # Static binary: the NDK sysroot ships libc.a, so link bionic statically.
-          export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="-C target-feature=+crt-static"
+          # Same linking as the release build: dynamic, against the system libraries of Android.
           cd bridge
           cargo build --release --locked --workspace --target aarch64-linux-android
-          out=target/aarch64-linux-android/release
-          found=0
-          for f in "$out"/*; do
-            [ -f "$f" ] && [ -x "$f" ] || continue
-            case "$f" in *.so|*.d|*.rlib|*.a) continue ;; esac
-            found=1
-            desc="$(file "$f")"
-            echo "$desc"
-            case "$desc" in
-              *"statically linked"*|*"static-pie linked"*) ;;
-              *) echo "::error::$f is not statically linked"; exit 1 ;;
-            esac
-          done
-          if [ "$found" -eq 0 ]; then
-            echo "::error::no executable found in bridge/$out"
-            exit 1
-          fi
           # ELF machine, size cap of the bridge, list of shared libraries and no symbols. The
           # workspace is built here for aarch64 only, so only that target is checked.
           bash ci/elf-check.sh aarch64-linux-android

@@ -17,7 +17,7 @@ import kotlin.test.fail
 /**
  * Cross-language golden test, Kotlin side. Each body type has one sample event and one golden
  * file with the bytes that Wire writes for it. The Rust check in `contract/golden/rust-check`
- * decodes the same files with prost and must write identical bytes.
+ * decodes the same files with prost and must write the same fields again.
  */
 class GoldenRoundTripTest {
 

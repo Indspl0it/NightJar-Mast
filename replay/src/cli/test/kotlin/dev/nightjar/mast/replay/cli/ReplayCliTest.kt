@@ -56,7 +56,8 @@ class ReplayCliTest {
         assertThat(report.analyzers.map { it.id }).containsExactly(FORCING_REJECT)
         assertThat(report.analyzers.single().findings).isEqualTo(1L)
         assertThat(report.score).isNull()
-        assertThat(stdout.toString()).contains("Profile $PROFILE v1.")
+        // The profile version rises with every profile change, so only its form is checked.
+        assertThat(stdout.toString()).containsMatch("Profile ${Regex.escape(PROFILE)} v\\d+\\.")
         assertThat(File(temp.root, "out/report.json.tmp").exists()).isFalse()
     }
 

@@ -69,6 +69,8 @@ class HelpLinkTest {
                 name = "dev.nightjar.mast.help.HelpActivity"
             }
         }
+        // The replacement registers a manifest activity; this test needs only a resolve result.
+        @Suppress("DEPRECATION")
         shadowOf(app.packageManager)
             .addResolveInfoForIntent(HelpLink.intent(app.packageName, HelpLink.PAGE_SELF_TESTS), info)
     }

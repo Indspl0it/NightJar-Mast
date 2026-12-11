@@ -46,8 +46,8 @@ class MapLabelsTest {
 
     @Test
     fun oldAndroidLanguageCodesUseTheCurrentCode() {
-        assertEquals(listOf("name:he"), MapLabels.nameKeys(Locale("iw", "IL")))
-        assertEquals(listOf("name:id"), MapLabels.nameKeys(Locale("in", "ID")))
+        assertEquals(listOf("name:he"), MapLabels.nameKeys(Locale.forLanguageTag("iw-IL")))
+        assertEquals(listOf("name:id"), MapLabels.nameKeys(Locale.forLanguageTag("in-ID")))
     }
 
     @Test

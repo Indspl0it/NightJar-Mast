@@ -133,8 +133,8 @@ internal class SheetEntry<T : SheetRoute>(
      */
     @Composable
     fun Render(sheet: SheetRoute, navigator: FeatureNavigator) {
-        if (!route.java.isInstance(sheet)) return
-        content(route.java.cast(sheet), navigator)
+        val typed = if (route.java.isInstance(sheet)) route.java.cast(sheet) else null
+        content(typed ?: return, navigator)
     }
 }
 

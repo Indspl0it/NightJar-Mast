@@ -112,7 +112,7 @@ public sealed interface FakeFault {
             if (this === other) return true
             if (other !is AppliedButReadBackDiffers) return false
             val theirs = other.bytes
-            return if (bytes == null || theirs == null) bytes == theirs else bytes.contentEquals(theirs)
+            return if (bytes == null || theirs == null) bytes === theirs else bytes.contentEquals(theirs)
         }
 
         override fun hashCode(): Int = bytes?.contentHashCode() ?: 0

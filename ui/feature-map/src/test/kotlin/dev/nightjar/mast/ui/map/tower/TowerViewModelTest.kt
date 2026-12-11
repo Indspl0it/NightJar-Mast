@@ -489,8 +489,8 @@ class TowerViewModelTest {
             var ready = awaitSettled() as TowerUiState.Ready
             while (ready.incident == null) ready = awaitItem() as TowerUiState.Ready
             assertThat(ready.incident).isEqualTo(attack.toLinked())
-            assertThat(ready.incident?.type).isEqualTo(attack.type)
-            assertThat(ready.incident?.startMs).isEqualTo(attack.startEpochMs)
+            assertThat(ready.incident.type).isEqualTo(attack.type)
+            assertThat(ready.incident.startMs).isEqualTo(attack.startEpochMs)
             cancelAndIgnoreRemainingEvents()
         }
     }

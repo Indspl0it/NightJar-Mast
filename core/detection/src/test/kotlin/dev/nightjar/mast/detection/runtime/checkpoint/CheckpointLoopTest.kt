@@ -2,6 +2,7 @@ package dev.nightjar.mast.detection.runtime.checkpoint
 
 import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.detection.runtime.exec.AnalyzerState
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -12,6 +13,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class CheckpointLoopTest {
 
     private val clocks = TestClocks()

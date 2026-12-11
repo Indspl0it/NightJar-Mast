@@ -198,11 +198,8 @@ internal object FindingCodec {
         } ?: return null
         // Optional: an older detail has no source event. A value that is not a whole number reads
         // as not known, so the finding still loads and merges by phenomenon only.
-        val sourceSeq = when (val value = detail.opt(KEY_SOURCE_SEQ)) {
-            is Long -> value
-            is Int -> value.toLong()
-            else -> null
-        }
+        val rawSeq: Any? = detail.opt(KEY_SOURCE_SEQ)
+        val sourceSeq = (rawSeq as? Long) ?: (rawSeq as? Int)?.toLong()
         // Optional too: an older detail has no source or backend, and reads as not known.
         val sourceSource = (detail.opt(KEY_SOURCE_SOURCE) as? Number)?.toInt()
         val sourceBackend = (detail.opt(KEY_SOURCE_BACKEND) as? String)

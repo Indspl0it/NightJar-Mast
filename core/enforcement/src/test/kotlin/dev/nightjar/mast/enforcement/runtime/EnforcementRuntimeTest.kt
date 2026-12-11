@@ -9,6 +9,7 @@ import dev.nightjar.mast.dal.api.plugin.RefuseReason
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.dal.api.plugin.TxnId
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
@@ -19,6 +20,7 @@ import kotlinx.coroutines.test.runTest
 import nightjar.contract.v1.EnforcementEvent.Phase
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class EnforcementRuntimeTest {
 
     // The protocol in order

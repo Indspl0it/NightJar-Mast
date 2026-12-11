@@ -3,6 +3,7 @@ package dev.nightjar.mast.downloader.leak
 import dev.nightjar.mast.store.api.LocationFixRow
 import dev.nightjar.mast.store.api.fake.FakeCellDao
 import dev.nightjar.mast.store.api.fake.FakeLocationDao
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -17,6 +18,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SensitiveValuesProviderTest {
 
     private val now = 1_700_000_000_000L

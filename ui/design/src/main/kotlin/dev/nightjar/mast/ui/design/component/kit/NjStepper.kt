@@ -146,7 +146,7 @@ private fun StepRow(step: NjStep, last: Boolean) {
             if (hasAction) {
                 NjButton(
                     text = step.actionLabel.orEmpty(),
-                    onClick = step.onAction ?: {},
+                    onClick = step.onAction,
                     style = NjButtonStyle.Text,
                     icon = step.actionIcon?.takeIf { it.isNotBlank() },
                     compact = true,

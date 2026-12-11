@@ -6,11 +6,13 @@ import dev.nightjar.mast.store.api.fake.FakeBatchingWriter
 import dev.nightjar.mast.store.api.fake.FakeDatabase
 import dev.nightjar.mast.store.api.fake.FakeEventDao
 import dev.nightjar.mast.store.api.fake.FakeLocationDao
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class FakeBatchingWriterTest {
     private val db = FakeDatabase()
     private val events = FakeEventDao(db)

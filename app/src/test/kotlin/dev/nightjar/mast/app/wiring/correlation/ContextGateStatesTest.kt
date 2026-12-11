@@ -9,12 +9,14 @@ import dev.nightjar.mast.core.api.model.detection.TwoGPresence
 import dev.nightjar.mast.correlation.group.ElapsedClock
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.replay.pipeline.correlation.ContextGateStates
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 /** Later gate states only fire a gate; they never take back a result recorded at the finding. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class ContextGateStatesTest {
     private val sim0 = SimSlot(0)
     private val records = ContextRecords(listOf(sim0))

@@ -14,12 +14,14 @@ import dev.nightjar.mast.enforcement.runtime.EnforcementRequest
 import dev.nightjar.mast.enforcement.runtime.EnforcementRuntime
 import dev.nightjar.mast.enforcement.runtime.TransactionOutcome
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class NetworkTypeControllerTest {
     private val net = NetRig()
     private val block2g = net.action("block_2g", NetworkTypeBits.TWO_G)

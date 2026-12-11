@@ -20,8 +20,6 @@ syntax = "proto3";
 
 package nightjar.contract.v1;
 
-import "nightjar/contract/v1/event.proto";
-
 // Hook to app. What the hooks in one process can do now.
 //
 // The app joins the manifests of all registered processes into the capability set. A hook that

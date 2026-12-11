@@ -10,6 +10,7 @@ import dev.nightjar.mast.dal.api.model.ObservationConfig
 import dev.nightjar.mast.dal.api.model.ProbeContext
 import dev.nightjar.mast.dal.api.model.ProviderHealth
 import dev.nightjar.mast.dal.api.plugin.SimSlot
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -27,6 +28,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AospObservationProviderTest {
 
     private val cell = CapabilityId("obs.cell.serving")

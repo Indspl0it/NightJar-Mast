@@ -6,6 +6,7 @@ import dev.nightjar.mast.core.api.event.EventFilter
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.detection.bus.DeliveryPolicy
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -24,6 +25,7 @@ import kotlin.random.Random
  * nothing late. The events of SIM 0 must never wait for SIM 1: each one is delivered within one
  * window (plus the 1 ns hold step) after its own time, also while the SIM 1 lane is blocked.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class PerSimOrderingTest {
 
     /** One planned publish: the event and the virtual time at which the producer sends it. */

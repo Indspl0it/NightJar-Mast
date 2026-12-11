@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.core.api.fakes.plugin.FakeEventBus
 import dev.nightjar.mast.core.api.service.platform.Clock
 import dev.nightjar.mast.dal.api.plugin.SimSlot
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -21,6 +22,7 @@ import org.junit.Test
 import kotlin.random.Random
 
 /** Network-type spans: open and close on changes, cipher state, gaps, drops, and no overlap per SIM. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class NetTypeSpanRecorderTest {
 
     private val clock = object : Clock {

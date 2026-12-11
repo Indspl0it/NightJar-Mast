@@ -16,9 +16,11 @@ import dev.nightjar.mast.dal.api.plugin.RefuseReason
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.dal.api.plugin.TxnId
 import dev.nightjar.mast.enforcement.actions.support.InMemoryActionMemoryStore
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class RadioKillSwitchActionTest {
     private val target = Target(RadioKillSwitchAction.ID, SimSlot.DEVICE)
     private val on = RadioKillSwitchAction.ON

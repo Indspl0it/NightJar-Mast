@@ -268,7 +268,7 @@ object StatusRules {
     /** Names the cell of a canonical key: the decoded global ID, else the PCI, else nothing. */
     fun cellLabel(key: String?): CellLabel? {
         val proto = key?.takeIf { CellKeys.isValid(it) }?.let { CellKeys.toProto(it) } ?: return null
-        val id = proto.cell_id.toLong().takeIf { it > 0L }
+        val id = proto.cell_id.takeIf { it > 0L }
         val pci = proto.pci?.takeIf { it >= 0 }
         return if (id == null && pci == null) null else CellLabel(id, pci)
     }

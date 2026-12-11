@@ -12,6 +12,7 @@ import dev.nightjar.mast.backend.bridgeclient.ipc.BridgeState
 import dev.nightjar.mast.dal.api.capability.AvailabilityStatus
 import dev.nightjar.mast.dal.api.capability.CapabilityId
 import dev.nightjar.mast.dal.registry.capability.CapabilityRegistry
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,6 +22,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class BridgeCapabilityWiringTest {
     private val logMeta = CapabilityId("obs.meta.rrc_nas")
 

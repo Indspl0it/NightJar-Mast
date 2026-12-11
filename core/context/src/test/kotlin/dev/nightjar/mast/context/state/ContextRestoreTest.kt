@@ -48,7 +48,7 @@ class ContextRestoreTest {
 
         assertThat(restored.homePlmn).isNull()
         assertThat(restored.cellKey!!.stale).isFalse()
-        assertThat(restored.cellKey!!.atNs).isEqualTo(nowElapsed - 20 * SECOND_NS - MINUTE_NS)
+        assertThat(restored.cellKey.atNs).isEqualTo(nowElapsed - 20 * SECOND_NS - MINUTE_NS)
         assertThat(restored.registrationState!!.stale).isTrue()
         assertThat(restored.netType!!.value).isEqualTo(NetType.NET_TYPE_LTE)
 

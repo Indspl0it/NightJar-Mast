@@ -16,6 +16,7 @@ import dev.nightjar.mast.core.api.read.SourceState
 import dev.nightjar.mast.core.api.read.TimeSpan
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +30,7 @@ import org.junit.Test
 import java.io.IOException
 import java.time.LocalDate
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ShellModelTest {
 
     private class FakeIncidents : IncidentReader {

@@ -8,6 +8,7 @@ import dev.nightjar.mast.hook.payload.ipc.HookCommandRegistry
 import dev.nightjar.mast.hook.payload.ipc.HookCommandReply
 import dev.nightjar.mast.hook.payload.ipc.HookCommandRouter
 import dev.nightjar.mast.hook.payload.ipc.ManualScheduler
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -18,6 +19,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class HookHubCommandTest {
     private val identity = FakePeerIdentity.standard()
     private val clock = FakeNanos()

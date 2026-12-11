@@ -20,6 +20,7 @@ import dev.nightjar.mast.policy.shields.OverrideMap
 import dev.nightjar.mast.policy.shields.OverridePersistence
 import dev.nightjar.mast.policy.shields.ShieldOverrideStore
 import java.io.IOException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.toList
@@ -31,6 +32,7 @@ import nightjar.contract.v1.IdHash
 import okio.ByteString.Companion.decodeHex
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SimPolicyBinderTest {
 
     private val slot0 = SimSlot(0)

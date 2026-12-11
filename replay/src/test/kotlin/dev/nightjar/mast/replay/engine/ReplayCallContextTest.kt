@@ -2,6 +2,7 @@ package dev.nightjar.mast.replay.engine
 
 import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.core.api.service.control.CallActivity
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -13,6 +14,7 @@ import nightjar.contract.v1.Source
 import okio.ByteString.Companion.toByteString
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ReplayCallContextTest {
     private var seq = 0L
 

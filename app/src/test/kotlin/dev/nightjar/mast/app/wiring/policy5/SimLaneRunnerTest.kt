@@ -7,6 +7,7 @@ import dev.nightjar.mast.policy.reconcile.schedule.ReconcileTrigger
 import dev.nightjar.mast.policy.reconcile.schedule.ReconcileTriggerSource
 import dev.nightjar.mast.policy.reconcile.schedule.TriggerCause
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
@@ -15,6 +16,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SimLaneRunnerTest {
     private val slot0 = SimSlot(0)
     private val slot1 = SimSlot(1)

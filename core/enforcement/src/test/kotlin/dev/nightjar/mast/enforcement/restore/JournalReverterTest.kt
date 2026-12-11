@@ -16,6 +16,7 @@ import dev.nightjar.mast.enforcement.runtime.TargetLocks
 import dev.nightjar.mast.enforcement.runtime.TransactionOutcome
 import dev.nightjar.mast.enforcement.runtime.Values
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
@@ -23,6 +24,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class JournalReverterTest {
     private val rig = Rig()
     private val log = FakeLog()

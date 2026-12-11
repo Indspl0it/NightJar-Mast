@@ -15,6 +15,7 @@ import dev.nightjar.mast.core.api.read.SourceState
 import dev.nightjar.mast.core.api.service.detection.PipelineHealth
 import dev.nightjar.mast.detection.health.registry.PipelineHealthRegistry
 import dev.nightjar.mast.recorder.budget.PinnedDataHealth
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -25,6 +26,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class MonitoringProblemsTest {
 
     private var now = 10_000_000L

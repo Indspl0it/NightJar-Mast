@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.app.wiring.readers.TestTableChanges
 import dev.nightjar.mast.ui.design.chart.core.MessageRateBin
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -14,6 +15,7 @@ import nightjar.contract.v1.EncryptedLogMeta
 import nightjar.contract.v1.NormalizedEvent
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ModemRateAdaptersTest {
 
     private fun meta(direction: EncryptedLogMeta.Direction, count: Int = 0) =

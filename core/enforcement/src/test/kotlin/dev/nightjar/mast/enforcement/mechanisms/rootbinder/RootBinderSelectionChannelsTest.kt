@@ -50,7 +50,7 @@ class RootBinderSelectionChannelsTest {
     @Test
     fun `a damaged payload is rejected and never throws`() {
         val wire = RootBinderCodec.wireOf(1L, RootBinderRequest.SetSelectionChannels(0, listOf(lte)))
-        val cut = wire.copy(payload = wire.payload!!.copyOf(wire.payload!!.size - 1))
+        val cut = wire.copy(payload = wire.payload!!.copyOf(wire.payload.size - 1))
 
         assertThat(RootBinderCodec.requestOf(cut)).isNull()
     }

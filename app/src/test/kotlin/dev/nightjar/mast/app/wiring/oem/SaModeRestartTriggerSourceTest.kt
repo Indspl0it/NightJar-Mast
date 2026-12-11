@@ -5,6 +5,7 @@ import dev.nightjar.mast.oem.oplus.samode.OplusSaModeConfig
 import dev.nightjar.mast.policy.reconcile.schedule.ReconcileTrigger
 import dev.nightjar.mast.policy.reconcile.schedule.ReconcileTriggerSource
 import dev.nightjar.mast.policy.reconcile.schedule.TriggerCause
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
@@ -12,6 +13,7 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SaModeRestartTriggerSourceTest {
     private val bus = object : ReconcileTriggerSource {
         override val name: String = "bus"

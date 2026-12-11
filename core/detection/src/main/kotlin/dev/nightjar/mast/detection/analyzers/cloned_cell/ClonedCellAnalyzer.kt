@@ -97,11 +97,11 @@ class ClonedCellAnalyzer @Inject constructor() : Analyzer, HistoryAnalyzer {
         val previous = kept.firstOrNull { it.sameTower(sighting) }
         val others = kept.filterNot { it.sameTower(sighting) }
         val clone = previous != null && (previous.arfcn != sighting.arfcn || previous.pci != sighting.pci)
-        val reportable = clone && previous != null &&
+        val reportable = clone &&
             (previous.reportedAtNs == ClonedCellState.NONE || saturatingSub(at, previous.reportedAtNs) > CLONE_WINDOW_NS)
         val stored = sighting.copy(reportedAtNs = if (reportable) at else previous?.reportedAtNs ?: ClonedCellState.NONE)
         val next = (others + stored).sortedBy { it.atNs }.takeLast(ClonedCellState.MAX_TOWERS)
-        val finding = if (reportable && previous != null) findingOf(previous, sighting, key, event, ctx) else null
+        val finding = if (reportable) findingOf(previous, sighting, key, event, ctx) else null
         return AnalyzerStep(ClonedCellState(next).encode(), listOfNotNull(finding))
     }
 
@@ -143,7 +143,7 @@ class ClonedCellAnalyzer @Inject constructor() : Analyzer, HistoryAnalyzer {
         const val ID: String = "cloned_cell"
 
         /** The descriptor version. */
-        const val VERSION: Int = 5
+        const val VERSION: Int = 6
 
         /** The version of the history bytes. */
         const val HISTORY_VERSION: Int = 1
@@ -185,7 +185,8 @@ class ClonedCellAnalyzer @Inject constructor() : Analyzer, HistoryAnalyzer {
             sources = emptyList(),
             changelog = listOf(
                 ChangelogEntry(4, "2026-12-05", "The signal class is MEDIUM instead of STRONG: a framework can report a stale cell ID with a new physical cell ID."),
-                ChangelogEntry(VERSION, "2026-12-05", "The one finding per tower ID per window rule stays after a lane reset and after a restart of the phone. The reasons and the detection logic are unchanged."),
+                ChangelogEntry(5, "2026-12-05", "The one finding per tower ID per window rule stays after a lane reset and after a restart of the phone. The reasons and the detection logic are unchanged."),
+                ChangelogEntry(VERSION, "2026-12-11", "A repeated null check is removed. Detection logic unchanged."),
             ),
             signals = listOf(SignalMapping(REASON, RawSeverity.HIGH, SignalClass.MEDIUM, IncidentType.UNTRUSTED_TOWER)),
             tiers = setOf(Tier.T1, Tier.T2, Tier.T3, Tier.T4, Tier.T5),

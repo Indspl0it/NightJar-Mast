@@ -43,6 +43,8 @@ UNSAFE_ALLOW_FILES = {
     "crates/nj-qrtr/src/uevent.rs",
 }
 UNSAFE_WORD = re.compile(r"\bunsafe\b")
+# A string on one line. The text of a string is not code: an error text can hold the word.
+STRING_LITERAL = re.compile(r'"(?:[^"\\]|\\.)*"')
 UNSAFE_ALLOW = re.compile(r"allow\(\s*unsafe_code\b")
 SKIP_DIRS = {"tests", "fuzz", "target", "benches"}
 # A top-level test module: `#[cfg(test)]`, maybe more attribute lines, then `mod tests`.
@@ -87,7 +89,7 @@ def main() -> int:
             if stripped.startswith("//") or stripped.startswith("#"):
                 continue
             if path.endswith(".rs") and not path.startswith(UNSAFE_CRATES):
-                code = line.split("//", 1)[0]
+                code = STRING_LITERAL.sub('""', line).split("//", 1)[0]
                 if UNSAFE_WORD.search(code):
                     hits.append(f"{path}:{number}: unsafe code outside nj-qrtr")
     for hit in hits:

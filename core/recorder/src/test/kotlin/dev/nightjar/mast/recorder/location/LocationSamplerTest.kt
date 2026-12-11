@@ -3,6 +3,7 @@ package dev.nightjar.mast.recorder.location
 import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.core.api.service.platform.PrefKey
 import dev.nightjar.mast.core.api.service.platform.PreferenceStore
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -16,6 +17,7 @@ import org.junit.Test
 import java.io.File
 
 /** Location fixes: providers, permission and toggle gates, the passive request and the one-shot fix. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class LocationSamplerTest {
 
     private val writer = FakeWriter()

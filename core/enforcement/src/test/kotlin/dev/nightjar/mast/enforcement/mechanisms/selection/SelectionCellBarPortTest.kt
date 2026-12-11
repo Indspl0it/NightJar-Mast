@@ -7,12 +7,14 @@ import dev.nightjar.mast.enforcement.actions.cell_avoid.BarCell
 import dev.nightjar.mast.enforcement.actions.cell_avoid.BarResult
 import dev.nightjar.mast.enforcement.actions.support.InMemoryActionMemoryStore
 import dev.nightjar.mast.enforcement.mechanisms.rootbinder.SelectionSpec
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SelectionCellBarPortTest {
     /** The phone service in memory: one list per slot. */
     private class FakeChannels : SelectionChannelsPort {

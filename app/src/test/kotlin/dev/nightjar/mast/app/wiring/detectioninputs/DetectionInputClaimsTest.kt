@@ -16,6 +16,7 @@ import dev.nightjar.mast.dal.registry.capability.ProviderKind
 import dev.nightjar.mast.dal.registry.capability.probeProvider
 import dev.nightjar.mast.store.api.LocationFixRow
 import dev.nightjar.mast.store.api.StoreHealth
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -27,6 +28,7 @@ import nightjar.contract.v1.Source
 import org.junit.Test
 import kotlin.time.Duration.Companion.seconds
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DetectionInputClaimsTest {
 
     private val ctx = ProbeContext(installLevel = InstallLevel.L1, sims = emptyList(), profile = null)

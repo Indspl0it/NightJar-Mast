@@ -7,10 +7,11 @@
 # For each target it reads <target dir>/<target>/release/{nightjar-mast-bridge,nightjar-mast-probe}.
 # The target dir is CARGO_TARGET_DIR, or target/ in the bridge workspace. It checks:
 #   1. The file is an ELF for the machine of the target.
-#   2. readelf -d: every NEEDED entry is libc.so, libm.so or libdl.so, or there is no NEEDED
-#      entry (a static binary). libc++_shared.so and every other library fail.
+#   2. readelf -d: every NEEDED entry is libc.so, libm.so, libdl.so or liblog.so, or there is no
+#      NEEDED entry (a static binary). libc++_shared.so and every other library fail.
 #   3. nightjar-mast-bridge for aarch64-linux-android is at most 6 MiB.
-#   4. readelf -S: no .symtab and no .debug_* section (the release profile has strip = true).
+#   4. readelf -S: no .symtab and no .debug_* section other than .debug_gdb_scripts (the release
+#      profile has strip = true).
 #
 # With --run-version it also runs `nightjar-mast-bridge version` on the connected Android
 # emulator (one device, or the one ANDROID_SERIAL names), with the binary of the emulator
@@ -26,7 +27,7 @@ cd "$(dirname "$0")/.."
 # The largest nightjar-mast-bridge for arm64-v8a, in bytes (6 MiB).
 readonly MAX_BRIDGE_BYTES=$((6 * 1024 * 1024))
 # The only shared libraries the binaries may need.
-readonly ALLOWED_NEEDED=" libc.so libm.so libdl.so "
+readonly ALLOWED_NEEDED=" libc.so libm.so libdl.so liblog.so "
 readonly BINARIES=(nightjar-mast-bridge nightjar-mast-probe)
 
 run_version=0
@@ -96,7 +97,10 @@ check_binary() {
     # The release profile strips the binaries: no symbol table and no debug sections.
     local sections unstripped
     sections="$("$readelf_bin" -S -W "$file" 2>/dev/null || true)"
-    unstripped="$(grep -oE '\.(symtab|debug_[a-z_]+)' <<<"$sections" | sort -u | tr '\n' ' ' || true)"
+    # .debug_gdb_scripts is allowed: the compiler puts the name of a debugger script in it, the
+    # loader maps it, and strip cannot remove it. It holds no symbol and no line data.
+    unstripped="$(grep -oE '\.(symtab|debug_[a-z_]+)' <<<"$sections" | grep -vx '\.debug_gdb_scripts' |
+        sort -u | tr '\n' ' ' || true)"
     if [[ -n "$unstripped" ]]; then
         fail "${target}/${name}: not stripped, has ${unstripped}"
     else

@@ -15,9 +15,11 @@ import dev.nightjar.mast.core.api.model.policy.JournalState
 import dev.nightjar.mast.dal.api.plugin.RefuseReason
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.dal.api.plugin.TxnId
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class TelemetryFirewallActionTest {
     private val target = Target(TelemetryFirewallAction.ID, SimSlot.DEVICE)
 

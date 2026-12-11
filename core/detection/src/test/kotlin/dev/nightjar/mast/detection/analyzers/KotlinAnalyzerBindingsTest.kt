@@ -36,7 +36,7 @@ class KotlinAnalyzerBindingsTest {
             assertWithMessage("${analyzer.descriptorId}: module $moduleName").that(classExists(moduleName)).isTrue()
             val provider = Class.forName(moduleName).declaredMethods.single { it.isAnnotationPresent(StringKey::class.java) }
             assertWithMessage("${analyzer.descriptorId}: map key")
-                .that(provider.getAnnotation(StringKey::class.java).value)
+                .that(provider.getAnnotation(StringKey::class.java)?.value)
                 .isEqualTo(analyzer.descriptorId)
         }
     }

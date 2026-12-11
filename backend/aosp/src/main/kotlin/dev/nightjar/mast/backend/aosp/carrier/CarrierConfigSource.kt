@@ -148,7 +148,10 @@ internal class AndroidCarrierConfigSource(
             return null
         }
         return try {
-            manager.getConfigForSubId(subscriptionId)?.let(::valuesOf)
+            // The replacement getConfigForSubId(int, String...) needs API 35; minSdk is 34.
+            @Suppress("DEPRECATION")
+            val bundle = manager.getConfigForSubId(subscriptionId)
+            bundle?.let(::valuesOf)
         } catch (e: RuntimeException) {
             NjLog.w(TAG, "The carrier configuration of a SIM was refused or failed.", e)
             null

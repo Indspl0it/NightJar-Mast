@@ -19,6 +19,7 @@ import dev.nightjar.mast.policy.reconcile.diff.CallHold
 import dev.nightjar.mast.policy.reconcile.diff.DriftKey
 import dev.nightjar.mast.policy.reconcile.diff.RefusalCause
 import dev.nightjar.mast.dal.api.model.SimInfo
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -34,6 +35,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class JournalReadModelWiringTest {
     @Test
     fun `a key that stays keeps its time, a new key gets now and a gone key drops out`() {

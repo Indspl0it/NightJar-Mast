@@ -9,6 +9,7 @@ import dev.nightjar.mast.store.api.EventRow
 import dev.nightjar.mast.store.api.QueuedRow
 import dev.nightjar.mast.store.writer.BatchCommitter
 import dev.nightjar.mast.store.writer.StoreBatchingWriter
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -27,6 +28,7 @@ import org.junit.Test
  * The app has no production subscriber yet that writes bus events to the store, so this test
  * subscribes itself and builds the rows with the column mapping of the events table.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class StoreBatchLatencyTest {
 
     /** A committer that records each batch with the virtual time of its commit. */

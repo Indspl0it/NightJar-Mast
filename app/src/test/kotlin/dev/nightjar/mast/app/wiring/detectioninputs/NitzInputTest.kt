@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.dal.api.capability.AvailabilityStatus
 import dev.nightjar.mast.dal.api.model.CommandOutcome
 import dev.nightjar.mast.dal.api.plugin.RefuseReason
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -16,6 +17,7 @@ import org.junit.Test
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class NitzInputTest {
 
     /** Result OK, then a 3GPP time TLV: 2023-11-13 10:20:30 UTC, Monday, zone +22 quarter hours, no DST. */
@@ -197,15 +199,15 @@ class NitzInputTest {
         fun at(offsetMs: Long, tz: Int = 22) = NitzInput.NetworkTime(utc + offsetMs, tz, 0)
         val ns = 1_000_000_000L
 
-        assertThat(freshness.judge(base, 0L)).isEqualTo(NitzInput.Freshness.Verdict.FIRST)
-        assertThat(freshness.judge(base, 10 * ns)).isEqualTo(NitzInput.Freshness.Verdict.REPEAT)
+        assertThat(freshness.judge(base, 0L)).isEqualTo(NitzInput.Freshness.Age.FIRST)
+        assertThat(freshness.judge(base, 10 * ns)).isEqualTo(NitzInput.Freshness.Age.REPEAT)
         // 10 s passed since the last read. A value 3 hours old is older than the bound.
-        assertThat(freshness.judge(at(-3 * hour), 100 * ns)).isEqualTo(NitzInput.Freshness.Verdict.STALE)
+        assertThat(freshness.judge(at(-3 * hour), 100 * ns)).isEqualTo(NitzInput.Freshness.Age.STALE)
         // The same stored value again is a repeat, and the base value again is a repeat.
-        assertThat(freshness.judge(at(-3 * hour), 110 * ns)).isEqualTo(NitzInput.Freshness.Verdict.REPEAT)
-        assertThat(freshness.judge(base, 120 * ns)).isEqualTo(NitzInput.Freshness.Verdict.REPEAT)
+        assertThat(freshness.judge(at(-3 * hour), 110 * ns)).isEqualTo(NitzInput.Freshness.Age.REPEAT)
+        assertThat(freshness.judge(base, 120 * ns)).isEqualTo(NitzInput.Freshness.Age.REPEAT)
         // A time that follows the phone clock since the last read is new.
-        assertThat(freshness.judge(at(130 * second), 130 * ns)).isEqualTo(NitzInput.Freshness.Verdict.NEW)
+        assertThat(freshness.judge(at(130 * second), 130 * ns)).isEqualTo(NitzInput.Freshness.Age.NEW)
     }
 
     @Test
@@ -221,9 +223,9 @@ class NitzInputTest {
 
         // The bound for the read at 200 s is utc + 100 s - 5 s.
         assertThat(tracker().judge(NitzInput.NetworkTime(utc + 95_000L, 22, 0), 200 * ns))
-            .isEqualTo(NitzInput.Freshness.Verdict.NEW)
+            .isEqualTo(NitzInput.Freshness.Age.NEW)
         assertThat(tracker().judge(NitzInput.NetworkTime(utc + 94_999L, 22, 0), 200 * ns))
-            .isEqualTo(NitzInput.Freshness.Verdict.STALE)
+            .isEqualTo(NitzInput.Freshness.Age.STALE)
     }
 
     @Test
@@ -233,15 +235,15 @@ class NitzInputTest {
         freshness.judge(NitzInput.NetworkTime(utc + hour, 22, 0), 0L)
 
         assertThat(freshness.judge(NitzInput.NetworkTime(utc, 22, 0), 10 * ns))
-            .isEqualTo(NitzInput.Freshness.Verdict.STALE)
+            .isEqualTo(NitzInput.Freshness.Age.STALE)
         // The base value again after 20 minutes: a repeat, and it shows that 20 minutes passed.
         assertThat(freshness.judge(NitzInput.NetworkTime(utc + hour, 22, 0), 20 * 60 * ns))
-            .isEqualTo(NitzInput.Freshness.Verdict.REPEAT)
+            .isEqualTo(NitzInput.Freshness.Age.REPEAT)
         // A value 10 minutes after the base time is older than the 20 minutes that were watched.
         assertThat(freshness.judge(NitzInput.NetworkTime(utc + hour + 10 * 60 * second, 22, 0), 21 * 60 * ns))
-            .isEqualTo(NitzInput.Freshness.Verdict.STALE)
+            .isEqualTo(NitzInput.Freshness.Age.STALE)
         assertThat(freshness.judge(NitzInput.NetworkTime(utc + hour + 22 * 60 * second, 22, 0), 22 * 60 * ns))
-            .isEqualTo(NitzInput.Freshness.Verdict.NEW)
+            .isEqualTo(NitzInput.Freshness.Age.NEW)
     }
 
     @Test
@@ -252,7 +254,7 @@ class NitzInputTest {
 
         // The elapsed clock reads earlier than the base read: the bound stays at the base time.
         assertThat(freshness.judge(NitzInput.NetworkTime(utc + second, 22, 0), 50 * ns))
-            .isEqualTo(NitzInput.Freshness.Verdict.NEW)
+            .isEqualTo(NitzInput.Freshness.Age.NEW)
     }
 
     @Test

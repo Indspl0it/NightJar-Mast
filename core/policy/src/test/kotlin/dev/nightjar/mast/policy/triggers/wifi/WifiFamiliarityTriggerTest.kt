@@ -9,6 +9,7 @@ import dev.nightjar.mast.core.api.security.IdHasher
 import dev.nightjar.mast.core.api.security.SaltProvider
 import dev.nightjar.mast.core.api.store.WifiFamiliarStore
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -23,6 +24,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class WifiFamiliarityTriggerTest {
     private val clock = FakeClock(startWallMs = DAY_START_MS + 9.hours.inWholeMilliseconds)
     private val store = FakeWifiFamiliarStore()

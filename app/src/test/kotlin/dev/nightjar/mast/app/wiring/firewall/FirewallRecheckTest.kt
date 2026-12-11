@@ -2,12 +2,14 @@ package dev.nightjar.mast.app.wiring.firewall
 
 import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.enforcement.mechanisms.module.ModuleReply
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class FirewallRecheckTest {
     @Test
     fun `each app start gives one check and no other check ever runs`() = runTest(UnconfinedTestDispatcher()) {

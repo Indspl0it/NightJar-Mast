@@ -5,3 +5,5 @@ fuzz-corpus/** filter=lfs diff=lfs merge=lfs -text
 # plain text outside LFS. These lines come after the LFS lines, so they win.
 corpus/manifest.* !filter !diff !merge text
 fuzz-corpus/recipes.json !filter !diff !merge text
+# The list of fuzz targets is small text that a build check reads, so it stays outside LFS too.
+fuzz-corpus/TARGETS.txt !filter !diff !merge text

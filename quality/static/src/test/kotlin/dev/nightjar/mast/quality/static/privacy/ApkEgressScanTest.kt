@@ -42,14 +42,26 @@ class ApkEgressScanTest {
 
     @Test
     fun `the release APK has no egress outside the downloader and no tracking SDK`() {
-        val apk = releaseApk()
+        val apk = builtApk(APK_ENV, "release")
         // The APK exists only after assembleRelease. Without it the scan cannot decide, so the test
         // is reported as skipped, never as passed.
         assumeTrue("No release APK. Run assembleRelease or set $APK_ENV.", apk != null)
         val content = ApkEgressScan.readApk(apk!!)
+        // R8 minified this APK, so the classes that R8 made are left out. The debug APK test below
+        // checks the full rule on the same code before R8.
+        val findings = ApkEgressScan.coverageFindings(content) +
+            ApkEgressScan.egressFindings(content, minified = true) + ApkEgressScan.sdkFindings(content)
+        assertWithMessage("Release APK problems:\n" + findings.joinToString("\n")).that(findings).isEmpty()
+    }
+
+    @Test
+    fun `the debug APK has no egress outside the downloader and no tracking SDK`() {
+        val apk = builtApk(DEBUG_APK_ENV, "debug")
+        assumeTrue("No debug APK. Run assembleDebug or set $DEBUG_APK_ENV.", apk != null)
+        val content = ApkEgressScan.readApk(apk!!)
         val findings = ApkEgressScan.coverageFindings(content) + ApkEgressScan.egressFindings(content) +
             ApkEgressScan.sdkFindings(content)
-        assertWithMessage("Release APK problems:\n" + findings.joinToString("\n")).that(findings).isEmpty()
+        assertWithMessage("Debug APK problems:\n" + findings.joinToString("\n")).that(findings).isEmpty()
     }
 
     // Seeded dex code.
@@ -89,6 +101,43 @@ class ApkEgressScanTest {
             ),
         )
         assertThat(ApkEgressScan.egressFindings(content).single()).contains("com.example.tracker.Beacon")
+    }
+
+    @Test
+    fun `classes that R8 made are left out of a minified APK only`() {
+        val merged = "kotlin.text.Regex\$\$ExternalSyntheticLambda0"
+        val refs = listOf(
+            DexRef(merged, "okhttp3.internal.http2.Http2Connection", null),
+            DexRef("dev.nightjar.mast.app.A", "okhttp3.Handshake\$\$ExternalSyntheticLambda0", "<init>"),
+            DexRef("dev.nightjar.mast.app.Leak", "okhttp3.OkHttpClient", "newCall"),
+        )
+        val content = DexContent(emptySet(), refs)
+        assertThat(ApkEgressScan.egressFindings(content, minified = true).map { it.substringBefore(" uses") })
+            .containsExactly("dev.nightjar.mast.app.Leak")
+        assertThat(ApkEgressScan.egressFindings(content).map { it.substringBefore(" uses") })
+            .containsExactly(merged, "dev.nightjar.mast.app.A", "dev.nightjar.mast.app.Leak")
+    }
+
+    @Test
+    fun `an unused library helper is allowed only before R8`() {
+        val refs = listOf(
+            DexRef("kotlin.io.TextStreamsKt", "java.net.URL", "openStream"),
+            DexRef("androidx.core.net.DatagramSocketWrapper\$Impl", "java.net.DatagramSocket", null),
+            DexRef("kotlin.io.TextStreamsKtOther", "java.net.URL", "openStream"),
+        )
+        val content = DexContent(emptySet(), refs)
+        assertThat(ApkEgressScan.egressFindings(content).single()).contains("kotlin.io.TextStreamsKtOther")
+        assertThat(ApkEgressScan.egressFindings(content, minified = true)).hasSize(3)
+    }
+
+    @Test
+    fun `the HTTP module of the map library is an allowed library`() {
+        val refs = listOf(
+            DexRef("org.maplibre.android.module.http.HttpRequestImpl", "okhttp3.OkHttpClient", "newCall"),
+            DexRef("org.maplibre.android.maps.MapView", "okhttp3.OkHttpClient", "newCall"),
+        )
+        assertThat(ApkEgressScan.egressFindings(DexContent(emptySet(), refs)).single())
+            .contains("org.maplibre.android.maps.MapView")
     }
 
     @Test
@@ -151,13 +200,14 @@ class ApkEgressScanTest {
 
     // Helpers.
 
-    private fun releaseApk(): File? {
-        System.getenv(APK_ENV)?.takeIf { it.isNotBlank() }?.let { path ->
+    /** The APK that the environment variable [env] names, or the one in the output folder of [variant]. */
+    private fun builtApk(env: String, variant: String): File? {
+        System.getenv(env)?.takeIf { it.isNotBlank() }?.let { path ->
             return File(path).takeIf { it.isFile }
         }
-        var dir: File? = File(System.getProperty("user.dir")).absoluteFile
+        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
         while (dir != null && !File(dir, "settings.gradle.kts").isFile) dir = dir.parentFile
-        val outputs = File(dir ?: return null, "app/build/outputs/apk/release")
+        val outputs = File(dir ?: return null, "app/build/outputs/apk/$variant")
         return outputs.listFiles { file -> file.extension == "apk" }?.minByOrNull { it.name }
     }
 
@@ -213,6 +263,7 @@ class ApkEgressScanTest {
 
     private companion object {
         const val APK_ENV = "NIGHTJAR_RELEASE_APK"
+        const val DEBUG_APK_ENV = "NIGHTJAR_DEBUG_APK"
         const val PUBLIC = 0x0001
         const val PUBLIC_STATIC = 0x0009
     }

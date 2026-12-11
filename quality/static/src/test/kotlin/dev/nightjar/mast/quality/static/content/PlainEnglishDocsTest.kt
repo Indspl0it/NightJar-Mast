@@ -396,7 +396,7 @@ internal object PlainEnglishDocs {
             val lineNumber = index + 1
             val trimmed = raw.trim()
             if (fence != null) {
-                if (trimmed.startsWith(fence!!)) fence = null
+                if (trimmed.startsWith(fence)) fence = null
                 return@forEachIndexed
             }
             if (inComment) {

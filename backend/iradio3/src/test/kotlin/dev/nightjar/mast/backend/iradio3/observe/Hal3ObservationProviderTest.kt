@@ -16,6 +16,7 @@ import dev.nightjar.mast.dal.api.model.ObservationConfig
 import dev.nightjar.mast.dal.api.model.ProbeContext
 import dev.nightjar.mast.dal.api.model.ProviderHealth
 import dev.nightjar.mast.dal.api.plugin.SimSlot
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -37,6 +38,7 @@ import kotlin.test.assertNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class Hal3ObservationProviderTest {
 
     private class FakeSource(var route: Boolean? = true) : Hal3EventSource {

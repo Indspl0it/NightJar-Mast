@@ -236,7 +236,7 @@ class BaselineProducer(
     private fun onReject(reject: RejectReceived, base: Base, state: SlotState, wall: Long) {
         val detachNoReattach = reject.procedure == RejectReceived.Procedure.PROCEDURE_DETACH_NW &&
             reject.reattach_required == false
-        val forcing = reject.cause.toInt() in ImsiExposureRatioAnalyzer.FORCING_CAUSES || detachNoReattach
+        val forcing = reject.cause in ImsiExposureRatioAnalyzer.FORCING_CAUSES || detachNoReattach
         if (forcing) state.connection?.takeIf { it.base == base }?.exposed = true
         if (reject.cause <= 0) return
         val qualifier = "$CAUSE_PREFIX${reject.cause}"

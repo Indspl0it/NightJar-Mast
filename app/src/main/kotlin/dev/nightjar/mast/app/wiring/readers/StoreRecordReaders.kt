@@ -181,7 +181,7 @@ class StoreWeekSummaryReader(
         val weekIncidents = incidents.listSummaries(weekFromMs, weekToMs, ReadLimits.MAX_ITEMS)
             .filter { it.startEpochMs in weekFromMs until maxOf(weekToMs, weekFromMs + 1) }
         for (offset in 0 until DAYS) {
-            val day = weekStart.plusDays(offset.toLong())
+            val day = weekStart.plusDays(offset)
             val fromMs = dayStartMs(day, z)
             val endMs = dayStartMs(day.plusDays(1), z)
             val toMs = minOf(endMs, now).coerceAtLeast(fromMs)

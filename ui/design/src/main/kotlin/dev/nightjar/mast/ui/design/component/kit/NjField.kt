@@ -60,6 +60,9 @@ fun NjField(
         if (!label.isNullOrBlank()) {
             Text(text = label, style = type.sectionAside, color = colors.text2, modifier = Modifier.padding(horizontal = 4.dp))
         }
+        // The value and callback form keeps one source of truth in the caller's state. The state
+        // form needs a new parameter list on every caller.
+        @Suppress("DEPRECATION")
         BasicTextField(
             value = value,
             onValueChange = onValueChange,

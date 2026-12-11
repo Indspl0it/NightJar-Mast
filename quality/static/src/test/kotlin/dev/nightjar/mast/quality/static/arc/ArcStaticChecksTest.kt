@@ -138,7 +138,7 @@ class ArcStaticChecksTest {
             mapOf(
                 build to "plugins {\n    alias(libs.plugins.nightjar.android.library)\n}\n" +
                     "android {\n    sourceSets {\n        getByName(\"test\") {\n" +
-                    "            java.srcDir(\"src/cli/kotlin\")\n        }\n    }\n}\n",
+                    "            kotlin.directories.add(\"src/cli/kotlin\")\n        }\n    }\n}\n",
             ),
         )
         val application = MapTree(mapOf(build to "plugins {\n    alias(libs.plugins.nightjar.android.application)\n}\n"))

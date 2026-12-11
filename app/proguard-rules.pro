@@ -14,6 +14,10 @@
 -keep enum dev.nightjar.mast.** { *; }
 
 # Libraries whose native code calls back into Java by class, method and field name.
+# The release APK scan reads who refers to the HTTP client by class name. R8 must not merge these
+# classes with classes of other packages; unused ones are still removed.
+-keep,allowshrinking class okhttp3.** { *; }
+-keep,allowshrinking class okio.** { *; }
 -keep class net.zetetic.database.** { *; }
 -keep class org.maplibre.android.** { *; }
 -keep class org.maplibre.geojson.** { *; }

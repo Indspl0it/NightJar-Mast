@@ -7,6 +7,7 @@ import dev.nightjar.mast.enforcement.runtime.FakeLog
 import dev.nightjar.mast.enforcement.snapshot.PutBack
 import dev.nightjar.mast.enforcement.snapshot.StockCaptureGate
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -15,6 +16,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class RootBinderInvokerTest {
     private val launcher = LoopbackLauncher()
     private val log = FakeLog()

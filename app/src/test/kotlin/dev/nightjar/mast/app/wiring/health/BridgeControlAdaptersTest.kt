@@ -6,6 +6,7 @@ import dev.nightjar.mast.backend.bridgeclient.health.BridgeAvailabilityState
 import dev.nightjar.mast.backend.bridgeclient.health.RootCheck
 import dev.nightjar.mast.bridge.watchdog.WatchdogStatus
 import dev.nightjar.mast.core.api.service.control.BridgeState
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
@@ -15,6 +16,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class BridgeControlAdaptersTest {
 
     private fun availability(state: BridgeAvailabilityState, root: RootCheck? = RootCheck.GRANTED) =

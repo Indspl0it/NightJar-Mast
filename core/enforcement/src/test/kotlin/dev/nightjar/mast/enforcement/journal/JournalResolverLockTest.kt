@@ -23,6 +23,7 @@ import dev.nightjar.mast.enforcement.runtime.TargetLocks
 import dev.nightjar.mast.enforcement.runtime.TransactionOutcome
 import dev.nightjar.mast.enforcement.runtime.Values
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -33,6 +34,7 @@ import org.junit.Test
  * reads the record again under it, so a transaction that runs now is never settled in its place.
  * It leaves research writes alone and settles nothing while a call is active.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class JournalResolverLockTest {
     private val rig = Rig()
     private val locks = TargetLocks()

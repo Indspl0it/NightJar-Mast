@@ -2,6 +2,7 @@ package dev.nightjar.mast.app.wiring.alerts
 
 import dev.nightjar.mast.alerts.system.SystemNotice
 import dev.nightjar.mast.store.api.StoreHealth.State
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -9,6 +10,7 @@ import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class StoreHealthNoticesTest {
 
     @Test

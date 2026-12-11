@@ -1,5 +1,6 @@
 package dev.nightjar.mast.hook.ksp
 
+import com.google.devtools.ksp.KSApiFeatures
 import com.google.devtools.ksp.getAllSuperTypes
 import com.google.devtools.ksp.getConstructors
 import com.google.devtools.ksp.isAbstract
@@ -44,7 +45,7 @@ class HookIndexProcessor(
     override fun process(resolver: Resolver): List<KSAnnotated> {
         val pending = ArrayList<KSAnnotated>()
         for (symbol in resolver.getSymbolsWithAnnotation(HookIndexSource.ANNOTATION)) {
-            if (!symbol.validate()) {
+            if (!symbol.validate(apiFeatures = KSApiFeatures.DEFAULT)) {
                 pending += symbol
                 continue
             }

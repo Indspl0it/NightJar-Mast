@@ -9,12 +9,14 @@ import dev.nightjar.mast.baseline.stats.TestKeys
 import dev.nightjar.mast.baseline.stats.TestTimes.HOUR
 import dev.nightjar.mast.baseline.stats.TestTimes.MINUTE
 import dev.nightjar.mast.baseline.stats.TestTimes.T0
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 /** Travel past the key cap, and a SIM with no SIM row, never cost saved history or rewrites. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class EvictionMergeTest {
 
     private val clusterB: BaselineKey =

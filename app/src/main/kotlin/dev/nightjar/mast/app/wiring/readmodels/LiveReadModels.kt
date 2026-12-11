@@ -139,7 +139,7 @@ class BusRadioLiveFeed(
             val from = if (follows) maxOf(0L, to - length) else span.startMs
             val newest = window.lastOrNull()?.tsMs
             val incremental = newest != null && now >= fullReadAt && now - fullReadAt < FULL_READ_MS
-            val readFrom = if (incremental && newest != null) maxOf(from, newest - OVERLAP_MS) else from
+            val readFrom = if (incremental) maxOf(from, newest - OVERLAP_MS) else from
             val read = try {
                 samples.samples(sim, readFrom, to).sortedBy { it.tsMs }
             } catch (e: CancellationException) {
@@ -440,9 +440,9 @@ class StoreVerdictFeed(
                 leadIncident = lead?.id,
                 protectedByAction = lead != null && lead.actionsTaken.isNotEmpty(),
                 checks = checks,
-                sims = if (showLast && lastKnown != null) lastKnown.sims else sims,
+                sims = if (showLast) lastKnown.sims else sims,
                 monitoring = monitoring,
-                updatedMs = (if (showLast && lastKnown != null) lastKnown.atMs else nowMs).coerceAtLeast(0L),
+                updatedMs = (if (showLast) lastKnown.atMs else nowMs).coerceAtLeast(0L),
             )
         }
 

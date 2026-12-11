@@ -3,10 +3,12 @@ package dev.nightjar.mast.backend.aosp.sim
 import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.dal.api.model.SimInfo
 import dev.nightjar.mast.dal.api.plugin.SimSlot
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class RootIccidSimStateSourceTest {
 
     /** A root reader with a fixed answer that counts its calls. */

@@ -676,7 +676,7 @@ class RoomIncidentStore @Inject constructor(
             JournalState.FAILED -> OUTCOME_FAILED
             JournalState.REVERTED -> OUTCOME_REVERTED
             JournalState.ABORTED ->
-                if (record?.abortReason?.contains("veto", ignoreCase = true) == true) OUTCOME_VETOED else UNKNOWN
+                if (record.abortReason?.contains("veto", ignoreCase = true) == true) OUTCOME_VETOED else UNKNOWN
             JournalState.BEGUN, null -> UNKNOWN
         }
 

@@ -11,6 +11,7 @@ import dev.nightjar.mast.alerts.system.SystemNotices
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.dal.api.plugin.TxnId
 import dev.nightjar.mast.enforcement.runtime.ChangeNotice
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -24,6 +25,7 @@ import kotlin.test.assertTrue
 import dev.nightjar.mast.alerts.R as AlertsR
 
 /** The notice "<change> failed": from the runtime flow to one system notice per feature and SIM. */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
 class ChangeFailedNoticesTest {

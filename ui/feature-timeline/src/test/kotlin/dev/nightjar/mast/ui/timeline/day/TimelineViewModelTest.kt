@@ -247,7 +247,7 @@ class TimelineViewModelTest {
             var state = awaitItem()
             while (state.content !is TimelineContent.Ready) state = awaitItem()
             assertThat(state.controls.filter).isEqualTo(TimelineFilter.ALL)
-            val ready = state.content as TimelineContent.Ready
+            val ready: TimelineContent.Ready = state.content
             assertThat(ready.rows.map { it.kind.name }).containsExactly("INCIDENT")
             assertThat(ready.counts.all).isEqualTo(1)
             cancelAndIgnoreRemainingEvents()

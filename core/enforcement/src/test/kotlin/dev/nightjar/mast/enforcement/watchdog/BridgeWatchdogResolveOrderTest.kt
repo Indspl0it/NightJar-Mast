@@ -8,6 +8,7 @@ import dev.nightjar.mast.enforcement.journal.ResolutionReport
 import dev.nightjar.mast.enforcement.runtime.FakeLog
 import dev.nightjar.mast.enforcement.runtime.Rig
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -23,6 +24,7 @@ import org.junit.Test
  * When the bridge returns, the journal is resolved before the state turns connected. A reconcile
  * that waits for the connected state must never start while a crash leftover is still open.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class BridgeWatchdogResolveOrderTest {
     private val rig = Rig()
     private val events = Channel<BridgeLinkEvent>(Channel.UNLIMITED)

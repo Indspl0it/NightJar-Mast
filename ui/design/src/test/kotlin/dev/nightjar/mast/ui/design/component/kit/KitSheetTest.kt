@@ -5,7 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.ui.design.theme.NjMastTheme
 import org.junit.Rule

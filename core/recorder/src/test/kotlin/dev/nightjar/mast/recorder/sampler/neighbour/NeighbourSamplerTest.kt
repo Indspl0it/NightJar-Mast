@@ -3,6 +3,7 @@ package dev.nightjar.mast.recorder.sampler.neighbour
 import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.core.api.fakes.plugin.FakeEventBus
 import dev.nightjar.mast.dal.api.plugin.SimSlot
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -15,6 +16,7 @@ import nightjar.contract.v1.SystemInfoObserved
 import org.junit.Test
 
 /** Neighbour reports, the 2 s throttle, neighbour sightings and the SIB neighbour list per serving cell. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class NeighbourSamplerTest {
 
     private val writer = FakeWriter()

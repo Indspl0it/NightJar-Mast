@@ -182,11 +182,11 @@ internal object CellInfoMapper {
         val global = plmn != null && area != null && cellId != null
         return CellKey(
             net_type = netType,
-            mcc = if (global) plmn?.mcc.orEmpty() else "",
-            mnc = if (global) plmn?.mnc.orEmpty() else "",
+            mcc = if (global) plmn.mcc.orEmpty() else "",
+            mnc = if (global) plmn.mnc.orEmpty() else "",
             // The area codes are at most 24 bits, so they fit the signed Int of the field.
-            tac_or_lac = if (global) area?.toInt() ?: 0 else 0,
-            cell_id = if (global) cellId ?: 0L else 0L,
+            tac_or_lac = if (global) area.toInt() else 0,
+            cell_id = if (global) cellId else 0L,
             pci = pci,
             arfcn = arfcn,
             band = band,

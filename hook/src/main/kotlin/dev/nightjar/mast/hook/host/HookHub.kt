@@ -345,7 +345,7 @@ class HookHub internal constructor(
                     session.lastSeq = channelSeq
                     session.accepted++
                     // The health states of the hooks stay in the hub, independent of any listener.
-                    event?.let { HookManifestEvents.statesOf(it) }?.let { session.hookStates = it }
+                    HookManifestEvents.statesOf(event)?.let { session.hookStates = it }
                     true
                 }
             }

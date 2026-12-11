@@ -261,7 +261,7 @@ internal fun arrivalEvent(record: ArrivalRecord, locale: Locale = Locale.getDefa
         kind = TimelineEventKind.ARRIVAL,
         sim = record.sim,
         arrivalMcc = record.mcc,
-        arrivalPlace = if (isRegion) regionDisplayName(stored!!, locale) else stored,
+        arrivalPlace = if (isRegion) regionDisplayName(stored, locale) else stored,
     )
 }
 

@@ -12,6 +12,7 @@ import dev.nightjar.mast.enforcement.runtime.FakeLog
 import dev.nightjar.mast.enforcement.runtime.KillSignal
 import dev.nightjar.mast.enforcement.runtime.Rig
 import dev.nightjar.mast.enforcement.runtime.Values
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -22,6 +23,7 @@ import org.junit.Test
  * Start-up resolution over the shared journal fake: each open record ends committed, aborted or
  * failed and reverted, and a record that cannot be settled stays open and is retried.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class JournalStartupResolverTest {
 
     @Test

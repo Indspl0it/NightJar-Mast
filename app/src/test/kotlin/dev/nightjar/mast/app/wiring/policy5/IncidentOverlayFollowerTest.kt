@@ -10,11 +10,13 @@ import dev.nightjar.mast.core.api.model.policy.Level
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.policy.triggers.incident.IncidentOverlays
 import dev.nightjar.mast.policy.triggers.incident.ReactionContext
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class IncidentOverlayFollowerTest {
     private val sim = SimSlot(0)
     private val now = 1_700_000_000_000L

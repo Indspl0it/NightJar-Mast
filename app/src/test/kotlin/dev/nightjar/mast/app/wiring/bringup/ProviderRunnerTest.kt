@@ -23,6 +23,7 @@ import dev.nightjar.mast.dal.registry.capability.CapabilityRegistry
 import dev.nightjar.mast.dal.registry.capability.MergeInputs
 import dev.nightjar.mast.dal.registry.capability.ProviderProbeFailure
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +38,7 @@ import kotlinx.coroutines.test.runTest
 import nightjar.contract.v1.NormalizedEvent
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ProviderRunnerTest {
 
     private val capA: CapabilityId = CapabilityCatalog.entries[0].id

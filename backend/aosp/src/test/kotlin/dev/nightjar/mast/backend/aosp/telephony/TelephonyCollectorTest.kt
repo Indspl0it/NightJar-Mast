@@ -3,6 +3,7 @@ package dev.nightjar.mast.backend.aosp.telephony
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import dev.nightjar.mast.dal.api.capability.AvailabilityStatus
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -18,6 +19,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class TelephonyCollectorTest {
 
     private val twoSims = SubscriptionsRead.Active(

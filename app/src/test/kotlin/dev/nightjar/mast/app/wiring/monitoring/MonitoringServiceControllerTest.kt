@@ -5,6 +5,7 @@ import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.core.api.read.SourceState
 import dev.nightjar.mast.core.api.service.detection.HealthRegistry
 import dev.nightjar.mast.core.api.service.detection.PipelineHealth
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,6 +16,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class MonitoringServiceControllerTest {
 
     private class FakePort(var outcome: StartOutcome = StartOutcome.STARTED) : MonitoringForegroundPort {

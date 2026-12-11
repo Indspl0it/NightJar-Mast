@@ -35,6 +35,8 @@ ignore = true
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
+# The crates of this workspace name each other by path, with no version. No crate is published.
+allow-wildcard-paths = true
 # The bridge has no HTTP or TLS stack. Network downloads belong to the
 # downloader module of the app only.
 deny = [

@@ -24,7 +24,7 @@ public sealed interface ControlResult {
             if (oldValueNotSaved != other.oldValueNotSaved) return false
             val mine = readBack
             val theirs = other.readBack
-            return if (mine == null || theirs == null) mine == theirs else mine.contentEquals(theirs)
+            return if (mine == null || theirs == null) mine === theirs else mine.contentEquals(theirs)
         }
 
         override fun hashCode(): Int = 31 * (readBack?.contentHashCode() ?: 0) + oldValueNotSaved.hashCode()

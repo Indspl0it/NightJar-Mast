@@ -38,6 +38,16 @@ CASES = [
     # name, files, expected exit code
     ("unsafe in the socket crate passes", {"crates/nj-qrtr/src/sys.rs": "fn a() { unsafe { x() } }\n"}, 0),
     (
+        "the word in a string is not code",
+        {"crates/nj-other/src/lib.rs": 'pub const OP: &str = "folder unsafe";\n'},
+        0,
+    ),
+    (
+        "the keyword after a string is still found",
+        {"crates/nj-other/src/lib.rs": 'fn a() { let s = "x"; unsafe { y() } }\n'},
+        1,
+    ),
+    (
         "the map statements in the socket crate pass",
         {"crates/nj-qrtr/src/mapping.rs": "#[allow(unsafe_code)]\nlet m = unsafe { y() };\n"},
         0,

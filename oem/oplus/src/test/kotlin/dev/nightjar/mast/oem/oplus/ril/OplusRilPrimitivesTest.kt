@@ -7,12 +7,14 @@ import dev.nightjar.mast.dal.api.capability.AvailabilityConfidence
 import dev.nightjar.mast.dal.api.capability.AvailabilityStatus
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.dal.api.plugin.TxnId
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runTest
 import nightjar.contract.v1.NetType
 import org.junit.Test
 import kotlin.time.Duration.Companion.seconds
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class OplusRilPrimitivesTest {
     private val txn = TxnId(42)
     private val sim0 = SimSlot(0)

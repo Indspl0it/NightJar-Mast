@@ -390,6 +390,7 @@ class ReplayCli(private val cwd: File, private val out: PrintStream, private val
     /** Writes [text] to a temporary file next to [target], then moves it over [target]. */
     private fun writeAtomic(target: File, text: String) {
         val parent = target.absoluteFile.parentFile
+            ?: throw InputException("The file ${target.path} has no folder.")
         if (!parent.isDirectory && !parent.mkdirs()) throw InputException("The folder ${parent.path} cannot be made.")
         val temp = File(parent, "${target.name}.tmp")
         try {

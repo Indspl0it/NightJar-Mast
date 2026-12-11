@@ -25,6 +25,7 @@ import dev.nightjar.mast.enforcement.runtime.PreflightContext
 import dev.nightjar.mast.enforcement.runtime.Rig
 import dev.nightjar.mast.enforcement.runtime.TransactionOutcome
 import dev.nightjar.mast.enforcement.runtime.Values
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
@@ -36,6 +37,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class BridgeWatchdogTest {
     private val link = FakeLink()
     private val reconciler = FakeReconciler()

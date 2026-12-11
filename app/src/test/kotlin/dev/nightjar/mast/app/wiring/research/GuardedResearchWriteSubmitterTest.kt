@@ -11,6 +11,7 @@ import dev.nightjar.mast.research.write.ResearchWriteOutcome
 import dev.nightjar.mast.research.write.ResearchWriteRequest
 import dev.nightjar.mast.research.write.WriteKind
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -23,6 +24,7 @@ import nightjar.contract.v1.WriteResult
 import okio.ByteString.Companion.toByteString
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class GuardedResearchWriteSubmitterTest {
 
     private class MemoryJournal : JournalStore {

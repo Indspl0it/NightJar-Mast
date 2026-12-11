@@ -88,7 +88,7 @@ class ExportViewModelTest {
             assertThat(state.maskIdentifiers).isTrue()
             assertThat(state.includeLocation).isFalse()
             assertThat(state.share).isEqualTo(ShareState.Idle)
-            assertThat((state.scope as ExportScope.OneIncident).type).isEqualTo(IncidentType.FORCED_2G)
+            assertThat(state.scope.type).isEqualTo(IncidentType.FORCED_2G)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -229,7 +229,7 @@ class ExportViewModelTest {
 
             vm.selectRange(ExportRange.DAY)
             while (state.scope !is ExportScope.OneDay) state = awaitOpen()
-            val day = state.scope as ExportScope.OneDay
+            val day: ExportScope.OneDay = state.scope
             // The fixture clock runs in UTC. The incident starts at 14:02, so the day starts at 00:00 UTC.
             assertThat(day.fromMs).isEqualTo(IncidentFixtures.START_MS - IncidentFixtures.START_MS % 86_400_000L)
             assertThat(day.toMs).isAtMost(IncidentFixtures.clock.nowMillis())
@@ -329,7 +329,7 @@ class ExportViewModelTest {
             throwing.share()
             var state = awaitOpen()
             while (state.share !is ShareState.Failed) state = awaitOpen()
-            assertThat((state.share as ShareState.Failed).reason).isEqualTo("disk")
+            assertThat(state.share.reason).isEqualTo("disk")
             cancelAndIgnoreRemainingEvents()
         }
     }

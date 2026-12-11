@@ -20,12 +20,12 @@ class SharedHelpersUsedTest {
     fun `no analyzer outside the common folder keeps its own copy of a shared helper`() {
         val root = listOf(File(ANALYZERS), File("core/detection/$ANALYZERS")).first { it.isDirectory }
         val sources = root.walkTopDown()
-            .filter { it.isFile && it.extension == "kt" && it.parentFile.name != "common" }
+            .filter { it.isFile && it.extension == "kt" && it.parentFile?.name != "common" }
             .toList()
         assertWithMessage("analyzer sources").that(sources).isNotEmpty()
         val found = sources.flatMap { file ->
             val text = file.readText()
-            copies.filter { it.containsMatchIn(text) }.map { "${file.parentFile.name}/${file.name}: ${it.pattern}" }
+            copies.filter { it.containsMatchIn(text) }.map { "${file.parentFile?.name}/${file.name}: ${it.pattern}" }
         }
         assertWithMessage("helper copies").that(found).isEmpty()
     }

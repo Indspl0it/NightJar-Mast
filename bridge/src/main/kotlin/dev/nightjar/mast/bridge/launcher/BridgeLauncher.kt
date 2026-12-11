@@ -347,7 +347,11 @@ public class BridgeLauncher(
                 val drain = Thread {
                     try {
                         val dropped = ByteArray(ERROR_BUFFER_BYTES)
-                        process.errorStream.use { err -> while (err.read(dropped) >= 0) Unit }
+                        process.errorStream.use { err ->
+                            while (err.read(dropped) >= 0) {
+                                // Dropped: nothing reads the error text.
+                            }
+                        }
                     } catch (_: IOException) {
                         // The process ended.
                     }
