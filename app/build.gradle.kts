@@ -181,6 +181,20 @@ android {
                 .forEach { abiFilters += it }
         }
     }
+    // The app text is English only. Libraries bring their own text in about 80 languages, and
+    // the filter leaves those translations out of the APK.
+    androidResources {
+        localeFilters += "en"
+    }
+    // R8 removes unused library code from the release-like builds. The rules keep the code of the
+    // app whole and unrenamed (see proguard-rules.pro). Resources stay unshrunk: detector files
+    // name strings as text, and the shrinker cannot see those uses.
+    buildTypes.configureEach {
+        if (name != "debug") {
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
     packaging {
         jniLibs {
             // The root bridge and probe ship as lib/<abi>/lib*.so but are executables. The package
