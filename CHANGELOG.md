@@ -1,0 +1,69 @@
+# Changelog
+
+The changes in each NightJar Mast release.
+
+## [0.5.0]
+
+### Monitoring and detectors
+
+- 37 detectors on each SIM, in seven alert categories: Encryption, Identity, Cells, Network, Location, SIM and calls,
+  and Phone.
+- Null cipher and null integrity (EEA0, EIA0, A5/0, GEA0), a weaker 2G cipher, calls without encryption and a
+  security mode command without AKA.
+- Forced drops to 2G and 3G, redirects before security, and jamming with service loss at good signal.
+- IMSI and IMEI requests, an IMEI request before security, and a check that the SIM conceals its identity (SUCI) on
+  5G.
+- Fake cell signs: cloned cell IDs, cells without neighbours, short-lived cells and invalid cell identity. Also
+  malformed network names, network time jumps and a cell that does not fit where the phone is.
+- Location requests from the network: RRLP outside an emergency call, LPP measurement requests and
+  network-initiated SUPL.
+- SIM swaps, SIM and eUICC trust checks, SIM lockout by the network, call forwarding changes and carrier remote management.
+- Modem crash tracking, and an audit of the processes that open a channel to the modem.
+- Verdicts Info, Suspicious and Threat from strong, medium and weak signals, with context checks and a second-SIM
+  witness.
+- Area learning over three distinct days.
+
+### Protect
+
+- The levels Detect, Prevent and Lockdown, a shield for each feature, and rules by schedule, place, Wi-Fi and
+  attack.
+- 2G and 3G blocks, preference for 5G standalone on SIMs with a concealment key, and null-cipher refusal on radios
+  that support it.
+- Fake 2G cell barring in a Qualcomm modem, a stop on MDT drive-test reports and NV hardening on the reference
+  profile.
+- A telemetry firewall in its own iptables chains, a stop on log upload apps and SUPL location privacy settings.
+- Automatic block of a cell with Threat evidence. The block lifts, with a notification, when no other cell is in
+  range. A cell that you mark Untrusted stays blocked.
+- A journal of stock values, a modem partition backup before the first modem setting change, and
+  **Restore everything**.
+- Mast changes nothing during a call and applies the level when the call ends.
+
+### Timeline and alerts
+
+- Status with the verdict, one row for each SIM and the **Last 7 days** alert count.
+- An alert screen with the category, the signals, the context checks and the network chart.
+- A Timeline with category chips, Info rows folded by day, and rows for new cells, network type changes, lost
+  service, modem restarts and NightJar changes.
+- Notifications for Suspicious and Threat alerts.
+- **Evidence pack** and **Developer export**, signed with an ECDSA P-256 key.
+- Home screen widgets and quick settings tiles.
+
+### Map
+
+- A cell map on live vector tiles from OpenFreeMap. Tiles around the phone stay on the phone for offline use.
+- **Clear map data** in Settings.
+
+### Research
+
+- **QMI console**, **NV explorer**, **Log masks**, **Live log** with decoded F3 messages, **Captures** and
+  **Cell and band lock**.
+- **Probe this phone**, a read-only report of the modem and radio interfaces.
+- **Replay** of recorded events through the detectors, with event counts and a history of runs.
+- **Rule test** and **Plug-ins** for your own detector files.
+- Research writes skip the journal, so **Restore everything** leaves them in place.
+
+### Install and device support
+
+- One APK with the app, the Rust root bridge and the LSPosed module, for Android 14 or later on arm64-v8a.
+- Root through Magisk, KernelSU or APatch, and an optional boot module for each of them.
+- Device profiles for the OnePlus 13 (CPH2649), generic Qualcomm, MediaTek, Samsung Exynos and AOSP phones.
