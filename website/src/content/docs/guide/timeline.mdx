@@ -1,0 +1,116 @@
+---
+title: Timeline
+description: The stored history of each SIM for a day, 7 days or 30 days, with network lanes, summary tiles, filters and one row per event.
+---
+import { Image } from 'astro:assets';
+import day from '../../../assets/screens/timeline-day.png';
+import week from '../../../assets/screens/timeline-week.png';
+import month from '../../../assets/screens/timeline-month.png';
+import empty from '../../../assets/screens/timeline-empty.png';
+
+
+The Timeline tab shows the stored history of each SIM for one day, 7 days or one calendar month. Other screens open
+it with a scope. The Check screen opens it for one check, and the SIM screen for one SIM. The Cell screen opens it
+for one cell, and the alert screen for one alert.
+
+<div class="nj-screens">
+	<figure>
+		<Image class="nj-screen" src={day} alt="The Timeline for one day with a move to 2G, two alerts and one Info row. The Alerts tile counts 2." />
+		<figcaption>Day</figcaption>
+	</figure>
+	<figure>
+		<Image class="nj-screen" src={week} alt="The Timeline for 7 days with one alert." />
+		<figcaption>7 days</figcaption>
+	</figure>
+	<figure>
+		<Image class="nj-screen" src={month} alt="The Timeline for 30 days." />
+		<figcaption>30 days</figcaption>
+	</figure>
+	<figure>
+		<Image class="nj-screen" src={empty} alt="The Timeline with the Alerts filter and no alerts on that day." />
+		<figcaption>Empty range</figcaption>
+	</figure>
+</div>
+
+## Parts
+
+| Part | Shows | Actions |
+|---|---|---|
+| Top bar | The title **Timeline** | **Export** opens the [export](/NightJar-Mast/features/export/) sheet for the shown range. **Settings** opens [Settings](/NightJar-Mast/guide/settings/). |
+| Range | **Day**, **7 days** or **30 days** | **Earlier** and **Later** step the range. The range never passes today. |
+| Lanes | One lane for each SIM with the network type over the range. The time with the connection **Unencrypted** is marked. | None |
+| Tiles | **Alerts**, **On 2G**, **New cells** and **NightJar changes** for the range, each with a chart per hour or per day | None |
+| Chips | **All**, **Alerts** and the seven categories, each with its row count | A chip restricts the rows. |
+| Scope banner | "Showing" and the scope that another screen set | **Show all** clears the scope. |
+| Rows | The events, newest day first | A row opens its detail. **Show more** adds 40 rows. |
+
+The list holds up to 200 rows for one range. A range with more rows shows the count of unlisted events and "Pick a
+shorter range."
+
+## Category chips
+
+Each alert type belongs to one of seven categories. A category chip shows the alert rows and the Info rows of that
+category.
+
+| Chip | Subject |
+|---|---|
+| **Encryption** | Ciphering and integrity protection of calls, SMS and data |
+| **Identity** | Requests for, and exposure of, the SIM and phone identity |
+| **Cells** | The cells that the phone connects to |
+| **Network** | Network type, service and registration |
+| **Location** | Requests for the phone location |
+| **SIM and calls** | Commands to the SIM, call forwarding, eSIM and SIM changes |
+| **Phone** | The modem and the integrity of the phone and of NightJar |
+
+**Alerts** shows only the rows with the verdict Suspicious or Threat.
+
+## Alert count
+
+Only an alert with the verdict Suspicious or Threat counts. The **Alerts** tile, the count of each day and the
+badge on the Timeline tab count only these alerts. The day mark shows the strongest of them. An Info row is in the
+list under **All** and under its category chip. It is not in the **Alerts** chip, the tile, the day count or the
+badge, and it gives a day no alert mark. The badge counts the alerts that you did not open.
+
+## Row types
+
+| Row | Title | Folding | Opens |
+|---|---|---|---|
+| Alert | The alert type, then Suspicious or Threat, the SIM and **Blocked** if a protective change applied | Repeats of one alert fold into one row with a count | The [alert screen](/NightJar-Mast/guide/alert/) |
+| Info | The alert type and the SIMs | One row for each type, set of SIMs and day, with a count | The alert, if one stored alert holds the whole row |
+| New cell | **New cell**, **Suspect cell** or **Untrusted cell**, with the cell and its network type | Changes on one SIM, day and network type fold, for example "4 cell changes" | The [Cell screen](/NightJar-Mast/guide/cell/) |
+| Network type change | "Changed to 2G" with the type before | Changes on one SIM and day fold, for example "3 network changes" | None |
+| Lost service | **Lost service** | One row for each SIM and day, for example "3 service losses" | None |
+| Modem restart | **Modem restarted** | Restarts on one day fold | None |
+| Arrival | "Arrived:" and the country of the network | Never folds | None |
+| NightJar change | The name of the setting, the SIM, the outcome and the source | Never folds | The change log on [Protect](/NightJar-Mast/guide/protect/) |
+
+An Info row has no verdict mark and never causes a notification. Under one day, the alert rows and record rows come
+first, then the Info rows. Mast keeps the detail of an Info row for 7 days. After that the row shows only its daily
+count and opens nothing.
+
+A visit to a cell that the phone already knows is a row only in the scope of that cell.
+
+The source of a NightJar change is **You**, **Level**, **Rule** or **Attack response**. The outcome is one of these:
+
+- **Applied**: the radio reads back the new value.
+- **Held**: the change waits, for example for the end of a call.
+- **Failed**: the write did not reach the radio. Mast reports the failure and does not repeat the write.
+
+## States
+
+| State | Text |
+|---|---|
+| Range loads | "Loading." |
+| Empty range | "Events in this range: none." |
+| Empty range with **Alerts** | "Alerts in this range: none." |
+| Empty range with a category chip | The category name and "rows in this range: none." |
+| Empty range, full encryption data, known cells only | **All time encrypted. Known cells only.** |
+| A chip hides every row | **Show all events** |
+| Store without network rows | "Network data in this range: none." |
+| Timeline source missing or failed | **Timeline data is not available.** with **Open Monitoring** |
+
+## Read next
+
+- [Alert screen](/NightJar-Mast/guide/alert/)
+- [History](/NightJar-Mast/features/history/)
+- [Map](/NightJar-Mast/guide/map/)

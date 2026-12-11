@@ -1,0 +1,105 @@
+---
+title: Notifications
+description: The Notifications screen, the alert frequency rules, the notification channels of NightJar Mast and the content of each notification.
+---
+import { Image } from 'astro:assets';
+import screen from '../../../assets/screens/settings-notifications.png';
+import whole from '../../../assets/screens/settings-notifications-whole.png';
+
+
+The Notifications screen sets which alerts cause a notification and how. **Alert frequency**, **Notifications** and
+**Muted checks** in Settings open it.
+
+<div class="nj-screens">
+	<figure>
+		<Image class="nj-screen" src={screen} alt="The Notifications screen with the alert frequency and the alert switches." />
+		<figcaption>Notifications</figcaption>
+	</figure>
+	<figure>
+		<div class="nj-screen nj-screen-scroll" tabindex="0">
+			<Image src={whole} alt="The whole Notifications screen with the muted checks." />
+		</div>
+		<figcaption>Whole screen · scroll</figcaption>
+	</figure>
+</div>
+
+## Parts
+
+| Part | Shows | Actions |
+|---|---|---|
+| **Alert frequency** | **Fewer**, **Balanced** or **More** | Select one. [Alert frequency](#alert-frequency) gives the effect. |
+| **Threat** | **Sound and pop-up**, or **Notification off. Shows in the app.** | Switch |
+| **Suspicious** | **Silent**, or **Held for the morning summary** | None |
+| **Back to normal** | Replaces an alert notification at the end of the alert | Switch. Off, Mast removes the notification. |
+| **Morning summary** | **Suspicious alerts wait for this time** or **Suspicious alerts arrive at once** | Switch. The time opens the time picker. |
+| **Protection changes** | Held and failed changes, an active Lockdown and cell blocks | Switch |
+| **Monitoring problems** | A required part that stopped | Switch |
+| **Monitoring service** | The notification that Android requires for background monitoring | None |
+| **Muted checks** | Each muted check with **Until I unmute** or **For a limited time**, or **Muted checks: none** | **Unmute** |
+| **Sound and vibration** | The Android notification settings of the app | Opens the Android settings. |
+
+## Alert frequency
+
+| Event | **Fewer** | **Balanced** and **More** |
+|---|---|---|
+| New Threat | Sound and pop-up | Sound and pop-up |
+| Another Threat on the same SIMs | Silent within 60 min of the last pop-up | Silent within 30 min |
+| New Suspicious alert | Held for the morning summary | Silent |
+| Repeat of an open alert | Nothing | **More** updates silently |
+
+A rise from Suspicious to Threat always gets sound and a pop-up. Info rows cause no notification. An alert needs a
+medium or strong signal, so weak signals alone cause no notification. A muted check causes no new notification, and
+its alerts still show in the app. The time of day does not hold an alert. The morning summary lists the held alerts,
+for example "2 alerts held overnight".
+
+## Channels
+
+You can change each channel in the Android settings.
+
+| Channel | Use |
+|---|---|
+| **Threat** | Sound and pop-up for a Threat. |
+| **Suspicious** | Silent. No pop-up. |
+| **Back to normal** | Replaces the alert when the alert ends. |
+| **Morning summary** | Yesterday in one notification. |
+| **Protection changes** | Held and failed changes. Active lockdown. Cell blocks. |
+| **Monitoring problems** | A part that should run is not running. |
+| **Monitoring service** | Required by Android for background monitoring. |
+| **Research tools** | A capture runs or a custom log mask is on. |
+| **Exports** | An export is ready to share. |
+| **Stopped actions** | Notices from the LSPosed hook |
+| **Held actions** | Prompts from the LSPosed hook |
+
+## Notification content
+
+| Notification | Title | Text and action |
+|---|---|---|
+| Alert | The verdict and the alert title, such as "Threat · Redirect to 2G" | The main action of the alert, for example **Lock down SIM 1** |
+| Alert on the lock screen | "NightJar" and the verdict | None |
+| End of an alert | **Back to normal** | "Alert ended." |
+| Lockdown | **Lockdown on** | The scope, such as **Scope: all SIMs.** **Restore** opens the Lockdown sheet. |
+| Failed change | For example "Block 2G failed" | **2G still on.** with **Open Protect** |
+| Old value not saved | **Old setting not saved** | "Change applied. Restore everything cannot restore the old setting." |
+| Service lost after a change | "SIM 1 has no service" | "SIM 1 lost service after a NightJar change. You can restore the old setting." with **Restore** |
+| Monitoring fault | **Monitoring problem** | **Required part not running. Details in Monitoring.** |
+| Store key lost | **Stored data unreadable** | "Store key lost on this phone. Start fresh in Monitoring." |
+| Service | **Monitoring** | The state and the level |
+
+## Cell block notifications
+
+Mast marks a cell Untrusted from Threat evidence and blocks it. The block applies after a call, not during one. Each
+SIM has one notification on the **Protection changes** channel, without sound. A newer message for the same SIM
+replaces the older one. A tap opens Protect.
+
+| Title | Text | Cause |
+|---|---|---|
+| "Cell blocked on SIM 1" | "NightJar blocked a cell with attack evidence. Select Remove mark on the cell screen to end the block." | The block applied. |
+| "Block lifted on SIM 1" | "No other cell here, staying connected" | The SIM found no other cell. Mast removed the block and does not block this cell again in this area. |
+| "Cell block failed on SIM 1" | "The block did not apply. The SIM stays on its cell." | The change failed. Mast does not repeat it. |
+
+With **Protection changes** off, Mast posts none of these.
+
+## Read next
+
+- [Alert screen](/NightJar-Mast/guide/alert/)
+- [Rules](/NightJar-Mast/features/rules/)

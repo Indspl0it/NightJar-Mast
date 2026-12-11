@@ -1,0 +1,345 @@
+---
+title: Rule-file detectors
+description: The 15 detectors that NightJar Mast runs from a YAML rule file alone, with the rule, normal causes and severity of each.
+---
+
+Fifteen detectors have no Kotlin class. Mast builds each one from its YAML file in
+`core/detection/src/main/assets/analyzers/` at app start. The other 22 detectors use the same file format and add a
+Kotlin class for state that a rule cannot hold. Verdicts, the alert rule and context checks are on
+[Monitoring](/NightJar-Mast/features/monitoring/).
+
+| Detector | Watches | Highest verdict | Needs |
+|---|---|---|---|
+| [IMSI request](#imsi-request) | Order of identity request and attach | Suspicious | Modem logs or radio HAL reports |
+| [SIM reject](#sim-reject) | Reject after an identity request | Suspicious | Modem logs |
+| [IMEI request before security mode](#imei-request-before-security-mode) | IMEI request with security off | Suspicious | Modem logs or radio HAL reports |
+| [Security mode without AKA](#security-mode-without-aka) | Security mode with no authentication | Suspicious | Modem logs |
+| [SIM auth failures](#sim-auth-failures) | Authentication failures and rejects | Info, as an alert | Modem logs |
+| [Null cipher](#null-cipher) | Null ciphering or integrity algorithm | Suspicious | Modem logs or radio HAL events |
+| [Redirect to 2G before security mode](#redirect-to-2g-before-security-mode) | Release to 2G or 3G before security | Suspicious | Modem logs |
+| [SIB flip-flop](#sib-flip-flop) | Value tag changes on LTE | Info, as an alert | Modem logs |
+| [2G priority above 4G](#2g-priority-above-4g) | Reselection priorities of the cell | Info, as an alert | Plain radio messages |
+| [Modem blocked fake 2G cell](#modem-blocked-fake-2g-cell) | The modem's own fake cell check | Suspicious | LSPosed, Oplus telephony extension |
+| [Cell location request](#cell-location-request) | Location requests before security | Suspicious | Modem logs |
+| [2G RRLP position request](#2g-rrlp-position-request) | Position requests on 2G | Suspicious | Modem logs |
+| [Network location request](#network-location-request) | Location delivered to the network | Info, as an alert | Any chipset |
+| [SUPL INIT request for location](#supl-init-request-for-location) | Network-initiated SUPL requests | Info, as an alert | Any chipset |
+| [VoWiFi on unfamiliar Wi-Fi](#vowifi-on-unfamiliar-wi-fi) | Wi-Fi calling on a new Wi-Fi network | Info row | Any chipset |
+
+The highest verdict is for one signal of the detector alone. A second sign in the same alert raises it. All detectors
+need root, and "modem logs" means Qualcomm modem logs.
+
+## Rule language
+
+| Field | Use |
+|---|---|
+| `requires`, `optional` | Data sources, as `all` or `any`. A detector without its required source shows as unavailable. |
+| `consumes` | Event types that the rule reads |
+| `min_confidence` | Lowest event confidence that the rule accepts |
+| `signals` | Each reason with its class: `STRONG`, `MEDIUM`, `WEAK` or `CORROBORATION`, and its alert type |
+| `predicate`, `emit` | Signature rule: one test on each event, and the reason that it gives |
+| `states`, `transitions` | Sequence rule: a state machine for each SIM |
+| `gates` | Context checks that can lower the verdict one step |
+| `quiet_during_emergency_call` | The detector gives no finding during an emergency call |
+| `version`, `changelog` | Raised and extended with each logic change |
+
+A transition names its start state in `from` and its end state in `to`. It can carry an event type in `on`, a guard in
+`if`, a time or event count in `after`, and a finding in `emit`. A time such as `60s` or `10m` ends a state without a
+timer: the next event decides by event time.
+
+A guard reads parsed fields as `event.<field>` and compares them with enum values, numbers or quoted strings. It joins
+tests with `&&`, `||` and `!`. `seen(Type, 60s)` looks back at earlier events. `homeNetwork()` and `securityState()`
+read the SIM context. A guard never reads words in a log line. A test on an unknown value is unknown, and an unknown
+guard gives no finding.
+
+## Configuration files
+
+Six files in `core/detection/src/main/assets/analyzer-config/` hold shared settings.
+
+| File | Content |
+|---|---|
+| `baselines.yaml` | Learned baselines for each SIM and home network, in weekday and hour bins over 28 days. A baseline learns for 3 days with data. A count is above baseline at 5 times the median or more, with a Poisson tail probability below 0.001. |
+| `context-gates.yaml` | The context checks: attach window of 2 minutes, long offline period of 30 minutes, roaming, 2G normal here, coverage gap |
+| `incident-correlator.yaml` | Alert grouping and verdict rules: 10-minute join window, close after 15 quiet minutes, fold of repeats within 30 minutes. The values are constants in code, and a unit test checks that the file agrees. |
+| `second-sim-witness.yaml` | The signals that the second-SIM witness compares, with a window for each |
+| `ml-layer.yaml` | An optional pattern model, off by default. This version ships no model, so the layer stays inactive. |
+| `analyzer-versioning.yaml` | Checks on each rule file: an ID, a whole-number version and a changelog entry for the current version |
+
+## Identity and registration
+
+### IMSI request
+
+**Watches:** each request for the IMSI or the SUCI, with the attach, authentication and service events around it.
+
+**Background:** a real network asks for the SIM identity inside an attach. A fake cell asks without one, or asks and
+then drops the phone.
+
+**Trigger:** a state machine follows the attach of each SIM.
+
+| Reason | Trigger | Class |
+|---|---|---|
+| Request without attach | A request with no attach request before it, or more than 5 seconds after it | Strong |
+| Request, then drop | A request, then a reject or a loss of normal service with no authentication, on the home network | Strong |
+| Request, then drop, roaming | The same while roaming, or with an unknown home network state | Medium |
+| Request after security | A request after the security mode is complete | Medium |
+| Request without follow-up | 50 events after the request with no authentication and no drop | Weak |
+
+A request for the IMEI or IMEISV belongs to **IMEI request before security mode**. A request with an unknown identity
+type gives no finding.
+
+**Normal causes:** a long time offline, a roaming partner at first contact.
+
+**Severity:** strong. Lowered one step in the attach window and while roaming. Quiet during an emergency call.
+
+**Needs:** root, Qualcomm modem logs or radio HAL identifier reports.
+
+### SIM reject
+
+**Watches:** rejects and detach messages from the network after an identity request.
+
+**Background:** some reject causes force the phone to send its permanent identity again, or to stop use of the
+network.
+
+**Trigger:** a reject within 2 minutes after an IMSI or SUCI request. The reject cause is one of 3, 6, 7, 8, 9, 11,
+12, 13, 14, 15, 27 or 35. A network detach with "re-attach not required" counts too. A reject alone is normal and gives no finding.
+A denied or limited service report gives one corroboration row for each loss.
+
+**Normal causes:** a billing or SIM fault.
+
+**Severity:** strong. Lowered one step in the attach window and while roaming.
+
+**Needs:** root. Any chipset for the service state, Qualcomm modem logs for the reject cause and the identity request.
+
+### IMEI request before security mode
+
+**Watches:** each request for the IMEI or IMEISV, with the security state of the connection.
+
+**Background:** a real network asks for the device identity after security starts. A request before that point sends
+the IMEI in clear.
+
+**Trigger:** a request for the IMEI or IMEISV with NAS security off or authentication still in progress. A 2G
+Ciphering Mode Command that asks for the IMEISV is normal practice and gives no finding. The same holds for an IMEISV
+request inside a 4G or 5G security mode command. An unknown security state gives no finding.
+
+**Normal causes:** some networks check the device model at first attach.
+
+**Severity:** strong. Lowered one step in the attach window and while roaming. Quiet during an emergency call.
+
+**Needs:** root, Qualcomm modem logs or radio HAL identifier reports.
+
+### Security mode without AKA
+
+**Watches:** the result that the modem logs for each NAS Security Mode Command.
+
+**Background:** a network can start encryption with a key set that the phone does not hold, and without
+authentication. Such a network did not prove that it is the real network. CVE-2023-43551 describes this attack class.
+
+**Trigger:** the modem reports a NAS Security Mode Command with `aka_completed` false, accepted or rejected. A command
+without a result line is unknown and gives no finding.
+
+**Normal causes:** a network that uses stored keys again after a short break, keys lost at a modem restart or SIM
+change.
+
+**Severity:** strong. Lowered one step in the attach window. Quiet during an emergency call.
+
+**Needs:** root, Qualcomm modem logs.
+
+### SIM auth failures
+
+**Watches:** the Authentication Failure, Authentication Response and Authentication Reject messages of each SIM.
+
+**Background:** a burst of failed authentication checks can probe the sequence number of the SIM. That number links
+the SIM to earlier sessions.
+
+**Trigger:** a state machine counts failures for each SIM.
+
+| Reason | Trigger | Class |
+|---|---|---|
+| Failure burst | 3 Authentication Failure messages, each within 10 minutes of the one before | Medium |
+| Authentication reject | One Authentication Reject from the network | Medium |
+| Resync | One failure, then an Authentication Response | Weak |
+
+A burst gives one finding in 10 minutes.
+
+**Normal causes:** a sequence number resync, a new or faulty SIM, a network fault.
+
+**Severity:** medium. Lowered one step in the attach window and while roaming.
+
+**Needs:** root, Qualcomm modem logs.
+
+## Encryption and network type
+
+### Null cipher
+
+**Watches:** the ciphering and integrity algorithm of each security mode.
+
+**Background:** a null algorithm leaves the connection without encryption or without integrity protection. The
+standards allow it for emergency calls only.
+
+**Trigger:** a security mode with EEA0, NEA0, A5/0, GEA0 or UEA0, or with integrity EIA0 or NIA0. Modem reports of
+security context 0, A5/2, or null integrity and ciphering count too. A null offer that the phone refused still counts.
+The rule tests the parsed algorithm value only.
+
+**Normal causes:** an emergency call.
+
+**Severity:** strong. Lowered one step in the attach window. Quiet during an emergency call.
+
+**Needs:** root, Qualcomm modem logs or radio HAL security events.
+
+### Redirect to 2G before security mode
+
+**Watches:** each radio connection from set-up to release, with the access stratum security mode.
+
+**Background:** a release that sends the phone to 2G or 3G before the radio link has security comes from a cell that
+proved nothing.
+
+**Trigger:** a state machine follows each connection. It emits only after it saw the connection set-up.
+
+| Reason | Trigger | Class |
+|---|---|---|
+| Release before security | A release that sends the phone to GSM or UMTS before access stratum security | Strong |
+| Priority before security | A release before security that ranks 2G or 3G above every LTE frequency | Medium |
+| Move before security | The 2G radio starts after a redirect, with no release line seen | Corroboration |
+
+The unsecured state ends 60 seconds after connection set-up, and the secured state after 10 minutes. A change by you
+or by Mast never matches.
+
+**Normal causes:** 2G fallback for calls at weak signal, a carrier with 2G voice.
+
+**Severity:** strong. Lowered one step in the attach window, while roaming and where 2G is normal. Quiet during an
+emergency call.
+
+**Needs:** root, Qualcomm modem logs.
+
+### SIB flip-flop
+
+**Watches:** the value tag of the system information on LTE cells.
+
+**Background:** fast changes of the system information keep the phone reading it and drain the battery.
+
+**Trigger:** 5 value tag changes with no announced change between them, each within 10 minutes of the one before. An
+announced change starts the count again.
+
+**Normal causes:** network maintenance.
+
+**Severity:** medium. Lowered one step by the second-SIM witness.
+
+**Needs:** root, Qualcomm modem logs.
+
+### 2G priority above 4G
+
+**Watches:** the reselection priorities in the system information of an LTE cell.
+
+**Background:** a cell that ranks 2G or 3G above LTE tells phones to leave LTE at the next cell choice.
+
+**Trigger:** the highest GSM or UMTS reselection priority of the cell is above its highest LTE priority. Equal
+priorities give no finding. A priority that the cell does not send is unknown and gives no finding.
+
+**Normal causes:** a carrier that prefers 2G for voice, settings that remain after a network change.
+
+**Severity:** medium. Lowered one step in the attach window, while roaming and where 2G is normal.
+
+**Needs:** root, plain radio messages.
+
+### Modem blocked fake 2G cell
+
+**Watches:** the records of the modem's own fake base station check.
+
+**Background:** some modems refuse a 2G cell that fails their own check. The OEM key log reports each refusal.
+
+**Trigger:** each record with an ARFCN from 0 to 1023 is a finding.
+
+**Normal causes:** a real 2G cell with wrong parameters.
+
+**Severity:** strong. Lowered one step in the attach window.
+
+**Needs:** root, LSPosed, the Oplus telephony extension.
+
+## Location
+
+### Cell location request
+
+**Watches:** radio requests that make the phone report measurements with its location.
+
+**Background:** the standards allow these requests only after access stratum security. After security they are normal
+coverage data collection and give no finding.
+
+**Trigger:** one of three requests before access stratum security.
+
+- A measurement configuration that asks for location in the reports.
+- A logged measurement configuration.
+- An information request for a report that carries a location.
+
+**Normal causes:** network coverage collection, failed-connection reports that can carry a location.
+
+**Severity:** strong. Lowered one step in the attach window. Quiet during an emergency call.
+
+**Needs:** root, Qualcomm modem logs.
+
+### 2G RRLP position request
+
+**Watches:** RRLP Measure Position Requests on 2G, with the ciphering state of the connection.
+
+**Background:** on a real network this request normally comes with an emergency call.
+
+**Trigger:** a state machine follows the 2G ciphering state.
+
+| Reason | Trigger | Class |
+|---|---|---|
+| Request before ciphering | A request on a connection with proof that ciphering is off | Strong |
+| Request after ciphering | A request with ciphering on, or with an unknown ciphering state | Medium |
+
+A network type change, or 30 minutes without a ciphering report, returns the state to unknown.
+
+**Normal causes:** emergency calls on 2G use this request.
+
+**Severity:** strong. A context check never lowers it. Quiet during an emergency call.
+
+**Needs:** root, Qualcomm modem logs.
+
+### Network location request
+
+**Watches:** each location request from the network and the response of the phone.
+
+**Background:** the carrier can locate the phone through the modem, without an app.
+
+**Trigger:** the phone delivered its location for a carrier request or over a control-plane protocol, LPP or RRLP. A
+refused request is logged as **Request refused** and gives no finding. An emergency request is logged as
+**Emergency request** and gives no finding.
+
+**Normal causes:** **Carrier locating the phone for emergency services**.
+
+**Severity:** medium. A context check never lowers it. Quiet during an emergency call.
+
+**Needs:** root. Any chipset.
+
+### SUPL INIT request for location
+
+**Watches:** network-initiated SUPL location requests.
+
+**Background:** a SUPL INIT reaches the phone as a hidden SIP push or SMS.
+
+**Trigger:** a location request with the SUPL network-initiated protocol.
+
+**Normal causes:** the carrier locates the phone for emergency services.
+
+**Severity:** medium. A context check never lowers it. Quiet during an emergency call.
+
+**Needs:** root. Any chipset.
+
+## Wi-Fi
+
+### VoWiFi on unfamiliar Wi-Fi
+
+**Watches:** the Wi-Fi calling registration and the Wi-Fi network under it.
+
+**Background:** the phone builds its tunnel to the carrier over the Wi-Fi network. An attacker on that network can
+learn the SIM identity during the key exchange.
+
+**Trigger:** Wi-Fi calling registers over a Wi-Fi network that the phone used on fewer than 3 separate days.
+
+**Normal causes:** a new home, work or hotel Wi-Fi, familiar after use on 3 days.
+
+**Severity:** weak, Info row only.
+
+**Needs:** root, location permission for the Wi-Fi name. Any chipset.

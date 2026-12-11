@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Test strings for label_check.py. -->
+    <string name="demo_start">Start monitoring</string>
+    <string name="demo_apostrophe">Don\'t ask again</string>
+    <string name="demo_entity">Tom &amp; Jerry</string>
+    <string name="demo_placeholders">%1$d alerts on SIM %2$s</string>
+    <string name="demo_percent">Battery at 50%%</string>
+    <string name="demo_quoted">"  Quoted   value  "</string>
+    <string name="demo_xliff">Restore <xliff:g id="what">%1$s</xliff:g> settings</string>
+    <string name="demo_ellipsis">Loading…</string>
+    <string name="demo_newline">Line one\nline two</string>
+    <string name="demo_unicode">Café mode</string>
+    <string name="demo_fixed" translatable="false">NightJar</string>
+    <!-- Labels that break prose rules: exact labels are exempt in prose_check.py. -->
+    <string name="demo_first_person">Until I leave here</string>
+    <string name="demo_question">User-initiated?</string>
+    <string name="demo_two_sentences">Block 2G is on. No cross-check possible.</string>
+    <string name="demo_opener">No signal</string>
+    <string name="demo_long">Each SIM is compared with the last SIM in the same slot and only a hash of the SIM data is kept on the phone</string>
+    <string-array name="demo_levels">
+        <item>Detect</item>
+        <item>Prevent</item>
+    </string-array>
+    <plurals name="demo_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+</resources>

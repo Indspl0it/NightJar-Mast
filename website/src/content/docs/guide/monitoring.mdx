@@ -1,0 +1,117 @@
+---
+title: Monitoring
+description: The health of every NightJar Mast part, with problems and their fixes, root and module access, data sources, OEM features, modem restarts and cost.
+---
+import { Image } from 'astro:assets';
+import live from '../../../assets/screens/monitoring.png';
+import whole from '../../../assets/screens/monitoring-whole.png';
+import limited from '../../../assets/screens/monitoring-limited.png';
+import problems from '../../../assets/screens/monitoring-problems.png';
+import noRoot from '../../../assets/screens/monitoring-no-root.png';
+import restarts from '../../../assets/screens/monitoring-restarts.png';
+import guide from '../../../assets/screens/monitoring-lsposed-guide.png';
+
+
+The Monitoring screen shows the state of each part of NightJar Mast on this phone. The monitoring pill on Status,
+**Fix** on the Status verdict card and **Monitoring** in Settings open it.
+
+<div class="nj-screens">
+	<figure>
+		<Image class="nj-screen" src={live} alt="Monitoring with the state Live and all three access steps granted." />
+		<figcaption>Live</figcaption>
+	</figure>
+	<figure>
+		<div class="nj-screen nj-screen-scroll" tabindex="0">
+			<Image src={whole} alt="The whole Monitoring screen with sources, modem restarts and cost." />
+		</div>
+		<figcaption>Whole screen · scroll</figcaption>
+	</figure>
+	<figure>
+		<Image class="nj-screen" src={limited} alt="Monitoring with the state Limited." />
+		<figcaption>Limited</figcaption>
+	</figure>
+	<figure>
+		<Image class="nj-screen" src={problems} alt="Monitoring with two problems and their fix buttons." />
+		<figcaption>Problems</figcaption>
+	</figure>
+	<figure>
+		<Image class="nj-screen" src={noRoot} alt="Monitoring without root access and the Grant root button." />
+		<figcaption>Root not granted</figcaption>
+	</figure>
+	<figure>
+		<Image class="nj-screen" src={restarts} alt="The modem restarts of the last 7 days." />
+		<figcaption>Modem restarts</figcaption>
+	</figure>
+	<figure>
+		<Image class="nj-screen" src={guide} alt="The LSPosed install guide with its four steps." />
+		<figcaption>LSPosed guide</figcaption>
+	</figure>
+</div>
+
+## Parts
+
+| Part | Shows | Actions |
+|---|---|---|
+| Headline | **Live** with "Since" and the start time, **Starting** with **Waiting for data sources**, or **Limited** with the first problem and a count of the others | **Start**, if the headline shows **Root bridge off** |
+| **Problems** | One card for each required part that stopped, with its cause, such as "Down since 13:00" | The fix button of the part |
+| **Access** | A count from "1 of 3" to "3 of 3" for root, the boot module and LSPosed | **Grant root**, **Install boot module**, **Install guide** |
+| **Sources** | Each data source with **Live**, **Partly**, **Off** or **NA** | None |
+| **OEM features** | **Fake cells** with a count and the last report, and **Radio security notices**, each **Active** or **Off** | **Fake cells** opens the day of the last report in the Timeline. |
+| **Modem** | **Modem restarts** with the count of this week | The row opens the restarts page. |
+| **Cost** | **Battery** for each day and **Storage** | None |
+| **Absent on this phone** | A folded list of the parts, sources and modem features that this phone does not have | Tap to unfold. |
+
+A value that Mast cannot read shows **NA**. Encrypted modem logs show **Encrypted · message types only**, the usual
+state on most phones.
+
+## Problems
+
+| Part | Effect | Fix |
+|---|---|---|
+| **Root** | "NightJar cannot read the modem or apply changes." | **Grant root** |
+| **Root bridge** | "NightJar cannot read the modem or apply changes." | **Restart** |
+| **Modem link** | "NightJar cannot send requests to the modem." | **Restart modem** |
+| **Modem logs** | "NightJar reads fewer modem events." | **Restart** |
+| **Correlator** | "NightJar still records cells and signal. It gives no verdict." | **Restart** |
+| **Checks** | "Some checks give no verdict." | **Restart** |
+| **Protection** | "Rules may not apply." | **Restart** |
+| **Monitoring service** | "Android can stop NightJar in the background." | **Restart** |
+| **Store** | "NightJar cannot save new events." | None |
+
+**Restart** restarts the monitoring parts. A modem restart reports one line, such as **Modem restarted.**,
+**Restart skipped. A call is active.** or **The modem did not report back in time.**
+
+## Access
+
+| Step | States | Required |
+|---|---|---|
+| **Root** | **Granted** or **Ungranted** | Yes |
+| **Boot module** | **Installed** or **Missing** | Optional |
+| **LSPosed** | **Active**, **Starting**, **Partly active** or **Inactive** | Optional |
+
+A missing optional part is not a fault. **Install boot module** starts the installer in the app. Restart the phone
+to start the module. **Install guide** opens the LSPosed guide.
+
+## Restarts and LSPosed pages
+
+The restarts page covers the **Last 7 days**. It shows **Modem came back each time** if every restart recovered.
+Each restart has its **Cause**, **Back** (for example "After 12 s") and **Place**, with **Show in Timeline**. A week
+without a restart shows "0 modem restarts in the last 7 days".
+
+The LSPosed guide lists the features that the hook **Adds**, then four steps: **Install LSPosed**, **Enable
+NightJar**, **Set the scope** and **Restart the phone**. Each step shows **Done**, **Waiting**, **Check** or **NA**.
+**Open LSPosed** starts the manager.
+
+## States
+
+| State | Text |
+|---|---|
+| Health source has not answered | **NA** with **Waiting for the health source** |
+| Build without a health source | **Unavailable** with "Health source in this build: none" |
+| Modem firmware changed | **Decoding paused** until Mast has a matching message table |
+| Store key lost | **Stored data cannot be read** with **Start fresh** |
+
+## Read next
+
+- [Install](/NightJar-Mast/install/)
+- [Status](/NightJar-Mast/guide/status/)

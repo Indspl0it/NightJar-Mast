@@ -1,0 +1,88 @@
+---
+title: Location privacy
+description: The actions that limit the location data and SIM identity that the network and location servers get from the phone.
+---
+
+The network and assisted-GNSS servers can ask the phone for its position and identity. NightJar Mast has four
+location actions: three hold back one channel each, and one switches them on as a group. The
+actions change modem setting files, the Android GNSS configuration and the answer of the SUPL client in the system
+server. Each change runs through the [write path](/NightJar-Mast/internals/architecture/#write-path).
+
+```mermaid
+sequenceDiagram
+    participant N as Network
+    participant M as Modem
+    participant G as Android GNSS
+    participant H as Mast hook
+    participant S as SUPL server
+
+    N->>M: MDT measurement configuration
+    Note over M: Stop drive test reports: no MDT logs
+    N->>M: LPP request, control plane
+    Note over M: modem answers, gnss_lpp_enable stays as it is
+    N->>G: SUPL INIT, network-initiated
+    Note over G: GNSS lock bit refuses it, emergency allowed
+    G->>H: onRequestSetID
+    H-->>G: flags 0, no SET ID
+    G->>S: SUPL session without SIM identity
+    G->>S: XTRA download to the loopback address fails
+```
+
+The diagram shows the strongest setting, Send only coarse location. Each part needs its own install level, so a phone
+without a part keeps that channel open. The GNSS lock value always allows emergency sessions. The SET ID hook has no
+separate case for an emergency session.
+
+## Actions
+
+### Hide SIM ID from location servers
+
+Stops the SUPL client from sending the SIM identity to a location server. The LSPosed hook in the system server
+changes the flags of `onRequestSetID` to 0, so the answer is "no SET ID". Mast refuses to invent an identity. The
+mode `off` of the shield also turns off three more parts: assisted GPS, the XTRA download and network-initiated SUPL.
+
+- **Changes**: the SET ID answer. With all parts, also `assisted_gps_enabled` and a `gps.conf` overlay that points
+  XTRA to the loopback address. The last part is the GNSS lock bit in the carrier configuration of the data SIM.
+- **Calls and data**: none. A first satellite fix takes longer without assistance data.
+- **Levels**: Prevent hides the SIM ID. Lockdown uses the mode `off`.
+- **Revert**: Mast releases the parts in reverse order and puts back each old value. The XTRA overlay takes effect at the next boot. The carrier configuration override lasts until a reboot.
+- **Needs**: root, the LSPosed hook for the SIM identity, and the boot module for the XTRA overlay.
+
+### Stop drive test reports
+
+Turns off minimization of drive tests (MDT) in the LTE stack of the modem. With MDT, the network can ask the phone to
+log signal measurements with positions and send them later. Mast writes `mdt_r10_feature_disable` with the value
+`01` for each SIM, through the guarded writer.
+
+- **Changes**: one modem setting file for each SIM.
+- **Calls and data**: none. The change applies after a modem restart.
+- **Levels**: Prevent and Lockdown.
+- **Revert**: the old values apply after the next modem restart.
+- **Needs**: root, a Qualcomm modem, and a device profile that marks the file writable.
+
+### Do not answer network location requests
+
+Turns off LPP in the GNSS stack of the modem, so the network gets no control-plane position. The OnePlus 13 profile
+names `gnss_lpp_enable` but keeps the feature unavailable, and the Lockdown preset waits on a proof flag that no
+code sets. The feature therefore stays off on every phone today.
+
+- **Changes**: `gnss_lpp_enable` set to `00`, on a phone whose profile allows it.
+- **Calls and data**: none for calls. Emergency positioning depends on the modem.
+- **Revert**: the old value applies after a modem restart.
+- **Needs**: root, a Qualcomm modem, and a device profile that marks the file writable.
+
+### Send only coarse location
+
+Turns on the three actions above as a group. Mast first saves your shield settings of the three members. It then
+sets Stop drive test reports and Do not answer network location requests to on. Hide SIM ID from location servers
+gets the `off` mode. The group shows on, partial or off, from the states of its members.
+
+- **Changes**: the overrides of the three member features.
+- **Calls and data**: the sum of the members.
+- **Revert**: Mast puts back your earlier member overrides.
+- **Needs**: the needs of each member. A member that can't work leaves the group at partial.
+
+### Block old positioning methods
+
+Limits the LPP extensions (LPPe) of the modem to emergency sessions. Mast writes `gnss_lppe_cp_config` and
+`gnss_lppe_up_config` with `07020000`, which clears bit `0x10` for each SIM. The feature is a research tool. See
+[Research toolkit](/NightJar-Mast/research/overview/).

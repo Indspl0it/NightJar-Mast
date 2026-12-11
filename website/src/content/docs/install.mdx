@@ -1,0 +1,167 @@
+---
+title: Install
+description: Install the NightJar Mast APK, add the optional boot module and LSPosed module, update or remove Mast, and restore stock settings.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+NightJar Mast ships as one APK that holds the app, the root bridge and the LSPosed module. The boot module is a
+separate zip for Magisk, KernelSU or APatch. Both come from the
+[releases page](https://github.com/Indspl0it/NightJar-Mast/releases/latest). Check the
+[requirements](/NightJar-Mast/requirements/) first.
+
+```mermaid
+flowchart LR
+    R[Rooted phone] --> V[Verify the release]
+    V --> A[Install the APK]
+    A --> F[First run]
+    F --> B[Boot module, optional]
+    B --> H[LSPosed module, optional]
+    H --> P[Restart the phone]
+```
+
+| Part | File | Needed |
+|---|---|---|
+| App, root bridge, LSPosed module | The APK | Required |
+| Boot module | `nightjar-mast-boot-module.zip` | Optional |
+
+## Verify the release
+
+CI builds the release APK twice from the tagged commit, checks that both builds match, and leaves the APK unsigned.
+The maintainer signs it offline, and the releases page lists the SHA-256 fingerprint of the signing certificate.
+
+```sh
+apksigner verify --print-certs <downloaded-apk>
+```
+
+The `certificate SHA-256 digest` line must match that fingerprint. Report a mismatch as the
+[security policy](/NightJar-Mast/security/) describes. The boot module zip is listed in the `SHA256SUMS` file of the
+release:
+
+```sh
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+## Install the app
+
+<Steps>
+
+1. Uninstall any debug build that you made yourself. Android refuses to install over a different signing key.
+2. Install the APK.
+3. Open NightJar Mast and follow the [first run](/NightJar-Mast/first-run/).
+4. Grant root when your root manager asks.
+
+</Steps>
+
+On each start the app checks the packaged bridge against the SHA-256 in its build config, then compares it with the
+installed copy. A different copy is replaced and checked again before it starts.
+
+## Boot module
+
+From the app:
+
+<Steps>
+
+1. Open the Access step of the first run, or the [Monitoring](/NightJar-Mast/guide/monitoring/) screen.
+2. Select **Install** on the **Boot module** row, or **Install boot module** on the Monitoring screen.
+3. Wait for "The installer added the boot module."
+4. Select **Restart now** in the notification "NightJar installed the boot module", or restart the phone yourself.
+
+</Steps>
+
+The bridge stages the zip and runs `magisk --install-module`, `ksud module install` or `apd module install`, with a
+60-second limit. A failure shows the reason, for example "NightJar found no root manager. Install Magisk, KernelSU or
+APatch and try again."
+
+From the zip:
+
+<Steps>
+
+1. Copy `nightjar-mast-boot-module.zip` to the phone.
+2. Install it as a module in your root manager.
+3. Restart the phone.
+
+</Steps>
+
+`customize.sh` copies the bridge for the phone ABI and checks its SHA-256 against the `SHA256SUMS` inside the zip. On
+a mismatch the install aborts and changes nothing. A `disable` or `remove` mark left from an earlier install is
+cleared, so the module runs after the restart.
+
+The module makes two firewall chains. `njmast_out` is the entry chain, with one jump from the `oem_out` chain of
+Android. `njmast_tel` holds the telemetry block rules, and only the bridge adds rules to it. The module deletes the
+chains of an older version where they exist.
+
+## LSPosed module
+
+<Steps>
+
+1. **Install LSPosed** with your root manager.
+2. **Enable NightJar** in LSPosed. **Open LSPosed** in the guide goes there.
+3. **Set the scope** to `com.android.phone`.
+4. **Restart the phone**.
+
+</Steps>
+
+The Access step and the Monitoring screen open the guide, which marks each step **Done**, **Waiting**, **Check** or
+**NA**. The guide names the two scope apps **System Framework** and **Phone services**. The hook needs only
+`com.android.phone`. The optional scope entries each turn on only their own hooks:
+
+- `android` for the system server,
+- `com.android.euicc` and `com.google.android.euicc` for the eSIM profile assistant,
+- `com.qualcomm.qcrilmsgtunnel` for the Qualcomm RIL message tunnel,
+- `com.oplus.subsys` for cell bar and cell lock on OnePlus phones.
+
+## Update
+
+Install the new APK over the old one, then open Mast so it installs the new bridge. The boot module keeps its version
+until you install the new zip in the root manager and restart. With the boot module, an app update installs as an
+updated system app and stays privileged. The module refreshes its system copy only while the installed app carries
+the pinned signing certificate.
+
+After an Android system update, the boot module records the new build fingerprint. The bridge then refuses modem
+writes until the app has checked every setting again.
+
+## Uninstall
+
+:::caution
+Uninstalling the app deletes the modem partition backup once every revert succeeds. Select **Copy to Downloads** in
+the **Modem backup** card of the Protect tab first.
+:::
+
+<Steps>
+
+1. Select **Restore everything** on the [Protect](/NightJar-Mast/guide/protect/) tab.
+2. Uninstall the app.
+3. Restart the phone.
+
+</Steps>
+
+The bridge stays after the app goes and does the clean-up.
+
+| Case | Result |
+|---|---|
+| The bridge is active at the uninstall | It restores the stock values, removes the NightJar firewall chains and deletes its data folder |
+| The bridge is stopped at the uninstall | The boot module finds the missing app at the next boot and does the same clean-up |
+| A revert fails | The journal, the stock snapshot, the backups and the restore reports stay. A new install completes the restore |
+| Only the boot module is removed | Everything is restored, and the `restore` and `backup` folders stay |
+
+A package list that the bridge can't read never counts as an uninstall.
+
+## Recovery
+
+Use the first step that works.
+
+<Steps>
+
+1. Select **Restore everything** on the Protect tab, check the **Now → stock** list, and select **Restore**.
+2. Tap the action button of the NightJar Mast module in the root manager. It runs `nightjar-mast-bridge restore-all`
+   without the app.
+3. Turn off or remove the module in the root manager, then restart the phone.
+4. Uninstall the app.
+
+</Steps>
+
+The action button also removes the GNSS overlay flags, flushes the `njmast_out` and `njmast_tel` chains and clears the
+`persist.nightjar.mast.*` properties. A value that someone changed after Mast stays as it is. If the modem doesn't
+start at all, the offline guide writes the backed-up partitions with `fastboot`. See
+[Backups and Restore everything](/NightJar-Mast/features/restore/).

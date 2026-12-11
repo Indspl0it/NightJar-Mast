@@ -1,0 +1,76 @@
+---
+// One card of the toolkit grid on the landing page: a line icon in the text colour, a title and one line.
+// The whole card is one link. The icons are drawn here, so the card needs no icon font and has one colour.
+interface Props {
+	title: string;
+	href: string;
+	icon: keyof typeof ICONS;
+}
+
+const ICONS = {
+	monitor: 'M3 12h4l3-8 4 16 3-8h4',
+	shield: 'M12 3l8 3v6c0 4.6-3.2 8-8 9-4.8-1-8-4.4-8-9V6l8-3zM9 12l2 2 4-4',
+	levels: 'M5 20V11M12 20V4M19 20v-6',
+	history: 'M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4.5v4h4M12 7.5V12l3 2',
+	restore: 'M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10H9',
+	terminal: 'M4 5h16v14H4zM7.5 9.5l3 2.5-3 2.5M12.5 15h4',
+	limits: 'M3 3l18 18M10.6 6.2A9.8 9.8 0 0 1 12 6c5 0 8.5 4 9.5 6a13 13 0 0 1-2.7 3.4M6.3 7.6A13 13 0 0 0 2.5 12c1 2 4.5 6 9.5 6 1.5 0 2.9-.4 4.1-.9M9.9 9.9a3 3 0 0 0 4.2 4.2',
+	eye: 'M2.5 12c1-2 4.5-6 9.5-6s8.5 4 9.5 6c-1 2-4.5 6-9.5 6s-8.5-4-9.5-6zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+	lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+	phone: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2',
+} as const;
+
+const { title, href, icon } = Astro.props;
+---
+
+<a class="nj-tool" href={href}>
+	<svg class="nj-tool-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+		<path d={ICONS[icon]} fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+	</svg>
+	<span class="nj-tool-title">{title}</span>
+	<span class="nj-tool-text"><slot /></span>
+</a>
+
+<style>
+	.nj-tool {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		column-gap: 0.75rem;
+		row-gap: 0.2rem;
+		align-items: center;
+		align-content: start;
+		margin: 0;
+		padding: 1.1rem 1.25rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.75rem;
+		background: var(--sl-color-gray-6);
+		color: var(--sl-color-gray-2);
+		text-decoration: none;
+		transition:
+			border-color 0.15s,
+			background-color 0.15s;
+	}
+
+	.nj-tool:hover,
+	.nj-tool:focus-visible {
+		border-color: var(--sl-color-gray-3);
+		background: var(--sl-color-gray-5);
+	}
+
+	.nj-tool-icon {
+		color: var(--sl-color-gray-2);
+	}
+
+	.nj-tool-title {
+		color: var(--sl-color-white);
+		font-size: var(--sl-text-base);
+		font-weight: 600;
+		line-height: 1.3;
+	}
+
+	.nj-tool-text {
+		grid-column: 2;
+		font-size: 0.95rem;
+		line-height: 1.5;
+	}
+</style>

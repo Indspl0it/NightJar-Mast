@@ -1,0 +1,107 @@
+---
+title: Status
+description: The first tab of NightJar Mast, with the phone verdict, the SIM rows, protection, nine checks and the last 7 days.
+---
+import { Image } from 'astro:assets';
+import clear from '../../../assets/screens/status-clear.png';
+import suspicious from '../../../assets/screens/status-suspicious.png';
+import alert from '../../../assets/screens/status-alert.png';
+import whole from '../../../assets/screens/status-clear-whole.png';
+
+
+Status is the first tab of NightJar Mast and opens with the app. It shows one verdict for the phone, and each row
+opens the screen with the detail.
+
+<div class="nj-screens">
+	<figure>
+		<Image class="nj-screen" src={clear} alt="Status with the verdict Secure and two SIM rows." />
+		<figcaption>Secure</figcaption>
+	</figure>
+	<figure>
+		<Image class="nj-screen" src={suspicious} alt="Status with the verdict Suspicious for identity requests on SIM 2." />
+		<figcaption>Suspicious</figcaption>
+	</figure>
+	<figure>
+		<Image class="nj-screen" src={alert} alt="Status with the verdict Threat for encryption off on SIM 1." />
+		<figcaption>Threat</figcaption>
+	</figure>
+	<figure>
+		<div class="nj-screen nj-screen-scroll" tabindex="0">
+			<Image src={whole} alt="The whole Status screen with the checks and the last 7 days." />
+		</div>
+		<figcaption>Whole screen · scroll</figcaption>
+	</figure>
+</div>
+
+## Parts
+
+| Part | Shows | Actions |
+|---|---|---|
+| Top bar | The title **NightJar** and the monitoring pill: **Live**, **Limited** or **Starting** | The pill opens [Monitoring](/NightJar-Mast/guide/monitoring/). **Settings** opens [Settings](/NightJar-Mast/guide/settings/). |
+| Verdict card | Secure, Suspicious or Threat with one data line, for example "Clear · checked 18:00". An alert adds its type, the SIM and the time. "Protection applied" shows after a protective change. | **Open** goes to the [alert](/NightJar-Mast/guide/alert/). |
+| Banners | Live conditions only: **Call active**, an active Lockdown with its end, and area learning | **End** stops the Lockdown. **Fold** and **Expand** resize the call banner. |
+| SIM rows | The carrier, the network type, the cell or PCI, the cell state and the signal of the last hour | A row opens the [SIM screen](/NightJar-Mast/guide/sim/). |
+| **Protection** | The active protection facts, such as "2G off", and the counts of applied, held and failed changes. The title is **Lockdown** during a Lockdown. | The row opens [Protect](/NightJar-Mast/guide/protect/). |
+| **Checks** | Nine tiles and a count such as "9 of 9 live" | A tile opens its [Check screen](/NightJar-Mast/guide/check/). |
+| **Last 7 days** | One lane for each day with the alerts, the minutes on 2G and the cells. The alert marks and the alert count show only Suspicious and Threat alerts. Info rows are only on the Timeline. | A day opens the [Timeline](/NightJar-Mast/guide/timeline/) at that day. **Timeline** opens the tab. |
+
+The cell state on a SIM row is **Known**, **New**, **Suspect** or **Untrusted**.
+
+## Area learning banner
+
+Mast learns each area for each SIM. An area is learned after the phone was there on three distinct calendar days.
+Until then, the banner shows "Learning this area · day 1 of 3", with the SIM number if only one SIM learns.
+
+During learning, a signal that depends on a usual rate stays at Info. Signals from one event sequence are not
+affected. The banner goes when the area is learned and shows again in an area that is not learned. The banner is
+neutral and is not a fault.
+
+## Check tiles
+
+The tiles are **Encryption**, **Network**, **Identity**, **Location**, **Cell ID**, **Service**, **SIM**, **Forward**
+and **Modem**.
+
+| Tile | Check |
+|---|---|
+| **Network** | Network type changes, such as a forced move to 2G |
+| **Identity** | Identity requests from the network |
+| **Location** | Location requests from the network |
+| **Cell ID** | The identity of the serving cell |
+| **Forward** | Call forwarding on the SIM |
+
+| Tile state | Meaning |
+|---|---|
+| Clear mark | Mast read the data of the check and found nothing. |
+| Verdict mark | An open finding has the verdict Suspicious or Threat. |
+| **NA** | The check has no data on this phone now. |
+| **Off** | Every detector of the check is off. On **Encryption**, a SIM reports a link without encryption. |
+
+The header counts the tiles that are clear or have a finding. During start, the header shows **Starting**.
+
+**Encryption** reads the cipher state from live modem data. The tile is clear while the modem data is live and no SIM
+reports a link without encryption. A phone with encrypted modem logs gives the same result. Without modem data, the
+tile shows **NA** and the verdict line shows "Android signals only". **Location** needs the location request
+capability. The LSPosed hook supplies this capability, and without the hook the tile shows **NA**.
+
+## States
+
+| State | Verdict card |
+|---|---|
+| Store loads | **Starting** with "Reading data" |
+| Bridge link not up | **Starting** with "Connecting to the modem" |
+| Stock phone, all required parts in operation | Secure with "Clear · checked" and the time |
+| Phone without modem data | Secure with "Android signals only · checked" and the time |
+| Some checks without data | "Some checks cannot read their data" |
+| Required part stopped | The part, its cause such as "Down since 13:00", and a count such as "10 of 11 live". **Fix** opens the access step or Monitoring. |
+| Verdict source missing | "Verdict source: none. The checks cannot run." |
+| SIM absent | **SIM missing** with "Insert a SIM to start monitoring" |
+
+The part count covers **Root**, **Root bridge**, **Modem link**, **Modem logs**, **Correlator**, **Store**, **Boot
+module**, **LSPosed hook**, **Checks**, **Protection** and **Monitoring service**. Status shows a fault only on proof
+that a required part stopped. A missing optional part is neutral.
+
+## Read next
+
+- [Check screen](/NightJar-Mast/guide/check/)
+- [Alert screen](/NightJar-Mast/guide/alert/)
+- [Verdicts and levels](/NightJar-Mast/features/verdicts-levels/)

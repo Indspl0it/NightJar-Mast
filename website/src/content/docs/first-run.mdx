@@ -1,0 +1,79 @@
+---
+title: First run
+description: The three setup steps of NightJar Mast, Welcome, Access and Level, and the first Status screen after them.
+---
+
+On first launch NightJar Mast shows three setup steps: Welcome, Access and Level. Mast stores the first run as done
+only after the Level step writes the first level.
+
+```mermaid
+flowchart LR
+    W[Welcome] --> A[Access]
+    A --> G{Root granted}
+    G -- yes --> L[Level]
+    G -- no --> A
+    L --> S[Status]
+```
+
+A back press on Welcome closes the app, and the next launch starts the setup again.
+
+## Welcome
+
+Welcome names the three parts of Mast. **Continue** opens the Access step, which shows the requirements with their
+state on this phone.
+
+| Part | Text on the screen |
+|---|---|
+| **Detection** | Fake cells, forced 2G, unencrypted links and SIM identity requests |
+| **Hardening** | Modem and network settings, with stock values saved first |
+| **Research mode** | Live modem log, QMI console, NV and EFS explorer, capture and replay |
+
+## Access
+
+The Access step probes the phone and shows "Checking this phone" until the probe ends. The headline then names the
+phone with one of three results. Each result maps to a tier, as
+[Requirements](/NightJar-Mast/requirements/#chipset-support) states. A failed probe shows "The phone check failed" and
+**Try again**.
+
+| Group | Row | States | Action |
+|---|---|---|---|
+| **Needed** | **Root** | **Granted**, **Ungranted** | **Grant** asks your root manager |
+| **Needed** | **Notifications** | **Granted**, **Ungranted** | **Allow**, then **Open settings** after a refusal |
+| **Needed** | **Location**, **Optional** | **Granted**, **Ungranted** | **Allow**, then **Open settings** after a refusal |
+| **On this phone** | **Modem data** | **Available**, **Unavailable** | None |
+| **On this phone** | **Radio control** | **Available**, **Unavailable** | None |
+| **Adds more checks** | **Boot module** | **Installed**, **Missing**, **Restart needed** | **Install** |
+| **Adds more checks** | **LSPosed** | **Active** | **Guide** until the hook reports to the app |
+
+- **Continue** stays off until the Root row reads **Granted**.
+- Without root the step shows "Root is not available. NightJar uses the signals of Android only."
+- The **On this phone** rows describe the phone and never block **Continue**.
+- The LSPosed guide lists four additions: **Fake 2G cell filter**, **Radio call audit**, **Ignore 2G and 3G redirects**
+  and **Confirm eSIM changes**.
+- [Install](/NightJar-Mast/install/#boot-module) covers both modules.
+
+**Share the phone report** sends plain text through the Android share sheet. The report holds the phone model, the
+build, the data source, the availability of each feature and the tier. It holds no SIM or phone identifier. Use it to
+[add a phone](/NightJar-Mast/dev/add-phone/).
+
+## Level
+
+The Level step offers three levels, with **Prevent** selected and tagged **Recommended**.
+
+| Level | 5G | 4G | 3G | 2G | Encryption |
+|---|---|---|---|---|---|
+| **Detect** | Allowed | Allowed | Allowed | Allowed | **Optional** |
+| **Prevent** | Allowed | Allowed | Allowed | Blocked | **Required** |
+| **Lockdown** | Allowed | Allowed | Blocked | Blocked | **Required** |
+
+Calls may drop at Lockdown. [Verdicts and levels](/NightJar-Mast/features/verdicts-levels/) lists the full feature set
+of each level.
+
+**Start protecting** writes the level and shows **Saving**. A failed write shows "The level was not saved. Try again."
+and keeps you on the step. The [Protect](/NightJar-Mast/guide/protect/) tab changes the level later.
+
+## Status
+
+After the Level step, Mast opens [Status](/NightJar-Mast/guide/status/). A phone with no sign of a problem reads
+Secure. Mast learns each area on three distinct days. During that period the banner **Learning this area** shows the
+day count, and rate signals wait.

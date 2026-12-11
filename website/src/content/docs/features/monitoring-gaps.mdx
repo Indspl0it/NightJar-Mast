@@ -1,0 +1,39 @@
+---
+title: Monitoring gaps
+description: A monitoring gap marks a period in which the modem event stream delivered nothing. Detectors treat that time as unknown.
+---
+
+Every detector depends on a live data source. The bridge and the app put a monitoring gap marker into the event
+stream for each period without modem data. A gap is a record of missing data, not a sign of an attack, and it is not
+a detector.
+
+## Gap reasons
+
+| Reason | Cause |
+|---|---|
+| Bridge down | The root bridge stopped or lost its connection to the app |
+| Start of the phone | The time between boot and the start of the bridge |
+| App stopped | Android stopped the app, and the app started again |
+| Log mask lost | The modem dropped the log mask that Mast set |
+| Buffer overflow | The bridge buffer filled, and events were dropped |
+| Modem restart | The modem restarted |
+
+Each marker carries the start and the end of the gap. A start that is unknown stays unknown.
+
+Encrypted modem logs are a normal state and make no gap. The stream is live, and Mast counts the encrypted packets.
+
+## Effect on detectors
+
+Detectors treat a gap as unknown, never as safe and never as a sign.
+
+| Detector | Effect of a gap |
+|---|---|
+| **Cell with no neighbours** | Waits 1 minute |
+| **Service loss at strong signal** | Gives no finding for a loss that spans the gap |
+| **Network deregistration at strong signal** | Clears the signal history and holds back a finding for a short time |
+| **Connection failure loop** | Clears the short-term failure counts |
+| **New cell at a familiar place** | Gives no finding if a gap falls in the later visits |
+| **IMSI request rate over baseline** | Gives no finding for a 24-hour window with a gap. A gap never counts as hours with zero connections. |
+
+Reports that are history stay across a gap. **Identity sent in clear**, **Duplicate cell ID** and
+**Carrier settings change** do not report the same item again after a gap.

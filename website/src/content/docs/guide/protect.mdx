@@ -1,0 +1,127 @@
+---
+title: Protect
+description: The protection level, the allowed radio, applied changes, shields, modem settings, rules, the change log, Restore everything and the Lockdown sheet.
+---
+import { Image } from 'astro:assets';
+import prevent from '../../../assets/screens/protect.png';
+import detect from '../../../assets/screens/protect-detect.png';
+import lockdown from '../../../assets/screens/protect-lockdown.png';
+import whole from '../../../assets/screens/protect-whole.png';
+import changeLog from '../../../assets/screens/change-log.png';
+import restore from '../../../assets/screens/restore-sheet.png';
+import restoreDone from '../../../assets/screens/restore-done.png';
+
+
+The Protect tab sets the changes that NightJar Mast makes on the radio and shows the changes that it holds there now.
+**Protect** in the bottom bar and the **Protection** row on Status open it.
+
+<div class="nj-screens">
+	<figure>
+		<Image class="nj-screen" src={prevent} alt="Protect at the level Prevent with the allowed radio and the applied changes." />
+		<figcaption>Prevent</figcaption>
+	</figure>
+	<figure>
+		<Image class="nj-screen" src={detect} alt="Protect at the level Detect with no applied changes." />
+		<figcaption>Detect</figcaption>
+	</figure>
+	<figure>
+		<Image class="nj-screen" src={lockdown} alt="Protect during a lockdown with the lockdown chip." />
+		<figcaption>Lockdown</figcaption>
+	</figure>
+	<figure>
+		<div class="nj-screen nj-screen-scroll" tabindex="0">
+			<Image src={whole} alt="The whole Protect screen with shields, modem settings, rules and the change log row." />
+		</div>
+		<figcaption>Whole screen · scroll</figcaption>
+	</figure>
+	<figure>
+		<Image class="nj-screen" src={changeLog} alt="The change log with the changes of each day." />
+		<figcaption>Change log</figcaption>
+	</figure>
+	<figure>
+		<Image class="nj-screen" src={restore} alt="The Restore everything sheet with each change and its stock value." />
+		<figcaption>Restore everything</figcaption>
+	</figure>
+	<figure>
+		<Image class="nj-screen" src={restoreDone} alt="The Restore everything sheet after the restore." />
+		<figcaption>Restore done</figcaption>
+	</figure>
+</div>
+
+## Parts
+
+| Part | Shows | Actions |
+|---|---|---|
+| Level | **Detect**, **Prevent** or **Lockdown**, and the outcome of the last level change | Select a level. **Lockdown** opens the Lockdown sheet. |
+| **Allowed now** | For each SIM: the allowed network types, the type in use, the encryption requirement and Wi-Fi calling | A count such as "1 cell avoided" opens the untrusted cells list. |
+| **Applied now** | Each change that Mast holds on the radio, with its state | A row opens its shield. **Restart** and **Resume** appear on the rows that need them. |
+| **Shields** | Your own On or Off for each protective feature | A row opens the [shield sheet](/NightJar-Mast/features/shields/#shield-sheet). |
+| **Modem settings** | **Modem backup** with the last backup, and the modem settings of this phone | **Back up now**, **Copy to Downloads**. A row opens its shield sheet. |
+| **Rules** | **Places**, **Schedule**, **Wi-Fi calling**, **On attack** and **Untrusted cells** | A row opens the rule. See [Rules](/NightJar-Mast/features/rules/). |
+| **Change log** | Each change by day with its source: **You**, **Level**, **Rule** or **Attack** | Opens the log. |
+| **Stock snapshot** | The state of the saved stock values, such as **All settings saved** | None |
+| **Restore everything** | The entry to the restore sheet | Opens the sheet. |
+
+The levels are on [Verdicts and levels](/NightJar-Mast/features/verdicts-levels/). Each shield is on
+[Protect actions](/NightJar-Mast/features/protect-actions/).
+
+## States
+
+### Level change
+
+Detect and Prevent apply at once. The line under the selector gives the outcome:
+
+- **The radio uses this level now.**
+- **A call is active. NightJar applies the level when the call ends.**
+- **NightJar saved the level. Some changes did not reach the radio.**
+
+During a lockdown, a chip above the selector shows the scope, the end time and **End lockdown**.
+
+### Applied now rows
+
+| Row text | Meaning | Action |
+|---|---|---|
+| "read back" and a time | The radio holds the value. | None |
+| **write failed** | The change failed. The row names the cause, for example **no root** or **read-back differs**. | None |
+| **Waits for the call to end** | The change applies at the end of the call. | None |
+| **Waits for LSPosed** | The change applies when the hook links. | None |
+| **Needs a modem restart** | The change applies at the next modem start. | **Restart** |
+| **Paused** with **The phone changed it back** | The phone changed the value back two times in a row, and Mast stopped setting it. | **Resume** |
+
+After a phone start, a modem restart, a SIM change or a radio power-on, the phone can load its stock settings again.
+Mast puts its values back, and these reloads never pause a feature. A paused feature holds nothing in the phone
+process, so your own change in the phone settings works. **Resume** applies the value again at once, with no phone
+restart. The rules are on [Shields](/NightJar-Mast/features/shields/#settings-that-the-phone-changes-back).
+
+### Shield rows
+
+The shields are in the groups **Network**, **Location**, **Calls and SIM** and **Telemetry**. A row reads **Level
+default**, **On**, **Off** or **Custom**. A shield that can't work shows **Absent on this phone** or **Needs
+LSPosed**. A shield with an unknown state shows **NA**.
+
+The built-in shields are **Block 2G**, **Require encryption**, **Hide SIM ID**, **Silent SMS alerts**, **Call
+forwarding check** and **Lock down on attack**. The feature list of the phone and its OEM adds more.
+
+### Change log
+
+A change without a saved old value reads **Old value not saved**.
+
+## Lockdown sheet
+
+The sheet opens from the level selector, the quick settings tile and the main action of a Threat.
+
+| Part | Content |
+|---|---|
+| **Keeps working** | **Calls on 4G, 5G** and **Mobile data** |
+| **Stops** | **2G and 3G**, **Unknown cells** and **Unencrypted links** |
+| **Duration** | **1 hour**, **Until I leave here** or **Until I stop**. The middle choice needs a saved place. |
+| **Lock down** | Starts the lockdown. |
+
+The result shows **Lockdown on**, the end and each change as **Applied** or **Held and failed**. During a call the
+result reads **Lockdown held**, and the lockdown applies when the call ends.
+
+## Restore everything
+
+The sheet lists each live change as **Now → stock**. **Restore** writes the stock values and reads each one back, then
+reports, for example, "NightJar restored 4 of 4 changes." A setting without a saved stock value stays as it is. The
+whole procedure is on [Restore](/NightJar-Mast/features/restore/).

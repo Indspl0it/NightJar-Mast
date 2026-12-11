@@ -1,0 +1,4 @@
+# Test allow-list for label_check.py.
+On the phone:   # a lead-in, not a UI label
+
+  Lead-in term

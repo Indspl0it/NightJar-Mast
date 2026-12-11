@@ -1,0 +1,87 @@
+---
+title: Carrier and SIM control
+description: Wi-Fi calling control, Cancel call forwarding, Confirm eSIM changes and Carrier apps act on settings that the carrier, a SIM or an app can change.
+---
+
+The carrier, a SIM applet or a privileged app can change call routing, the IMS settings and the eSIM profiles of the
+phone. NightJar Mast has four actions for these settings, and one read of the SIM identity concealment settings.
+Wi-Fi calling control and Confirm eSIM changes have level values. The other two start only on your tap.
+
+## Actions
+
+### Wi-Fi calling control
+
+Turns Wi-Fi calling off, and on request VoLTE too, for each SIM through the IMS settings of the root helper. The
+shield modes map to the switches as follows.
+
+| Mode | Wi-Fi calling | VoLTE |
+|---|---|---|
+| Familiar Wi-Fi only (Prevent) | Off on other networks | As it is |
+| Wi-Fi calling off (Lockdown) | Off | As it is |
+| Shield **On** | Off | Off |
+
+A network is familiar after the phone used it on 3 or more separate days. The
+[Wi-Fi calling rule](/NightJar-Mast/features/rules/#wi-fi-calling) sets the mode for each SIM. With the LSPosed hook,
+Mast also holds the values in the phone process, so the carrier configuration can't turn them on again. In the
+familiar Wi-Fi mode, a move between familiar and other Wi-Fi changes the value. Mast sets the new value, and this
+change never counts as a reset by the phone. While the shield shows **Paused**, Mast holds nothing in the phone
+process, so the Wi-Fi calling switch of the phone works. See
+[Settings that the phone changes back](/NightJar-Mast/features/shields/#settings-that-the-phone-changes-back).
+
+- **Changes**: the Wi-Fi calling switch, and VoLTE in the **On** mode.
+- **Calls and data**: Mast refuses VoLTE off on a SIM where 2G is blocked, because that SIM then has no voice path.
+- **Revert**: Mast puts back only the values that it changed.
+- **Needs**: root. The LSPosed hook for the hold.
+
+### Cancel call forwarding
+
+Erases unconditional call forwarding on a SIM, so calls ring on the phone again. Open the **Call forwarding** sheet
+and tap **Cancel forwarding**. **When busy**, **When you do not answer** and **When the phone is not reachable** stay
+as they are.
+
+- **Changes**: one erase request for unconditional forwarding, sent through Android to the network.
+- **Calls and data**: calls ring on the phone. A forwarding that you set yourself stops too.
+- **Revert**: **Allow forwarding again** ends the cancel. Mast doesn't know the old number, so it can't forward again.
+  Set the number again in the phone app.
+- **Needs**: root, and a network that accepts the request.
+
+### Confirm eSIM changes
+
+Holds an eSIM download, enable or switch that you didn't start. The prompt reads **Allow this eSIM change?** The LSPosed hook
+in the eSIM assistant has three modes: allow (`00`), ask (`01`) and refuse (`02`). A change that you start in
+Settings always passes. A held change shows "eSIM change stopped", and a refused change shows "eSIM change refused".
+
+- **Changes**: the mode of the eSIM hook.
+- **Calls and data**: none until you answer.
+- **Levels**: Prevent and Lockdown, on a phone with the hook.
+- **Revert**: the shield **Off** sets the hook back to allow.
+- **Needs**: the LSPosed hook with the eSIM assistant in its scope.
+
+### Carrier apps
+
+Lists the apps with carrier privileges on each SIM. Mast checks each package with
+`checkCarrierPrivilegesForPackage`. On request it disables one listed app with `pm` as root.
+
+- **Changes**: the enabled state of one app, in its own journal transaction.
+- **Calls and data**: the features of a disabled carrier app stop.
+- **Revert**: Mast enables the app again.
+- **Needs**: root.
+
+The modem carrier configuration (MCFG) selection is a research tool. See
+[Research toolkit](/NightJar-Mast/research/overview/).
+
+## SIM identity concealment read
+
+On 5G standalone, a SIM can send its permanent identity in concealed form (SUCI). A SIM that allows only the null
+scheme sends the identity in clear. The bridge reads the concealment settings of each SIM from the modem. The read is
+read-only: it changes nothing on the SIM, in the modem or in a setting.
+
+- **Reads**: the USIM service table, then the SUCI settings file if the table lists a SUCI service.
+- **Events**: one read when the bridge connects, and one more each time a SIM becomes ready. The read has no timer.
+- **Result**: the SIM report shows **ID concealment: on**, **ID concealment: off** or **ID concealment: unknown**.
+- **Off**: one Info row for each SIM, **Identity sent in clear**. It opens no alert and sends no notification.
+- **Unknown**: a SIM without SUCI services, or a file that Mast can't read or decode. Unknown never shows as off.
+- **Needs**: root and a Qualcomm modem.
+
+Prefer 5G standalone on [Protect actions](/NightJar-Mast/features/protect-actions/#prefer-5g-standalone) uses this
+result.

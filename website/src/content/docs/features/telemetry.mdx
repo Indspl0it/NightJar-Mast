@@ -1,0 +1,52 @@
+---
+title: Telemetry control
+description: The Telemetry firewall and Stop log upload actions block or disable the OEM and vendor apps that upload diagnostic data.
+---
+
+OEM and vendor apps on the phone collect modem and system logs and upload them. NightJar Mast has two actions against
+it: Telemetry firewall blocks the network traffic of named apps, and Stop log upload disables named packages and
+settings. The device profile lists the apps and settings for each phone, so the code names none.
+
+## Firewall chains
+
+The boot module keeps two `iptables` chains for IPv4 and IPv6. Only the bridge writer adds or removes block rules.
+Without the boot module, the bridge makes the block chain itself.
+
+| Chain | Content |
+|---|---|
+| `njmast_out` | Entry chain. The one rule outside the NightJar chains is the jump from `oem_out` to it. |
+| `njmast_tel` | One reject rule for each blocked app UID. Empty until the bridge adds a rule. |
+
+`njmast_out` holds two rules. The first returns UIDs 0 to 9999 at once, so phone, IMS and emergency traffic skip the
+block chain. The second sends all other traffic to `njmast_tel`. The module changes no other chain of the system.
+
+The rules live in the kernel, so a reboot clears them, and Mast applies them again after the reboot. Restore
+everything and the action button of the boot module flush each `njmast_` chain. A boot module update deletes the
+chains of older versions.
+
+## Actions
+
+### Telemetry firewall
+
+Rejects all network traffic of the telemetry apps in the device profile. The bridge reads the UID of each installed
+package and adds one reject rule to `njmast_tel`. The OnePlus 13 profile lists `com.oplus.logkit` and
+`com.qualcomm.qti.devicestatisticsservice`.
+
+- **Changes**: reject rules in `njmast_tel`, one for each app UID. After an app update changes a UID, Mast applies the rules again.
+- **Calls and data**: none. Other apps keep their traffic. Some OEM and carrier diagnostic features stop.
+- **Levels**: Lockdown.
+- **Revert**: the shield **Off** or Restore everything removes the rules. Uninstalling the boot module removes the
+  chains at once.
+- **Needs**: root, and one or more listed packages on the phone.
+
+### Stop log upload
+
+Disables the log upload packages in the device profile for user 0 and sets the listed system settings. On the OnePlus
+13 these are `com.oplus.statistics.rom`, `com.google.android.feedback`,
+`system/oplus_customize_cta_user_experience=0` and `global/bug_report=0`. Mast never disables another NightJar app.
+
+- **Changes**: the enabled state of each listed package and the value of each listed setting.
+- **Calls and data**: none.
+- **Levels**: Lockdown.
+- **Revert**: Mast enables the packages again and puts back each old setting value.
+- **Needs**: root, and a device profile with a list.

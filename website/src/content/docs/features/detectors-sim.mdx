@@ -1,0 +1,96 @@
+---
+title: SIM checks
+description: Detectors for SIM and eSIM changes, a SIM that the network locks out at good signal, and carrier privileges granted by a test key.
+---
+
+A SIM swap, a forged reject and a SIM applet with carrier privileges all act on the SIM slot, not on the radio path.
+These three detectors watch each slot through the Android framework and the modem. Mast stores only hashes of the
+SIM serial and subscriber identity, never the numbers. The second-SIM witness is a cross-check, not a detector, and
+is on [Monitoring](/NightJar-Mast/features/monitoring/#second-sim-witness).
+
+| Detector | Watches | Highest verdict | Needs |
+|---|---|---|---|
+| [SIM changed](#sim-changed) | SIM and eSIM identity of each slot | Info, as an alert | Any chipset |
+| [SIM blocked by network](#sim-blocked-by-network) | Unprotected reject, then lockout | Info, as an alert | Any chipset, reject data from the modem |
+| [SIM carrier privileges granted](#sim-carrier-privileges-granted) | SIM access rules, eSIM test profiles | Suspicious | Any chipset |
+
+The highest verdict is for one signal of the detector alone. A second sign in the same alert raises it, see
+[Monitoring](/NightJar-Mast/features/monitoring/#verdict). All detectors need root.
+
+### SIM changed
+
+**Watches:** the SIM serial hash and the subscriber identity hash of each slot, and the eSIM profiles.
+
+**Background:** a number that moves to another SIM, or an eSIM profile that you did not add, changes the identity in
+the slot.
+
+**Trigger:** the detector compares each SIM event with the last known hashes of the same slot, for up to 4 slots.
+
+| Reason | Trigger | Class |
+|---|---|---|
+| Identity changed | A new serial hash or subscriber identity hash in a slot | Weak |
+| Identity changed after an outage | The same change after 300 seconds or more without service, before service returns or within 60 seconds after it | Weak |
+| eSIM profile change | A profile is added or enabled, by you or with no record of the source | Weak |
+| eSIM profile change, source other than the user | A profile is added or enabled and the phone reports that you did not start it | Medium |
+
+The hashes stay after a restart of the phone, so a SIM that changed while the phone was off shows at the next start.
+The first SIM in a slot after install, a removed SIM and a disabled or deleted eSIM profile give no finding.
+
+**Normal causes:** **New SIM inserted or eSIM added**, **Carrier SIM replacement or new eSIM profile**.
+
+**Severity:** weak, Info row only, for the first three reasons. Medium for an eSIM change that you did not start.
+Lowered one step in the attach window.
+
+**Needs:** root, phone state permission. Any chipset.
+
+### SIM blocked by network
+
+**Watches:** rejects from the network and the registration state that follows, with the signal of the serving cell.
+
+**Background:** a fake cell can send a reject without integrity protection. The phone then treats the SIM as invalid
+until a restart.
+
+**Trigger:** a reject without integrity protection, then within 60 seconds a denied, limited or emergency-only state,
+at RSRP -100 dBm or better.
+
+| Reject cause | Class |
+|---|---|
+| 3, 6, 7 or 8, which mark the SIM or the phone as invalid | Medium |
+| Any other cause | Weak |
+
+These cases give no finding: a reject with integrity protection, a denied state with no reject before it, and a move
+to no service. A SIM change, an airplane mode change or a Mast change in the 60 seconds before also gives none. A state
+change without RSRP in the 60 seconds before it is unknown, for example on GSM. The detector is quiet during an
+emergency call.
+
+**Normal causes:** **Billing or SIM fault**, **Foreign SIMs rejected by the network**.
+
+**Severity:** medium at most. Lowered one step in the attach window and while roaming.
+
+**Needs:** root, phone state permission. Any chipset. The reject data comes from the modem.
+
+### SIM carrier privileges granted
+
+**Watches:** the access rules of the SIM, the eSIM profiles, and modem crashes that follow a SIM change.
+
+**Background:** a SIM access rule can grant an app carrier privileges, which allow it to change network settings. A
+public test key or a test profile on a production phone has no carrier reason.
+
+**Trigger:** four reasons.
+
+| Reason | Class |
+|---|---|
+| An access rule signed with the public AOSP test key | Strong |
+| A modem crash within 60 seconds after a SIM change on any slot | Strong |
+| An enabled eSIM test profile | Strong |
+| An eSIM test profile that was added or disabled | Medium |
+
+One app gives each reason one time for each SIM. An unknown signer gives no finding, because Mast holds no list of
+carrier signers.
+
+**Normal causes:** a carrier app, a developer test SIM.
+
+**Severity:** strong. A context check never lowers the strong reasons. The medium reason drops one step in the attach
+window.
+
+**Needs:** root. Any chipset. The eSIM profile list needs the boot module on some phones.

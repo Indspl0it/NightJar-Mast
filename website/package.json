@@ -1,0 +1,22 @@
+{
+  "name": "nightjar-mast-website",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.43.1",
+    "astro": "7.4.12",
+    "astro-mermaid": "2.2.0",
+    "mermaid": "12.3.0",
+    "sharp": "0.35.5"
+  },
+  "devDependencies": {
+    "starlight-links-validator": "0.27.0"
+  },
+  "private": true
+}

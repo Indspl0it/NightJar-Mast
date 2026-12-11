@@ -1,0 +1,103 @@
+---
+title: Encryption and downgrade checks
+description: Three detectors for moves to older network types, weaker 2G ciphers and calls without encryption.
+---
+
+A 4G or 5G connection is hard to intercept, so an attacker first pushes the phone to 2G. There a fake cell can pick
+a weak cipher or none. These detectors watch the network type and the cipher of each 2G connection and call. The rules
+**Null cipher**, **Security mode without AKA** and **Redirect to 2G before security mode** are on
+[Rule-file detectors](/NightJar-Mast/features/rule-files/). Verdicts, the alert rule and context checks are on
+[Monitoring](/NightJar-Mast/features/monitoring/).
+
+```mermaid
+sequenceDiagram
+    participant P as Phone
+    participant F as Fake cell
+    participant N as Real network
+    P->>N: LTE, good signal
+    F--xP: jamming or reject on LTE
+    F->>P: RRC release, redirect to GSM
+    P->>F: attach on GSM
+    F->>P: Ciphering Mode Command, A5/0 or A5/2
+    P->>F: call or SMS without encryption
+    F->>N: relay to the real network
+```
+
+The move to GSM is a **Network type downgrade**. A weaker A5 version is a **Cipher downgrade**. A call with no
+ciphering report is a **Call without encryption**.
+
+| Detector | Watches | Highest verdict | Needs |
+|---|---|---|---|
+| [Network type downgrade](#network-type-downgrade) | Moves to 2G, 3G or off 5G standalone | Info, as an alert | Any chipset |
+| [Cipher downgrade](#cipher-downgrade) | A5 version of each 2G cell | Info, as an alert | Qualcomm modem logs, plain radio messages |
+| [Call without encryption](#call-without-encryption) | Ciphering reports around 2G and 3G calls | Suspicious | Qualcomm modem logs |
+
+The highest verdict is for one signal of the detector alone. A second sign in the same alert raises it, see
+[Monitoring](/NightJar-Mast/features/monitoring/#verdict). All detectors need root. Service that stops at strong
+signal is on [Signal and phone checks](/NightJar-Mast/features/detectors-signal-phone/).
+
+### Network type downgrade
+
+**Watches:** each change of the serving network type of each SIM, with the signal of the 60 seconds before it.
+
+**Background:** 2G has no mutual authentication. A move from 4G or 5G to 2G at good signal has no radio reason.
+
+**Trigger:** three checks.
+
+| Check | Trigger | Class |
+|---|---|---|
+| Signal check | A move from 5G or LTE to GSM after 60 seconds with RSRP at -110 dBm or better | Medium |
+| Signal check | The same move to UMTS | Weak |
+| **Moved to 2G** | A move to GSM at a place where the phone did not learn 2G as normal for the network, at home or on a roaming partner | Medium |
+| **Left 5G SA** | A SIM that can use 5G standalone moves to non-standalone or LTE after 60 seconds with NR RSRP at -105 dBm or better | Medium |
+
+A loss of service clears the signal history. A change that you made in the settings gives no finding. A Mast change in
+the last 120 seconds gives no finding. A change with an unknown reason never counts for **Moved to 2G**. **Left 5G SA**
+is quiet during any call, because voice can fall back to LTE on purpose. The detector is quiet during an emergency
+call.
+
+A redirect and the drop to GSM that follows count as one signal.
+
+**Normal causes:** weak 4G or 5G indoors or in a lift, voice fallback on older networks, a 2G partner network, gaps
+in 5G standalone coverage.
+
+**Severity:** medium. A move to 3G is weak and gives an Info row only. Lowered one step in the attach window, while
+roaming, where 2G is normal, at a coverage gap or by the second-SIM witness.
+
+**Needs:** root, phone state permission. Any chipset.
+
+### Cipher downgrade
+
+**Watches:** the A5 cipher of each 2G cell, against the strongest cipher that the same network and cell used before.
+
+**Background:** a real 2G cell keeps its cipher. A fake cell often selects a weaker one that it can break.
+
+**Trigger:** the order is A5/0, A5/2, A5/1, then A5/3 and A5/4. The finding comes for a cipher below the strongest
+one stored for that network and cell, for example A5/1 after A5/3. An unknown algorithm is never ranked. A Mast change
+never makes a finding. The detector is quiet during an emergency call.
+
+**Normal causes:** older cells of the same network with weaker settings.
+
+**Severity:** medium. Lowered one step in the attach window.
+
+**Needs:** root, Qualcomm modem logs with plain radio messages.
+
+### Call without encryption
+
+**Watches:** the ciphering reports of the modem around each 2G or 3G call.
+
+**Background:** on 2G and 3G the network starts ciphering before call set-up. A modem that reports call ciphering
+shows it for every encrypted call.
+
+**Trigger:** the detector judges each GSM or UMTS call at its end. The finding needs all of these.
+
+- The modem showed before, on this SIM, that it reports call ciphering for that radio.
+- The call connected: an incoming call that became active, or an outgoing call of 10 seconds or more.
+- The modem gave no ciphering report during the call or in the 15 seconds before it.
+- The call is neither an emergency call nor an IMS call.
+
+**Normal causes:** **Network that runs 2G/3G calls without encryption**.
+
+**Severity:** strong. A context check never lowers it.
+
+**Needs:** root, Qualcomm modem logs.

@@ -1,0 +1,65 @@
+---
+title: Identity checks
+description: The IMSI request rate against a learned baseline, and the SUCI concealment setting of the SIM.
+---
+
+An IMSI catcher asks the phone for its permanent identity: the IMSI of the SIM or the IMEI of the phone. Real
+networks ask too, but rarely, so one request proves little. These two detectors test the request rate against the
+normal rate for your carrier. They also read from the SIM if it conceals its identity on 5G. Single requests in a suspect
+order are the rule files **IMSI request**, **SIM reject** and **IMEI request before security mode**, see
+[Rule-file detectors](/NightJar-Mast/features/rule-files/).
+
+| Detector | Watches | Highest verdict | Needs |
+|---|---|---|---|
+| [IMSI request rate over baseline](#imsi-request-rate-over-baseline) | Identity exposures for each connection | Info, as an alert | Qualcomm modem logs |
+| [Identity sent in clear](#identity-sent-in-clear) | SUCI settings on the SIM | Info row | Any chipset |
+
+The highest verdict is for one signal of the detector alone. A second sign in the same alert raises it, see
+[Monitoring](/NightJar-Mast/features/monitoring/#verdict). Both detectors need root.
+
+### IMSI request rate over baseline
+
+**Watches:** the radio connections of each SIM and the identity exposures among them.
+
+**Background:** a real network asks for the permanent identity on a small share of connections. A fake cell asks on
+each contact.
+
+**Trigger:** an exposure is a connection in which the network asked for the SIM identity or the device identity. A
+reject with a cause that forces the phone to send its permanent identity is an exposure too. At the start of each
+hour, the detector compares the ratio of the last 24 hours with the learned baseline of the SIM and carrier. The
+finding comes for 3 or more exposures with a binomial tail probability below 0.05. It carries the ratio and the
+baseline median.
+
+Fewer than 3 exposures, a connection without a known SIM or a monitoring gap in the window gives no finding.
+
+**Normal causes:** network maintenance that resets many phones, travel to a new area.
+
+**Severity:** medium. Lowered one step in the attach window and while roaming. During the learning period the finding
+stays an Info row.
+
+**Needs:** root, Qualcomm modem logs.
+
+The baseline learns for 3 days with data and shows "Baseline: learning (2 of 3 days)" until then. A new SIM or carrier starts the learning again and shows **Baseline reset (SIM or carrier changed)**.
+
+### Identity sent in clear
+
+**Watches:** the SUCI settings on the SIM: the protection scheme and the home network public key.
+
+**Background:** on 5G standalone the SIM can conceal its identity in a SUCI. With the null scheme or without a key,
+the SIM sends its identity in clear.
+
+**Trigger:** Mast reads the settings one time for each SIM load.
+
+| SIM settings | Report | Finding |
+|---|---|---|
+| A scheme other than 0, with a home network key | **ID concealment: on** | None |
+| Scheme 0, or a missing key | **ID concealment: off** | One Info row for the SIM |
+| The read failed, or the SIM has no SUCI file | **ID concealment: unknown** | None |
+
+The row stays after a restart of the phone and repeats at most one time in 24 hours. A SIM change starts a new read.
+
+**Normal causes:** **Many carriers do not conceal the SIM ID yet**, **Older SIM without concealment settings**.
+
+**Severity:** weak, Info row only. It never opens an alert and never notifies.
+
+**Needs:** root. Any chipset.

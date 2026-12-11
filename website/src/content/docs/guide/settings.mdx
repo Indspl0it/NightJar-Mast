@@ -1,0 +1,106 @@
+---
+title: Settings
+description: The app-wide settings of NightJar Mast, with alerts, history and map data, app lock, monitoring and restarts, theme, the in-app guide and About.
+---
+import { Image } from 'astro:assets';
+import settings from '../../../assets/screens/settings.png';
+import whole from '../../../assets/screens/settings-whole.png';
+import about from '../../../assets/screens/settings-about.png';
+
+
+Settings holds the app-wide choices of NightJar Mast. **Settings** in the top bar of Status, Timeline, Protect and
+Research opens it.
+
+<div class="nj-screens">
+	<figure>
+		<Image class="nj-screen" src={settings} alt="Settings with the Alerts and Data groups." />
+		<figcaption>Settings</figcaption>
+	</figure>
+	<figure>
+		<div class="nj-screen nj-screen-scroll" tabindex="0">
+			<Image src={whole} alt="The whole Settings screen with every group." />
+		</div>
+		<figcaption>Whole screen · scroll</figcaption>
+	</figure>
+	<figure>
+		<Image class="nj-screen" src={about} alt="The About NightJar sheet with the version and the licence." />
+		<figcaption>About NightJar</figcaption>
+	</figure>
+</div>
+
+## Alerts
+
+| Row | Shows | Actions |
+|---|---|---|
+| **Alert frequency** | **Fewer**, **Balanced** or **More** | Opens [Notifications](/NightJar-Mast/guide/notifications/) |
+| **Notifications** | | Opens [Notifications](/NightJar-Mast/guide/notifications/) |
+| **Muted checks** | The count of muted check families | Opens [Notifications](/NightJar-Mast/guide/notifications/) |
+| **Morning summary** | The summary time in 24-hour form | Opens a time picker with **Set** and **Cancel** |
+
+## Data
+
+| Row | Shows | Actions |
+|---|---|---|
+| **Keep history**, **Storage** | The size of **Signal samples**, **Cells**, **Events and alerts** and **Captures** in the **encrypted database** | **Keep events for** sets 7, 30, 90 or 365 days. The default is 30. **Remove history** deletes the history. |
+| **Export a report** | | Opens the [export sheet](/NightJar-Mast/guide/alert/#export-sheet) |
+| **Map data** | The count of **Regions**, their size **On this phone**, each stored map area and the **Download log** | **Clear map data** removes all stored map data immediately |
+| **Pinned data** | The **Windows** of data that stay after the storage time: **Pinned by an alert** or **Pinned by you** | **Free** and **Free all** release them |
+| **Mask identifiers in logs** | `IMSI ***0001` when on, **Full identifiers in logs** when off | The switch masks the IMSI in app logs |
+
+**Clear map data** also stops an active map download. The sheet then reads **Map data is cleared.** The Map screen
+downloads tiles again the next time that you open it. [Map data](/NightJar-Mast/features/map-data/) gives the
+download rules.
+
+## App lock
+
+| Row | Shows | Actions |
+|---|---|---|
+| **App lock** | **Off**, **On · relock at once**, **On · relock after 1 min** or **On · relock after 5 min** | The switch sets the lock |
+| **Lock again after** | **At once**, **1 min** or **5 min** | Sets the delay |
+
+To set the lock to off, confirm with your fingerprint or screen lock.
+
+## Device
+
+| Row | Shows | Actions |
+|---|---|---|
+| **Monitoring** | **Live**, **Starting** or **Limited** | Opens [Monitoring](/NightJar-Mast/guide/monitoring/) |
+| **Background monitoring** | The state of the monitoring service | The switch starts or stops the service |
+| **Research tools** | **On** or **Off** for Research mode | Opens the [Research tab](/NightJar-Mast/guide/research/) |
+| **Restart modem** | The last result | Restarts the modem immediately |
+| **Restart phone service** | The last result | Restarts the phone service immediately |
+
+A restart has no confirm step. The row shows one of these results.
+
+| Result | Condition |
+|---|---|
+| **Restart in progress.** | The restart is active |
+| **Restart is complete.** | The restart ended |
+| **Another restart is in progress.** | The other restart row is active |
+| **A call is active. NightJar makes no change during a call. Restart after the call.** | A call is active |
+| **Root access is not available. Nothing changed.** | The phone gives no root access |
+| **The restart did not complete.** | The restart failed |
+
+## Display, Guide and About
+
+| Row | Actions |
+|---|---|
+| **Theme** | Sets **Dark**, **Light** or **System** |
+| **Legend** | Opens the legend of marks and colours |
+| **Help pages** | Opens the offline help viewer |
+| **What NightJar cannot see** | Opens the **Limits** page: each limit with a short name and one line |
+| **How NightJar works** | Shows the welcome pages of the first start again |
+| **About NightJar** | Shows the name, the version and the **Licence**: **GNU General Public License, version 3** |
+
+## States
+
+| Text | Condition |
+|---|---|
+| **Reading** | The value loads |
+| **Unavailable** | The build does not have the sheet. The row does not open. |
+| **Unknown** | The app cannot read the value |
+
+## Read next
+
+- [Notifications](/NightJar-Mast/guide/notifications/)
+- [Map data](/NightJar-Mast/features/map-data/)

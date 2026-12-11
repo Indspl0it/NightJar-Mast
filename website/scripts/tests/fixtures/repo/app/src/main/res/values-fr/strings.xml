@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A locale folder: label_check.py must not read it. -->
+    <string name="demo_start">Démarrer la surveillance</string>
+</resources>

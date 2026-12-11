@@ -1,0 +1,109 @@
+---
+title: Backups and Restore everything
+description: The ways back to stock settings, from one shield to Restore everything, the boot module, and a fastboot flash of a modem backup.
+---
+
+Every NightJar Mast change is a journal transaction with the value from before the first change. Four paths put
+those values back. The [write path](/NightJar-Mast/internals/architecture/#write-path) has the detail of each step.
+
+```mermaid
+flowchart TD
+    A[Shield, level or rule] --> O[Save old value]
+    O --> W[Write new value]
+    W --> V[Read back]
+    V -->|same| J[Open journal record]
+    V -->|differs| X[Reported as failed]
+    J --> R[Journal revert per setting]
+    S[Shield Off] --> R
+    E[Restore everything] -->|journal readable| R
+    E -->|journal unreadable| B[Bridge restore-all]
+    M[Module action button] --> B
+    U[Module uninstall] --> B
+    R --> K[Stock values]
+    B --> K
+    F[Fastboot flash of backup] --> K
+```
+
+| Path | Start | Source of old values | Needs the app |
+|---|---|---|---|
+| One setting | Shield **Off** | Journal | Yes |
+| All settings | **Restore everything** | Journal, or the bridge log if the journal is unreadable | Yes |
+| All settings | Action button or uninstall of the boot module | Bridge mutation log and revert store | No |
+| Modem partitions | `fastboot` flash of a modem backup | Backup files | No |
+
+A fastboot flash replaces whole modem partitions and is the last path.
+
+## Restore everything
+
+Open **Restore everything** from Protect. The review lists **Changes** as **Now → stock** for each setting, plus any
+setting with **Stock value not saved**. Tap **Restore**.
+
+1. Mast pauses protection first, so no level or rule changes a setting again.
+2. It groups the open journal chains by setting and reverts each setting once, to its value before the first change.
+3. A setting that already has its stock value isn't written.
+4. A failed setting doesn't stop the run. The result counts the changes that went back.
+5. It ends each automatic block of an Untrusted cell. Mast does not block those cells again in that area. A cell
+   that you marked stays marked.
+
+If the journal can't be read, Mast runs the bridge restore-all instead. During a call, Mast restores nothing and the
+pause stays. Each Lockdown ends. The run ends with "NightJar restored all of its changes. Protection stays off until
+you start it again."
+
+## Change log
+
+**Change log** lists each journal record with its status and source. The status is Open, Applied, Stopped before the
+change, Failed or Restored. The source is You, Level, Rule or Attack. A record shows **Old value not saved** if Mast
+couldn't read the old value. That change still applied, and Restore everything leaves the setting as it is.
+
+## Stock snapshot
+
+The bridge owns the stock snapshot: one global snapshot on its first start, and one for each SIM. It takes them on
+events, and a change never waits for them. The snapshot survives an app data clear.
+
+The **Stock snapshot** row on Protect shows one state: **Unsaved (saved before the first change)**, **All settings
+saved**, **Damaged (cannot restore old settings)** or **From a newer NightJar (read only)**. A note shows **earlier
+install left changes** if an earlier install left values that differ from stock.
+
+## Modem backup
+
+A modem backup copies the partitions that the device profile lists. On the OnePlus 13 these are `modemst1`,
+`modemst2`, `fsg`, `fsc`, `persist`, `devinfo`, `modem_a` and `modem_b`. Start it with **Back up now** under **Modem
+backup**.
+
+Mast checks the free space first, then copies each partition. It reads each copy again and compares its SHA-256 and
+size with the partition. The backup counts only when every partition passes. It is valid for its modem build only, and
+a modem software change asks for a new backup. **Copy to Downloads** copies the backup out of the private app folder.
+Mast never uploads it.
+
+## Boot module
+
+The action button of the boot module in the root manager runs the restore without the app:
+
+1. The bridge restore-all puts back the mutation log, modem first, then the revert store: network types, toggles,
+   settings and packages.
+2. The module removes its GNSS overlay flags.
+3. It flushes every `njmast_` chain for IPv4 and IPv6.
+4. It clears the `persist.nightjar.mast.*` properties.
+
+The bridge has 180 seconds for its part. A value that you changed after Mast keeps your value. A missing SIM is
+skipped, and a firmware change is reported. The restore also runs during a call. On the next start, the app reads the
+restore report and pauses its policy.
+
+Uninstalling the module removes the firewall chains at once. After the next boot a background job runs the same
+restore and deletes the data folder except the restore report and the backups. If the restore was incomplete, it also
+keeps the journal and the snapshot. If the app is gone and the module stays, the module removes itself the same way.
+
+On each start, the bridge puts back the entries that an earlier run left. It then reports "NightJar restored the
+changes of an earlier run when it started."
+
+## Restore guide
+
+The restore guide is filled from the backup manifest. It lists the steps to flash the backup with `fastboot`. You
+check each SHA-256 and flash only the listed partitions. After a reboot, check the signal with a test call and make a
+new backup. It
+also covers EDL mode. The guide can't restore a partition that has no backup, and it never changes the IMEI.
+
+:::caution
+A wrong flash can leave the phone without a working modem, also for emergency calls. Flash only the partitions in the
+manifest of the same modem build.
+:::

@@ -1,0 +1,201 @@
+/* NightJar Mast colours. The values come from the app theme (NjColors.kt and NjLightColors.kt in ui/design). */
+
+:root {
+	--sl-font: Roboto, system-ui, -apple-system, 'Segoe UI', sans-serif;
+	--sl-color-accent-low: #23395a;
+	--sl-color-accent: #a6c8ff;
+	--sl-color-accent-high: #d6e3ff;
+	--sl-color-white: #ffffff;
+	--sl-color-gray-1: #e2e6ee;
+	--sl-color-gray-2: #aeb4bf;
+	--sl-color-gray-3: #808794;
+	--sl-color-gray-4: #59606b;
+	--sl-color-gray-5: #272b32;
+	--sl-color-gray-6: #191c21;
+	--sl-color-black: #111318;
+	--nj-screen-radius: 0.875rem;
+	--nj-bezel: #1e2228;
+	--nj-bezel-edge: #31363e;
+	--nj-ok: #7fd69b;
+	--nj-warn: #f2c46b;
+	--nj-bad: #ff8a72;
+	--nj-net-5g: #b39dff;
+	--nj-net-4g: #6fa8ff;
+	--nj-net-3g: #4fd1be;
+	--nj-net-2g: #8792a3;
+}
+
+:root[data-theme='light'] {
+	--sl-color-accent-low: #d6e3ff;
+	--sl-color-accent: #415f91;
+	--sl-color-accent-high: #23395a;
+	--sl-color-white: #191c21;
+	--sl-color-gray-1: #191c21;
+	--sl-color-gray-2: #44474e;
+	--sl-color-gray-3: #585d69;
+	--sl-color-gray-4: #757a86;
+	--sl-color-gray-5: #e2e4ec;
+	--sl-color-gray-6: #f3f3f9;
+	--sl-color-gray-7: #f9f9ff;
+	--sl-color-black: #f9f9ff;
+	--nj-bezel: #e2e4ec;
+	--nj-bezel-edge: #c4c9d6;
+	--nj-ok: #2f7a2b;
+	--nj-warn: #7c5400;
+	--nj-bad: #b53a22;
+	--nj-net-5g: #6a4fd6;
+	--nj-net-4g: #2b6ed4;
+	--nj-net-3g: #00796b;
+	--nj-net-2g: #5e6a7d;
+}
+
+/* A phone screenshot in a bezel. The screen corners stay small, so they never cut into the app bar. */
+.nj-screen {
+	display: block;
+	box-sizing: border-box;
+	width: calc(100% - 18px);
+	max-width: 300px;
+	height: auto;
+	margin: 9px auto;
+	border-radius: var(--nj-screen-radius);
+	box-shadow:
+		0 0 0 8px var(--nj-bezel),
+		0 0 0 9px var(--nj-bezel-edge),
+		0 18px 40px -12px rgb(0 0 0 / 0.45);
+}
+
+/*
+ * A screen that is longer than the phone: the bezel keeps the phone shape (390 by 844) and the image
+ * moves inside it. The image never makes the page longer than one phone screen.
+ */
+.nj-screen-scroll {
+	aspect-ratio: 390 / 844;
+	overflow-x: hidden;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: thin;
+	scrollbar-color: var(--nj-bezel-edge) transparent;
+}
+
+.nj-screen-scroll img {
+	display: block;
+	width: 100%;
+	height: auto;
+	margin: 0;
+}
+
+.nj-screen-scroll:focus-visible {
+	outline: 2px solid var(--sl-color-accent);
+	outline-offset: 10px;
+}
+
+.nj-screens {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+	gap: 2rem 1.75rem;
+	margin-block: 1.5rem;
+}
+
+.nj-screens figure {
+	margin: 0;
+}
+
+.nj-screens figcaption {
+	margin-top: 0.5rem;
+	text-align: center;
+	font-size: var(--sl-text-sm);
+	color: var(--sl-color-gray-3);
+}
+
+/* Verdict and level names of the app, shown as small labels in tables. One severity colour at a time. */
+.nj-tag {
+	display: inline-block;
+	padding: 0.05rem 0.5rem;
+	border-radius: 999px;
+	font-size: var(--sl-text-xs);
+	font-weight: 600;
+	white-space: nowrap;
+	border: 1px solid var(--sl-color-gray-5);
+	color: var(--sl-color-gray-2);
+}
+
+/* All tags are neutral: one grey outline, body font, no fill, no colour by meaning. */
+.nj-tag-secure,
+.nj-tag-suspicious,
+.nj-tag-threat,
+.nj-net-5g,
+.nj-net-4g,
+.nj-net-3g,
+.nj-net-2g {
+	color: var(--sl-color-gray-2);
+}
+
+.sl-markdown-content .sl-badge.sl-badge,
+.sidebar-content .sl-badge.sl-badge {
+	font-family: var(--sl-font);
+	font-size: var(--sl-text-xs);
+	font-weight: 500;
+	color: var(--sl-color-gray-2);
+	background: transparent;
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 0.25rem;
+	padding: 0 0.4rem;
+}
+
+/* Card icons stay in the text colour, never an accent colour. */
+.card .icon {
+	color: var(--sl-color-gray-2);
+	background: transparent;
+	border-color: var(--sl-color-gray-5);
+}
+
+/* Wide tables scroll inside their own box on a phone. */
+.sl-markdown-content table {
+	display: block;
+	overflow-x: auto;
+}
+
+/* D2 diagrams: dark cards with the same corner radius as code blocks, in both themes. */
+.sl-markdown-content img[src*='/d2/'],
+.sl-markdown-content img[src*='.svg'] {
+	display: block;
+	width: auto;
+	max-width: 100%;
+	height: auto;
+	margin-inline: auto;
+	border-radius: 0.75rem;
+}
+
+/* A tapped diagram opens full size in a new tab. */
+.nj-diagram-link {
+	display: block;
+	cursor: zoom-in;
+}
+
+/* Mermaid diagrams: the same dark card as the SVG diagrams, scrolling inside their box when wide. */
+.sl-markdown-content pre.mermaid {
+	background: #111318;
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 0.75rem;
+	padding: 1rem;
+	overflow-x: auto;
+	text-align: center;
+}
+
+/* The toolkit grid on the landing page: cards of equal width, one colour, no card shadow. */
+.nj-tools {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+	gap: 0.75rem;
+	margin-block: 1.25rem;
+}
+
+/* The levels table on the landing page uses the full width of the page. */
+.nj-levels table {
+	display: table;
+	width: 100%;
+}
+
+.sl-markdown-content .nj-tools > * {
+	margin-top: 0;
+}

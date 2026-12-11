@@ -1,0 +1,76 @@
+---
+title: Check screen
+description: One check family in detail, with its state, its detectors and their data sources, its alerts of 30 days, related protection and the mute control.
+---
+import { Image } from 'astro:assets';
+import clear from '../../../assets/screens/check-clear.png';
+import flagged from '../../../assets/screens/check-flagged.png';
+import whole from '../../../assets/screens/check-flagged-whole.png';
+import mute from '../../../assets/screens/check-mute-sheet.png';
+
+
+The Check screen shows one of the nine checks of NightJar Mast. A tile in the **Checks** card on
+[Status](/NightJar-Mast/guide/status/) opens it.
+
+<div class="nj-screens">
+	<figure>
+		<Image class="nj-screen" src={clear} alt="The Identity check with the state Secure." />
+		<figcaption>Secure</figcaption>
+	</figure>
+	<figure>
+		<Image class="nj-screen" src={flagged} alt="The Identity requests check with an open finding and the rate chart." />
+		<figcaption>Flagged, with the rate chart</figcaption>
+	</figure>
+	<figure>
+		<div class="nj-screen nj-screen-scroll" tabindex="0">
+			<Image src={whole} alt="The whole Check screen with detectors, alerts, related protection and the mute row." />
+		</div>
+		<figcaption>Whole screen · scroll</figcaption>
+	</figure>
+	<figure>
+		<Image class="nj-screen" src={mute} alt="The mute sheet with three durations." />
+		<figcaption>Mute sheet</figcaption>
+	</figure>
+</div>
+
+## Parts
+
+| Part | Shows | Actions |
+|---|---|---|
+| Top bar | The name of the check | **Timeline** opens the [Timeline](/NightJar-Mast/guide/timeline/) in the scope of this check. |
+| State card | Secure, Info, Suspicious or Threat with a count such as "3 of 4 detectors running". **NA** if the check has no data. **Off** if every detector is off. | None |
+| **Requests per 3 hours** | Only on **Identity**: each SIM over **7 days** in 3-hour bins against the usual range | None |
+| **Running** | The active detectors, each with its source: **Modem logs**, **Android radio**, **Security notices** or **Framework** | None |
+| **Off** | The detectors that are off | None |
+| **Absent on this phone** | The detectors without their data here, each with a reason | **Install guide** opens [Monitoring](/NightJar-Mast/guide/monitoring/) if LSPosed adds a detector. |
+| **Alerts** | The alerts of the check in the last **30 days**, with verdict and SIM, or "0 alerts in 30 days." | A row opens the [alert](/NightJar-Mast/guide/alert/). |
+| **Related protection** | The Protect actions for this check, each **On**, **Held**, **Failed** or **Paused** | A row opens the action on [Protect](/NightJar-Mast/guide/protect/). |
+| **Mute alerts** | The mute state, such as "Muted until 18:00" or **Muted until you unmute** | **Unmute** ends the mute at once. |
+
+The reasons under **Absent on this phone** are "needs plaintext modem logs", "needs LSPosed", "needs the boot module"
+and "not on this phone".
+
+A SIM in its learning period shows "learning the usual rate" with the days so far in place of the chart. The rate
+signals of a SIM wait for three learning days.
+
+## Mute sheet
+
+The sheet offers **1 hour**, **Until tomorrow** and **Until I unmute**. The button confirms the choice, for example
+**Mute for 1 hour**. A mute stops new notifications of the check and changes nothing else. The detectors stay active,
+alerts still show on Status and in the Timeline, and Protect actions stay as they are.
+[Notifications](/NightJar-Mast/guide/notifications/) also lists the muted checks.
+
+A failed save reads **Mute failed.** A failed unmute reads **Unmute failed. The mute stays.**
+
+## States
+
+| State | Text |
+|---|---|
+| Screen loads | "Reading the check." |
+| Build without check data | "Check data on this build: none." |
+| Build without the mute store | The **Mute alerts** row is absent. The sheet shows **Mute is not available on this build.** |
+
+## Read next
+
+- [Status](/NightJar-Mast/guide/status/)
+- [Monitoring](/NightJar-Mast/features/monitoring/)

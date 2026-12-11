@@ -1,0 +1,166 @@
+---
+title: Signal and phone checks
+description: Detectors for service loss at strong signal, deregistration at strong signal, call forwarding changes, carrier settings pushes, unknown modem clients and modem restarts.
+---
+
+Some attacks leave no trace in the cell data. A jammer only removes service, a forwarding change redirects calls in
+the network, and a crafted message can crash the modem. These six detectors compare service with signal and watch
+forwarding, carrier pushes, modem clients and modem restarts. Verdicts and the alert rule are on
+[Monitoring](/NightJar-Mast/features/monitoring/).
+
+| Detector | Watches | Highest verdict | Needs |
+|---|---|---|---|
+| [Service loss at strong signal](#service-loss-at-strong-signal) | Radio link failures, interference | Info, as an alert | Any chipset, modem logs for link failures |
+| [Network deregistration at strong signal](#network-deregistration-at-strong-signal) | Service loss of 60 seconds at good signal | Info, as an alert | Any chipset |
+| [Call forwarding changed](#call-forwarding-changed) | Forwarding state of each SIM | Suspicious | Any chipset |
+| [Carrier settings change](#carrier-settings-change) | Remote management by the carrier | Info row | Any chipset |
+| [Unknown modem client](#unknown-modem-client) | Processes with modem access | Info row | Any chipset, LSPosed for RIL callers |
+| [Modem restart](#modem-restart) | Modem restarts and telephony crashes | Info, as an alert | Any chipset |
+
+The highest verdict is for one signal of the detector alone. A second sign in the same alert raises it, see
+[Monitoring](/NightJar-Mast/features/monitoring/#verdict). All detectors need root.
+
+### Service loss at strong signal
+
+**Watches:** radio link failures, interference and the service state of all SIMs, against the signal history.
+
+**Background:** a jammer blocks the real network so that the phone selects a fake cell. The radio link then fails
+although the signal was good.
+
+**Trigger:** three reasons.
+
+| Reason | Trigger | Class |
+|---|---|---|
+| Radio link failure burst | 3 or more radio link failures in 5 minutes with a good signal history | Medium |
+| High interference at strong signal | SINR at 0 dB or below for 10 seconds or more, at RSRP -95 dBm or better | Corroboration |
+| **Both SIMs lost all service on a suspect cell** | Every SIM is without service for 60 seconds or more, with an open alert that holds a strong signal on the last serving cell | Corroboration |
+
+A corroboration reason supports other signals and never opens an alert alone. A 2G or 3G serving cell clears the LTE
+and 5G signal samples. Airplane mode, a Mast change, a SIM change or a monitoring gap gives no finding. One SIM that
+loses service at good signal belongs to **Network deregistration at strong signal**.
+
+**Normal causes:** **Network outage**, **Lift, basement or train**. Interference at a cell edge in a dense area is
+common.
+
+**Severity:** medium. Lowered one step at a coverage gap or in the attach window.
+
+**Needs:** root, phone state permission. Any chipset. Radio link failures come from Qualcomm modem logs.
+
+### Network deregistration at strong signal
+
+**Watches:** the service state of each SIM, the signal of its serving cell, and rejects from the network.
+
+**Background:** a fake cell or a jammer can take a SIM off service although the signal is strong.
+
+**Trigger:** a SIM loses service for 60 seconds or more, after 60 seconds with a median RSRP of -100 dBm or better.
+The loss is no service, deregistered, limited service or emergency only. The next event of the SIM decides the length,
+so service that returns earlier gives no finding. On a phone with two active SIMs, the other SIM must be without
+service too.
+
+The finding carries the network cause code, or **Cause omitted**. It notes a serving cell that belongs to an open
+alert.
+
+These cases give no finding:
+
+- a denied registration, which the reject detectors report,
+- a reject in the 5 seconds before the loss,
+- airplane mode, a SIM change or a Mast change in the 60 seconds before the loss,
+- a radio that is off, or a move to a 2G or 3G cell,
+- the first minute after the detector starts, a modem restart or a monitoring gap.
+
+**Normal causes:** **Network maintenance**, **Billing or SIM fault**.
+
+**Severity:** medium. Lowered one step in the attach window or at a coverage gap. The second-SIM witness records its
+result and never lowers this signal.
+
+**Needs:** root, phone state permission. Any chipset.
+
+### Call forwarding changed
+
+**Watches:** the call forwarding state of each SIM, against the last known state and the Mast change journal.
+
+**Background:** forwarding that turns on in the network sends your calls to another number without a sign on the
+phone.
+
+**Trigger:** three reasons.
+
+| Reason | Trigger | Class |
+|---|---|---|
+| **Call forwarding changed** | Forwarding turns on, or its target changes, against a known state, with no change by you or by Mast in the journal | Strong |
+| **Call forwarding changed**, by the user | The change follows a dialer code or a settings change | Weak |
+| **Call forwarding on** | The first answer for a SIM shows forwarding already on | Weak |
+
+The first answer for a SIM sets the baseline. A SIM change starts a new baseline. A failed or unknown answer keeps the
+last known state and gives no finding. The detector is quiet during an emergency call.
+
+**Normal causes:** **Set by user or carrier outside NightJar**.
+
+**Severity:** strong. A context check never lowers it. The two weak reasons give an Info row only.
+
+**Needs:** root, phone permission. Any chipset.
+
+### Carrier settings change
+
+**Watches:** remote management by the carrier.
+
+**Background:** a carrier can change phone settings from the network. The log shows each change, so that you can
+compare it with other events.
+
+**Trigger:** three kinds of record.
+
+- A carrier configuration change. The row lists up to 32 changed keys.
+- An OMA device management session.
+- An RCS configuration fetch while roaming, or on a Wi-Fi network used on fewer than 3 separate days.
+
+**Normal causes:** routine carrier provisioning.
+
+**Severity:** weak, Info row only. It never opens an alert and never notifies.
+
+**Needs:** root. Any chipset.
+
+### Unknown modem client
+
+**Watches:** each process with a direct channel to the modem.
+
+**Background:** only a few system processes need direct modem access. Another process with such access can send
+modem commands.
+
+**Trigger:** a root scan lists each process that holds a QRTR socket, a DIAG or QMI device node, or an OEM radio hook
+service. Mast compares the executable path and SELinux context with the allow-list of the device profile. A process
+off the list gives an **Unknown modem client** row. With LSPosed, a RIL vendor command for a caller off the list gives
+**Unknown RIL caller**.
+
+The scan follows a boot, an app start and a modem restart. One client gives one row in 24 hours, for up to 128
+clients.
+
+**Normal causes:** a diagnostic or carrier tool that you installed.
+
+**Severity:** weak, Info row only, in the device check list.
+
+**Needs:** root. Any chipset. The RIL caller part needs LSPosed.
+
+### Modem restart
+
+**Watches:** each modem restart and each crash of the phone process or the IMS service, with the events before it.
+
+**Background:** a malformed message from a fake cell can crash the modem. Most restarts are software faults.
+
+**Trigger:** Mast keeps the last 120 seconds of events for each SIM, up to 4,000, and freezes them at each restart.
+The finding names the last serving cell and the last radio, call and SIM events.
+
+| Reason | Class |
+|---|---|
+| A modem restart | Medium |
+| **Second restart on this cell within 24 h** | Medium |
+| **3 or more modem restarts in 24 h** | Medium |
+| A crash of the phone process or the IMS service | Medium |
+| **Restart requested by NightJar**: a Mast radio change in the 30 seconds before | Corroboration |
+| **Restart after system or modem update**, or a restart of the phone | Corroboration |
+
+Each restart counts one time in the verdict.
+
+**Normal causes:** a modem software bug, a system or modem update, heat or low battery.
+
+**Severity:** medium. A context check never lowers it.
+
+**Needs:** root. Any chipset. Without modem logs the event buffer holds Android events only.

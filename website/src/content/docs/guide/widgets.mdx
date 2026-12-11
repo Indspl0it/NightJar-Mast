@@ -1,0 +1,72 @@
+---
+title: Widget and tile
+description: The home screen widget of NightJar Mast in its two sizes, and the quick settings tile.
+---
+import { Image } from 'astro:assets';
+import wide from '../../../assets/screens/widget-wide.png';
+import small from '../../../assets/screens/widget-small.png';
+import wideAlert from '../../../assets/screens/widget-wide-alert.png';
+
+
+NightJar Mast shows the Status verdict in two places outside the app: a home screen widget and a quick settings
+tile. The two use the same state as Status and update only when that state changes. They use no update timer and
+hold no identifier and no cell ID.
+
+<div class="nj-screens">
+	<figure>
+		<Image class="nj-screen" src={wide} alt="The 4 by 2 widget with the verdict Secure and two SIM rows." />
+		<figcaption>4 x 2, Secure</figcaption>
+	</figure>
+	<figure>
+		<Image class="nj-screen" src={small} alt="The 2 by 2 widget with the verdict mark and word." />
+		<figcaption>2 x 2</figcaption>
+	</figure>
+	<figure>
+		<Image class="nj-screen" src={wideAlert} alt="The 4 by 2 widget with the verdict Threat." />
+		<figcaption>4 x 2, Threat</figcaption>
+	</figure>
+</div>
+
+The tile is system UI, which a JVM screenshot can't render.
+
+## Widget
+
+The widget starts at 2 x 2 grid cells. You can change its size in the two directions. The layout changes at a
+width of 250 dp.
+
+| Layout | Shows | Actions |
+|---|---|---|
+| 2 x 2 | The verdict mark and the verdict word | A tap opens Status |
+| 4 x 2, left column | The verdict mark, the monitoring chip, the verdict word, the level and the last check, for example "Prevent · checked 18:00" | A tap opens Status |
+| 4 x 2, SIM rows | **SIM 1**, the network type with its band and the verdict mark of that SIM | A SIM row opens the [SIM screen](/NightJar-Mast/guide/sim/) |
+
+| Item | Values |
+|---|---|
+| Verdict word | **Secure**, **Info**, **Suspicious**, **Threat**, **Limited** or **Unknown** |
+| Monitoring chip | **Live**, **Limited**, **Starting** or **Unknown** |
+| Network type | **5G**, **4G**, **3G**, **2G**, **Satellite**, **Wi-Fi calling**, **Out of service** or **Unknown** |
+
+## Quick settings tile
+
+| Item | Shows |
+|---|---|
+| Label | **NightJar** |
+| Subtitle | The level and the verdict, for example "Prevent · Secure" |
+| Icon | A circle for Secure, a triangle for Suspicious or Info, a burst for Threat, an open ring for other states |
+| Active state | The tile is active while monitoring is on |
+
+A tap opens the [Lockdown sheet](/NightJar-Mast/guide/protect/#lockdown-sheet). A tile that has no state from the
+app opens Status.
+
+## States
+
+| Condition | Mark and word |
+|---|---|
+| Monitoring is on and live | Circle, **Secure** |
+| Monitoring is live with a fault in a necessary part | Open ring, **Limited** |
+| Other state without an alert | Open ring, **Unknown** |
+| Monitoring is off | Tile subtitle **Status not known** |
+| Tile without a state | Inactive tile, **Status not known** |
+
+Data that the phone does not supply does not cause **Limited**.
+

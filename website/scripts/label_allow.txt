@@ -1,0 +1,12 @@
+# Bold text in the docs that is not a UI label of the app.
+# label_check.py accepts each term below exactly as written (after white space,
+# quote and ellipsis normalisation). One term per line. "#" starts a comment.
+# Add a term only when the bold text is not a string in res/values*/strings*.xml,
+# for example a lead-in such as "On the phone:".
+Normal causes
+Severity
+Needs
+Limits
+Changes
+Calls and data
+Revert

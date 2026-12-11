@@ -1,0 +1,101 @@
+---
+title: NightJar Mast
+description: NightJar Mast is a cellular security toolkit for rooted Android phones. It monitors the modem, hardens the radio configuration and gives direct access to the modem's diagnostic and control interfaces.
+template: splash
+hero:
+  tagline: NightJar Mast is a cellular security toolkit for rooted Android phones. It monitors the modem for interception and tracking attempts, hardens the radio configuration, and gives researchers direct access to the modem's diagnostic and control interfaces.
+  actions:
+    - text: Get started
+      link: /NightJar-Mast/intro/
+      icon: right-arrow
+    - text: Source
+      link: https://github.com/Indspl0it/NightJar-Mast
+      icon: external
+      variant: minimal
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { Image } from 'astro:assets';
+import Tool from '../../components/Tool.astro';
+import status from '../../assets/screens/status-clear.png';
+import timeline from '../../assets/screens/timeline-day.png';
+import protect from '../../assets/screens/protect.png';
+import alert from '../../assets/screens/alert.png';
+
+## Toolkit
+
+The app works with a Rust daemon that runs as root and talks to the modem over QRTR.
+
+<div class="nj-tools">
+	<Tool title="Detectors" icon="monitor" href="/NightJar-Mast/features/monitoring/">
+		Detectors run on each SIM. They cover ciphering, identity and positioning requests, cell parameters, SIM state
+		and modem faults.
+	</Tool>
+	<Tool title="Hardening" icon="shield" href="/NightJar-Mast/features/protect-actions/">
+		Modem and radio settings, many with no switch in Android: fake 2G cell barring, MDT drive-test reports,
+		null-cipher refusal and network type blocks.
+	</Tool>
+	<Tool title="Timeline" icon="history" href="/NightJar-Mast/features/history/">
+		Each alert keeps the findings behind its verdict. The Timeline and the cell map show both SIMs over days. Exports
+		carry an ECDSA P-256 signature.
+	</Tool>
+	<Tool title="Backup and restore" icon="restore" href="/NightJar-Mast/features/restore/">
+		A journal holds the stock value of every setting that Mast changed. Restore everything reverts them, from the app
+		or from the boot module action button.
+	</Tool>
+	<Tool title="Research" icon="terminal" href="/NightJar-Mast/research/overview/">
+		QMI console, NV explorer, DIAG log masks, the live F3 log, captures, cell and band lock, and replay of recorded
+		events.
+	</Tool>
+	<Tool title="Device support" icon="phone" href="/NightJar-Mast/help/compatibility/">
+		Qualcomm phones get the modem checks. MediaTek, Samsung Shannon and other phones get the Android telephony checks.
+		Each phone is one JSON profile.
+	</Tool>
+</div>
+
+## Levels
+
+A level sets every protection feature at once. Shields and rules change single features on top of it.
+
+<div class="nj-tools">
+	<Tool title="Detect" icon="eye" href="/NightJar-Mast/features/verdicts-levels/#levels">
+		Alerts only. Mast changes no radio setting.
+	</Tool>
+	<Tool title="Prevent" icon="shield" href="/NightJar-Mast/features/verdicts-levels/#levels">
+		Blocks 2G, bars fake 2G cells and stops MDT reports. Radios that support it refuse null ciphering. The app
+		recommends this level.
+	</Tool>
+	<Tool title="Lockdown" icon="lock" href="/NightJar-Mast/features/verdicts-levels/#levels">
+		Adds a 3G block, the telemetry firewall and a stop on log upload apps. An area with only 2G or 3G gives no service.
+	</Tool>
+</div>
+
+## Screens
+
+<div class="nj-screens">
+	<figure>
+		<Image class="nj-screen" src={status} alt="Status with the verdict Secure and two SIM rows." />
+		<figcaption>[Status](/NightJar-Mast/guide/status/)</figcaption>
+	</figure>
+	<figure>
+		<Image class="nj-screen" src={alert} alt="An alert with the verdict Threat, its steps and the network chart." />
+		<figcaption>[Alert](/NightJar-Mast/guide/alert/)</figcaption>
+	</figure>
+	<figure>
+		<Image class="nj-screen" src={timeline} alt="The Timeline day view with both SIMs and a forced move to 2G." />
+		<figcaption>[Timeline](/NightJar-Mast/guide/timeline/)</figcaption>
+	</figure>
+	<figure>
+		<Image class="nj-screen" src={protect} alt="Protect at the level Prevent, with the allowed networks and applied changes." />
+		<figcaption>[Protect](/NightJar-Mast/guide/protect/)</figcaption>
+	</figure>
+</div>
+
+## Start
+
+<CardGrid>
+	<LinkCard title="Requirements" href="/NightJar-Mast/requirements/" description="Android 14, root, and what the boot module and the LSPosed module add." />
+	<LinkCard title="Install" href="/NightJar-Mast/install/" description="Verify and install the APK, then add the boot module zip and the LSPosed scope." />
+	<LinkCard title="First run" href="/NightJar-Mast/first-run/" description="The Welcome, Access and Level steps." />
+	<LinkCard title="Radio change cautions" href="/NightJar-Mast/safety/radio-cautions/" description="Which radio changes cost service, VoLTE or calls on your network." />
+</CardGrid>

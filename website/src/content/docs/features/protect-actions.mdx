@@ -1,0 +1,216 @@
+---
+title: Protect actions
+description: The network and attack-response actions of Mast, with what each one changes, its effect on calls and data, and the revert.
+---
+
+Each protective feature of NightJar Mast is one action. An action owns one kind of setting, saves the old value
+before its first change, and reads the new value back. Every change goes through the
+[write path](/NightJar-Mast/internals/architecture/#write-path) and the journal. A read-back that differs is reported
+as a failed change.
+
+Three ways back apply to every action: the shield **Off**,
+[Restore everything](/NightJar-Mast/features/restore/), or the action button of the boot module. Each action lists
+the levels that turn it on. Your shield overrides the level. See
+[Verdicts and levels](/NightJar-Mast/features/verdicts-levels/). Location,
+call and SIM, and telemetry actions are on [Location privacy](/NightJar-Mast/features/location-privacy/),
+[Carrier and SIM control](/NightJar-Mast/features/carrier-sim/) and
+[Telemetry control](/NightJar-Mast/features/telemetry/).
+
+:::caution
+Network actions change the radio. A SIM loses service where only blocked network types exist. Read
+[Radio change cautions](/NightJar-Mast/safety/radio-cautions/).
+:::
+
+## Summary
+
+| Action | Changes | Levels | Needs |
+|---|---|---|---|
+| Apply now | One modem restart | Your tap only | Root |
+| Avoid suspect cells | Network type mask or OEM cell bar | An Untrusted mark, at each level | Root, OEM radio extension for LTE and 5G |
+| Block 2G | 2G bits of the allowed network types | Prevent, Lockdown | Root |
+| Block 3G | 3G bits of the allowed network types | Lockdown | Root |
+| Ignore 2G and 3G redirects | One OEM modem scene | Lockdown | LSPosed, device profile |
+| Retired network types | 2G or 3G bits named by the network | Prevent, Lockdown | Root |
+| Prefer 5G standalone | 5G mode of the SIM | Prevent where supported, Lockdown | Root, SIM with a concealment key |
+| Require encryption | One radio HAL preference | Prevent where supported, Lockdown | Root, radio support |
+| Reject back-off | Two modem setting files | Your shield only | Root, Qualcomm modem, device profile |
+| Modem fake 2G cell barring | Two modem setting files | Prevent, Lockdown | Root, Qualcomm modem, device profile |
+| Modem security reports | Two indication settings | Detect where supported, Prevent, Lockdown | Root, radio support |
+| Redirect hardening | Unavailable on every phone | None | Device profile with files |
+| Airplane mode on attack | Airplane mode | Lockdown, after a Threat, rule On | Root |
+
+## Network
+
+### Apply now
+
+Restarts the modem once, so that settings which the modem reads at its start take effect. Start it with **Restart
+modem** on a shield sheet, or with **Restart** next to **Needs a modem restart**. A mark on disk stops a second restart
+after a crash.
+
+- **Changes**: one modem restart through fixed root commands. Mast writes nothing to the modem.
+- **Calls and data**: both SIMs have no service for approximately 30 to 40 seconds. Skipped during a call.
+- **Levels**: none. It starts on your tap only.
+- **Revert**: the modem connects again by itself.
+- **Needs**: root.
+
+### Avoid suspect cells
+
+Moves a SIM away from an Untrusted cell while the mark stays. A 2G or 3G cell gets a network type block on that SIM.
+An LTE or 5G NR cell gets a bar on its channel and physical cell ID through an OEM radio extension.
+
+Two marks start the action:
+
+| Mark | Source | Block |
+|---|---|---|
+| **Marked by you** | **Mark untrusted** on the cell screen | Always blocks. Stays until you remove the mark. |
+| **Marked by NightJar** | Threat evidence on the cell | Automatic block, with the rules that follow. |
+
+```mermaid
+flowchart TD
+    E[Threat evidence] --> M[Untrusted mark by NightJar]
+    M --> C{Call active}
+    C -->|yes| W[Wait for call end]
+    W --> B[Block the cell]
+    C -->|no| B
+    B --> R{Other cell in range}
+    R -->|yes| H[Block stays]
+    R -->|no| L[Lift and notice]
+    L --> S[No block in area]
+```
+
+Each step waits for a registration event from the radio. The action has no timer.
+
+| Case | Result |
+|---|---|
+| Block applied | Notification **Cell blocked on SIM 1** |
+| Block lifted | Notification **Block lifted on SIM 1**. Mast does not block that cell again in that area. |
+| Block failed | Notification **Cell block failed on SIM 1**. Mast does not apply it again by itself. |
+| A mark by you exists | The phone avoids your cell first. The automatic block waits. |
+| Restore everything | Each automatic block ends. |
+
+- **Changes**: the network type mask, or the OEM cell bar.
+- **Calls and data**: the SIM moves to another cell or band. The signal can be weaker. LTE and NR always stay allowed.
+- **Levels**: none. An Untrusted mark starts it at each level.
+- **Revert**: **Remove untrusted mark** for your mark, **Remove mark** for a mark by NightJar, or the shield **Off**.
+  A cell bar also ends at the next modem restart, and Mast sets it again while the mark stays.
+- **Needs**: root. An OEM radio extension for LTE and 5G cells.
+
+### Block 2G
+
+Stops a SIM from using 2G. The first path is the "enable 2G" reason of the Android allowed network types, through the
+root helper. Phones without that reason use the user-reason mask of the network type controller. Before the change,
+the [voice check](/NightJar-Mast/features/shields/#block-2g-and-voice) makes sure that IMS voice works on the SIM.
+
+- **Changes**: the 2G bits of the allowed network types. Other bits stay as they are.
+- **Calls and data**: no service where only 2G exists. Mast may turn VoLTE on first.
+- **Levels**: Prevent and Lockdown.
+- **Revert**: Mast puts back the old mask and the old VoLTE value.
+- **Needs**: root.
+
+### Block 3G
+
+Stops a SIM from using 3G. The network type controller clears every 3G bit of the user-reason mask. It never writes a
+mask that allows no type, a GSM-only mask, or a mask without LTE and NR.
+
+- **Changes**: the 3G bits of the user-reason mask.
+- **Calls and data**: no service where only 3G exists. With 2G and 3G blocked, calls need VoLTE.
+- **Levels**: Lockdown.
+- **Revert**: Mast removes only the 3G block. A 2G block stays on.
+- **Needs**: root.
+
+### Ignore 2G and 3G redirects
+
+Tells the modem to ignore network redirects to 2G and 3G. The LSPosed hook in the OEM subsystem process enters the
+modem scene that the device profile names, then reads it back. Mast sends the scene again after each radio power-on.
+
+- **Changes**: one OEM modem scene.
+- **Calls and data**: a real redirect can leave the phone without service for a short time.
+- **Levels**: Lockdown.
+- **Revert**: Mast puts back the previous scene.
+- **Needs**: LSPosed, and a device profile with the scene methods.
+
+### Retired network types
+
+Blocks the 2G or 3G types that the registered network says it no longer runs. Mast keeps the hints of each network on
+the phone. The block is a part of the network type controller mask, so it combines with Block 2G and Block 3G.
+
+- **Changes**: the 2G or 3G bits named by the hint of the current network.
+- **Calls and data**: without a hint, nothing is blocked. LTE and NR are never blocked.
+- **Levels**: Prevent and Lockdown.
+- **Revert**: the controller puts back the mask.
+- **Needs**: root.
+
+### Prefer 5G standalone
+
+Prefers 5G standalone on a SIM whose concealment key hides its permanent ID. On OEM phones, the action sets the OEM 5G
+mode service for each SIM slot, as named in the device profile. Other phones use N1 mode through the radio HAL.
+
+- **Changes**: the 5G mode of the SIM. Mast stores the old mode and reads the new one back.
+- **Calls and data**: no network type is removed. Coverage and battery use can change.
+- **Levels**: Prevent where the phone supports it, and Lockdown.
+- **Revert**: Mast sets the stored mode again. A modem restart puts back the user mode on the OEM path. Mast applies the mode again 90 seconds later.
+- **Needs**: root, a SIM with a concealment key, and a carrier with 5G standalone.
+
+### Require encryption
+
+Tells the modem to refuse connections without encryption or without integrity protection. Mast sets the null cipher
+and integrity preference of the radio HAL through the root helper.
+
+- **Changes**: one radio HAL preference for each SIM.
+- **Calls and data**: no service on a network that doesn't encrypt. Emergency calls stay allowed by the modem.
+- **Levels**: Prevent where the phone supports it, and Lockdown.
+- **Revert**: Mast puts back the previous preference.
+- **Needs**: root, and a radio that supports the preference.
+
+### Reject back-off
+
+Turns on the standard back-off of the modem after a reject without integrity protection. The modem then waits and
+tries again, so a false cell can't keep the phone without service. Mast writes two modem setting files, for LTE and
+5G. See [Modem hardening](/NightJar-Mast/features/modem-hardening/).
+
+- **Changes**: `dos_mitigation_feature_config` and its 5G form, set to `01040a`.
+- **Calls and data**: none after the modem restart.
+- **Levels**: none. It works only as your own shield.
+- **Revert**: the old values apply after a modem restart.
+- **Needs**: root, a Qualcomm modem, and a device profile that marks the files writable.
+
+### Modem fake 2G cell barring
+
+Starts the modem function that finds fake 2G cells and bars them. Mast sets two setting files of the GSM stack to
+`01`, each in its own journal record. The feature counts as on only when both commit.
+
+- **Changes**: `fake_bs_detection_enabled` and `fake_bts_cell_barring_enabled`.
+- **Calls and data**: none seen. The change applies after a modem restart.
+- **Levels**: Prevent and Lockdown.
+- **Revert**: the old values apply after the next modem restart.
+- **Needs**: root, a Qualcomm modem, and a device profile that marks the files writable.
+
+### Modem security reports
+
+Turns on the radio HAL indications for identifier disclosure and security algorithm updates. The detectors then
+receive these events. The connection doesn't change.
+
+- **Changes**: two indication settings through the root helper.
+- **Calls and data**: none.
+- **Levels**: Detect where the phone supports it, Prevent and Lockdown.
+- **Revert**: Mast puts back the previous settings.
+- **Needs**: root, and a radio interface that sends these indications.
+
+### Redirect hardening
+
+Modem settings against forced moves to weaker network types. The device profiles name no file for it, so the
+feature is unavailable on every phone, and each level leaves it off.
+
+## Attack response
+
+### Airplane mode on attack
+
+Sets airplane mode to On after a Threat on a SIM at Lockdown. It runs only after you turn on **Airplane mode on attack
+(in Lockdown)** in Rules > **On attack**. Mast stores the airplane mode from before its first change on disk.
+The bridge keeps a second copy, so it can put the mode back after an uninstall.
+
+- **Changes**: airplane mode, through a fixed root command of the connectivity service.
+- **Calls and data**: no calls, SMS or mobile data. Android turns airplane mode off for an emergency call.
+- **Levels**: Lockdown, after a Threat, with the rule set to On.
+- **Revert**: Mast puts back the stored mode. Airplane mode that you set yourself stays on. The change lasts until the alert goes back to normal, for at most 24 hours.
+- **Needs**: root.

@@ -1,0 +1,100 @@
+---
+title: Research tab
+description: Research mode, the modem message rate and the research tools of NightJar Mast in four groups.
+---
+import { Image } from 'astro:assets';
+import off from '../../../assets/screens/research.png';
+import on from '../../../assets/screens/research-on.png';
+import whole from '../../../assets/screens/research-on-whole.png';
+import replay from '../../../assets/screens/replay-result-whole.png';
+
+
+The Research tab holds the research tools of NightJar Mast: live modem logs, captures, replay, rule tests and direct
+modem access. A read is always available. A write needs **Research mode**. **Research** in the bottom bar and
+**Research tools** in Settings open the tab.
+
+<div class="nj-screens">
+	<figure>
+		<Image class="nj-screen" src={off} alt="The Research tab with Research mode off and the message rate chart." />
+		<figcaption>Research mode off</figcaption>
+	</figure>
+	<figure>
+		<Image class="nj-screen" src={on} alt="The Research tab with Research mode on and its end time." />
+		<figcaption>Research mode on</figcaption>
+	</figure>
+	<figure>
+		<div class="nj-screen nj-screen-scroll" tabindex="0">
+			<Image src={whole} alt="The whole Research tab with the four tool groups." />
+		</div>
+		<figcaption>Whole screen · scroll</figcaption>
+	</figure>
+</div>
+
+## Parts
+
+| Part | Shows | Actions |
+|---|---|---|
+| **Research mode** | **Off**, or "On · ends at" with the end time | The switch sets the mode |
+| **Modem messages** | The modem messages per second, with **now**, **average** and **peak** | **5 min** or **24 h** sets the period |
+| Tools | Four groups. Each row shows one short fact, for example "12 /s" or "3 traces". | A row opens its tool |
+
+## Research mode
+
+Research mode is the only condition for a research write. It stops 20 minutes after the last use of a Research tool.
+Each use of a tool moves the end time. A change of the phone clock does not move it. The
+[research overview](/NightJar-Mast/research/overview/) gives the full rules.
+
+## Tools
+
+| Group | Tool | Function |
+|---|---|---|
+| **Observe** | **Live log** | Shows the modem messages as they arrive |
+| **Capture** | **Captures** | Lists the modem log captures on the phone |
+| **Capture** | **Developer export** | Makes a bundle of the **Last 24 hours** for analysis on a computer |
+| **Analyse** | **Replay** | Checks recorded data or a saved file again |
+| **Analyse** | **Rule test** | Tests a rule on labelled traces |
+| **Analyse** | **Plug-ins** | Manages local YAML plug-ins with **Import YAML** and **New from template** |
+| **Modem** | **Probe this phone** | Reads the capabilities of the phone into a draft device profile. Read only. |
+| **Modem** | **Log masks** | Sets the log types that the modem sends |
+| **Modem** | **NV explorer** | Reads and writes NV items |
+| **Modem** | **QMI console** | Sends QMI requests |
+| **Modem** | **Cell and band lock** | Locks a SIM to one cell and band, through the LSPosed module |
+
+A tool that the build does not have shows **Absent from this build**. Each tool has its own page under Research.
+
+## Replay result
+
+A Replay result gives the events read and replayed, the range, and the input of each detector. A detector with no
+input in the range shows the line "0 events of the needed type in this range". See
+[Replay](/NightJar-Mast/research/replay/).
+
+<div class="nj-screens">
+	<figure>
+		<div class="nj-screen nj-screen-scroll" tabindex="0">
+			<Image src={replay} alt="Replay with three detectors selected and the result: events read and replayed, the range, and the findings and input count of each detector." />
+		</div>
+		<figcaption>Replay result · scroll</figcaption>
+	</figure>
+</div>
+
+## Writes
+
+| Rule | Detail |
+|---|---|
+| Stock value | Mast saves none for a research write |
+| Revert | A research write has no automatic revert and no entry in Restore everything |
+| IMEI | The bridge refuses each write to the IMEI |
+| Notification | An active capture or a custom log mask shows a notification on the **Research tools** channel |
+
+## States
+
+| Condition | Text |
+|---|---|
+| The tab loads | **Reading research mode** |
+| Period without message counts | **Message counts in this window: none.** |
+| Build without a rate source | **This build has no message rate source.** |
+
+## Read next
+
+- [Research overview](/NightJar-Mast/research/overview/)
+- [Research use](/NightJar-Mast/safety/research-use/)
