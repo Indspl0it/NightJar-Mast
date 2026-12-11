@@ -55,7 +55,7 @@ def write_apk(path: Path, entries: dict[str, bytes]) -> None:
 
 
 class PublicKeyTest(unittest.TestCase):
-    GOOD = "MCowBQYDK2VwAyEAaV/VYXvDgqUC32Z/wcwUTWpgBzuenQCKdMXr8a0guO0="
+    GOOD = "MCowBQYDK2VwAyEArqnJQnHXo+DNjKVYJblAhtyu5Cw5FZ1OBMopLP55D6g="
 
     def test_release_key_parses(self) -> None:
         self.assertEqual(len(ra.parse_public_key(self.GOOD)), ra.SPKI_LENGTH)

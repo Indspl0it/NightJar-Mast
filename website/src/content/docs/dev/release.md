@@ -68,7 +68,7 @@ to it. The APK carries the public key in `assets/security/data-signing.pub`. Fil
 data public key:
 
 ```text
-MCowBQYDK2VwAyEAaV/VYXvDgqUC32Z/wcwUTWpgBzuenQCKdMXr8a0guO0=
+MCowBQYDK2VwAyEArqnJQnHXo+DNjKVYJblAhtyu5Cw5FZ1OBMopLP55D6g=
 ```
 
 ## APK signing

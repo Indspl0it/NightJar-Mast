@@ -24,7 +24,7 @@ env:
   # The Android NDK of the release bridge. Same value as RELEASE_NDK_REVISION in bridge/build.gradle.kts.
   NDK_REVISION: "30.0.16248370"
   # Release data public key (Ed25519, SubjectPublicKeyInfo, base64). It is public.
-  DATA_PUBLIC_KEY: "MCowBQYDK2VwAyEAaV/VYXvDgqUC32Z/wcwUTWpgBzuenQCKdMXr8a0guO0="
+  DATA_PUBLIC_KEY: "MCowBQYDK2VwAyEArqnJQnHXo+DNjKVYJblAhtyu5Cw5FZ1OBMopLP55D6g="
   UNSIGNED_APK: "app/build/outputs/apk/release/app-release-unsigned.apk"
 
 jobs:

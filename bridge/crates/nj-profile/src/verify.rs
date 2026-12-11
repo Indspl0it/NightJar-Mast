@@ -17,7 +17,7 @@ use crate::error::ProfileError;
 /// The release data signing public key, as base64 of the Ed25519 SubjectPublicKeyInfo. The app
 /// pins the same text in a release build.
 pub const RELEASE_DATA_SIGNING_SPKI: &str =
-    "MCowBQYDK2VwAyEAaV/VYXvDgqUC32Z/wcwUTWpgBzuenQCKdMXr8a0guO0=";
+    "MCowBQYDK2VwAyEArqnJQnHXo+DNjKVYJblAhtyu5Cw5FZ1OBMopLP55D6g=";
 
 /// The `NJ_DATA_SPKI` value seen at build time, if one was set. The build sets it to the public
 /// key of the data signing key that signs the profiles of the same build: the debug key of the
@@ -282,9 +282,9 @@ mod tests {
         assert_eq!(
             parse_spki(RELEASE_DATA_SIGNING_SPKI),
             Ok([
-                0x69, 0x5f, 0xd5, 0x61, 0x7b, 0xc3, 0x82, 0xa5, 0x02, 0xdf, 0x66, 0x7f, 0xc1, 0xcc,
-                0x14, 0x4d, 0x6a, 0x60, 0x07, 0x3b, 0x9e, 0x9d, 0x00, 0x8a, 0x74, 0xc5, 0xeb, 0xf1,
-                0xad, 0x20, 0xb8, 0xed,
+                0xae, 0xa9, 0xc9, 0x42, 0x71, 0xd7, 0xa3, 0xe0, 0xcd, 0x8c, 0xa5, 0x58, 0x25, 0xb9,
+                0x40, 0x86, 0xdc, 0xae, 0xe4, 0x2c, 0x39, 0x15, 0x9d, 0x4e, 0x04, 0xca, 0x29, 0x2c,
+                0xfe, 0x79, 0x0f, 0xa8,
             ])
         );
         // Padding is optional.
@@ -299,11 +299,11 @@ mod tests {
         assert_eq!(parse_spki(""), Err(SpkiError::WrongLength));
         assert_eq!(parse_spki("MCowBQYDK2VwAyEA"), Err(SpkiError::WrongLength));
         assert_eq!(
-            parse_spki("MCowBQYDK2VwAyEAaV/VYXvDgqUC32Z/wcwUTWpgBzuenQCKdMXr8a0guO0=AAAA"),
+            parse_spki("MCowBQYDK2VwAyEArqnJQnHXo+DNjKVYJblAhtyu5Cw5FZ1OBMopLP55D6g=AAAA"),
             Err(SpkiError::NotBase64)
         );
         assert_eq!(
-            parse_spki("MCowBQYDK2VwAyEAaV/VYXvDgqUC32Z/wcwUTWpgBzuenQCKdMXr8a0guO0AAAA"),
+            parse_spki("MCowBQYDK2VwAyEArqnJQnHXo+DNjKVYJblAhtyu5Cw5FZ1OBMopLP55D6gAAAA"),
             Err(SpkiError::WrongLength)
         );
         assert_eq!(
@@ -312,7 +312,7 @@ mod tests {
         );
         // An X25519 header (OID 1.3.101.110) is not an Ed25519 key.
         assert_eq!(
-            parse_spki("MCowBQYDK2VuAyEAaV/VYXvDgqUC32Z/wcwUTWpgBzuenQCKdMXr8a0guO0="),
+            parse_spki("MCowBQYDK2VuAyEArqnJQnHXo+DNjKVYJblAhtyu5Cw5FZ1OBMopLP55D6g="),
             Err(SpkiError::NotEd25519)
         );
     }
