@@ -170,7 +170,7 @@ pub(crate) fn effective_timeout(timeout_ms: u32) -> Duration {
     Duration::from_millis(u64::from(ms))
 }
 
-/// Frees the one-probe slot when the probe thread ends, also on a panic.
+/// Frees the one-probe slot when the probe ends, also on a panic.
 struct SlotGuard(&'static AtomicBool);
 
 impl Drop for SlotGuard {
@@ -212,11 +212,14 @@ where
     let spawned = std::thread::Builder::new()
         .name("nj-probe".to_owned())
         .spawn(move || {
-            let _slot = SlotGuard(slot);
+            let slot_guard = SlotGuard(slot);
             let (fs, mut modem) = open();
             // The bridge already runs, so the probe would refuse the sample anyway.
             let report = collect_with_stop(&fs, modem.as_mut(), options, &thread_stop);
             drop(modem);
+            // Free the slot before the report goes out, so the caller that gets the report can
+            // start the next probe at once.
+            drop(slot_guard);
             // The receiver is gone after a time-out; the report is then dropped.
             let _ = tx.send(report);
         });
