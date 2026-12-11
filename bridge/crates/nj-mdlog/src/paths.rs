@@ -375,6 +375,14 @@ pub fn unmount_out_dir(paths: &MdlogPaths) -> Result<(), MdlogError> {
     };
     // DETACH: the logger can still hold a file open for a moment after it stops. The memory is
     // freed when the last file closes. The folder is named through its open descriptor.
+    // A folder on the file system of the folder above it is no mount point. The kernel answers an
+    // unmount of such a folder with a permission error to a user that is not root, so it is not asked.
+    let own = rustix::fs::fstat(&target).map_err(|errno| io_err("mdlog folder stat", errno))?;
+    let above = rustix::fs::statat(&target, "..", rustix::fs::AtFlags::empty())
+        .map_err(|errno| io_err("mdlog folder stat", errno))?;
+    if own.st_dev == above.st_dev {
+        return Ok(());
+    }
     match unmount(fd_path(target.as_fd()), UnmountFlags::DETACH) {
         Ok(()) => Ok(()),
         Err(Errno::INVAL | Errno::NOENT) => Ok(()),
