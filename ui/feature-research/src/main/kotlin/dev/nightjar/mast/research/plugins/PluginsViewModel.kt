@@ -176,7 +176,11 @@ class PluginsViewModel internal constructor(
 
     private suspend fun runImport(open: () -> InputStream?): PluginImport {
         val text = try {
-            withContext(io) { open()?.use { readCapped(it, MAX_PLUGIN_CHARS) } ?: return@withContext FAILED_READ }
+            withContext(io) {
+                val stream = open() ?: return@withContext FAILED_READ
+                // Null from the capped read means the file is over the limit.
+                stream.use { readCapped(it, MAX_PLUGIN_CHARS) }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

@@ -186,6 +186,18 @@ class PluginsTest {
     }
 
     @Test
+    fun anImportOverTheSizeLimitIsRefusedAsTooLarge() = runTest {
+        val store = MemoryStore()
+        val vm = vm(store, Registry(), null)
+        collect(vm)
+        val oversized = ByteArray(MAX_PLUGIN_CHARS + 1) { 'a'.code.toByte() }
+        vm.startImport { ByteArrayInputStream(oversized) }
+        assertEquals(PluginImport.TooLarge, vm.uiState.first { it.import == PluginImport.TooLarge }.import)
+        assertTrue(store.all.value.isEmpty())
+        assertEquals(listOf("import:null:refused"), audit)
+    }
+
+    @Test
     fun disableDeleteAndExportWork() = runTest {
         val store = MemoryStore()
         val registry = Registry()
