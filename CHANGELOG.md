@@ -2,6 +2,26 @@
 
 The changes in each NightJar Mast release.
 
+## [0.5.1]
+
+### Changed
+
+- All screens, alerts and notifications use the word tower. The alert category Cells is now Towers.
+- Bundled device profiles load without a separate data signature. The APK signature protects them. A release holds
+  the APK, the boot module zip and `SHA256SUMS`.
+- The release APK is smaller: R8 shrinks it and it holds English resources only.
+- Bridge libraries updated for new security advisories.
+
+### Removed
+
+- The in-app help pages. The documentation is on the website.
+
+### Fixed
+
+- The capability probe frees its slot before its report goes out, so a second probe can start at once.
+- The modem logger folder is not unmounted when it is not a mount point.
+- A plugin import that is too large is reported as too large.
+
 ## [0.5.0]
 
 ### Monitoring and detectors

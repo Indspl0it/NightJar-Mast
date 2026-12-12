@@ -9,8 +9,8 @@
 // the zip of its build type into its assets, with the sha256 file next to it.
 //
 // Properties (gradle.properties or -P):
-//   nightjar.versionName       Module version. Default: 0.5.0. Keep it equal to the app version.
-//   nightjar.versionCode       Module version code. Default: 1.
+//   nightjar.versionName       Module version. Default: 0.5.1. Keep it equal to the app version.
+//   nightjar.versionCode       Module version code. Default: 2.
 //   nightjar.module.bridgeDir  A folder with <abi>/libnjbridge.so. Default: the bridge build output of the
 //                              build type, which makes the zip depend on the bridge build task.
 
@@ -195,10 +195,9 @@ abstract class BootModuleChecksum : DefaultTask() {
 val bridgeDirOverride = providers.gradleProperty("nightjar.module.bridgeDir")
 
 /**
- * Registers the stage, zip and checksum tasks of one build type. The bridge in the module must be built
- * with the same data key as the bridge in the app of that build type: the debug bridge for debug, the
- * release bridge (the release data key, reproducible) for release. A release APK or a release asset with
- * the debug bridge would pin a debug key that exists in one checkout only.
+ * Registers the stage, zip and checksum tasks of one build type. The bridge in the module must be the
+ * bridge of the app of that build type: the debug bridge for debug, the release bridge (reproducible)
+ * for release.
  *
  * @param suffix "" for debug, "Release" for release: the end of the task names.
  * @param folder the folder under build/module: "" for debug, "release/" for release.
@@ -214,8 +213,8 @@ fun registerBootModuleTasks(suffix: String, folder: String, bridgeTask: String, 
             bridgeDir.set(rootProject.layout.projectDirectory.dir(bridgeJniLibs))
             dependsOn(bridgeTask)
         }
-        versionName.set(providers.gradleProperty("nightjar.versionName").orElse("0.5.0"))
-        versionCode.set(providers.gradleProperty("nightjar.versionCode").orElse("1"))
+        versionName.set(providers.gradleProperty("nightjar.versionName").orElse("0.5.1"))
+        versionCode.set(providers.gradleProperty("nightjar.versionCode").orElse("2"))
         stageDir.set(layout.buildDirectory.dir("module/${folder}stage"))
     }
 

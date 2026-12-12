@@ -15,7 +15,7 @@ ciphering, identity and positioning requests, cell parameters, SIM state and mod
 together become one alert with a verdict of Info, Suspicious or Threat. The research tools work on the same transport:
 a QMI console, an NV explorer, DIAG log masks, and replay of recorded events through any detector.
 
-The version on `main` is 0.5.0. Install it only on a phone that you can recover.
+The version on `main` is 0.5.1. Install it only on a phone that you can recover.
 
 ## Requirements
 
