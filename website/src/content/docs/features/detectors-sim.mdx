@@ -45,9 +45,9 @@ Lowered one step in the attach window.
 
 ### SIM blocked by network
 
-**Watches:** rejects from the network and the registration state that follows, with the signal of the serving cell.
+**Watches:** rejects from the network and the registration state that follows, with the signal of the serving tower.
 
-**Background:** a fake cell can send a reject without integrity protection. The phone then treats the SIM as invalid
+**Background:** a fake tower can send a reject without integrity protection. The phone then treats the SIM as invalid
 until a restart.
 
 **Trigger:** a reject without integrity protection, then within 60 seconds a denied, limited or emergency-only state,

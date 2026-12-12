@@ -28,7 +28,7 @@ In scope:
 - the app in `app/`, `core/`, `ui/`, `backend/` and `oem/`, with its exported components and notification actions,
 - the downloader in `net/downloader/` and its request checks,
 - the boot module in `module/` and the LSPosed hook in `hook/`,
-- the release workflow and data file signing.
+- the release workflow and APK signing.
 
 Out of scope:
 

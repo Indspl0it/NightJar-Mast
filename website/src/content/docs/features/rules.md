@@ -1,6 +1,6 @@
 ---
 title: Rules
-description: Schedules, places, Wi-Fi calling, attack rules and untrusted cells change the protection of each SIM by time, position and events.
+description: Schedules, places, Wi-Fi calling, attack rules and untrusted towers change the protection of each SIM by time, position and events.
 ---
 
 Rules change the protection of a SIM by time, position and events. A rule adds a value below your shields and an
@@ -13,7 +13,7 @@ then the **Rules** section.
 | Places | A system proximity alert | A level inside a place |
 | Wi-Fi calling | A Wi-Fi link change | Wi-Fi calling on or off for each network |
 | On attack | An open Threat alert | A 1-hour Lockdown, or airplane mode |
-| Untrusted cells | Your mark, or Threat evidence on a cell | A block of that cell |
+| Untrusted towers | Your mark, or Threat evidence on a tower | A block of that tower |
 
 ## Schedule
 
@@ -68,36 +68,36 @@ Both switches react only to an open alert with the verdict Threat. Both are off 
 Android sets airplane mode to off by itself for an emergency call.
 [Protect actions](/NightJar-Mast/features/protect-actions/) describes the airplane mode action.
 
-## Untrusted cells
+## Untrusted towers
 
-An Untrusted cell is a cell that Mast blocks. The mark comes from you or from the app. **Untrusted cells** on Protect
-lists the marked cells.
+An Untrusted tower is a tower that Mast blocks. The mark comes from you or from the app. **Untrusted towers** on Protect
+lists the marked towers.
 
 | | Your mark | App mark |
 |---|---|---|
-| Source | **Mark untrusted** on the [Alert](/NightJar-Mast/guide/alert/) or [Cell](/NightJar-Mast/guide/cell/) screen | Threat evidence on the cell: 2 strong signals, 1 strong and 1 medium, or 1 strong and 2 weak |
-| Block | Always | Unless Mast removed the block of this cell in this area before |
+| Source | **Mark untrusted** on the [Alert](/NightJar-Mast/guide/alert/) or [Tower](/NightJar-Mast/guide/cell/) screen | Threat evidence on the tower: 2 strong signals, 1 strong and 1 medium, or 1 strong and 2 weak |
+| Block | Always | Unless Mast removed the block of this tower in this area before |
 | End | **Remove untrusted mark** only | **Remove untrusted mark**, Restore everything, or the automatic removal |
 
 ```mermaid
 flowchart TD
-    E[Threat evidence on cell] --> M[App marks Untrusted]
+    E[Threat evidence on tower] --> M[App marks Untrusted]
     M --> C{Call active}
     C -->|yes| W[Wait for call end]
     W --> A[Apply block]
     C -->|no| A
     A -->|failed| F[Report one time]
-    A -->|applied| R{Other cell found}
+    A -->|applied| R{Other tower found}
     R -->|yes| K[Block stays]
     R -->|no| X[Remove block, notify]
     X --> N[No new block here]
 ```
 
 - Mast applies the block through the same write path as each other change, with the old value saved.
-- Your own Untrusted mark comes first. While you have a marked cell, the app block is not the active one.
-- Restore everything removes each app block. Mast does not block those cells again in that area.
+- Your own Untrusted mark comes first. While you have a marked tower, the app block is not the active one.
+- Restore everything removes each app block. Mast does not block those towers again in that area.
 
-[Notifications](/NightJar-Mast/guide/notifications/#cell-block-notifications) lists the three messages.
+[Notifications](/NightJar-Mast/guide/notifications/#tower-block-notifications) lists the three messages.
 [Protect actions](/NightJar-Mast/features/protect-actions/) describes the block itself.
 
 [Modem hardening](/NightJar-Mast/features/modem-hardening/) lists the shields that are not on Protect.

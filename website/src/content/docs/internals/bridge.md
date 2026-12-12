@@ -127,7 +127,7 @@ The workspace in `bridge/crates` has 30 crates.
 | `nj-f3`, `nj-logpkt`, `nj-meta`, `nj-ota`, `nj-mcfg` | Decoders for F3 messages, log packets, the `0x9E` header, RRC and NAS, and MCFG images |
 | `nj-efs2`, `nj-backup`, `nj-probe` | EFS2 reads, the partition backup and the read-only probe |
 | `nj-writer`, `nj-restore`, `nj-netfilter`, `nj-exec` | The guarded writer, the restore, the firewall chain commands and the fixed command runner |
-| `nj-ipc`, `nj-ringbuf`, `nj-peerauth`, `nj-profile` | The IPC server, the event ring, the peer check and the signed profile cache |
+| `nj-ipc`, `nj-ringbuf`, `nj-peerauth`, `nj-profile` | The IPC server, the event ring, the peer check and the profile cache |
 | `nj-sandbox`, `nj-health`, `nj-remoteproc`, `nj-sockaudit` | The seccomp filter, the health board, the modem state watcher and the socket audit |
 | `nj-mtk`, `nj-shannon` | Transport and codec slots for MediaTek and Samsung Shannon |
 

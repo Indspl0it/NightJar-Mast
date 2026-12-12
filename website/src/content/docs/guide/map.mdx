@@ -1,6 +1,6 @@
 ---
 title: Map
-description: The cells, path, alerts and places of a range on an offline map, with the list sheet, the cell card, layers and the place editor.
+description: The towers, path, alerts and places of a range on an offline map, with the list sheet, the tower card, layers and the place editor.
 ---
 import { Image } from 'astro:assets';
 import map from '../../../assets/screens/map.png';
@@ -12,19 +12,19 @@ import layers from '../../../assets/screens/map-layers.png';
 import addPlace from '../../../assets/screens/map-add-place.png';
 
 
-The Map tab places the stored history of NightJar Mast on a map: cells, the path of the phone, alert marks and
+The Map tab places the stored history of NightJar Mast on a map: towers, the path of the phone, alert marks and
 saved places. The base map uses OpenFreeMap tiles that Mast downloads for the area around the phone and stores for
-offline use. Mast sends no cell lookup to a server. **Show on map** on the alert screen and the Cell screen opens
-the map at that cell.
+offline use. Mast sends no tower lookup to a server. **Show on map** on the alert screen and the Tower screen opens
+the map at that tower.
 
 <div class="nj-screens">
 	<figure>
-		<Image class="nj-screen" src={map} alt="The map with cell pins, the path of the phone and the summary sheet." />
+		<Image class="nj-screen" src={map} alt="The map with tower pins, the path of the phone and the summary sheet." />
 		<figcaption>Map</figcaption>
 	</figure>
 	<figure>
-		<Image class="nj-screen" src={cells} alt="The map with the Cells list open at half height." />
-		<figcaption>Cells</figcaption>
+		<Image class="nj-screen" src={cells} alt="The map with the Towers list open at half height." />
+		<figcaption>Towers</figcaption>
 	</figure>
 	<figure>
 		<Image class="nj-screen" src={alerts} alt="The map with the Alerts list." />
@@ -35,8 +35,8 @@ the map at that cell.
 		<figcaption>Places</figcaption>
 	</figure>
 	<figure>
-		<Image class="nj-screen" src={card} alt="The card of an untrusted cell with its trust, position and use." />
-		<figcaption>Cell card</figcaption>
+		<Image class="nj-screen" src={card} alt="The card of an untrusted tower with its trust, position and use." />
+		<figcaption>Tower card</figcaption>
 	</figure>
 	<figure>
 		<Image class="nj-screen" src={layers} alt="The Layers sheet with the layer switches and the legend." />
@@ -48,7 +48,7 @@ the map at that cell.
 	</figure>
 </div>
 
-The screenshots draw a plain grid in place of the base map, because the map tiles need a device. All cells and
+The screenshots draw a plain grid in place of the base map, because the map tiles need a device. All towers and
 positions are synthetic.
 
 ## Parts
@@ -56,29 +56,29 @@ positions are synthetic.
 | Part | Shows | Actions |
 |---|---|---|
 | Range | **Day**, **7 days** or **30 days**. The 30-day range shows hexagon areas with the **Most-used network** in place of the path. | An area opens **Time in this area** for each network type and SIM. |
-| Map | Cell pins, the path, alert marks and places. | A pin opens its cell card. A long press opens **Add place here**. Buttons: **Layers**, **My location**, **Zoom in**, **Zoom out**, **Add place at the centre**. |
-| Summary sheet | The range, the cell count and the untrusted count, for example "7 days · 5 cells · 1 untrusted". | Pull it up for the **Cells**, **Alerts** and **Places** lists. A row selects its item on the map. |
+| Map | Tower pins, the path, alert marks and places. | A pin opens its tower card. A long press opens **Add place here**. Buttons: **Layers**, **My location**, **Zoom in**, **Zoom out**, **Add place at the centre**. |
+| Summary sheet | The range, the tower count and the untrusted count, for example "7 days · 5 towers · 1 untrusted". | Pull it up for the **Towers**, **Alerts** and **Places** lists. A row selects its item on the map. |
 | Check filter | "Check:" and the check family, set from a Check screen. | **Show all alerts** removes the filter. |
-| Cell card | **Carrier code**, for example `001-01`. **Trust**, **Position**, **First seen**, **Last seen** and **Times used**. **Linked to an alert** for a cell that an alert names. | **Open** goes to the [Cell screen](/NightJar-Mast/guide/cell/). |
-| Layers | The layer switches and the **Legend** of each mark. | **Cells**, **Path by network**, **Alerts**, **Places**, **Nearby cells from history**. |
+| Tower card | **Carrier code**, for example `001-01`. **Trust**, **Position**, **First seen**, **Last seen** and **Times used**. **Linked to an alert** for a tower that an alert names. | **Open** goes to the [Tower screen](/NightJar-Mast/guide/cell/). |
+| Layers | The layer switches and the **Legend** of each mark. | **Towers**, **Path by network**, **Alerts**, **Places**, **Nearby towers from history**. |
 | Add place here | **Name**, **Level** (**Detect**, **Prevent** or **Lockdown**) and **Radius** (**250 m**, **500 m**, **1 km** or **5 km**). | **Save** stores a place rule. Protect lists it under Rules. |
 
-**Position** on the cell card reads "Within 800 m" for a saved cell position, or "Estimated, within 1 km" for an
-estimate. Pins that are near each other merge into a **Cell cluster**. A full place list reads **The store holds the
+**Position** on the tower card reads "Within 800 m" for a saved tower position, or "Estimated, within 1 km" for an
+estimate. Pins that are near each other merge into a **Tower cluster**. A full place list reads **The store holds the
 most places it can. Remove one in Protect first.**
 
-## Cell states
+## Tower states
 
-Each cell has one state. The cell card shows it in the **Trust** row with its cause.
+Each tower has one state. The tower card shows it in the **Trust** row with its cause.
 
 | State | Cause on the card |
 |---|---|
 | **Known** | **Known · seen on 3 or more days**, or **Marked trusted** |
 | **New** | **New · seen on fewer than 3 days** |
-| **Suspect** | **Suspect · alert evidence on this cell** |
+| **Suspect** | **Suspect · alert evidence on this tower** |
 | **Untrusted** | **Untrusted · marked by NightJar, stays until you remove it**, or **Marked untrusted** |
 
-A cell without a state reads **Unrated**. The [Cell screen](/NightJar-Mast/guide/cell/#cell-states) gives the rules
+A tower without a state reads **Unrated**. The [Tower screen](/NightJar-Mast/guide/cell/#tower-states) gives the rules
 and the block that follows an Untrusted state.
 
 ## States
@@ -87,15 +87,15 @@ and the block that follows an Untrusted state.
 |---|---|
 | The range loads | "Loading" |
 | Empty range | "Data in this range: none" |
-| Location is off | **Location is off.** with **Allow location**. Cells stay visible. |
+| Location is off | **Location is off.** with **Allow location**. Towers stay visible. |
 | Area without stored tiles | "Map data for this area: none." |
 | Area without stored tiles, phone offline | "Map data for this area: none. The phone is offline." |
 | Active download | **Map data is downloading.** |
 | Short storage | "Map data needs 40 MB of free storage." |
 | Phone without map support | **Map data is not available on this phone.** |
-| Failed cell read | **Cell history not available** |
+| Failed tower read | **Tower history not available** |
 
 ## Read next
 
-- [Cell screen](/NightJar-Mast/guide/cell/)
+- [Tower screen](/NightJar-Mast/guide/cell/)
 - [Map data](/NightJar-Mast/features/map-data/)

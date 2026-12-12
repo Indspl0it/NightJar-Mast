@@ -28,15 +28,15 @@ The app works with a Rust daemon that runs as root and talks to the modem over Q
 
 <div class="nj-tools">
 	<Tool title="Detectors" icon="monitor" href="/NightJar-Mast/features/monitoring/">
-		Detectors run on each SIM. They cover ciphering, identity and positioning requests, cell parameters, SIM state
+		Detectors run on each SIM. They cover ciphering, identity and positioning requests, tower parameters, SIM state
 		and modem faults.
 	</Tool>
 	<Tool title="Hardening" icon="shield" href="/NightJar-Mast/features/protect-actions/">
-		Modem and radio settings, many with no switch in Android: fake 2G cell barring, MDT drive-test reports,
+		Modem and radio settings, many with no switch in Android: fake 2G tower barring, MDT drive-test reports,
 		null-cipher refusal and network type blocks.
 	</Tool>
 	<Tool title="Timeline" icon="history" href="/NightJar-Mast/features/history/">
-		Each alert keeps the findings behind its verdict. The Timeline and the cell map show both SIMs over days. Exports
+		Each alert keeps the findings behind its verdict. The Timeline and the tower map show both SIMs over days. Exports
 		carry an ECDSA P-256 signature.
 	</Tool>
 	<Tool title="Backup and restore" icon="restore" href="/NightJar-Mast/features/restore/">
@@ -44,7 +44,7 @@ The app works with a Rust daemon that runs as root and talks to the modem over Q
 		or from the boot module action button.
 	</Tool>
 	<Tool title="Research" icon="terminal" href="/NightJar-Mast/research/overview/">
-		QMI console, NV explorer, DIAG log masks, the live F3 log, captures, cell and band lock, and replay of recorded
+		QMI console, NV explorer, DIAG log masks, the live F3 log, captures, tower and band lock, and replay of recorded
 		events.
 	</Tool>
 	<Tool title="Device support" icon="phone" href="/NightJar-Mast/help/compatibility/">
@@ -62,7 +62,7 @@ A level sets every protection feature at once. Shields and rules change single f
 		Alerts only. Mast changes no radio setting.
 	</Tool>
 	<Tool title="Prevent" icon="shield" href="/NightJar-Mast/features/verdicts-levels/#levels">
-		Blocks 2G, bars fake 2G cells and stops MDT reports. Radios that support it refuse null ciphering. The app
+		Blocks 2G, bars fake 2G towers and stops MDT reports. Radios that support it refuse null ciphering. The app
 		recommends this level.
 	</Tool>
 	<Tool title="Lockdown" icon="lock" href="/NightJar-Mast/features/verdicts-levels/#levels">

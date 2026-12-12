@@ -1,21 +1,21 @@
 ---
-title: Cell and band lock
-description: The research lock of one SIM to one LTE or NR cell and band, with its ranges, results and removal.
+title: Tower and band lock
+description: The research lock of one SIM to one LTE or NR tower and band, with its ranges, results and removal.
 ---
 
-**Cell and band lock** holds one SIM on one LTE or NR cell and band, for tests on a known cell. It is in the **Modem**
+**Tower and band lock** holds one SIM on one LTE or NR tower and band, for tests on a known tower. It is in the **Modem**
 group of the **Research** tab. It needs the LSPosed module and an OEM radio service that the device profile names. On
 the reference profile that is the OPLUS `ISubsysRadio` service, called through the `ril` part of the
 [OEM extension](/NightJar-Mast/internals/device-layer/#oplus-extension).
 
 :::caution
-A lock limits the SIM to one cell and band for data and calls. NightJar never removes a lock by itself. Tap
+A lock limits the SIM to one tower and band for data and calls. NightJar never removes a lock by itself. Tap
 **Remove lock** when the test ends.
 :::
 
-## Lock a cell
+## Lock a tower
 
-1. Open **Research**, then **Cell and band lock**.
+1. Open **Research**, then **Tower and band lock**.
 2. Pick the **SIM** and the **Network type**: **LTE** or **NR**.
 3. Type the **ARFCN** and the **PCI**. **Band** is optional.
 4. Open **Advanced** for **SCS code**, **Lock mode**, **Enforce** and **GSM 1900 band** if the test needs them.

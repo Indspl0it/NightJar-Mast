@@ -69,7 +69,8 @@ rule.
 
 UI modules have Roborazzi screenshot tests on fake state. After a screen change, record that module with
 `./gradlew :ui:feature-protect:recordRoborazziDebug`, inspect every image and commit the images with the change. CI
-verifies them through `nightjarScreenshot`, so any pixel change needs a reviewed re-record.
+does not run the screenshot tests. Run `nightjarScreenshot` on your own computer before you send the change, so any
+pixel change gets a reviewed re-record.
 
 ## Git hooks
 

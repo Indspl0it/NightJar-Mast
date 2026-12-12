@@ -1,6 +1,6 @@
 ---
 title: FAQ
-description: Short answers about root, network use, battery, two SIMs, alerts, calls, phones without a Qualcomm modem and in-app help.
+description: Short answers about root, network use, battery, two SIMs, alerts, calls, phones without a Qualcomm modem and where the documentation is.
 ---
 
 ## Root use
@@ -16,14 +16,14 @@ Mast uploads nothing. Its only requests download map tiles for the area around t
 
 ## Battery use
 
-Mast is event-driven and writes a row only when a cell, a signal or a state changes. Its two periodic jobs are the
+Mast is event-driven and writes a row only when a tower, a signal or a state changes. Its two periodic jobs are the
 daily retention job and the hourly rollup, which waits while the battery is low. The **Cost** part of the Monitoring
 screen shows the daily battery cost.
 
 ## Two SIMs
 
 Each SIM has its own checks, learning period and alerts. If the other SIM saw the same event, the alert says so,
-which points to the network rather than a fake cell.
+which points to the network rather than a fake tower.
 
 ## Area learning
 
@@ -44,13 +44,13 @@ day counts, the Timeline tab badge and the **Last 7 days** count on Status. Info
 ## After an alert
 
 Compare the evidence and normal causes of the alert with your activity at that time, such as travel or a new SIM.
-**Lock down** applies the Lockdown level now, **Mark untrusted** blocks that cell while the mark stays, and **Export**
+**Lock down** applies the Lockdown level now, **Mark untrusted** blocks that tower while the mark stays, and **Export**
 keeps a copy.
 
-## Automatic cell block
+## Automatic tower block
 
-Threat evidence marks a cell Untrusted, and Mast blocks it. Mast applies the block only outside a call. If no other
-cell is in range, Mast lifts the block, notifies you, and leaves that cell unblocked in that area from then on. A cell
+Threat evidence marks a tower Untrusted, and Mast blocks it. Mast applies the block only outside a call. If no other
+tower is in range, Mast lifts the block, notifies you, and leaves that tower unblocked in that area from then on. A tower
 that you mark yourself stays blocked until you remove the mark. **Restore everything** removes the blocks that Mast
 made.
 
@@ -70,6 +70,7 @@ rejects a call or a text message. [Radio change cautions](/NightJar-Mast/safety/
 A MediaTek, Samsung Shannon or unknown phone uses a generic profile with Android radio data only. Checks that need
 modem data show NA. [Compatibility](/NightJar-Mast/help/compatibility/) lists the profiles.
 
-## Help in the app
+## Documentation
 
-The website is the help for Mast. The app shows short texts on each screen and the **Limits** page of its guide.
+The website is the documentation for Mast. The app shows short texts on each screen. Its guide in Settings holds the
+**Legend**, the **Limits** page and the **How it works** page.

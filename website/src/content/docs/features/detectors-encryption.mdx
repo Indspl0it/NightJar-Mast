@@ -3,7 +3,7 @@ title: Encryption and downgrade checks
 description: Three detectors for moves to older network types, weaker 2G ciphers and calls without encryption.
 ---
 
-A 4G or 5G connection is hard to intercept, so an attacker first pushes the phone to 2G. There a fake cell can pick
+A 4G or 5G connection is hard to intercept, so an attacker first pushes the phone to 2G. There a fake tower can pick
 a weak cipher or none. These detectors watch the network type and the cipher of each 2G connection and call. The rules
 **Null cipher**, **Security mode without AKA** and **Redirect to 2G before security mode** are on
 [Rule-file detectors](/NightJar-Mast/features/rule-files/). Verdicts, the alert rule and context checks are on
@@ -12,7 +12,7 @@ a weak cipher or none. These detectors watch the network type and the cipher of 
 ```mermaid
 sequenceDiagram
     participant P as Phone
-    participant F as Fake cell
+    participant F as Fake tower
     participant N as Real network
     P->>N: LTE, good signal
     F--xP: jamming or reject on LTE
@@ -29,7 +29,7 @@ ciphering report is a **Call without encryption**.
 | Detector | Watches | Highest verdict | Needs |
 |---|---|---|---|
 | [Network type downgrade](#network-type-downgrade) | Moves to 2G, 3G or off 5G standalone | Info, as an alert | Any chipset |
-| [Cipher downgrade](#cipher-downgrade) | A5 version of each 2G cell | Info, as an alert | Qualcomm modem logs, plain radio messages |
+| [Cipher downgrade](#cipher-downgrade) | A5 version of each 2G tower | Info, as an alert | Qualcomm modem logs, plain radio messages |
 | [Call without encryption](#call-without-encryption) | Ciphering reports around 2G and 3G calls | Suspicious | Qualcomm modem logs |
 
 The highest verdict is for one signal of the detector alone. A second sign in the same alert raises it, see
@@ -68,15 +68,15 @@ roaming, where 2G is normal, at a coverage gap or by the second-SIM witness.
 
 ### Cipher downgrade
 
-**Watches:** the A5 cipher of each 2G cell, against the strongest cipher that the same network and cell used before.
+**Watches:** the A5 cipher of each 2G tower, against the strongest cipher that the same network and tower used before.
 
-**Background:** a real 2G cell keeps its cipher. A fake cell often selects a weaker one that it can break.
+**Background:** a real 2G tower keeps its cipher. A fake tower often selects a weaker one that it can break.
 
 **Trigger:** the order is A5/0, A5/2, A5/1, then A5/3 and A5/4. The finding comes for a cipher below the strongest
-one stored for that network and cell, for example A5/1 after A5/3. An unknown algorithm is never ranked. A Mast change
+one stored for that network and tower, for example A5/1 after A5/3. An unknown algorithm is never ranked. A Mast change
 never makes a finding. The detector is quiet during an emergency call.
 
-**Normal causes:** older cells of the same network with weaker settings.
+**Normal causes:** older towers of the same network with weaker settings.
 
 **Severity:** medium. Lowered one step in the attach window.
 

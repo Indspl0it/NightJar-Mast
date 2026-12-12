@@ -1,11 +1,11 @@
-"""Device layer: signed profiles, the registry, chipset backends, the OPLUS extension and capability IDs."""
+"""Device layer: profiles, the registry, chipset backends, the OPLUS extension and capability IDs."""
 from njdiagram import Diagram
 
 d = Diagram(1040, 660, "Device layer of NightJar Mast: profiles, registry, backends, OEM extension and capability IDs")
 d.legend(20, 14)
 
-# Left: the profile data, signed at build time.
-d.zone(20, 40, 280, 420, "profiles · signed JSON")
+# Left: the profile data.
+d.zone(20, 40, 280, 420, "profiles · JSON")
 PROFILES = [
     ("devices/", "match · NV allow-list · masks"),
     ("chipsets/", "families · do-not-open folders"),
@@ -17,18 +17,16 @@ for i, (title, sub) in enumerate(PROFILES):
 
 # Middle: the registry.
 d.zone(320, 40, 310, 420, "dal/registry", accent=True)
-d.box(340, 80, 270, 50, "Data signature", "Ed25519 · compiled-in key")
-d.box(340, 150, 270, 50, "Profile matcher", "longest fingerprint prefix wins")
-d.box(340, 220, 270, 50, "Generic fallback", "QRTR diag service · SoC")
-d.box(340, 290, 270, 50, "Runtime probes", "again on a new build")
+d.box(340, 90, 270, 50, "Profile matcher", "longest fingerprint prefix wins")
+d.box(340, 175, 270, 50, "Generic fallback", "QRTR diag service · SoC")
+d.box(340, 260, 270, 50, "Runtime probes", "again on a new build")
 d.box(340, 380, 270, 50, "Capability merger", "one status per capability")
-d.arrow([(280, 105), (340, 105)])
-d.arrow([(475, 130), (475, 150)])
-d.arrow([(475, 200), (475, 220)])
-d.label(483, 214, "no match")
-d.arrow([(280, 175), (305, 175), (305, 245), (340, 245)])
-d.arrow([(475, 340), (475, 380)])
-d.label(483, 364, "probe results")
+d.arrow([(280, 115), (340, 115)])
+d.arrow([(475, 140), (475, 175)])
+d.label(483, 164, "no match")
+d.arrow([(280, 175), (305, 175), (305, 200), (340, 200)])
+d.arrow([(475, 310), (475, 380)])
+d.label(483, 354, "probe results")
 
 # Right: the providers of the dal/api interfaces.
 d.zone(680, 40, 340, 220, "backend/*")
@@ -49,9 +47,9 @@ OEM = [
 for i, (title, sub) in enumerate(OEM):
     d.box(700 + (i % 2) * 160, 314 + (i // 2) * 48, 145, 40, title, sub)
 
-d.arrow([(610, 175), (680, 175)])
-d.label(645, 169, "picks", anchor="middle")
-d.arrow([(610, 230), (660, 230), (660, 300), (680, 300)])
+d.arrow([(610, 115), (680, 115)])
+d.label(645, 109, "picks", anchor="middle")
+d.arrow([(610, 200), (660, 200), (660, 300), (680, 300)])
 d.label(690, 274, "oem_extension")
 d.arrow([(680, 405), (610, 405)])
 d.label(645, 399, "claims", anchor="middle")

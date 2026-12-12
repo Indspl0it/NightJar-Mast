@@ -1,29 +1,29 @@
 ---
-title: Cell checks
-description: Eight detectors that test each cell against real network rules and the cell history of this phone, with the exact trigger of each.
+title: Tower checks
+description: Eight detectors that test each tower against real network rules and the tower history of this phone, with the exact trigger of each.
 ---
 
-A fake base station must look like a cell of your network, and it usually gets some detail wrong. The cell checks
-compare each cell with the numbering rules of real networks and with the history that this phone builds on its own.
-Mast looks up no cell on a server. Verdicts, the alert rule and context checks are on
+A fake base station must look like a tower of your network, and it usually gets some detail wrong. The tower checks
+compare each tower with the numbering rules of real networks and with the history that this phone builds on its own.
+Mast looks up no tower on a server. Verdicts, the alert rule and context checks are on
 [Monitoring](/NightJar-Mast/features/monitoring/).
 
 ```mermaid
 sequenceDiagram
     participant P as Phone
-    participant F as Fake cell
+    participant F as Fake tower
     participant N as Real network
-    N->>P: serving cell, neighbour list
+    N->>P: serving tower, neighbour list
     F->>P: copied cell ID on another channel, strong signal
-    P->>F: reselect to the stronger cell
+    P->>F: reselect to the stronger tower
     F->>P: empty neighbour list, odd area code
     F->>P: NITZ time and network name
     F->>P: repeated system information, release
-    P->>N: back to the real cell
+    P->>N: back to the real tower
 ```
 
 Each step can leave a trace. A copied cell ID on a second channel is a **Duplicate cell ID**. An empty neighbour list
-fits **Cell with no neighbours**. A new cell at a place that this phone knows fits **New cell at a familiar place**.
+fits **Tower with no neighbours**. A new tower at a place that this phone knows fits **New tower at a familiar place**.
 Repeated system information reads show as a **Connection failure loop**.
 
 | Detector | Watches | Highest verdict | Needs |
@@ -31,29 +31,29 @@ Repeated system information reads show as a **Connection failure loop**.
 | [Duplicate cell ID](#duplicate-cell-id) | One cell ID on two channels | Info, as an alert | Any chipset |
 | [Invalid cell identity](#invalid-cell-identity) | Country code, area code, cell ID | Info row | Any chipset, country data file |
 | [Malformed network name](#malformed-network-name) | Length and coding of the network name | Info, as an alert | Any chipset |
-| [Cell with no neighbours](#cell-with-no-neighbours) | Neighbour blocks of the serving cell | Info row | Decoded system information |
-| [New cell at a familiar place](#new-cell-at-a-familiar-place) | Short-lived cells at known places | Info row | Any chipset, position |
-| [Location mismatch](#location-mismatch) | Cell and position against history | Info row | Any chipset, position |
+| [Tower with no neighbours](#tower-with-no-neighbours) | Neighbour blocks of the serving tower | Info row | Decoded system information |
+| [New tower at a familiar place](#new-tower-at-a-familiar-place) | Short-lived towers at known places | Info row | Any chipset, position |
+| [Location mismatch](#location-mismatch) | Tower and position against history | Info row | Any chipset, position |
 | [Network time anomaly](#network-time-anomaly) | Network time and time zone | Info row | Any chipset |
-| [Connection failure loop](#connection-failure-loop) | Radio failures on one cell | Info, as an alert | Any chipset, modem logs for one reason |
+| [Connection failure loop](#connection-failure-loop) | Radio failures on one tower | Info, as an alert | Any chipset, modem logs for one reason |
 
 The highest verdict is for one signal of the detector alone. A second sign in the same alert raises it, see
 [Monitoring](/NightJar-Mast/features/monitoring/#verdict). All detectors need root.
 
-## Identity of the cell
+## Identity of the tower
 
 ### Duplicate cell ID
 
-**Watches:** the cell ID, channel and physical cell ID of each cell that the phone reports.
+**Watches:** the cell ID, channel and physical cell ID of each tower that the phone reports.
 
-**Background:** a cell ID is unique in its network. A fake cell can copy the ID of a real cell and transmit on
+**Background:** a cell ID is unique in its network. A fake tower can copy the ID of a real tower and transmit on
 another channel.
 
 **Trigger:** the same cell ID shows on two channels or two physical cell IDs within 30 minutes. Placeholder values and
 records without a cell ID never count. One cell ID gives one finding in each 30-minute window, also after a restart of
 the phone.
 
-**Normal causes:** the carrier moved the cell to a new channel. Some phones report an old cell ID with a new physical
+**Normal causes:** the carrier moved the tower to a new channel. Some phones report an old cell ID with a new physical
 cell ID.
 
 **Severity:** medium. Lowered one step in the attach window.
@@ -62,11 +62,11 @@ cell ID.
 
 ### Invalid cell identity
 
-**Watches:** the country code, area code and cell ID of the serving cell.
+**Watches:** the country code, area code and cell ID of the serving tower.
 
 **Background:** real networks use only assigned country codes and leave some area codes and cell IDs reserved.
 
-**Trigger:** one of these values on the serving cell.
+**Trigger:** one of these values on the serving tower.
 
 | Reason | Value |
 |---|---|
@@ -86,7 +86,7 @@ A value that Android marks as unavailable is unknown and gives no finding.
 
 ### Malformed network name
 
-**Watches:** the full and short network name that the cell sends, also the name in a time zone update.
+**Watches:** the full and short network name that the tower sends, also the name in a time zone update.
 
 **Background:** an overlong network name is a known path to code execution in a modem.
 
@@ -102,45 +102,45 @@ absent length gives no finding.
 
 ## Place and history
 
-### Cell with no neighbours
+### Tower with no neighbours
 
-**Watches:** the neighbour blocks in the plain system information of the serving cell. These are SIB4 and SIB5 on
+**Watches:** the neighbour blocks in the plain system information of the serving tower. These are SIB4 and SIB5 on
 LTE, and SI2, SI2bis and SI2ter on 2G.
 
-**Background:** a real cell lists its neighbours so that the phone can move to them. A lone fake cell often lists
-none, or uses an area code that fits no cell near it.
+**Background:** a real tower lists its neighbours so that the phone can move to them. A lone fake tower often lists
+none, or uses an area code that fits no tower near it.
 
-**Trigger:** one of two reasons on an LTE or 2G serving cell. Each serving cell is reported once.
+**Trigger:** one of two reasons on an LTE or 2G serving tower. Each serving tower is reported once.
 
-- The neighbour blocks of the cell list no neighbour. A block of the same cell that lists a neighbour ends the check.
-- The area code of the serving cell differs from every area code that its system information lists for nearby cells.
+- The neighbour blocks of the tower list no neighbour. A block of the same tower that lists a neighbour ends the check.
+- The area code of the serving tower differs from every area code that its system information lists for nearby towers.
 
 The check waits 2 minutes after a Mast change. It waits 1 minute after a service loss, a radio or airplane mode change,
-a SIM change or a monitoring gap. On a 2G or 3G serving cell, a Mast network type lock holds the check back. The check
+a SIM change or a monitoring gap. On a 2G or 3G serving tower, a Mast network type lock holds the check back. The check
 is quiet during an emergency call.
 
-**Normal causes:** **Home or office small cell**, **Rural area with one cell**.
+**Normal causes:** **Home or office small cell**, **Rural area with one tower**.
 
 **Severity:** weak, Info row only. Lowered one step in the attach window.
 
 **Needs:** root, location permission, decoded system information. A phone without it shows the check as unavailable.
 
-### New cell at a familiar place
+### New tower at a familiar place
 
-**Watches:** the serving cell against the cells that this phone knows at each place.
+**Watches:** the serving tower against the towers that this phone knows at each place.
 
-**Background:** the cells at a place that you visit often change rarely. A fake cell serves for a short time and
+**Background:** the towers at a place that you visit often change rarely. A fake tower serves for a short time and
 then disappears.
 
-**Trigger:** a place is familiar after 5 or more visits over 7 or more days. At a familiar place, an unknown cell
-serves and disappears within 2 hours. The finding comes after the next 3 visits to that place miss the cell. It carries
+**Trigger:** a place is familiar after 5 or more visits over 7 or more days. At a familiar place, an unknown tower
+serves and disappears within 2 hours. The finding comes after the next 3 visits to that place miss the tower. It carries
 the time of the first sighting.
 
-A cell that returns on a later visit joins the known cells of the place. More than 2 new cells in one visit join
-the known cells too. A visit without service, an unknown position or a monitoring gap during the later visits gives no
+A tower that returns on a later visit joins the known towers of the place. More than 2 new towers in one visit join
+the known towers too. A visit without service, an unknown position or a monitoring gap during the later visits gives no
 finding. A serving report during an emergency call is unused.
 
-**Normal causes:** a temporary cell for an event or road works, a network upgrade.
+**Normal causes:** a temporary tower for an event or road works, a network upgrade.
 
 **Severity:** weak, Info row only. Lowered one step while roaming.
 
@@ -148,31 +148,31 @@ finding. A serving report during an emergency call is unused.
 
 ### Location mismatch
 
-**Watches:** the serving cell against the places where this phone saw it, and the network position against an
+**Watches:** the serving tower against the places where this phone saw it, and the network position against an
 independent position.
 
-**Background:** a fake cell that copies a real cell ID serves the phone far from the real cell. A fake cell can also
+**Background:** a fake tower that copies a real cell ID serves the phone far from the real tower. A fake tower can also
 send false positioning signals.
 
 **Trigger:** four reasons in two groups.
 
 | Reason | Trigger |
 |---|---|
-| **Cell far from prior sightings** | The serving cell is more than 20 km from the place where this phone saw it before |
-| **Impossible speed between cells** | Consecutive serving cells imply more than 350 km/h, without airplane mode in the last 30 minutes |
+| **Tower far from prior sightings** | The serving tower is more than 20 km from the place where this phone saw it before |
+| **Impossible speed between towers** | Consecutive serving towers imply more than 350 km/h, without airplane mode in the last 30 minutes |
 | **Position sources disagree** | A network fix and a satellite fix differ by more than 2 km or 3 times their summed accuracy, on 2 pairs in a row within 30 seconds |
 | **Location sent to network** | The phone delivers a location to the network while the sources disagree |
 
 A Wi-Fi fix is the reference where the phone has no satellite fix. A satellite fix with an accuracy worse than 100 m
-is skipped. A cell without history, an unknown position or an unknown flight state gives no finding. The two position
+is skipped. A tower without history, an unknown position or an unknown flight state gives no finding. The two position
 reasons are quiet during an emergency call.
 
-**Normal causes:** **Outdated cell record on this phone**, **Carrier moved the cell**,
+**Normal causes:** **Outdated tower record on this phone**, **Carrier moved the tower**,
 **Indoor or city-canyon position drift**.
 
-**Severity:** weak, Info row only. The two cell reasons drop one step while roaming.
+**Severity:** weak, Info row only. The two tower reasons drop one step while roaming.
 
-**Needs:** root, location permission. Any chipset. The cell reasons also need the cell history.
+**Needs:** root, location permission. Any chipset. The tower reasons also need the tower history.
 
 ## Behaviour
 
@@ -180,13 +180,13 @@ reasons are quiet during an emergency call.
 
 **Watches:** each time and time zone update that the network sends through NITZ.
 
-**Background:** the network can set the phone clock and time zone. A fake cell with a default configuration sends a
+**Background:** the network can set the phone clock and time zone. A fake tower with a default configuration sends a
 time or zone that fits no real network of the country.
 
 **Trigger:** one of four checks on a time zone update.
 
 - An offset outside UTC-12 to UTC+14.
-- An offset that the country of the serving cell does not use. Daylight saving offsets of the country are valid.
+- An offset that the country of the serving tower does not use. Daylight saving offsets of the country are valid.
 - A daylight saving field above 2.
 - A network time 5 minutes or more from the phone clock, with a satellite fix in the last 10 minutes.
 
@@ -200,25 +200,25 @@ An absent time zone, an unknown country or a missing satellite fix gives no find
 
 ### Connection failure loop
 
-**Watches:** radio events on each serving cell: system information reads, random access failures and the timing
+**Watches:** radio events on each serving tower: system information reads, random access failures and the timing
 advance.
 
-**Background:** a fake cell can force repeated system information reads to drain the battery. It can also keep the
+**Background:** a fake tower can force repeated system information reads to drain the battery. It can also keep the
 phone busy with failed random access.
 
 **Trigger:** three reasons.
 
 | Reason | Trigger | Class |
 |---|---|---|
-| System information loop | The read rate of the last 5 minutes is more than 10 times the median 5-minute rate of the cell over 7 days. It needs 3 days of history for the cell and 5 reads in the window. | Medium |
-| Random access loop | 5 or more random access failures in 5 minutes on one cell at a good median RSRP | Medium |
-| **Timing advance jump** | The timing advance of the serving cell changes by 10 steps or more within 5 seconds while the phone is still | Weak |
+| System information loop | The read rate of the last 5 minutes is more than 10 times the median 5-minute rate of the tower over 7 days. It needs 3 days of history for the tower and 5 reads in the window. | Medium |
+| Random access loop | 5 or more random access failures in 5 minutes on one tower at a good median RSRP | Medium |
+| **Timing advance jump** | The timing advance of the serving tower changes by 10 steps or more within 5 seconds while the phone is still | Weak |
 
 The phone is still when its satellite fixes of the last 30 seconds moved slower than 1 m/s. All reasons wait 2 minutes
 after airplane mode, a radio change or a Mast change. A modem restart or a monitoring gap clears the short-term counts.
 Radio link failures belong to **Service loss at strong signal**.
 
-**Normal causes:** a busy or faulty cell that retries, movement at a cell edge.
+**Normal causes:** a busy or faulty tower that retries, movement at a tower edge.
 
 **Severity:** medium. Lowered one step at a coverage gap or in the attach window.
 

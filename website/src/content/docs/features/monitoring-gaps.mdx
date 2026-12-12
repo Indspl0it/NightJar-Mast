@@ -28,11 +28,11 @@ Detectors treat a gap as unknown, never as safe and never as a sign.
 
 | Detector | Effect of a gap |
 |---|---|
-| **Cell with no neighbours** | Waits 1 minute |
+| **Tower with no neighbours** | Waits 1 minute |
 | **Service loss at strong signal** | Gives no finding for a loss that spans the gap |
 | **Network deregistration at strong signal** | Clears the signal history and holds back a finding for a short time |
 | **Connection failure loop** | Clears the short-term failure counts |
-| **New cell at a familiar place** | Gives no finding if a gap falls in the later visits |
+| **New tower at a familiar place** | Gives no finding if a gap falls in the later visits |
 | **IMSI request rate over baseline** | Gives no finding for a 24-hour window with a gap. A gap never counts as hours with zero connections. |
 
 Reports that are history stay across a gap. **Identity sent in clear**, **Duplicate cell ID** and

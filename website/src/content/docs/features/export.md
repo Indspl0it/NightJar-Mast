@@ -67,14 +67,14 @@ leaves no partial file.
 - Coordinates are rounded to 0.01 degree, about 1 km.
 - Free text and unknown fields go through a scrubber. Mast does not treat an unknown field as safe.
 - In the PCAP, every IMSI, IMEI and IMEISV digit is set to 0, and the message still decodes.
-- Paging messages are removed from the PCAP, because a paging record can name any phone in the cell.
+- Paging messages are removed from the PCAP, because a paging record can name any phone in the tower.
 - Captures lose their SIM card and SIM manager frames.
 
 With the switch off, the sheet shows **The file shows your full SIM ID and phone ID.** With App lock on, Mast first
 asks for a fresh fingerprint or screen lock check. A failed check writes nothing. Records of SIM manager data are
 left out in both modes.
 
-**Include cell area** is off by default. On, it adds the position fixes and the learned place of each alert. Masking
+**Include tower area** is off by default. On, it adds the position fixes and the learned place of each alert. Masking
 still rounds the positions while **Hide SIM and phone IDs** is on.
 
 ## Saved file

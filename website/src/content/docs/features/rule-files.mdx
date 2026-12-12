@@ -18,9 +18,9 @@ Kotlin class for state that a rule cannot hold. Verdicts, the alert rule and con
 | [Null cipher](#null-cipher) | Null ciphering or integrity algorithm | Suspicious | Modem logs or radio HAL events |
 | [Redirect to 2G before security mode](#redirect-to-2g-before-security-mode) | Release to 2G or 3G before security | Suspicious | Modem logs |
 | [SIB flip-flop](#sib-flip-flop) | Value tag changes on LTE | Info, as an alert | Modem logs |
-| [2G priority above 4G](#2g-priority-above-4g) | Reselection priorities of the cell | Info, as an alert | Plain radio messages |
-| [Modem blocked fake 2G cell](#modem-blocked-fake-2g-cell) | The modem's own fake cell check | Suspicious | LSPosed, Oplus telephony extension |
-| [Cell location request](#cell-location-request) | Location requests before security | Suspicious | Modem logs |
+| [2G priority above 4G](#2g-priority-above-4g) | Reselection priorities of the tower | Info, as an alert | Plain radio messages |
+| [Modem blocked fake 2G tower](#modem-blocked-fake-2g-tower) | The modem's own fake tower check | Suspicious | LSPosed, Oplus telephony extension |
+| [Tower location request](#tower-location-request) | Location requests before security | Suspicious | Modem logs |
 | [2G RRLP position request](#2g-rrlp-position-request) | Position requests on 2G | Suspicious | Modem logs |
 | [Network location request](#network-location-request) | Location delivered to the network | Info, as an alert | Any chipset |
 | [SUPL INIT request for location](#supl-init-request-for-location) | Network-initiated SUPL requests | Info, as an alert | Any chipset |
@@ -71,7 +71,7 @@ Six files in `core/detection/src/main/assets/analyzer-config/` hold shared setti
 
 **Watches:** each request for the IMSI or the SUCI, with the attach, authentication and service events around it.
 
-**Background:** a real network asks for the SIM identity inside an attach. A fake cell asks without one, or asks and
+**Background:** a real network asks for the SIM identity inside an attach. A fake tower asks without one, or asks and
 then drops the phone.
 
 **Trigger:** a state machine follows the attach of each SIM.
@@ -190,7 +190,7 @@ The rule tests the parsed algorithm value only.
 
 **Watches:** each radio connection from set-up to release, with the access stratum security mode.
 
-**Background:** a release that sends the phone to 2G or 3G before the radio link has security comes from a cell that
+**Background:** a release that sends the phone to 2G or 3G before the radio link has security comes from a tower that
 proved nothing.
 
 **Trigger:** a state machine follows each connection. It emits only after it saw the connection set-up.
@@ -213,7 +213,7 @@ emergency call.
 
 ### SIB flip-flop
 
-**Watches:** the value tag of the system information on LTE cells.
+**Watches:** the value tag of the system information on LTE towers.
 
 **Background:** fast changes of the system information keep the phone reading it and drain the battery.
 
@@ -228,12 +228,12 @@ announced change starts the count again.
 
 ### 2G priority above 4G
 
-**Watches:** the reselection priorities in the system information of an LTE cell.
+**Watches:** the reselection priorities in the system information of an LTE tower.
 
-**Background:** a cell that ranks 2G or 3G above LTE tells phones to leave LTE at the next cell choice.
+**Background:** a tower that ranks 2G or 3G above LTE tells phones to leave LTE at the next tower choice.
 
-**Trigger:** the highest GSM or UMTS reselection priority of the cell is above its highest LTE priority. Equal
-priorities give no finding. A priority that the cell does not send is unknown and gives no finding.
+**Trigger:** the highest GSM or UMTS reselection priority of the tower is above its highest LTE priority. Equal
+priorities give no finding. A priority that the tower does not send is unknown and gives no finding.
 
 **Normal causes:** a carrier that prefers 2G for voice, settings that remain after a network change.
 
@@ -241,15 +241,15 @@ priorities give no finding. A priority that the cell does not send is unknown an
 
 **Needs:** root, plain radio messages.
 
-### Modem blocked fake 2G cell
+### Modem blocked fake 2G tower
 
 **Watches:** the records of the modem's own fake base station check.
 
-**Background:** some modems refuse a 2G cell that fails their own check. The OEM key log reports each refusal.
+**Background:** some modems refuse a 2G tower that fails their own check. The OEM key log reports each refusal.
 
 **Trigger:** each record with an ARFCN from 0 to 1023 is a finding.
 
-**Normal causes:** a real 2G cell with wrong parameters.
+**Normal causes:** a real 2G tower with wrong parameters.
 
 **Severity:** strong. Lowered one step in the attach window.
 
@@ -257,7 +257,7 @@ priorities give no finding. A priority that the cell does not send is unknown an
 
 ## Location
 
-### Cell location request
+### Tower location request
 
 **Watches:** radio requests that make the phone report measurements with its location.
 

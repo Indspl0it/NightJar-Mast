@@ -10,8 +10,8 @@ import empty from '../../../assets/screens/timeline-empty.png';
 
 
 The Timeline tab shows the stored history of each SIM for one day, 7 days or one calendar month. Other screens open
-it with a scope. The Check screen opens it for one check, and the SIM screen for one SIM. The Cell screen opens it
-for one cell, and the alert screen for one alert.
+it with a scope. The Check screen opens it for one check, and the SIM screen for one SIM. The Tower screen opens it
+for one tower, and the alert screen for one alert.
 
 <div class="nj-screens">
 	<figure>
@@ -39,7 +39,7 @@ for one cell, and the alert screen for one alert.
 | Top bar | The title **Timeline** | **Export** opens the [export](/NightJar-Mast/features/export/) sheet for the shown range. **Settings** opens [Settings](/NightJar-Mast/guide/settings/). |
 | Range | **Day**, **7 days** or **30 days** | **Earlier** and **Later** step the range. The range never passes today. |
 | Lanes | One lane for each SIM with the network type over the range. The time with the connection **Unencrypted** is marked. | None |
-| Tiles | **Alerts**, **On 2G**, **New cells** and **NightJar changes** for the range, each with a chart per hour or per day | None |
+| Tiles | **Alerts**, **On 2G**, **New towers** and **NightJar changes** for the range, each with a chart per hour or per day | None |
 | Chips | **All**, **Alerts** and the seven categories, each with its row count | A chip restricts the rows. |
 | Scope banner | "Showing" and the scope that another screen set | **Show all** clears the scope. |
 | Rows | The events, newest day first | A row opens its detail. **Show more** adds 40 rows. |
@@ -56,7 +56,7 @@ category.
 |---|---|
 | **Encryption** | Ciphering and integrity protection of calls, SMS and data |
 | **Identity** | Requests for, and exposure of, the SIM and phone identity |
-| **Cells** | The cells that the phone connects to |
+| **Towers** | The towers that the phone connects to |
 | **Network** | Network type, service and registration |
 | **Location** | Requests for the phone location |
 | **SIM and calls** | Commands to the SIM, call forwarding, eSIM and SIM changes |
@@ -77,7 +77,7 @@ badge, and it gives a day no alert mark. The badge counts the alerts that you di
 |---|---|---|---|
 | Alert | The alert type, then Suspicious or Threat, the SIM and **Blocked** if a protective change applied | Repeats of one alert fold into one row with a count | The [alert screen](/NightJar-Mast/guide/alert/) |
 | Info | The alert type and the SIMs | One row for each type, set of SIMs and day, with a count | The alert, if one stored alert holds the whole row |
-| New cell | **New cell**, **Suspect cell** or **Untrusted cell**, with the cell and its network type | Changes on one SIM, day and network type fold, for example "4 cell changes" | The [Cell screen](/NightJar-Mast/guide/cell/) |
+| New tower | **New tower**, **Suspect tower** or **Untrusted tower**, with the tower and its network type | Changes on one SIM, day and network type fold, for example "4 tower changes" | The [Tower screen](/NightJar-Mast/guide/cell/) |
 | Network type change | "Changed to 2G" with the type before | Changes on one SIM and day fold, for example "3 network changes" | None |
 | Lost service | **Lost service** | One row for each SIM and day, for example "3 service losses" | None |
 | Modem restart | **Modem restarted** | Restarts on one day fold | None |
@@ -88,7 +88,7 @@ An Info row has no verdict mark and never causes a notification. Under one day, 
 first, then the Info rows. Mast keeps the detail of an Info row for 7 days. After that the row shows only its daily
 count and opens nothing.
 
-A visit to a cell that the phone already knows is a row only in the scope of that cell.
+A visit to a tower that the phone already knows is a row only in the scope of that tower.
 
 The source of a NightJar change is **You**, **Level**, **Rule** or **Attack response**. The outcome is one of these:
 
@@ -104,7 +104,7 @@ The source of a NightJar change is **You**, **Level**, **Rule** or **Attack resp
 | Empty range | "Events in this range: none." |
 | Empty range with **Alerts** | "Alerts in this range: none." |
 | Empty range with a category chip | The category name and "rows in this range: none." |
-| Empty range, full encryption data, known cells only | **All time encrypted. Known cells only.** |
+| Empty range, full encryption data, known towers only | **All time encrypted. Known towers only.** |
 | A chip hides every row | **Show all events** |
 | Store without network rows | "Network data in this range: none." |
 | Timeline source missing or failed | **Timeline data is not available.** with **Open Monitoring** |

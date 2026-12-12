@@ -14,8 +14,8 @@ rollup time. All other times are fixed.
 
 | Data | Content | Kept |
 |---|---|---|
-| Serving cell and signal | One sample for each SIM on each change of cell or signal | Raw row time |
-| Neighbour cells | The measurement reports of each SIM | Raw row time |
+| Serving tower and signal | One sample for each SIM on each change of tower or signal | Raw row time |
+| Neighbour towers | The measurement reports of each SIM | Raw row time |
 | Detector events | Each event that a detector recorded | Raw row time |
 | Modem message rates | The rates for each minute | Raw row time |
 | Location fixes | Satellite fixes, only with the location permission | Raw row time |
@@ -23,17 +23,17 @@ rollup time. All other times are fixed.
 | Raw frames | The modem frames behind alert evidence | 7 days |
 | Detail of an Info row | The findings of one Info row | 7 days after its last activity |
 | Daily Info counts | The count for each alert type, set of SIMs and day | 365 days |
-| Cells | Each cell that a SIM saw, with its first and last time | 90 days after the last sighting |
-| Calendar days of each cell | The days on which the phone saw the cell | 365 days |
+| Towers | Each tower that a SIM saw, with its first and last time | 90 days after the last sighting |
+| Calendar days of each tower | The days on which the phone saw the tower | 365 days |
 | Network type spans | 5G, 4G, 3G, 2G or none, the 5G mode and the cipher state | 90 days |
 | Modem restarts | Each restart of the modem | 90 days |
 | Captures | Encrypted parts of the raw modem log, on Qualcomm phones only | Until the 500 MiB cap |
 | Alerts | Each Suspicious or Threat alert with its findings and evidence | Until you remove them |
 | Area learning | The days on which each SIM was in an area, up to three | Until you remove the app data |
-| Cell states | The Untrusted marks, from you and from the app | Until you remove the app data |
+| Tower states | The Untrusted marks, from you and from the app | Until you remove the app data |
 | Baselines | The usual rates that the rate signals compare with | Until you remove the app data |
 
-A cell that an alert names stays past its 90 days. After 7 days, an Info row in the Timeline shows only its daily
+A tower that an alert names stays past its 90 days. After 7 days, an Info row in the Timeline shows only its daily
 count.
 
 Single location fixes come from the `gps` provider. Mast also takes passive satellite fixes that other apps cause,
@@ -65,7 +65,7 @@ A pin keeps the data around an alert past the storage times.
 | Suspicious or Threat | All rows from 10 minutes before its first activity to 10 minutes after its last |
 | Open Suspicious or Threat, Qualcomm phones | A capture part of 5 minutes on each side |
 
-While a Suspicious or Threat alert is open, Mast samples the serving cell at 1 Hz.
+While a Suspicious or Threat alert is open, Mast samples the serving tower at 1 Hz.
 
 **Pinned data** in **Settings** lists the pinned windows. **Free** releases one and **Free all** releases every pin.
 

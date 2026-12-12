@@ -3,7 +3,7 @@ title: Signal and phone checks
 description: Detectors for service loss at strong signal, deregistration at strong signal, call forwarding changes, carrier settings pushes, unknown modem clients and modem restarts.
 ---
 
-Some attacks leave no trace in the cell data. A jammer only removes service, a forwarding change redirects calls in
+Some attacks leave no trace in the tower data. A jammer only removes service, a forwarding change redirects calls in
 the network, and a crafted message can crash the modem. These six detectors compare service with signal and watch
 forwarding, carrier pushes, modem clients and modem restarts. Verdicts and the alert rule are on
 [Monitoring](/NightJar-Mast/features/monitoring/).
@@ -24,7 +24,7 @@ The highest verdict is for one signal of the detector alone. A second sign in th
 
 **Watches:** radio link failures, interference and the service state of all SIMs, against the signal history.
 
-**Background:** a jammer blocks the real network so that the phone selects a fake cell. The radio link then fails
+**Background:** a jammer blocks the real network so that the phone selects a fake tower. The radio link then fails
 although the signal was good.
 
 **Trigger:** three reasons.
@@ -33,13 +33,13 @@ although the signal was good.
 |---|---|---|
 | Radio link failure burst | 3 or more radio link failures in 5 minutes with a good signal history | Medium |
 | High interference at strong signal | SINR at 0 dB or below for 10 seconds or more, at RSRP -95 dBm or better | Corroboration |
-| **Both SIMs lost all service on a suspect cell** | Every SIM is without service for 60 seconds or more, with an open alert that holds a strong signal on the last serving cell | Corroboration |
+| **Both SIMs lost all service on a suspect tower** | Every SIM is without service for 60 seconds or more, with an open alert that holds a strong signal on the last serving tower | Corroboration |
 
-A corroboration reason supports other signals and never opens an alert alone. A 2G or 3G serving cell clears the LTE
+A corroboration reason supports other signals and never opens an alert alone. A 2G or 3G serving tower clears the LTE
 and 5G signal samples. Airplane mode, a Mast change, a SIM change or a monitoring gap gives no finding. One SIM that
 loses service at good signal belongs to **Network deregistration at strong signal**.
 
-**Normal causes:** **Network outage**, **Lift, basement or train**. Interference at a cell edge in a dense area is
+**Normal causes:** **Network outage**, **Lift, basement or train**. Interference at a tower edge in a dense area is
 common.
 
 **Severity:** medium. Lowered one step at a coverage gap or in the attach window.
@@ -48,16 +48,16 @@ common.
 
 ### Network deregistration at strong signal
 
-**Watches:** the service state of each SIM, the signal of its serving cell, and rejects from the network.
+**Watches:** the service state of each SIM, the signal of its serving tower, and rejects from the network.
 
-**Background:** a fake cell or a jammer can take a SIM off service although the signal is strong.
+**Background:** a fake tower or a jammer can take a SIM off service although the signal is strong.
 
 **Trigger:** a SIM loses service for 60 seconds or more, after 60 seconds with a median RSRP of -100 dBm or better.
 The loss is no service, deregistered, limited service or emergency only. The next event of the SIM decides the length,
 so service that returns earlier gives no finding. On a phone with two active SIMs, the other SIM must be without
 service too.
 
-The finding carries the network cause code, or **Cause omitted**. It notes a serving cell that belongs to an open
+The finding carries the network cause code, or **Cause omitted**. It notes a serving tower that belongs to an open
 alert.
 
 These cases give no finding:
@@ -65,7 +65,7 @@ These cases give no finding:
 - a denied registration, which the reject detectors report,
 - a reject in the 5 seconds before the loss,
 - airplane mode, a SIM change or a Mast change in the 60 seconds before the loss,
-- a radio that is off, or a move to a 2G or 3G cell,
+- a radio that is off, or a move to a 2G or 3G tower,
 - the first minute after the detector starts, a modem restart or a monitoring gap.
 
 **Normal causes:** **Network maintenance**, **Billing or SIM fault**.
@@ -143,15 +143,15 @@ clients.
 
 **Watches:** each modem restart and each crash of the phone process or the IMS service, with the events before it.
 
-**Background:** a malformed message from a fake cell can crash the modem. Most restarts are software faults.
+**Background:** a malformed message from a fake tower can crash the modem. Most restarts are software faults.
 
 **Trigger:** Mast keeps the last 120 seconds of events for each SIM, up to 4,000, and freezes them at each restart.
-The finding names the last serving cell and the last radio, call and SIM events.
+The finding names the last serving tower and the last radio, call and SIM events.
 
 | Reason | Class |
 |---|---|
 | A modem restart | Medium |
-| **Second restart on this cell within 24 h** | Medium |
+| **Second restart on this tower within 24 h** | Medium |
 | **3 or more modem restarts in 24 h** | Medium |
 | A crash of the phone process or the IMS service | Medium |
 | **Restart requested by NightJar**: a Mast radio change in the 30 seconds before | Corroboration |

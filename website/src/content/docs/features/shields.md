@@ -11,7 +11,7 @@ Lockdown wins over the override until it ends. See the
 ## Shield lists
 
 The **Shields** list on [Protect](/NightJar-Mast/guide/protect/) shows six common shields. In descriptor order they
-are Block 2G, Block 3G, Require encryption, Modem fake 2G cell barring, Wi-Fi calling control and Telemetry firewall.
+are Block 2G, Block 3G, Require encryption, Modem fake 2G tower barring, Wi-Fi calling control and Telemetry firewall.
 Rules > **Modem hardening** lists every other visible shield. Before the descriptor list loads, Protect shows a
 built-in list of six shields as **NA** and never as on.
 
@@ -69,12 +69,12 @@ this setting back two times.** A paused feature:
   works.
 - Applies again at once when you tap **Resume** or change the shield. A phone restart is not necessary.
 
-## Avoid suspect cells and marks
+## Avoid suspect towers and marks
 
-The Avoid suspect cells shield follows the Untrusted marks. A mark by you always blocks the cell and stays until you
-remove it. A mark by NightJar blocks the cell automatically, and Mast lifts that block if the SIM finds no other
-cell. The shield **Off** stops the avoidance at once. The rules are on
-[Protect actions](/NightJar-Mast/features/protect-actions/#avoid-suspect-cells).
+The Avoid suspect towers shield follows the Untrusted marks. A mark by you always blocks the tower and stays until you
+remove it. A mark by NightJar blocks the tower automatically, and Mast lifts that block if the SIM finds no other
+tower. The shield **Off** stops the avoidance at once. The rules are on
+[Protect actions](/NightJar-Mast/features/protect-actions/#avoid-suspect-towers).
 
 ## Block 2G and voice
 

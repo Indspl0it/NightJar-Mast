@@ -12,7 +12,7 @@ Threat. Status reads **Secure** while no alert is open.
 ## Sources
 
 The root bridge decodes QMI indications, DIAG log packets and F3 debug messages from the modem. Android telephony
-adds cell, signal, service state and the radio security notices of the radio HAL. The LSPosed hook adds events from
+adds tower, signal, service state and the radio security notices of the radio HAL. The LSPosed hook adds events from
 inside `com.android.phone`, such as calls to the radio interface. All three produce the same normalized event types,
 and each SIM has its own ordered event stream.
 
@@ -35,7 +35,7 @@ Each finding carries a reason and the signal class that the detector file gives 
 |---|---|---|
 | Strong | Null cipher (EEA0, A5/0) offered by the network | Opens an alert |
 | Medium | A drop to 2G, which carriers also do for real reasons | Opens an alert |
-| Weak | A drop to 3G | Info row, or joins an open alert on the same SIM and cell |
+| Weak | A drop to 3G | Info row, or joins an open alert on the same SIM and tower |
 | Corroboration | A record that supports an open alert | Never counts in a verdict |
 
 A rate signal compares a count with a learned baseline, for example the share of IMSI requests on a SIM. During the first three
@@ -47,13 +47,13 @@ the detail of an Info row for 7 days, then a daily count.
 Findings of one phenomenon on one SIM merge into one signal within 60 seconds. A drop to 2G merges for 10 minutes,
 so a redirect and the drop that follows count once. A modem restart counts once under its crash ID.
 
-Signals join one alert when they share the SIM and the cell site, within 10 minutes of the last signal. An alert
-closes after 15 minutes without a new signal. Mast works out the cell site from this phone's own data and looks up
+Signals join one alert when they share the SIM and the tower site, within 10 minutes of the last signal. An alert
+closes after 15 minutes without a new signal. Mast works out the tower site from this phone's own data and looks up
 nothing on a server.
 
-Each alert has one of seven categories: **Encryption**, **Identity**, **Cells**, **Network**, **Location**,
+Each alert has one of seven categories: **Encryption**, **Identity**, **Towers**, **Network**, **Location**,
 **SIM and calls** and **Phone**. A detector can feed more than one category. The alert type comes from its signals,
-such as **Untrusted cell**, **Encryption was off** or **Modem crashed**. An alert that fits no type reads
+such as **Untrusted tower**, **Encryption was off** or **Modem crashed**. An alert that fits no type reads
 **Network event to check**.
 
 ## Verdict
@@ -63,8 +63,8 @@ The first matching row gives the verdict.
 
 | Verdict | Rule |
 |---|---|
-| Threat | S ≥ 2, or S ≥ 1 and M ≥ 1, or one strong signal with two weak signals on the same cell |
-| Suspicious | S = 1, or M ≥ 2, or one medium signal with one weak signal on the same cell |
+| Threat | S ≥ 2, or S ≥ 1 and M ≥ 1, or one strong signal with two weak signals on the same tower |
+| Suspicious | S = 1, or M ≥ 2, or one medium signal with one weak signal on the same tower |
 | Info | Any other alert, for example one medium signal alone |
 
 A single null cipher offer is Suspicious. Threat needs a second sign, such as an IMSI request after authentication. Mast
@@ -79,7 +79,7 @@ the alert, with the reason shown.
 | Check | Condition |
 |---|---|
 | **Right after attach (repeat requests are common)** | The 2 minutes after boot, airplane mode off, a SIM insert or a modem restart. Service that returns after 30 minutes or more opens the same window. |
-| **Roaming (partner networks behave differently)** | The cell belongs to a network other than the SIM's home network, and the service state is roaming |
+| **Roaming (partner networks behave differently)** | The tower belongs to a network other than the SIM's home network, and the service state is roaming |
 | **2G seen here on this network before** | The phone learned 2G as normal for this network and place. Downgrade signals only. |
 | **Both SIMs lost service at weak signal (coverage gap)** | Both SIMs lost 4G or 5G within 30 seconds, each with a median RSRP below -110 dBm over the 60 seconds before |
 
@@ -92,7 +92,7 @@ cause, such as a carrier outage, instead of an attack on one phone. The rules si
 | Signal on one SIM | Match on the other SIM | Effect |
 |---|---|---|
 | A drop to 2G at good signal | A move to an older network type, or a service loss, within 120 seconds | One step lower |
-| SIB flip-flop | The same change on a cell of its own network within 10 minutes | One step lower |
+| SIB flip-flop | The same change on a tower of its own network within 10 minutes | One step lower |
 | Deregistration at strong signal | A service loss within 120 seconds | Recorded only |
 | Null cipher, security mode without AKA, IMEI request before security | The same signal within 120 seconds | Recorded only |
 
@@ -104,7 +104,7 @@ verdict. Two SIMs on one home network show **Both SIMs on the same network. No c
 
 Mast learns an area on three distinct days. Until then, Status and the Timeline show "Learning this area · SIM 1 ·
 day 2 of 3". The IMSI request baseline of each SIM and carrier also needs three days with data, and a new SIM or
-carrier starts it again. The connection failure loop check needs three days of history for the cell. The new cell
+carrier starts it again. The connection failure loop check needs three days of history for the tower. The new tower
 check needs 5 visits to a place over 7 days.
 
 Signature checks, such as the null cipher, work from the first event.
@@ -117,7 +117,7 @@ any call. Mast reports calls and never blocks or drops one.
 
 ## Detector pages
 
-- [Cell checks](/NightJar-Mast/features/detectors-cells/): cell identity, place and behaviour.
+- [Tower checks](/NightJar-Mast/features/detectors-cells/): cell identity, place and behaviour.
 - [Encryption and downgrade](/NightJar-Mast/features/detectors-encryption/): network type downgrade, cipher downgrade
   and calls without encryption.
 - [Identity checks](/NightJar-Mast/features/detectors-identity/): the IMSI request rate and identity sent in clear.

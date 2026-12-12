@@ -1,14 +1,14 @@
 ---
 title: Device layer
-description: Signed device profiles, the registry, chipset backends, the OPLUS OEM extension and the capability merge that decide what NightJar Mast can do on a phone.
+description: Device profiles, the registry, chipset backends, the OPLUS OEM extension and the capability merge that decide what NightJar Mast can do on a phone.
 ---
 
 The device layer keeps chipset code, OEM code and facts about one phone out of the detectors, policy and screens.
-Chipset code lives in `backend/<chipset>`, OEM extras in `oem/<oem>`, and phone facts in signed JSON profiles. The
+Chipset code lives in `backend/<chipset>`, OEM extras in `oem/<oem>`, and phone facts in JSON profiles. The
 registry in `dal/registry` picks a profile, wires the providers of the `dal/api` interfaces, and merges what each
 provider offers into capability IDs. Only the app module wires this layer into the rest.
 
-![Device layer: the profile folders feed the data signature check, the profile matcher and the generic fallback in the registry, the registry picks backends and activates the OPLUS extension, their claims and the runtime probes go to the capability merger, and the capability IDs feed the feature resolver, the detectors, policy and screens, and the compatibility matrix](../../../assets/diagrams/devicelayer.svg)
+![Device layer: the profile folders feed the profile matcher and the generic fallback in the registry, the registry picks backends and activates the OPLUS extension, their claims and the runtime probes go to the capability merger, and the capability IDs feed the feature resolver, the detectors, policy and screens, and the compatibility matrix](../../../assets/diagrams/devicelayer.svg)
 
 ## Profiles
 
@@ -22,9 +22,9 @@ A device profile holds the `match` block, the chipset, backend and OEM extension
 services. It names the `minimal`, `standard` and `research` log mask sets. It also holds the `nv_allowlist` of writable
 modem files and the partitions that the modem backup copies.
 
-The build signs each profile with an Ed25519 key, and the app and the bridge check the signature with a compiled-in
-key. A bad signature keeps the previous profile. A bad value gives the generic profile with writes disabled. A profile
-imported in Research mode never enables writes.
+A profile has no signature of its own. The APK signature protects the bundled profiles. The bridge checks the schema of
+each profile and refuses an empty profile or one over 1 MiB. A bad value gives the generic profile with writes
+disabled. A profile imported in Research mode never enables writes.
 
 ## Profile choice
 
@@ -40,7 +40,7 @@ message database matches a known F3 map by build prefix and SHA-256.
 | Backend | Work |
 |---|---|
 | `qualcomm` | Forwards the events that the root bridge decodes, unchanged and in order |
-| `aosp` | Reads cells, signal, network type, SIM changes, location and carrier configuration from the framework |
+| `aosp` | Reads towers, signal, network type, SIM changes, location and carrier configuration from the framework |
 | `iradio3` | Probes the Android radio security APIs and owns the controls for required encryption, transparency reports and 5G standalone. Its reports arrive through the LSPosed hook. |
 | `bridgeclient` | The shared client of the root bridge for every backend that needs root |
 | `mediatek`, `samsung` | Stubs with no capability and no event. `MediatekContract` and `ShannonContract` describe the duties of a real backend. |
@@ -51,8 +51,8 @@ message database matches a known F3 map by build prefix and SHA-256.
 Most of its parts run through the LSPosed hook, and every type number, service name and scene number comes from the
 profile.
 
-- `keylog` turns OEM key-log payloads into events, such as `FakeBsBlocked` for a fake cell that the modem blocked.
-- `ril` calls the `ISubsysRadio` methods that the profile names, for cell bar and cell lock.
+- `keylog` turns OEM key-log payloads into events, such as `FakeBsBlocked` for a fake tower that the modem blocked.
+- `ril` calls the `ISubsysRadio` methods that the profile names, for tower bar and tower lock.
 - `samode` sets the 5G mode of each SIM through the OEM 5G mode service.
 - `scene` enters the modem scene that ignores redirections to 2G and 3G.
 - `pseudocell` sets the pseudo cell mode and the fake base station weight of the OEM radio layer.

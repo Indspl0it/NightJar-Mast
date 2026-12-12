@@ -32,7 +32,7 @@ The Notifications screen sets which alerts cause a notification and how. **Alert
 | **Suspicious** | **Silent**, or **Held for the morning summary** | None |
 | **Back to normal** | Replaces an alert notification at the end of the alert | Switch. Off, Mast removes the notification. |
 | **Morning summary** | **Suspicious alerts wait for this time** or **Suspicious alerts arrive at once** | Switch. The time opens the time picker. |
-| **Protection changes** | Held and failed changes, an active Lockdown and cell blocks | Switch |
+| **Protection changes** | Held and failed changes, an active Lockdown and tower blocks | Switch |
 | **Monitoring problems** | A required part that stopped | Switch |
 | **Monitoring service** | The notification that Android requires for background monitoring | None |
 | **Muted checks** | Each muted check with **Until I unmute** or **For a limited time**, or **Muted checks: none** | **Unmute** |
@@ -62,7 +62,7 @@ You can change each channel in the Android settings.
 | **Suspicious** | Silent. No pop-up. |
 | **Back to normal** | Replaces the alert when the alert ends. |
 | **Morning summary** | Yesterday in one notification. |
-| **Protection changes** | Held and failed changes. Active lockdown. Cell blocks. |
+| **Protection changes** | Held and failed changes. Active lockdown. Tower blocks. |
 | **Monitoring problems** | A part that should run is not running. |
 | **Monitoring service** | Required by Android for background monitoring. |
 | **Research tools** | A capture runs or a custom log mask is on. |
@@ -85,17 +85,17 @@ You can change each channel in the Android settings.
 | Store key lost | **Stored data unreadable** | "Store key lost on this phone. Start fresh in Monitoring." |
 | Service | **Monitoring** | The state and the level |
 
-## Cell block notifications
+## Tower block notifications
 
-Mast marks a cell Untrusted from Threat evidence and blocks it. The block applies after a call, not during one. Each
+Mast marks a tower Untrusted from Threat evidence and blocks it. The block applies after a call, not during one. Each
 SIM has one notification on the **Protection changes** channel, without sound. A newer message for the same SIM
 replaces the older one. A tap opens Protect.
 
 | Title | Text | Cause |
 |---|---|---|
-| "Cell blocked on SIM 1" | "NightJar blocked a cell with attack evidence. Select Remove mark on the cell screen to end the block." | The block applied. |
-| "Block lifted on SIM 1" | "No other cell here, staying connected" | The SIM found no other cell. Mast removed the block and does not block this cell again in this area. |
-| "Cell block failed on SIM 1" | "The block did not apply. The SIM stays on its cell." | The change failed. Mast does not repeat it. |
+| "Tower blocked on SIM 1" | "NightJar blocked a tower with attack evidence. Select Remove mark on the tower screen to end the block." | The block applied. |
+| "Block lifted on SIM 1" | "No other tower here, staying connected" | The SIM found no other tower. Mast removed the block and does not block this tower again in this area. |
+| "Tower block failed on SIM 1" | "The block did not apply. The SIM stays on its tower." | The change failed. Mast does not repeat it. |
 
 With **Protection changes** off, Mast posts none of these.
 

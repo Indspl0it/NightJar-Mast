@@ -3,7 +3,7 @@ title: Compatibility
 description: The device profiles of NightJar Mast on main, what each support level gives, the data-source tiers, install levels and how to report a phone.
 ---
 
-NightJar Mast describes each phone with a device profile, a signed JSON data file. The profile names the chipset
+NightJar Mast describes each phone with a device profile, a JSON data file. The profile names the chipset
 backend, the modem log transport and map, the NV items the bridge writer may change, and the OEM extension. A phone
 without its own profile falls back to the generic profile of its chipset family, or to `generic-aosp`.
 
@@ -27,7 +27,7 @@ and send no event, so those phones run on the `aosp` backend.
 
 ## Capabilities by profile
 
-Every profile reads cell, signal and network type from Android, and applies Protect changes through Android settings.
+Every profile reads tower, signal and network type from Android, and applies Protect changes through Android settings.
 Every profile also gets the Android radio security notices through the LSPosed hook, on phones that have them.
 
 The Qualcomm profiles add the modem log checks, captures, the live log and the modem partition backup. Only the
@@ -54,7 +54,7 @@ A probe check counts only when its result is supported. An unknown or partial re
 - **L2:** L1 plus the boot module, so the bridge starts at boot and the two firewall chains persist.
 - **L3:** L2 plus the LSPosed module, which adds telephony events from inside `com.android.phone`.
 
-Some detectors need L3. The modem's fake 2G cell report, for example, arrives only through the radio hook.
+Some detectors need L3. The modem's fake 2G tower report, for example, arrives only through the radio hook.
 
 ## Report a phone
 

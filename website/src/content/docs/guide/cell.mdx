@@ -1,6 +1,6 @@
 ---
-title: Cell screen
-description: One cell with its state, your mark, the linked alert, its position, its use over 14 days and its identifiers.
+title: Tower screen
+description: One tower with its state, your mark, the linked alert, its position, its use over 14 days and its identifiers.
 ---
 import { Image } from 'astro:assets';
 import known from '../../../assets/screens/cell-known.png';
@@ -8,23 +8,23 @@ import untrusted from '../../../assets/screens/cell-untrusted.png';
 import whole from '../../../assets/screens/cell-known-whole.png';
 
 
-The Cell screen shows one cell with its state, its trust check and its marks. A cell on the SIM screen or in the
-Timeline opens it. **Open** on a map cell card and **Open cell** on an alert open it too. The title shows the cell
-ID, for example "Cell 0x01A2B3" (an example value). **Timeline for this cell** opens the
-[Timeline](/NightJar-Mast/guide/timeline/) for this cell only.
+The Tower screen shows one tower with its state, its trust check and its marks. A tower on the SIM screen or in the
+Timeline opens it. **Open** on a map tower card and **Open tower** on an alert open it too. The title shows the cell
+ID, for example "Tower 0x01A2B3" (an example value). **Timeline for this tower** opens the
+[Timeline](/NightJar-Mast/guide/timeline/) for this tower only.
 
 <div class="nj-screens">
 	<figure>
-		<Image class="nj-screen" src={known} alt="A known 4G cell with all trust check stages passed." />
+		<Image class="nj-screen" src={known} alt="A known 4G tower with all trust check stages passed." />
 		<figcaption>Known</figcaption>
 	</figure>
 	<figure>
-		<Image class="nj-screen" src={untrusted} alt="An untrusted cell with failed stages and a linked alert." />
+		<Image class="nj-screen" src={untrusted} alt="An untrusted tower with failed stages and a linked alert." />
 		<figcaption>Untrusted</figcaption>
 	</figure>
 	<figure>
 		<div class="nj-screen nj-screen-scroll" tabindex="0">
-			<Image src={whole} alt="The whole Cell screen with position, use and the technical identifiers." />
+			<Image src={whole} alt="The whole Tower screen with position, use and the technical identifiers." />
 		</div>
 		<figcaption>Whole screen · scroll</figcaption>
 	</figure>
@@ -34,17 +34,17 @@ ID, for example "Cell 0x01A2B3" (an example value). **Timeline for this cell** o
 
 | Part | Shows | Actions |
 |---|---|---|
-| Header | The cell state, the carrier and network type, for example "Test Net 4G cell", the SIM and the time of use. | |
+| Header | The tower state, the carrier and network type, for example "Test Net 4G tower", the SIM and the time of use. | |
 | **Trust check** | The days of use, for example "Seen on 4 days", and five stages. Each stage reads **Passed**, **Failed** or **Unmeasured**. | |
 | Mark | **Marked by you** or **Marked by NightJar**, with the area of an app mark. **Avoided while marked untrusted** or **Avoidance skipped while marked trusted**. | The mark buttons. **Show on timeline**. |
 | **Alert** | The **Linked alert**, **open** or with its end time. | The row opens the [alert](/NightJar-Mast/guide/alert/). |
-| **Position** | A small map of the estimate with its radius, for example "± 800 m". | **Show on map** opens the [Map](/NightJar-Mast/guide/map/) at the cell. |
-| **Use** | Hours on this cell for each of the last 14 days. **On this cell**, **First seen**, **Last seen**, **Now**. | |
+| **Position** | A small map of the estimate with its radius, for example "± 800 m". | **Show on map** opens the [Map](/NightJar-Mast/guide/map/) at the tower. |
+| **Use** | Hours on this tower for each of the last 14 days. **On this tower**, **First seen**, **Last seen**, **Now**. | |
 | **Technical** | **PLMN**, **Cell ID** in decimal and hex, **ARFCN**, **Band**, **PCI**, **TAC** or **LAC**, **BSIC**, **Timing advance**, **First seen**. | **Share** sends the values as text. **Copy** copies them. |
 
-## Cell states
+## Tower states
 
-Each cell has one state.
+Each tower has one state.
 
 ```mermaid
 flowchart LR
@@ -63,39 +63,39 @@ An **Untrusted** state stays until you remove the mark. The first rule that appl
 
 | Order | Condition | State |
 |---|---|---|
-| 1 | You marked the cell untrusted | **Untrusted**, **Marked by you** |
-| 2 | You marked the cell trusted | **Known**, **Marked by you** |
-| 3 | NightJar marked the cell untrusted before | **Untrusted**, **Marked by NightJar** |
-| 4 | Threat evidence names the cell | **Untrusted**, **Marked by NightJar** |
-| 5 | Suspicious evidence names the cell | **Suspect** |
-| 6 | The phone saw the cell on 3 or more days | **Known** |
-| 7 | The phone saw the cell on fewer than 3 days | **New** |
+| 1 | You marked the tower untrusted | **Untrusted**, **Marked by you** |
+| 2 | You marked the tower trusted | **Known**, **Marked by you** |
+| 3 | NightJar marked the tower untrusted before | **Untrusted**, **Marked by NightJar** |
+| 4 | Threat evidence names the tower | **Untrusted**, **Marked by NightJar** |
+| 5 | Suspicious evidence names the tower | **Suspect** |
+| 6 | The phone saw the tower on 3 or more days | **Known** |
+| 7 | The phone saw the tower on fewer than 3 days | **New** |
 
-A cell without a result reads **Unchecked**.
+A tower without a result reads **Unchecked**.
 
-The evidence is the set of signals that name the cell. One signal counts one time, with its strongest class.
+The evidence is the set of signals that name the tower. One signal counts one time, with its strongest class.
 
-| State | Signals on the cell |
+| State | Signals on the tower |
 |---|---|
 | **Untrusted** | 2 strong, or 1 strong and 1 medium, or 1 strong and 2 weak |
 | **Suspect** | 1 strong, or 2 medium, or 1 medium and 1 weak |
 
-Weak signals alone give no state. A **Suspect** cell is shown only. Mast does not block it. A signal is a sign, not
+Weak signals alone give no state. A **Suspect** tower is shown only. Mast does not block it. A signal is a sign, not
 proof.
 
 ## Trust check
 
-The five stages show the measured facts of the cell.
+The five stages show the measured facts of the tower.
 
 | Stage | Passed | Failed |
 |---|---|---|
 | **Seen before** | **Used before** | **Earlier use: none.** |
 | **Distance** | **Matches the claimed distance** | **The distance does not match the claim.** with the two values |
-| **Band** | **Usual band here** | **Known cells on this band here: none.** |
-| **Neighbours** | **Lists neighbour cells** | **The cell lists no neighbour cells.** |
+| **Band** | **Usual band here** | **Known towers on this band here: none.** |
+| **Neighbours** | **Lists neighbour towers** | **The tower lists no neighbour towers.** |
 | **Encryption** | **Encrypted** | **Connection without encryption.** |
 
-The **Distance** stage reads **Unavailable on 5G** on a 5G cell. A stage that the phone cannot measure reads
+The **Distance** stage reads **Unavailable on 5G** on a 5G tower. A stage that the phone cannot measure reads
 **Unavailable on this phone**. With encrypted modem logs, a stage that needs message content reads **Modem logs
 encrypted**.
 
@@ -103,38 +103,38 @@ encrypted**.
 
 | Mark | Set by | Effect | Removal |
 |---|---|---|---|
-| **Mark untrusted** | You | Mast always blocks the cell. The block stays in each area. | **Remove untrusted mark** |
-| **Mark trusted** | You | The state is **Known**. Mast does not block the cell. | **Remove trusted mark** |
-| App mark | NightJar, from Threat evidence | Mast blocks the cell by the rules that follow. | **Remove mark** |
+| **Mark untrusted** | You | Mast always blocks the tower. The block stays in each area. | **Remove untrusted mark** |
+| **Mark trusted** | You | The state is **Known**. Mast does not block the tower. | **Remove trusted mark** |
+| App mark | NightJar, from Threat evidence | Mast blocks the tower by the rules that follow. | **Remove mark** |
 
 An app mark shows its area, for example "Marked in tracking area 12 of network 001-01". After **Remove mark**, only
-newer evidence marks the cell again. A failed save reads **The choice did not save. Try again.**
+newer evidence marks the tower again. A failed save reads **The choice did not save. Try again.**
 
 ## Automatic block
 
-Mast blocks a cell that NightJar marked untrusted. The block uses the same change path as the Protect actions.
+Mast blocks a tower that NightJar marked untrusted. The block uses the same change path as the Protect actions.
 
 | Event | Result |
 |---|---|
-| NightJar marks a cell untrusted | Mast blocks the cell and sends the notification "Cell blocked on SIM 1". |
+| NightJar marks a tower untrusted | Mast blocks the tower and sends the notification "Tower blocked on SIM 1". |
 | A call is active | Mast changes nothing. The block applies after the call ends. |
-| The SIM connects to a different cell | The block stays. |
-| The SIM finds no service before it connects to a different cell | Mast lifts the block immediately. The notification reads "Block lifted on SIM 1" and **No other cell here, staying connected**. |
-| After a lift | Mast does not block that cell again in that area. |
-| The block does not apply | The notification reads "Cell block failed on SIM 1". Mast does not try the block again. |
-| You marked a cell untrusted | Your mark comes first. Mast does not lift that block. |
+| The SIM connects to a different tower | The block stays. |
+| The SIM finds no service before it connects to a different tower | Mast lifts the block immediately. The notification reads "Block lifted on SIM 1" and **No other tower here, staying connected**. |
+| After a lift | Mast does not block that tower again in that area. |
+| The block does not apply | The notification reads "Tower block failed on SIM 1". Mast does not try the block again. |
+| You marked a tower untrusted | Your mark comes first. Mast does not lift that block. |
 | **Restore everything** | Mast removes each app block. Your marks stay. |
 
 ## States
 
 | Condition | Text |
 |---|---|
-| The screen loads | **Loading cell** |
-| Cell without a position | **Position for this cell: none.** |
-| Cell without use in the period | "Use in the last 14 days: none." |
-| Cell without a trust check result | **Trust check result for this cell: none.** |
-| Cell without a record | **This phone has no record of this cell.** |
-| Build without cell data | **Cell data is not available on this phone.** |
+| The screen loads | **Loading tower** |
+| Tower without a position | **Position for this tower: none.** |
+| Tower without use in the period | "Use in the last 14 days: none." |
+| Tower without a trust check result | **Trust check result for this tower: none.** |
+| Tower without a record | **This phone has no record of this tower.** |
+| Build without tower data | **Tower data is not available on this phone.** |
 
 ## Read next
 

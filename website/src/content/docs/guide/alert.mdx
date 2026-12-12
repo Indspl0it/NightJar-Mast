@@ -1,6 +1,6 @@
 ---
 title: Alert screen
-description: One alert with its verdict, steps, network lane, signals, normal causes, cell, actions, evidence and the export sheet.
+description: One alert with its verdict, steps, network lane, signals, normal causes, tower, actions, evidence and the export sheet.
 ---
 import { Image } from 'astro:assets';
 import threat from '../../../assets/screens/alert.png';
@@ -24,7 +24,7 @@ card, an alert row in the Timeline or on a Check screen, and an alert notificati
 	</figure>
 	<figure>
 		<div class="nj-screen nj-screen-scroll" tabindex="0">
-			<Image src={whole} alt="The whole alert screen with the signals, the normal causes, the cell and the actions." />
+			<Image src={whole} alt="The whole alert screen with the signals, the normal causes, the tower and the actions." />
 		</div>
 		<figcaption>Whole screen · scroll</figcaption>
 	</figure>
@@ -46,13 +46,13 @@ card, an alert row in the Timeline or on a Check screen, and an alert notificati
 |---|---|---|
 | Verdict card | Threat, Suspicious or Info, the SIM and the alert type, for example "SIM 1 · Forced to 2G". The time ends in **Ended** or **Ongoing**. | None |
 | **Carrier action** | Only for **Identity sent in clear**: "Ask the carrier for a SIM that hides the identity." | None |
-| **What happened** | The steps in time order: the alert event, the cells seen, each NightJar change and the return to a network type | None |
+| **What happened** | The steps in time order: the alert event, the towers seen, each NightJar change and the return to a network type | None |
 | **Network** | The network type of the SIM around the alert, with the **Unencrypted** time marked | None |
 | **Identity requests** | Only for identity alerts: the rate per 3 hours over 7 days against the **Usual range** | None |
 | **Signals** | Each reason behind the verdict with its weight: **Strong**, **Medium** or **Weak** | None |
 | **Benign** | The normal causes of this alert type. "Strong signal: none." and "NightJar changed nothing." appear where they apply. | None |
-| **Cell** | The cell, its state (**New**, **Known**, **Suspect** or **Untrusted**), the position radius and the ARFCN | **Open cell** opens the [Cell screen](/NightJar-Mast/guide/cell/). **Show on map** opens the [Map](/NightJar-Mast/guide/map/). |
-| **Technical details** | Folded at first. **Message sequence** between **Phone** and **Cell**, and **Raw events** with time, source and event | Tap to unfold. |
+| **Tower** | The tower, its state (**New**, **Known**, **Suspect** or **Untrusted**), the position radius and the ARFCN | **Open tower** opens the [Tower screen](/NightJar-Mast/guide/cell/). **Show on map** opens the [Map](/NightJar-Mast/guide/map/). |
+| **Technical details** | Folded at first. **Message sequence** between **Phone** and **Tower**, and **Raw events** with time, source and event | Tap to unfold. |
 
 The source of a raw event is the modem, Android, the app or the change journal.
 
@@ -62,7 +62,7 @@ The source of a raw event is the modem, Android, the app or the change journal.
 |---|---|
 | Encryption | **Encryption off** |
 | Identity | **Identity requests**, **Identity sent in clear** |
-| Cells | **Untrusted cell** |
+| Towers | **Untrusted tower** |
 | Network | **Forced to 2G**, **Network type**, **Network reject**, **Service dropped** |
 | Location | **Location requests** |
 | SIM and calls | **SIM command**, **Call forwarding** |
@@ -76,7 +76,7 @@ the rule table.
 
 Mast reads the SIM to see if the SIM conceals the subscriber identity on 5G. A SIM that sends the identity unhidden
 gets one Info row. The alert screen then shows the **Carrier action** card. Only the carrier can change this SIM
-setting, so the screen offers no cell action. The **Benign** box lists the normal causes: "Some carriers ship SIMs
+setting, so the screen offers no tower action. The **Benign** box lists the normal causes: "Some carriers ship SIMs
 with ID hiding off." and "The network does not support ID hiding yet."
 
 ## Actions
@@ -84,7 +84,7 @@ with ID hiding off." and "The network does not support ID hiding yet."
 | Action | Shown for | Effect |
 |---|---|---|
 | **Lock down SIM 1** or **Lock down** | Main action of a Threat | Opens the Lockdown sheet of [Protect](/NightJar-Mast/guide/protect/). |
-| **Mark untrusted** | Main action of an alert about a cell | Marks the cell Untrusted. Mast blocks that cell until **Remove untrusted mark**. |
+| **Mark untrusted** | Main action of an alert about a tower | Marks the tower Untrusted. Mast blocks that tower until **Remove untrusted mark**. |
 | **Cancel forwarding** | Main action of a changed call forwarding | Opens the sheet of the call forwarding setting. |
 | **Mark as false alarm** | Every alert | Changes to **Marked as false alarm**. |
 | **Show in Timeline** | Every alert | Opens the Timeline in the scope of this alert. |
@@ -93,7 +93,7 @@ with ID hiding off." and "The network does not support ID hiding yet."
 
 A mark that Mast cannot save shows **Could not save the untrusted mark.** or **Could not save the false alarm mark.**
 
-Mast also marks a cell Untrusted by itself from Threat evidence and blocks it. [Rules](/NightJar-Mast/features/rules/#untrusted-cells)
+Mast also marks a tower Untrusted by itself from Threat evidence and blocks it. [Rules](/NightJar-Mast/features/rules/#untrusted-towers)
 gives the conditions.
 
 ## Export sheet
@@ -102,7 +102,7 @@ gives the conditions.
 |---|---|
 | Range | **This alert**, **Day**, **7 days**, or **Shown range** from the Timeline |
 | Format | **Summary** (PDF), **Full log** (TXT) or **Evidence pack** (PCAP) |
-| Privacy | **Hide SIM and phone IDs**, marked **Recommended**, and **Include cell area** |
+| Privacy | **Hide SIM and phone IDs**, marked **Recommended**, and **Include tower area** |
 
 **Share** makes the file and saves a copy in `Documents/NightJar/Mast`. [Export](/NightJar-Mast/features/export/)
 gives the file contents.
@@ -112,9 +112,9 @@ gives the file contents.
 | State | Text |
 |---|---|
 | Alert loads | **Loading alert** |
-| Alert without a cell | The **Cell** part and **Mark untrusted** are absent |
+| Alert without a tower | The **Tower** part and **Mark untrusted** are absent |
 | Network history absent | **Network: not visible on this phone** |
-| Cell position absent | **Position not visible** |
+| Tower position absent | **Position not visible** |
 | Build without raw events | **Modem events: not available on this build** |
 | Alert cites no raw event | **Modem events: none cited by this alert** |
 | Alert removed from the store | **Alert: not found** |

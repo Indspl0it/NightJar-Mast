@@ -1,6 +1,6 @@
 ---
 title: Reproducible builds
-description: Rebuild a NightJar Mast release APK from a clean checkout, compare it by SHA-256, and the inputs, checks and signing keys involved.
+description: Rebuild a NightJar Mast release APK from a clean checkout, compare it by SHA-256, and the inputs, checks and APK signing values involved.
 ---
 
 Two builds of the same NightJar Mast commit give the same unsigned release APK, byte for byte. The build uses only the
@@ -29,10 +29,6 @@ release, and you can prove it on your own computer.
 5. Check the signed APK with `apksigner verify --print-certs`. It differs from the unsigned APK only by its signing
    block, and its certificate SHA-256 is on the [release](/NightJar-Mast/dev/release/) page.
 
-A release build signs the bundled data files with the release data key. Each file gets a `.sig`, and the APK carries
-`assets/security/data-signing.pub`. A build without `NJ_DATA_SIGNING_KEY` leaves those files out and warns, so its
-SHA-256 differs. Compare the ZIP entries in that case, because every entry both APKs hold must match.
-
 ## Fixed inputs
 
 - `SOURCE_DATE_EPOCH` fixes the build time, and defaults to the commit time of `HEAD`.
@@ -52,7 +48,7 @@ The two builds of `run.py` differ on purpose in source path, time zone, locale a
 `SOURCE_DATE_EPOCH`. The report includes diffoscope output when diffoscope is installed. CI runs all three checks
 each week, and the release workflow runs `verifyReproducible` before the draft.
 
-## Signing keys
+## APK signing values
 
 | Variable | Holds |
 |---|---|
@@ -60,10 +56,6 @@ each week, and the release workflow runs `verifyReproducible` before the draft.
 | `NJ_KEY_ALIAS` | Key alias in that keystore |
 | `NJ_KEYSTORE_PASSWORD` | Keystore password |
 | `NJ_KEY_PASSWORD` | Key password |
-| `NJ_DATA_SIGNING_KEY` | Ed25519 key for bundled data files |
 
 The four APK values may also come from `local.properties`. Only their names ever reach a log. The release workflow
 fails if any APK value is set in CI, because the APK key stays offline.
-
-A debug build signs data files with a debug key that each checkout generates once. Debug APKs therefore differ between
-checkouts, so compare release builds only.

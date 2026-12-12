@@ -39,14 +39,14 @@ change journal, so Restore everything reverts it too. Protect shows one line for
 - **Prefer 5G standalone** works only where the carrier offers standalone 5G and the SIM holds the key that conceals
   its permanent ID.
 
-## Cell blocks
+## Tower blocks
 
-Mast marks a cell Untrusted from Threat evidence and blocks it on that SIM. The signal can be weaker on the next cell.
+Mast marks a tower Untrusted from Threat evidence and blocks it on that SIM. The signal can be weaker on the next tower.
 
 - The block applies after a call ends, never during a call.
-- If the SIM finds no other cell, Mast lifts the block at once and notifies you. The SIM keeps its service.
-- Mast does not block that cell again in that area.
-- A cell that you marked Untrusted stays blocked, also where no other cell exists. Remove the mark to end the block.
+- If the SIM finds no other tower, Mast lifts the block at once and notifies you. The SIM keeps its service.
+- Mast does not block that tower again in that area.
+- A tower that you marked Untrusted stays blocked, also where no other tower exists. Remove the mark to end the block.
 - **Restore everything** removes each automatic block.
 
 ## Call rule

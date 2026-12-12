@@ -55,7 +55,7 @@ phones that send them. Without the module, those checks show NA.
 
 ## Permissions
 
-- `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`: place rules, the map and the GPS fix of each recorded cell.
+- `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`: place rules, the map and the GPS fix of each recorded tower.
 - `ACCESS_BACKGROUND_LOCATION`: place rules while the app is closed.
 - `READ_PHONE_STATE`: call state, call forwarding and the subscription of each SIM.
 - `POST_NOTIFICATIONS`: alerts and the ongoing monitoring notice.
@@ -65,5 +65,5 @@ phones that send them. Without the module, those checks show NA.
 - `QUERY_ALL_PACKAGES`: the UIDs of the apps that the telemetry firewall blocks.
 - `ACCESS_NETWORK_STATE`: Wi-Fi rules and the connection state of the map.
 - `INTERNET`: map tiles from `tiles.openfreemap.org`. Only the `net/downloader` module declares it.
-- `READ_PRECISE_PHONE_STATE`, `READ_PRIVILEGED_PHONE_STATE`: IMS registration, allowed network types, cell and SIM
+- `READ_PRECISE_PHONE_STATE`, `READ_PRIVILEGED_PHONE_STATE`: IMS registration, allowed network types, tower and SIM
   identity. Android grants these to a privileged app only, so they need the boot module.

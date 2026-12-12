@@ -13,8 +13,8 @@ const blips = [
 	{ x: 250, y: 170, side: 'right', tone: 'notify', delay: -1.28, text: 'Forced to 2G' },
 	{ x: 690, y: 90, side: 'left', tone: 'block', delay: -7.16, text: 'Identity request · no security' },
 	{ x: 670, y: 470, side: 'below', tone: 'block', delay: -5.12, text: 'Null cipher' },
-	{ x: 550, y: 420, side: 'right', tone: 'notify', delay: -4.65, text: 'Cloned cell' },
-	{ x: 420, y: 400, side: 'below', tone: 'hold', delay: -2.92, text: 'New cell · learning' },
+	{ x: 550, y: 420, side: 'right', tone: 'notify', delay: -4.65, text: 'Cloned tower' },
+	{ x: 420, y: 400, side: 'below', tone: 'hold', delay: -2.92, text: 'New tower · learning' },
 ];
 const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
 ---
@@ -45,7 +45,7 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
 	<div
 		class="nj-scene"
 		role="img"
-		aria-label="A radar around the NightJar Mast logo. An identity request without security and a null cipher read Threat, a forced move to 2G and a cloned cell read Suspicious, and a new cell reads Info."
+		aria-label="A radar around the NightJar Mast logo. An identity request without security and a null cipher read Threat, a forced move to 2G and a cloned tower read Suspicious, and a new tower reads Info."
 	>
 		<div class="nj-plane">
 		<svg class="nj-rings" viewBox="0 0 770 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -67,7 +67,7 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
 		<div class="nj-sweep" aria-hidden="true"><span></span></div>
 
 		<span class="nj-ring-label" style={`left:${pct(130, 770)}`} aria-hidden="true">Network</span>
-		<span class="nj-ring-label" style={`left:${pct(250, 770)}`} aria-hidden="true">Cell</span>
+		<span class="nj-ring-label" style={`left:${pct(250, 770)}`} aria-hidden="true">Tower</span>
 		<span class="nj-ring-label nj-ring-inner" style={`left:${pct(370, 770)}`} aria-hidden="true">Modem</span>
 
 		<img class="nj-logo light:sl-hidden" src={logoDark.src} alt="" width="88" height="88" aria-hidden="true" />

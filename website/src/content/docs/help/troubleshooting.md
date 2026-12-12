@@ -23,7 +23,7 @@ Use the first step that works.
 6. The partition restore with `fastboot`, if the modem still doesn't work. The
    [offline restore guide](/NightJar-Mast/features/restore/) gives the steps for the partition backup.
 
-Steps 2 and 3 restore each modem and network setting from the journal, and remove the cell blocks that Mast made. They
+Steps 2 and 3 restore each modem and network setting from the journal, and remove the tower blocks that Mast made. They
 also reset the module overlay flags, the `njmast_out` and `njmast_tel` firewall chains and the
 `persist.nightjar.mast.*` properties. They touch no other chain or property. A
 value that you changed after Mast stays as you set it, and a missing SIM is skipped and reported.
@@ -63,7 +63,7 @@ After **The modem did not report back in time.**, open Monitoring again for the 
 **Modem logs.** Mast reads fewer modem events. Select **Restart**. A log stream that another tool of yours holds isn't
 a fault.
 
-**Correlator.** Mast still records cells and signal, but gives no verdict. Select **Restart**.
+**Correlator.** Mast still records towers and signal, but gives no verdict. Select **Restart**.
 
 **Store.** New events can't be saved. The row has no action, so restart the phone.
 
@@ -92,11 +92,11 @@ action. A phone that encrypts its modem logs shows NA on the checks that need mo
 **Learning this area.** The banner shows the day count while Mast learns an area on three distinct days. Rate signals
 wait for that period. The banner goes after the third day with data in that area.
 
-**Cell blocked on SIM 1.** Mast blocked a cell with Threat evidence. Select **Remove untrusted mark** on the cell
+**Tower blocked on SIM 1.** Mast blocked a tower with Threat evidence. Select **Remove untrusted mark** on the tower
 screen to end the block.
 
-**Block lifted on SIM 1.** The blocked cell was the only cell in range, so Mast lifted the block to keep service. Mast
-leaves that cell unblocked in that area from then on.
+**Block lifted on SIM 1.** The blocked tower was the only tower in range, so Mast lifted the block to keep service. Mast
+leaves that tower unblocked in that area from then on.
 
 **Stored data cannot be read**. The store key is lost. **Start fresh** deletes the old data and opens a new store. A
 failed App lock check shows **Unlock NightJar to start fresh.**

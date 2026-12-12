@@ -16,7 +16,7 @@ region files. **Clear map data** in Settings deletes the stored tiles.
 
 Each request is an HTTPS GET with a fixed set of headers, no cookies and the same user agent on every phone. A leak
 scanner blocks any request that carries an identifier, a cell identity or an area code. Mast makes no lookup of a
-single cell on a server, and it bundles no analytics, crash reporting or telemetry library.
+single tower on a server, and it bundles no analytics, crash reporting or telemetry library.
 [Map data](/NightJar-Mast/features/map-data/) lists every request check.
 
 ## Data on the phone

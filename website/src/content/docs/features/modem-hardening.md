@@ -44,7 +44,7 @@ NightJar change. If Mast changed nothing, off writes nothing.
 
 | Feature | Files | Value |
 |---|---|---|
-| Modem fake 2G cell barring | `fake_bs_detection_enabled`, `fake_bts_cell_barring_enabled` | `01` |
+| Modem fake 2G tower barring | `fake_bs_detection_enabled`, `fake_bts_cell_barring_enabled` | `01` |
 | Stop drive test reports | `mdt_r10_feature_disable`, per SIM | `01` |
 | Reject back-off | `dos_mitigation_feature_config`, `mm5g_dos_mitigation_feature_config` | `01040a` |
 | Do not answer network location requests | `gnss_lpp_enable`, per SIM | `00` |

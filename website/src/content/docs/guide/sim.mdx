@@ -1,6 +1,6 @@
 ---
 title: SIM screen
-description: The radio link of one SIM, with the serving cell, the signal of the last hour, bandwidth, neighbour cells, SIM services and identifiers.
+description: The radio link of one SIM, with the serving tower, the signal of the last hour, bandwidth, neighbour towers, SIM services and identifiers.
 ---
 import { Image } from 'astro:assets';
 import sim from '../../../assets/screens/sim.png';
@@ -14,12 +14,12 @@ the modem through the bridge. The title reads "SIM 1 · Test Net", the slot and 
 
 <div class="nj-screens">
 	<figure>
-		<Image class="nj-screen" src={sim} alt="The SIM screen of SIM 1 with the encryption, the cell and the signal chart." />
+		<Image class="nj-screen" src={sim} alt="The SIM screen of SIM 1 with the encryption, the tower and the signal chart." />
 		<figcaption>SIM 1, live</figcaption>
 	</figure>
 	<figure>
 		<div class="nj-screen nj-screen-scroll" tabindex="0">
-			<Image src={whole} alt="The whole SIM screen with the serving cell, bandwidth, neighbour cells and SIM services." />
+			<Image src={whole} alt="The whole SIM screen with the serving tower, bandwidth, neighbour towers and SIM services." />
 		</div>
 		<figcaption>Whole screen · scroll</figcaption>
 	</figure>
@@ -33,22 +33,22 @@ the modem through the bridge. The title reads "SIM 1 · Test Net", the slot and 
 
 | Part | Shows | Actions |
 |---|---|---|
-| Header | The network type with **Live** or **Last values**. **Encrypted**, **Unencrypted** or **Encryption not visible**. The cell, the signal in dBm and the cell state. | The cell opens the [Cell screen](/NightJar-Mast/guide/cell/). **Timeline** opens the [Timeline](/NightJar-Mast/guide/timeline/) for this SIM only. |
-| **Signal** | RSRP, RSRQ and SINR for the last **60 min**, with a mark at each **Cell change**. Each line ends with **Good**, **Fair** or **Poor**. | |
-| **Today** | The network types and cells of this SIM since midnight. | |
-| **Serving cell** | **Carrier**, **Cell · PCI**, **TAC · Band**, **Trust**, **Encryption**, **Distance**. | |
+| Header | The network type with **Live** or **Last values**. **Encrypted**, **Unencrypted** or **Encryption not visible**. The tower, the signal in dBm and the tower state. | The tower opens the [Tower screen](/NightJar-Mast/guide/cell/). **Timeline** opens the [Timeline](/NightJar-Mast/guide/timeline/) for this SIM only. |
+| **Signal** | RSRP, RSRQ and SINR for the last **60 min**, with a mark at each **Tower change**. Each line ends with **Good**, **Fair** or **Poor**. | |
+| **Today** | The network types and towers of this SIM since midnight. | |
+| **Serving tower** | **Carrier**, **Tower · PCI**, **TAC · Band**, **Trust**, **Encryption**, **Distance**. | |
 | **Bandwidth** | The total in MHz and each carrier, for example "n78 · 100 MHz · primary". | |
-| **Neighbour cells** | The neighbour cells that the modem reports, with RSRP. | |
+| **Neighbour towers** | The neighbour towers that the modem reports, with RSRP. | |
 | **SIM services** | **Call forwarding**, **SIM apps**, **Voicemail number**. | |
-| **Identifiers** | **Cell key**, **ARFCN**, **PCI**, **TAC**, **RSRP**, **Timing advance**. | Open the part to see the values. |
+| **Identifiers** | **Tower key**, **ARFCN**, **PCI**, **TAC**, **RSRP**, **Timing advance**. | Open the part to see the values. |
 
 ## Values
 
 | Row | Values |
 |---|---|
-| Cell state, **Trust** | **Known**, **New**, **Suspect**, **Untrusted**. The [Cell screen](/NightJar-Mast/guide/cell/#cell-states) gives the rules. |
+| Tower state, **Trust** | **Known**, **New**, **Suspect**, **Untrusted**. The [Tower screen](/NightJar-Mast/guide/cell/#tower-states) gives the rules. |
 | **Encryption** | **On**, **Off** or **NA** |
-| **Distance** | From the timing advance, for example "About 400 m". **Unavailable on 5G** on a 5G cell. |
+| **Distance** | From the timing advance, for example "About 400 m". **Unavailable on 5G** on a 5G tower. |
 | **Bandwidth** | **Unreported** on a phone that does not report it |
 | **Call forwarding** | **On**, **Off** or **NA** |
 | **SIM apps**, **Voicemail number** | **Changed**, **Unchanged** or **NA** |
@@ -73,10 +73,10 @@ The signal quality words use these limits. A value below the **Fair** limit read
 | Slot without signal | "Signal data for SIM 2: none. The slot is empty or off." |
 | SIM without modem data | "Modem data for SIM 2: none." The Android values stay. |
 | Empty signal history | "Signal readings in the last hour: none." |
-| Phone that hides neighbour cells | **Neighbour cells are not visible on this phone.** |
+| Phone that hides neighbour towers | **Neighbour towers are not visible on this phone.** |
 | Phone without a radio data source | **Radio data source on this phone: none.** |
 
 ## Read next
 
-- [Cell screen](/NightJar-Mast/guide/cell/)
+- [Tower screen](/NightJar-Mast/guide/cell/)
 - [Timeline](/NightJar-Mast/guide/timeline/)

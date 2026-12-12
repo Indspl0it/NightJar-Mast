@@ -56,7 +56,7 @@ sequenceDiagram
     Note over S,C: Connect
     C->>S: Hello (API level)
     S-->>C: HelloAck (ring_last_seq)
-    C->>S: Configure (signed profile, app UID, cert pin)
+    C->>S: Configure (profile, app UID, cert pin)
     C->>S: Subscribe (streams, mask set, from_seq)
     end
 
@@ -76,8 +76,8 @@ sequenceDiagram
 ```
 
 The bridge checks a new connection before it reads the first byte. The `SO_PEERCRED` UID must equal the app UID, and
-the APK's signing certificate must match the pin. `Configure` then hands over the device profile with its Ed25519
-signature, and the bridge refuses a profile that doesn't verify.
+the APK's signing certificate must match the pin. `Configure` then hands over the device profile. The bridge validates the schema and refuses an empty
+profile or one over 1 MiB.
 
 Each modem transport has its own reader thread. All frames of one transport go to the same decode thread, so events
 keep their modem order. Every queue on the path is bounded. A full queue drops the item and counts it in
@@ -132,7 +132,7 @@ with SQLCipher. A debug build keeps a plain SQLite file unless the Gradle proper
 | `events`, `findings`, `incidents` | Recorded events, analyzer findings and alerts |
 | `info_daily_counts` | The Info rows of each day as one count |
 | `area_learning` | The distinct days that area learning counted for each area |
-| `tower_states` | The cell state of each cell, such as Untrusted |
+| `tower_states` | The state of each tower, such as Untrusted |
 | `baselines`, `baseline_held` | Learned rate bins and the samples held back from them |
 | `analyzer_state`, `analyzer_history` | Analyzer checkpoints and long-lived analyzer memory |
 | `journal`, `backups` | The protection journal and the modem backups |
@@ -144,7 +144,7 @@ with SQLCipher. A debug build keeps a plain SQLite file unless the Gradle proper
 | Modem to bridge | All modem bytes are untrusted. Decoders deny panics, unchecked indexing and unchecked arithmetic, check every length against a hard cap, and have fuzz targets. |
 | Other apps to bridge | The bridge accepts one peer: the app UID with the pinned signing certificate. |
 | Bridge to app | The app checks that the process on the socket runs as UID 0. |
-| Device profile to bridge | A profile loads only with a valid Ed25519 signature. |
+| Device profile to bridge | The bridge validates the schema and refuses an empty profile or one over 1 MiB. The APK signature protects the bundled profiles. |
 | Hook to app | The app accepts hook calls only from known system peers, and the hook talks only to an app signed with the module certificates. |
 | Bridge to network | The seccomp filter refuses every socket family except Unix, QRTR and netlink device events. |
 | App to internet | Only `net/downloader` may hold an HTTP client, and only for allow-listed hosts. |

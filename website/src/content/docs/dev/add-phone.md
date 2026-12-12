@@ -28,7 +28,8 @@ All files live under `profiles/src/main/assets/`.
 | `chipsets/<family>.json` | The fallback profile and the modem services of a chipset family |
 | `schema/*.schema.json` | The JSON Schemas of these files |
 
-A release build signs each data file, and the bridge checks the signature of a profile before it loads it.
+A data file has no signature of its own. The APK signature protects the bundled files, and the bridge checks the schema
+of a profile before it loads it.
 
 A phone without its own profile gets `generic-qualcomm`, `generic-mediatek` or `generic-shannon`, and an unknown
 family gets `generic-aosp`. Generic profiles have an empty NV allow-list, so Mast makes no protective NV write there.

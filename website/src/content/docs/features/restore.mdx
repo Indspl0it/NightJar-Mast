@@ -42,7 +42,7 @@ setting with **Stock value not saved**. Tap **Restore**.
 2. It groups the open journal chains by setting and reverts each setting once, to its value before the first change.
 3. A setting that already has its stock value isn't written.
 4. A failed setting doesn't stop the run. The result counts the changes that went back.
-5. It ends each automatic block of an Untrusted cell. Mast does not block those cells again in that area. A cell
+5. It ends each automatic block of an Untrusted tower. Mast does not block those towers again in that area. A tower
    that you marked stays marked.
 
 If the journal can't be read, Mast runs the bridge restore-all instead. During a call, Mast restores nothing and the
@@ -100,8 +100,12 @@ changes of an earlier run when it started."
 
 The restore guide is filled from the backup manifest. It lists the steps to flash the backup with `fastboot`. You
 check each SHA-256 and flash only the listed partitions. After a reboot, check the signal with a test call and make a
-new backup. It
-also covers EDL mode. The guide can't restore a partition that has no backup, and it never changes the IMEI.
+new backup. The guide also covers EDL mode. It can't restore a partition that has no backup, and it never changes the
+IMEI.
+
+The boot module points to this restore guide when its own restore cannot run, for example when the module files are
+damaged. Open NightJar and use **Restore everything**. If the app does not start, flash the modem backup with `fastboot`
+and the backup manifest.
 
 :::caution
 A wrong flash can leave the phone without a working modem, also for emergency calls. Flash only the partitions in the

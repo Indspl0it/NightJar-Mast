@@ -58,7 +58,7 @@ reports that they didn't run.
 
 | Gradle property | Effect |
 |---|---|
-| `nightjar.versionName`, `nightjar.versionCode` | The version of the app and the boot module, in `gradle.properties`. The version name is `0.5.0`. |
+| `nightjar.versionName`, `nightjar.versionCode` | The version of the app and the boot module, in `gradle.properties`. The version name is `0.5.1`. |
 | `nightjar.bridge.abis` | The bridge ABIs in the APK. The default is `arm64-v8a`. |
 | `nightjar.debugDbEncryption` | `true` encrypts the database of a debug build. The default is a plain SQLite file. |
 
@@ -77,7 +77,7 @@ aggregate tasks split it up:
 | `checkModuleDependencies` | The allowed dependencies between modules |
 | `nightjarStaticChecks` | ktlint |
 | `nightjarReplay` | Every replay fixture through detection and correlation |
-| `nightjarScreenshot` | The Roborazzi screenshots of every UI module |
+| `nightjarScreenshot` | The Roborazzi screenshots of every UI module. Run it on your own computer. CI does not run it. |
 | `nightjarProfileLint` | Every device profile against its JSON Schema |
 
 The custom lint rules reject network code outside `net/downloader` and colour literals outside the design module. They
@@ -103,8 +103,8 @@ unit test fails when one is missing. A release build fails while a crash input w
 
 | Workflow | Work |
 |---|---|
-| `android` | Debug and release builds, unit tests, lint, static checks, replay and screenshots |
-| `rust` | Format, clippy, tests, `cargo deny`, an Android cross build and the fuzz smoke test |
+| `android` | Debug and release builds, unit tests, lint, static checks, replay, profile lint, build logic and boot module tests |
+| `rust` | Format, clippy, tests, `cargo deny`, an Android cross build with clippy for the `aarch64-linux-android` target, and the fuzz smoke test |
 | `proto` | `buf lint` on the protobuf contract, plus a breaking-change check on pull requests |
 | `contract-guard` | The label `contract-change` for frozen paths, and a commit scan for requirement IDs and internal Markdown |
 | `nightly` | An hour of fuzzing for each target, the full replay, performance and the reproducible build checks |

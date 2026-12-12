@@ -26,7 +26,7 @@ Network actions change the radio. A SIM loses service where only blocked network
 | Action | Changes | Levels | Needs |
 |---|---|---|---|
 | Apply now | One modem restart | Your tap only | Root |
-| Avoid suspect cells | Network type mask or OEM cell bar | An Untrusted mark, at each level | Root, OEM radio extension for LTE and 5G |
+| Avoid suspect towers | Network type mask or OEM tower bar | An Untrusted mark, at each level | Root, OEM radio extension for LTE and 5G |
 | Block 2G | 2G bits of the allowed network types | Prevent, Lockdown | Root |
 | Block 3G | 3G bits of the allowed network types | Lockdown | Root |
 | Ignore 2G and 3G redirects | One OEM modem scene | Lockdown | LSPosed, device profile |
@@ -34,7 +34,7 @@ Network actions change the radio. A SIM loses service where only blocked network
 | Prefer 5G standalone | 5G mode of the SIM | Prevent where supported, Lockdown | Root, SIM with a concealment key |
 | Require encryption | One radio HAL preference | Prevent where supported, Lockdown | Root, radio support |
 | Reject back-off | Two modem setting files | Your shield only | Root, Qualcomm modem, device profile |
-| Modem fake 2G cell barring | Two modem setting files | Prevent, Lockdown | Root, Qualcomm modem, device profile |
+| Modem fake 2G tower barring | Two modem setting files | Prevent, Lockdown | Root, Qualcomm modem, device profile |
 | Modem security reports | Two indication settings | Detect where supported, Prevent, Lockdown | Root, radio support |
 | Redirect hardening | Unavailable on every phone | None | Device profile with files |
 | Airplane mode on attack | Airplane mode | Lockdown, after a Threat, rule On | Root |
@@ -53,26 +53,26 @@ after a crash.
 - **Revert**: the modem connects again by itself.
 - **Needs**: root.
 
-### Avoid suspect cells
+### Avoid suspect towers
 
-Moves a SIM away from an Untrusted cell while the mark stays. A 2G or 3G cell gets a network type block on that SIM.
-An LTE or 5G NR cell gets a bar on its channel and physical cell ID through an OEM radio extension.
+Moves a SIM away from an Untrusted tower while the mark stays. A 2G or 3G tower gets a network type block on that SIM.
+An LTE or 5G NR tower gets a bar on its channel and physical cell ID through an OEM radio extension.
 
 Two marks start the action:
 
 | Mark | Source | Block |
 |---|---|---|
-| **Marked by you** | **Mark untrusted** on the cell screen | Always blocks. Stays until you remove the mark. |
-| **Marked by NightJar** | Threat evidence on the cell | Automatic block, with the rules that follow. |
+| **Marked by you** | **Mark untrusted** on the tower screen | Always blocks. Stays until you remove the mark. |
+| **Marked by NightJar** | Threat evidence on the tower | Automatic block, with the rules that follow. |
 
 ```mermaid
 flowchart TD
     E[Threat evidence] --> M[Untrusted mark by NightJar]
     M --> C{Call active}
     C -->|yes| W[Wait for call end]
-    W --> B[Block the cell]
+    W --> B[Block the tower]
     C -->|no| B
-    B --> R{Other cell in range}
+    B --> R{Other tower in range}
     R -->|yes| H[Block stays]
     R -->|no| L[Lift and notice]
     L --> S[No block in area]
@@ -82,18 +82,18 @@ Each step waits for a registration event from the radio. The action has no timer
 
 | Case | Result |
 |---|---|
-| Block applied | Notification **Cell blocked on SIM 1** |
-| Block lifted | Notification **Block lifted on SIM 1**. Mast does not block that cell again in that area. |
-| Block failed | Notification **Cell block failed on SIM 1**. Mast does not apply it again by itself. |
-| A mark by you exists | The phone avoids your cell first. The automatic block waits. |
+| Block applied | Notification **Tower blocked on SIM 1** |
+| Block lifted | Notification **Block lifted on SIM 1**. Mast does not block that tower again in that area. |
+| Block failed | Notification **Tower block failed on SIM 1**. Mast does not apply it again by itself. |
+| A mark by you exists | The phone avoids your tower first. The automatic block waits. |
 | Restore everything | Each automatic block ends. |
 
-- **Changes**: the network type mask, or the OEM cell bar.
-- **Calls and data**: the SIM moves to another cell or band. The signal can be weaker. LTE and NR always stay allowed.
+- **Changes**: the network type mask, or the OEM tower bar.
+- **Calls and data**: the SIM moves to another tower or band. The signal can be weaker. LTE and NR always stay allowed.
 - **Levels**: none. An Untrusted mark starts it at each level.
 - **Revert**: **Remove untrusted mark** for your mark, **Remove mark** for a mark by NightJar, or the shield **Off**.
-  A cell bar also ends at the next modem restart, and Mast sets it again while the mark stays.
-- **Needs**: root. An OEM radio extension for LTE and 5G cells.
+  A tower bar also ends at the next modem restart, and Mast sets it again while the mark stays.
+- **Needs**: root. An OEM radio extension for LTE and 5G towers.
 
 ### Block 2G
 
@@ -165,7 +165,7 @@ and integrity preference of the radio HAL through the root helper.
 ### Reject back-off
 
 Turns on the standard back-off of the modem after a reject without integrity protection. The modem then waits and
-tries again, so a false cell can't keep the phone without service. Mast writes two modem setting files, for LTE and
+tries again, so a false tower can't keep the phone without service. Mast writes two modem setting files, for LTE and
 5G. See [Modem hardening](/NightJar-Mast/features/modem-hardening/).
 
 - **Changes**: `dos_mitigation_feature_config` and its 5G form, set to `01040a`.
@@ -174,9 +174,9 @@ tries again, so a false cell can't keep the phone without service. Mast writes t
 - **Revert**: the old values apply after a modem restart.
 - **Needs**: root, a Qualcomm modem, and a device profile that marks the files writable.
 
-### Modem fake 2G cell barring
+### Modem fake 2G tower barring
 
-Starts the modem function that finds fake 2G cells and bars them. Mast sets two setting files of the GSM stack to
+Starts the modem function that finds fake 2G towers and bars them. Mast sets two setting files of the GSM stack to
 `01`, each in its own journal record. The feature counts as on only when both commit.
 
 - **Changes**: `fake_bs_detection_enabled` and `fake_bts_cell_barring_enabled`.

@@ -8,7 +8,7 @@ d.legend(20, 14)
 d.zone(20, 40, 1000, 96, "Sources")
 SOURCES = [
     ("Bridge client", "root bridge events"),
-    ("Android framework", "cells · signal · SIM"),
+    ("Android framework", "towers · signal · SIM"),
     ("LSPosed hook", "radio interface 3.0"),
     ("OEM extension", "OEM key log"),
 ]
@@ -38,7 +38,7 @@ d.label(478, 606, "verdict changes")
 # Left column: the recorder and the context data behind the gates.
 d.box(40, 262, 210, 50, "Recorder", "every event of every SIM")
 d.arrow([(145, 204), (145, 262)])
-d.box(40, 352, 210, 50, "events", "serving cell key per row", cylinder=True)
+d.box(40, 352, 210, 50, "events", "serving tower key per row", cylinder=True)
 d.arrow([(145, 312), (145, 352)])
 d.box(40, 442, 210, 50, "Place history", "two_g_presence · wifi_familiar", cylinder=True)
 d.box(40, 532, 210, 50, "Gates", "10 normal causes")

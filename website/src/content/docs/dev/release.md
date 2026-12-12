@@ -1,6 +1,6 @@
 ---
 title: Release
-description: The NightJar Mast version, the tag-driven release workflow and its checks, the release files, data signing and offline APK signing.
+description: The NightJar Mast version, the tag-driven release workflow and its checks, the release files and offline APK signing.
 ---
 
 A NightJar Mast release starts with a version tag on `main`. The `release` workflow builds and checks everything, then
@@ -23,8 +23,8 @@ flowchart LR
 `gradle.properties` holds one version for the app and the boot module:
 
 ```properties
-nightjar.versionName=0.5.0
-nightjar.versionCode=1
+nightjar.versionName=0.5.1
+nightjar.versionCode=2
 ```
 
 Raise `nightjar.versionCode` for every release. The tag `vX.Y.Z` must equal `nightjar.versionName`.
@@ -35,15 +35,14 @@ A tag that starts with `v` starts the workflow. Each step stops the release when
 
 1. Check that the tag has the form `vMAJOR.MINOR.PATCH`, with an optional suffix such as `-rc.1`.
 2. Check that the tagged commit is on `main` and that the tag has no release yet.
-3. Check that the secret `NJ_DATA_SIGNING_KEY` is set and that no APK signing value is set.
+3. Check that no APK signing value is set.
 4. Run the release helper tests.
 5. Fix the build time to the commit time with `SOURCE_DATE_EPOCH`.
-6. Build the unsigned release APK, with every bundled data file signed.
+6. Build the unsigned release APK.
 7. Check that the APK holds no stub class, is unsigned, and has the tag version as its `versionName`.
 8. Build the APK again with `verifyReproducible` and compare the SHA-256.
 9. Build the release boot module zip with the same bridge as the APK.
-10. Check the data signatures in the APK against the release data public key.
-11. Write and check `SHA256SUMS`, then create the draft.
+10. Write and check `SHA256SUMS`, then create the draft.
 
 A tag with a suffix makes a pre-release. If a step fails after the draft exists, the workflow deletes the draft and
 keeps the tag.
@@ -54,22 +53,14 @@ keeps the tag.
 |---|---|
 | `app-release-unsigned.apk` | The unsigned release APK |
 | `nightjar-mast-boot-module.zip` | The boot module for Magisk, KernelSU or APatch |
-| `nightjar-mast-data-signed.zip` | The bundled data files with their signatures |
-| `data-signing-key.fingerprint` | The SHA-256 fingerprint of the data signing key |
 | `SHA256SUMS` | The SHA-256 of each file, checked with `sha256sum --check SHA256SUMS` |
 
-The release notes give the tag, the commit, the build time and the data key fingerprint.
+The release notes give the tag, the commit and the build time.
 
-## Data signing
+## Bundled data
 
-Each bundled data file of a release, such as a device profile, gets a detached Ed25519 signature in a `.sig` file next
-to it. The APK carries the public key in `assets/security/data-signing.pub`. Files that match a pattern in
-`fastlane/release/unsigned-assets.txt` need no signature, and any other unsigned file stops the release. The release
-data public key:
-
-```text
-MCowBQYDK2VwAyEArqnJQnHXo+DNjKVYJblAhtyu5Cw5FZ1OBMopLP55D6g=
-```
+The bundled data files, such as the device profiles, have no signature of their own. The APK signature protects them.
+Downloaded files keep their SHA-256 check.
 
 ## APK signing
 

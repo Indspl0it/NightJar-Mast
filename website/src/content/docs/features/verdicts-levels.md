@@ -39,14 +39,14 @@ flowchart TD
 
 | Verdict | Counted signals |
 |---|---|
-| Threat | 2 strong, or 1 strong and 1 medium, or 1 strong with 2 weak on the same cell |
-| Suspicious | 1 strong, or 2 medium, or 1 medium with 1 weak on the same cell |
+| Threat | 2 strong, or 1 strong and 1 medium, or 1 strong with 2 weak on the same tower |
+| Suspicious | 1 strong, or 2 medium, or 1 medium with 1 weak on the same tower |
 | Info | All other cases |
 
 - An alert needs a medium or strong signal. Weak signals alone open an Info row only, and they never lift it.
 - A normal-cause condition, for example roaming or weak coverage at this place, lowers the verdict by one step.
 - The verdict of an open alert only rises.
-- The same table gives the state of a cell. Threat evidence makes a cell Untrusted, and Suspicious evidence makes it
+- The same table gives the state of a tower. Threat evidence makes a tower Untrusted, and Suspicious evidence makes it
   Suspect.
 
 ## Learning
@@ -64,7 +64,7 @@ Each alert type belongs to one of seven categories. The Timeline has one chip fo
 |---|---|
 | Encryption | Encryption off |
 | Identity | Identity requests, Identity sent in clear |
-| Cells | Untrusted cell |
+| Towers | Untrusted tower |
 | Network | Forced to 2G, Network type, Network reject, Service dropped |
 | Location | Location requests |
 | SIM and calls | SIM command, Call forwarding |
@@ -91,12 +91,12 @@ The levels are **Detect**, **Prevent** and **Lockdown**. Change the level on the
 | Require encryption | Off | On | On |
 | Retired network types | Off | On | On |
 | Prefer 5G standalone | Off | On, with a concealment key | On |
-| Modem fake 2G cell barring | Off | On | On |
+| Modem fake 2G tower barring | Off | On | On |
 | Stop drive test reports | Off | On | On |
 | Hide SIM ID from location servers | Off | SIM ID only | Off |
 | Do not answer network location requests | Off | Off | Detects only |
 | Wi-Fi calling control | Off | Familiar Wi-Fi only | Wi-Fi calling off |
-| Avoid suspect cells | Suggest | Off | Off |
+| Avoid suspect towers | Suggest | Off | Off |
 | Telemetry firewall | Off | Off | On |
 | Stop log upload | Off | Off | On |
 | Airplane mode on attack | Off | Off | Opt-in, on a Threat |

@@ -19,7 +19,7 @@ The bus has at most 8 lanes: one for each SIM and one for the whole device. Each
 Live, the bus delivers events in arrival order and marks an event that breaks the order as late, without dropping it.
 An event for a malformed SIM index goes to a shared overflow lane and is counted.
 
-The recorder subscribes to every lane. It stamps each event with the serving cell of its SIM and writes it to the
+The recorder subscribes to every lane. It stamps each event with the serving tower of its SIM and writes it to the
 `events` table. The write never suspends, so it never slows the bus.
 
 ## Context stage
@@ -36,7 +36,7 @@ Analyzers ask the stage `seen()` and `count()` over the recent events of the SIM
 
 Each SIM lane runs on its own thread and takes up to 64 events per batch. Most analyzers are YAML descriptors in
 `core/detection/src/main/assets/analyzers/`. The kind is `signature` (one event matches a predicate), `sequence` (a state
-machine) or `rate` (a count against a learned baseline). Analyzers that need more state, such as the cloned cell
+machine) or `rate` (a count against a learned baseline). Analyzers that need more state, such as the cloned tower
 check, are Kotlin code. The descriptor fields are on [Add a detector](/NightJar-Mast/dev/add-detector/).
 
 A device-wide event goes to the device lane first. The event type decides which SIM lanes also get it:
@@ -83,7 +83,7 @@ Area learning counts the distinct days that a SIM spent in an area, in `area_lea
 
 1. **Class:** each finding is strong, medium, weak or corroboration. Rule files can raise a class.
 2. **Merge:** findings of one phenomenon merge into one signal. A drop to 2G merges for 10 minutes.
-3. **Grouping:** signals group by SIM, cell cluster and time. A finding joins within 10 minutes of the last activity,
+3. **Grouping:** signals group by SIM, tower cluster and time. A finding joins within 10 minutes of the last activity,
    and a group closes after 15 minutes without a signal.
 4. **Opening:** a group with a medium or strong signal opens an alert. A group with weak signals alone opens an Info
    row only. A group of corroboration signals alone opens nothing.
@@ -93,13 +93,13 @@ Area learning counts the distinct days that a SIM spent in an area, in `area_lea
 
 | Verdict | Rule |
 |---|---|
-| Threat | S 2+, or S 1 and M 1+, or S 1 with W 2+ on its cell |
-| Suspicious | S 1, or M 2+, or M 1 with W 1+ on its cell |
+| Threat | S 2+, or S 1 and M 1+, or S 1 with W 2+ on its tower |
+| Suspicious | S 1, or M 2+, or M 1 with W 1+ on its tower |
 | Info | Every other case, including weak signals alone |
 
 An Info row never rises above Info, sends no notification and leaves the status unchanged. A weak-only group folds
 into the Info row of the same SIM and type from the same local day. A later medium or strong signal on the same SIM
-and cell takes over that Info row, so the weak evidence counts with it.
+and tower takes over that Info row, so the weak evidence counts with it.
 
 Inside an open alert the verdict only rises. The alert manager stores every change before it publishes it. Each
 stage holds its own lock, so no store call runs under the state lock.

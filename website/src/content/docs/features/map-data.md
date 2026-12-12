@@ -98,11 +98,11 @@ files. The map reads its tiles only from these files.
 |---|---|
 | **Map for this area: downloading.** | A download for the area is active |
 | **Map for this area: not downloaded.** | The area has no tiles yet |
-| **Offline. Cells only.** | The area has no tiles and the phone has no connection |
-| **Map source unavailable. Cells only.** | The tile host does not serve the tile path |
+| **Offline. Towers only.** | The area has no tiles and the phone has no connection |
+| **Map source unavailable. Towers only.** | The tile host does not serve the tile path |
 | **Map download: not available.** | The build has no tile host in its allow-list |
 
-Cells, the path, alerts and places stay visible in each of these conditions.
+Towers, the path, alerts and places stay visible in each of these conditions.
 
 ## Map data in Settings
 

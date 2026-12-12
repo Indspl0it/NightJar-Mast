@@ -4,7 +4,7 @@ description: Research mode, its auto-off, the bridge copy of the switch, the too
 ---
 
 The **Research** tab holds the modem research tools of NightJar Mast: logs, captures, replay, direct QMI and NV
-access, cell lock and the phone probe. Every tool sits behind one switch, **Research mode**. The tools that write
+access, tower lock and the phone probe. Every tool sits behind one switch, **Research mode**. The tools that write
 bypass the protection journal's restore, so use them on a test phone.
 
 :::caution
@@ -51,17 +51,17 @@ The tools sit in four groups: **Observe**, **Capture**, **Analyse** and **Modem*
 | **Log masks** | Logging only |
 | **NV explorer** | **Write the new value** |
 | **QMI console** | Messages marked "Changes the modem" |
-| **Cell and band lock** | Lock and removal |
+| **Tower and band lock** | Lock and removal |
 
 - [Captures, live log and log masks](/NightJar-Mast/research/captures/)
 - [Replay and rule test](/NightJar-Mast/research/replay/), with plug-ins
 - [QMI console and NV explorer](/NightJar-Mast/research/qmi-nv/)
-- [Cell and band lock](/NightJar-Mast/research/cell-lock/)
+- [Tower and band lock](/NightJar-Mast/research/cell-lock/)
 - [Probe this phone](/NightJar-Mast/research/probe/)
 
 ## Research writes
 
-A research write is an NV write, a QMI message that changes the modem, or a cell and band lock. The app writes a
+A research write is an NV write, a QMI message that changes the modem, or a tower and band lock. The app writes a
 `research_audit` row, checks research mode again, and sends the write as a journal transaction with the trigger
 `research`. A second audit row records the result.
 
