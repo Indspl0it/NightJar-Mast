@@ -3,6 +3,8 @@ name: release
 # A tag that starts with "v" makes a DRAFT release. The workflow never publishes it.
 # The release holds the unsigned APK, the boot module zip and SHA256SUMS.
 # CI never holds the APK key. The maintainer signs the APK offline (see docs/maintainers/releasing.md).
+# When the maintainer made the release for the tag by hand, with the signed APK, the workflow makes
+# no draft and passes.
 #
 # Every check below blocks the release when it fails: a bad tag, a missing secret, an APK that is
 # not reproducible, a stub class in the APK, a signed APK.
@@ -26,12 +28,14 @@ env:
   UNSIGNED_APK: "app/build/outputs/apk/release/app-release-unsigned.apk"
 
 jobs:
-  release:
-    name: draft-release
+  # Checks the tag and looks for a release that the maintainer made by hand for it. When that
+  # release exists, the draft job does not run and this run passes: the release is the maintainer's.
+  tag:
+    name: check-tag
     runs-on: ubuntu-latest
-    timeout-minutes: 150
-    permissions:
-      contents: write
+    timeout-minutes: 10
+    outputs:
+      has_release: ${{ steps.check.outputs.has_release }}
     steps:
       - name: Check out the tag with full history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -40,6 +44,7 @@ jobs:
           persist-credentials: false
 
       - name: Check the tag
+        id: check
         env:
           TAG: ${{ github.ref_name }}
           GH_TOKEN: ${{ github.token }}
@@ -70,9 +75,26 @@ jobs:
           fi
           existing="$(gh release list --repo "$REPO" --limit 1000 --json tagName --jq '.[].tagName')"
           if printf '%s\n' "$existing" | grep -Fxq -- "$TAG"; then
-            echo "::error::A release for '$TAG' exists already. Delete it first, or use a new tag."
-            exit 1
+            echo "::notice::A release for '$TAG' exists already. No draft is made."
+            echo "has_release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_release=false" >> "$GITHUB_OUTPUT"
           fi
+
+  release:
+    name: draft-release
+    needs: tag
+    if: needs.tag.outputs.has_release == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the tag with full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Check that the APK key is not in CI
         run: |

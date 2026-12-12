@@ -47,6 +47,9 @@ A tag that starts with `v` starts the workflow. Each step stops the release when
 A tag with a suffix makes a pre-release. If a step fails after the draft exists, the workflow deletes the draft and
 keeps the tag.
 
+If a release for the tag exists when the workflow starts, the workflow checks the tag, makes no draft and passes.
+This is the case when the maintainer creates the tag and the release with the signed APK in one step.
+
 ## Release files
 
 | File | Content |
