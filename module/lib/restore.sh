@@ -78,7 +78,7 @@ NJ_RS_EXIT_BUSY=4
 NJ_RS_EXIT_TIMEOUT=124
 
 NJ_RS_NOT_RESTORED="modem settings not restored: open NightJar or see the restore guide"
-NJ_RS_GUIDE="The restore guide is in the NightJar offline help."
+NJ_RS_GUIDE="The restore guide is on the NightJar Mast website, on the page Backups and Restore everything."
 
 # Runs the command in $2... with the time limit $1 (seconds) when "timeout" is available.
 nj_rs_bounded() {

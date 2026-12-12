@@ -86,21 +86,6 @@
     </activity-alias>
 
     <!--
-        The offline help viewer. Only this app opens it: the help link sends an explicit intent
-        with this package. The window theme is a base only. Compose draws the content with the
-        app theme. The window theme follows the day or night mode of the system.
-    -->
-    <activity
-      android:name=".app.help.HelpActivity"
-      android:exported="false"
-      android:theme="@style/Theme.NightJar">
-      <intent-filter>
-        <action android:name="dev.nightjar.mast.action.OPEN_HELP" />
-        <category android:name="android.intent.category.DEFAULT" />
-      </intent-filter>
-    </activity>
-
-    <!--
         The "Restart now" button of the restart offer after a boot module install. Only the app's
         own pending intent reaches it.
     -->

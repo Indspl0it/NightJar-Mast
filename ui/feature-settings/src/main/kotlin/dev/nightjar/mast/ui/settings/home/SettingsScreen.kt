@@ -60,7 +60,6 @@ data class SettingsNavigation(
     val onResearch: () -> Unit,
     val onHowItWorks: () -> Unit,
     val onLegend: () -> Unit = {},
-    val onHelpPages: () -> Unit = {},
     val onCannotSee: () -> Unit = {},
 )
 
@@ -438,13 +437,6 @@ private fun GuideSection(navigation: SettingsNavigation) {
             lead = { NjRowLead(icon = "legend_toggle") },
             showChevron = true,
             onClick = navigation.onLegend,
-        )
-        RowDivider()
-        NjRow(
-            title = stringResource(R.string.settings_help_pages),
-            lead = { NjRowLead(icon = "menu_book") },
-            showChevron = true,
-            onClick = navigation.onHelpPages,
         )
         RowDivider()
         NjRow(

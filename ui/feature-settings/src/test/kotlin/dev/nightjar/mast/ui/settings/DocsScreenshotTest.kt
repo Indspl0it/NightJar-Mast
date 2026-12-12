@@ -102,7 +102,6 @@ class DocsScreenshotTest {
             onResearch = {},
             onHowItWorks = {},
             onLegend = {},
-            onHelpPages = {},
             onCannotSee = {},
         )
 

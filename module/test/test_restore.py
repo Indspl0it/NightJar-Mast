@@ -17,7 +17,7 @@ from pathlib import Path
 import harness
 
 GUIDE_LINE = "modem settings not restored: open NightJar or see the restore guide"
-GUIDE_PLACE = "The restore guide is in the NightJar offline help."
+GUIDE_PLACE = "The restore guide is on the NightJar Mast website, on the page Backups and Restore everything."
 NOW_S = 1_700_000_000
 
 # The fake iptables. Arguments: <state.json> <log> [-w] [-t table] <command> [chain]

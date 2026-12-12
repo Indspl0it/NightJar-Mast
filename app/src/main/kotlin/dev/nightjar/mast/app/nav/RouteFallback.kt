@@ -57,7 +57,7 @@ internal object RouteFallback {
         is Route.Check -> Route.Status
         // The Protect screen lists what NightJar changed and holds Restore everything.
         Route.ChangeLog, Route.RestoreSheet -> Route.Protect
-        // The settings screen holds the help pages.
+        // The settings screen holds the guide.
         is Route.Guide -> Route.Settings
         // The notification settings hold the alert choices of each check.
         is Route.MuteSheet -> Route.Notifications

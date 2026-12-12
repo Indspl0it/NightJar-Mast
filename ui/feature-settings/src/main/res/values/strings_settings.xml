@@ -41,7 +41,6 @@
 
     <string name="settings_section_guide">Guide</string>
     <string name="settings_legend">Legend</string>
-    <string name="settings_help_pages">Help pages</string>
     <string name="settings_cannot_see">What NightJar cannot see</string>
     <string name="settings_how_it_works">How NightJar works</string>
 

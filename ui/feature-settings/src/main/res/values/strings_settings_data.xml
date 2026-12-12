@@ -11,7 +11,7 @@
     <string name="settings_data_history_since">since %1$s</string>
     <string name="settings_data_history_database">encrypted database</string>
     <string name="settings_data_part_signal">Signal samples</string>
-    <string name="settings_data_part_cells">Cells</string>
+    <string name="settings_data_part_cells">Towers</string>
     <string name="settings_data_part_events">Events and alerts</string>
     <string name="settings_data_part_captures">Captures</string>
     <string name="settings_data_done">Done</string>

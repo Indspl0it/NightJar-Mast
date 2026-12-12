@@ -17,5 +17,5 @@ fi
 echo "NightJar restore"
 echo "modem settings not restored: open NightJar or see the restore guide"
 echo "  reason: the restore helper of the module is missing"
-echo "The restore guide is in the NightJar offline help."
+echo "The restore guide is on the NightJar Mast website, on the page Backups and Restore everything."
 exit 1

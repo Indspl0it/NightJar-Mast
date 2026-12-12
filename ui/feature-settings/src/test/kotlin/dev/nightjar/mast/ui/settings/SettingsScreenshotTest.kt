@@ -485,7 +485,6 @@ class SettingsScreenshotTest {
             onResearch = {},
             onHowItWorks = {},
             onLegend = {},
-            onHelpPages = {},
             onCannotSee = {},
         )
 
