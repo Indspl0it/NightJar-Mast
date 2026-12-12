@@ -31,7 +31,7 @@ import java.nio.ByteOrder
  * - Reads use the read-only EFS commands. The bridge checks every path against its read
  *   allow-list before it sends anything to the modem.
  * - Writes and deletes go only through the bridge guarded writer (`WriteRequest`). The writer
- *   checks the IMEI ban, the journal transaction and the signed allow-list, then checks the
+ *   checks the IMEI ban, the journal transaction and the profile allow-list, then checks the
  *   expected previous value and reads the value back. A write whose old value the bridge could
  *   not save still applies: the result is [ControlResult.Done] with `oldValueNotSaved` set. This
  *   class adds no other write path, and it never sends "any previous value".
@@ -39,7 +39,7 @@ import java.nio.ByteOrder
  *   always accepts it.
  *
  * [allowList] gives the allow-list of the matched device profile. It is only for the screens:
- * the bridge decides with its own signed copy.
+ * the bridge decides with its own copy.
  */
 class BridgeNvStore(
     private val commands: BridgeCommands,

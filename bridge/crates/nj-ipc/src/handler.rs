@@ -62,7 +62,7 @@ pub trait Restorer: Send + Sync {
 /// Handles the requests of one app connection at a time. The server calls it from the worker
 /// thread of the active connection.
 pub trait RequestHandler: Send {
-    /// Checks and takes the signed device profile.
+    /// Checks and takes the bundled device profile.
     ///
     /// The session already checked that `app_uid` is the authenticated peer UID and that
     /// `cert_pin` is the pinned certificate digest.

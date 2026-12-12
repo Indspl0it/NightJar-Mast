@@ -25,7 +25,6 @@ import dev.nightjar.mast.core.api.service.platform.Downloader
 import dev.nightjar.mast.core.api.service.platform.ExportFormat
 import dev.nightjar.mast.core.api.service.platform.Exporter
 import dev.nightjar.mast.core.api.service.platform.PreferenceStore
-import dev.nightjar.mast.core.api.service.platform.SignedDataVerifier
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -60,14 +59,13 @@ class ServiceFakeContractTest {
         val downloader: Downloader = FakeDownloader(setOf("example.org"))
         val preferenceStore: PreferenceStore = FakePreferenceStore()
         val clock: Clock = FakeClock()
-        val verifier: SignedDataVerifier = FakeSignedDataVerifier()
         val fakes = listOf(
             capabilityRegistry, probeService, contextService, baselineQuery, findingSink, incidentFeed,
             correlationRule, healthRegistry, recorderControl, policyEngine, reconciler,
             enforcementControl, notifier, bridgeControl, exporter, exportFormat, downloader, preferenceStore,
-            clock, verifier,
+            clock,
         )
-        assertThat(fakes.map { it::class }.toSet()).hasSize(20)
+        assertThat(fakes.map { it::class }.toSet()).hasSize(19)
     }
 
     // ---- The downloader refuses hosts outside the allow-list and logs it ---------------------

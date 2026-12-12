@@ -1,36 +1,14 @@
-//! Test keys, a valid synthetic profile and temporary directories.
+//! A valid synthetic profile and temporary directories.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use ed25519_dalek::{Signer, SigningKey};
-use nj_profile::{ProfileError, ProfileVerifier};
 use nj_proto::v1::{Configure, QdbDigest};
 use serde_json::{Value, json};
 
 /// The result type of the tests.
 pub type TestResult = Result<(), Box<dyn std::error::Error>>;
-
-/// A synthetic test signing key. Never the production data key.
-pub fn test_key() -> SigningKey {
-    SigningKey::from_bytes(&[0x42; 32])
-}
-
-/// A second test key, for "signed by the wrong key" cases.
-pub fn other_key() -> SigningKey {
-    SigningKey::from_bytes(&[0x17; 32])
-}
-
-/// The verifier for [`test_key`].
-pub fn test_verifier() -> Result<ProfileVerifier, ProfileError> {
-    ProfileVerifier::from_public_key(&test_key().verifying_key().to_bytes())
-}
-
-/// Signs `bytes` with `key`.
-pub fn sign(key: &SigningKey, bytes: &[u8]) -> Vec<u8> {
-    key.sign(bytes).to_bytes().to_vec()
-}
 
 /// The main database digest of [`profile_json`].
 pub const MAIN_SHA: [u8; 32] = [0x11; 32];
@@ -128,11 +106,10 @@ pub fn bytes(value: &Value) -> Result<Vec<u8>, serde_json::Error> {
     serde_json::to_vec(value)
 }
 
-/// A `Configure` for `profile`, signed with `key`, from a valid app.
-pub fn configure_for(key: &SigningKey, profile: &[u8]) -> Configure {
+/// A `Configure` for `profile`, from a valid app.
+pub fn configure_for(profile: &[u8]) -> Configure {
     Configure {
         profile_bytes: profile.to_vec(),
-        profile_sig: sign(key, profile),
         qdb_sha256: MAIN_SHA.to_vec(),
         app_uid: 10_123,
         cert_pin: vec![0xAB; 32],

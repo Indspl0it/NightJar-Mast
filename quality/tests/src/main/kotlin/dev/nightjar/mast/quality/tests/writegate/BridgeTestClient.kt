@@ -120,7 +120,6 @@ internal class BridgeTestClient private constructor(private val socket: LocalSoc
             Frame(
                 configure = Configure(
                     profile_bytes = setup.profileBytes.toByteString(),
-                    profile_sig = setup.profileSig.toByteString(),
                     qdb_sha256 = setup.qdbSha256.toByteString(),
                     app_uid = Process.myUid(),
                     cert_pin = setup.certPin.toByteString(),

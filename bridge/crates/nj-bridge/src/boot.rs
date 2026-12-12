@@ -14,10 +14,10 @@
 //!   app was installed again and got a new UID, the list wins; when the app is not installed,
 //!   there is no UID and the app socket does not start.
 //!
-//! The stored signed profile is loaded by the IPC wiring at start, as in every mode, so lookup,
+//! The stored profile is loaded by the IPC wiring at start, as in every mode, so lookup,
 //! profile, database match and the `standard` mask run, and events wait in the ring until the app
 //! connects. Without a usable stored profile, the boot daemon logs with the `minimal` mask only
-//! ([`minimal_mask_only`]) and makes no write (writes need a signed profile and the app).
+//! ([`minimal_mask_only`]) and makes no write (writes need a profile and the app).
 
 use std::fmt;
 use std::path::{Component, Path, PathBuf};
@@ -141,7 +141,7 @@ pub(crate) fn is_boot() -> bool {
 }
 
 /// True when the log transport must use the `minimal` mask only: boot mode without a usable
-/// stored signed profile.
+/// stored profile.
 pub(crate) fn minimal_mask_only(signed_profile: bool) -> bool {
     is_boot() && !signed_profile
 }

@@ -90,18 +90,6 @@
         }
       ]
     },
-    "profile_verify": {
-      "crate": "nj-profile",
-      "sources": [
-        {
-          "kind": "whole",
-          "path": "profiles/src/main/assets/devices/oneplus13-cph2649.json",
-          "text": true,
-          "prefix": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
-          "truncations": [128, 1024]
-        }
-      ]
-    },
     "remoteproc_frame": {
       "crate": "nj-remoteproc",
       "sources": [

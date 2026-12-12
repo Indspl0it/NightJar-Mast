@@ -20,13 +20,6 @@ test = false
 doc = false
 bench = false
 
-[[bin]]
-name = "profile_verify"
-path = "fuzz_targets/profile_verify.rs"
-test = false
-doc = false
-bench = false
-
 # An empty workspace table keeps this crate out of the bridge workspace (the workspace
 # `exclude` list takes no globs), so `cargo fuzz` can build it.
 [workspace]

@@ -21,25 +21,6 @@ pub enum ProfileError {
         limit: usize,
     },
 
-    /// The message carried no signature.
-    #[error("the profile is not signed")]
-    Unsigned,
-
-    /// The signature does not have the Ed25519 size.
-    #[error("the signature is {len} bytes, an Ed25519 signature is 64 bytes")]
-    SignatureLength {
-        /// The size of the signature.
-        len: usize,
-    },
-
-    /// The signature is not a valid signature of the profile with the data signing key.
-    #[error("the profile signature is not valid")]
-    BadSignature,
-
-    /// The public key is not a valid Ed25519 point.
-    #[error("the data signing public key is not valid")]
-    BadPublicKey,
-
     /// The app UID is not in the Android app UID range.
     #[error("app UID {uid} is not an app UID")]
     BadAppUid {
@@ -65,9 +46,9 @@ pub enum ProfileError {
         detail: &'static str,
     },
 
-    /// A message database digest in the message is not one that the signed profile lists. The
-    /// unsigned fields of the message cannot choose a database that the profile does not name.
-    #[error("message database digest {index} is not in the signed profile")]
+    /// A message database digest in the message is not one that the profile lists. The digest
+    /// fields of the message cannot choose a database that the profile does not name.
+    #[error("message database digest {index} is not in the profile")]
     QdbNotInProfile {
         /// The position of the digest: 0 is `qdb_sha256`, 1 and up are the `qdbs` entries.
         index: usize,
@@ -99,9 +80,6 @@ impl ProfileError {
 
     /// True when the refusal comes from the message itself, not from the bridge storage.
     pub fn is_message_error(&self) -> bool {
-        !matches!(
-            self,
-            Self::Io { .. } | Self::BadStore { .. } | Self::BadPublicKey
-        )
+        !matches!(self, Self::Io { .. } | Self::BadStore { .. })
     }
 }

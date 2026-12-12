@@ -17,8 +17,8 @@ import javax.inject.Singleton
 /**
  * Binds the port of the backup and restore guide.
  *
- * - [BackupPartitionList]: the backup partitions of the bundled signed profile that matches this
- *   phone. A profile that the user imports has no signature and is never used here.
+ * - [BackupPartitionList]: the backup partitions of the bundled profile that matches this
+ *   phone. A profile that the user imports is never used here.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -27,7 +27,7 @@ object EnforcementPortsModule {
     @Singleton
     fun backupPartitionList(@ApplicationContext context: Context): BackupPartitionList =
         ProfileBackupPartitions {
-            val loader = DeviceProfileLoader.withBundledKey(AndroidAssetProfileSource(context.assets), ProfileLinter())
+            val loader = DeviceProfileLoader(AndroidAssetProfileSource(context.assets), ProfileLinter())
             ProfileMatcher.match(runningDevice(), loader.load().accepted)?.profile?.backupPartitions
         }
 }

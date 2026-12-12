@@ -157,7 +157,7 @@ impl RequestHandler for Recorder {
         if request.profile_bytes == b"bad" {
             return Err(ConfigureRefusal {
                 status: command_result::Status::Refused,
-                error_code: "profile_signature_invalid",
+                error_code: "profile_too_large",
             });
         }
         Ok(())
@@ -386,7 +386,6 @@ pub fn hello(api_level: u32) -> Frame {
 pub fn configure(uid: u32) -> Frame {
     wrap(frame::Body::Configure(Configure {
         profile_bytes: vec![1],
-        profile_sig: vec![0; 64],
         app_uid: uid,
         cert_pin: TEST_PIN.to_vec(),
         ..Configure::default()

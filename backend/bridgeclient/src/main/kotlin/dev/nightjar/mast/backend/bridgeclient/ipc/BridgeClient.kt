@@ -1323,7 +1323,6 @@ class BridgeClient(
 
     private fun configureFrame(config: BridgeSessionConfig): Configure = Configure(
         profile_bytes = config.profileBytes.toByteString(),
-        profile_sig = config.profileSig.toByteString(),
         qdb_sha256 = config.qdbSha256.toByteString(),
         app_uid = config.appUid,
         cert_pin = config.certPin.toByteString(),

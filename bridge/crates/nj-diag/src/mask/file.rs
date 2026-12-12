@@ -31,7 +31,7 @@ pub const MAX_MASK_FILE_FRAMES: usize = 4096;
 /// The mask sets that a profile names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum MaskSetName {
-    /// The smallest set. A boot without a stored signed profile uses it.
+    /// The smallest set. A boot without a stored profile uses it.
     Minimal,
     /// The set for continuous detection.
     Standard,

@@ -24,7 +24,7 @@ import javax.inject.Singleton
 /**
  * Provides one bridge client for the app, on the abstract Unix socket of the bridge.
  *
- * The app binds [BridgeSessionConfigSource] (signed profile, app UID, certificate pin, mask set
+ * The app binds [BridgeSessionConfigSource] (bundled profile, app UID, certificate pin, mask set
  * of the mode). The backend that forwards bridge events calls [BridgeClient.start].
  */
 @Module

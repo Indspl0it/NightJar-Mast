@@ -1,7 +1,6 @@
 package dev.nightjar.mast.buildlogic
 
 import com.android.build.api.dsl.ApplicationExtension
-import dev.nightjar.mast.buildlogic.datasign.applyDataSigning
 import dev.nightjar.mast.buildlogic.signing.applyApkSigning
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -34,7 +33,6 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
         addUnitTestDependencies()
         forbidStubsAtRuntime()
         applyModuleConventions()
-        runHook(Hooks.DATA_SIGNING) { applyDataSigning() }
         runHook(Hooks.APK_SIGNING) { applyApkSigning() }
     }
 

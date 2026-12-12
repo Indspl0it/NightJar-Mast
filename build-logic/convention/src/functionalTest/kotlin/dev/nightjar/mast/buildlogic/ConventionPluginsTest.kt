@@ -253,7 +253,7 @@ class ConventionPluginsTest {
             .module(":hiddenapi-stubs", "nightjar.compileonly.stubs", printHooks)
         val reported = sample.build("printHooks").output.lines().map { it.trim() }.filter { it.startsWith("hooks ") }
         val moduleHooks = "moduleDependencyCheck,stubLeakCheck,reproducibleBuilds"
-        val allHooks = "$moduleHooks,dataSigning,apkSigning"
+        val allHooks = "$moduleHooks,apkSigning"
         assertThat(reported).containsExactly(
             "hooks :printHooks = $allHooks",
             "hooks :app:printHooks = $allHooks",

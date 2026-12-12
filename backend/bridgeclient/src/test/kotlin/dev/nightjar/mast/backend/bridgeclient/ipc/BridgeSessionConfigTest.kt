@@ -9,7 +9,6 @@ class BridgeSessionConfigTest {
     private fun config(
         salt: Int = 32,
         profile: Int = 4,
-        sig: Int = 64,
         uid: Int = 10_123,
         pin: Int = 32,
         maskSet: MaskSet = MaskSet.MASK_SET_STANDARD,
@@ -18,7 +17,6 @@ class BridgeSessionConfigTest {
         appVersion = "1.0-test",
         identifierSalt = ByteArray(salt),
         profileBytes = ByteArray(profile),
-        profileSig = ByteArray(sig),
         qdbSha256 = ByteArray(32),
         qdbs = emptyList(),
         appUid = uid,
@@ -37,7 +35,6 @@ class BridgeSessionConfigTest {
     fun eachInvalidValueHasItsCode() {
         assertThat(config(salt = 31).problem()).isEqualTo("config_salt_length")
         assertThat(config(profile = 0).problem()).isEqualTo("config_profile_empty")
-        assertThat(config(sig = 0).problem()).isEqualTo("config_profile_unsigned")
         assertThat(config(uid = -1).problem()).isEqualTo("config_app_uid_invalid")
         assertThat(config(pin = 20).problem()).isEqualTo("config_cert_pin_length")
         assertThat(config(maskSet = MaskSet.MASK_SET_UNSPECIFIED).problem()).isEqualTo("config_mask_set_unknown")
@@ -55,7 +52,7 @@ class BridgeSessionConfigTest {
 
     @Test
     fun sanitizeCodeKeepsOnlySafeCharactersWithALimit() {
-        assertThat(BridgeClient.sanitizeCode("profile_signature_invalid")).isEqualTo("profile_signature_invalid")
+        assertThat(BridgeClient.sanitizeCode("profile_store_failed")).isEqualTo("profile_store_failed")
         assertThat(BridgeClient.sanitizeCode("Bad Code!\u0007")).isEqualTo("badcode")
         assertThat(BridgeClient.sanitizeCode("")).isEqualTo("unspecified")
         assertThat(BridgeClient.sanitizeCode("x".repeat(500))).hasLength(48)
@@ -64,7 +61,7 @@ class BridgeSessionConfigTest {
     @Test
     fun onlyConfigureCodesCountAsConfigureRefusal() {
         listOf(
-            "profile_signature_invalid",
+            "profile_too_large",
             "profile_store_failed",
             "cert_pin_unset",
             "qdb_not_in_profile",

@@ -80,12 +80,6 @@ public class BridgeLauncher(
      */
     private val certPin: String? = null,
     /**
-     * The installed app's data signing public key (raw Ed25519, 64 lowercase hex digits), or null
-     * to keep the key built into the bridge. Debug builds sign their data files with a key made
-     * once per checkout, so the bridge must learn it from the installed app.
-     */
-    private val dataKey: String? = null,
-    /**
      * Starts the daemon with its standard output on a pipe that this class reads. The daemon writes
      * one ready line ([READY_LINE]) after its socket is bound, so the launcher connects on that
      * event and not on a guess. Null (or a shell that does not start) keeps the old start without a
@@ -152,7 +146,6 @@ public class BridgeLauncher(
     public fun ensureRunning(): LaunchResult {
         if (expectedSha256.isEmpty()) return LaunchResult.NotBuilt
         require(certPin == null || SHA256.matches(certPin)) { "The certificate pin is not 64 lowercase hex digits." }
-        require(dataKey == null || SHA256.matches(dataKey)) { "The data key is not 64 lowercase hex digits." }
         require(SHA256.matches(expectedSha256)) { "The expected sha256 is not 64 lowercase hex digits." }
         val source = File(nativeLibraryDir, LIBRARY_NAME)
         if (!source.isFile || sha256(source) != expectedSha256) return LaunchResult.PackagedHashMismatch
@@ -165,7 +158,7 @@ public class BridgeLauncher(
 
         val installed = installedSha256()
         val current = installed == expectedSha256
-        // The daemon reads the app files (pin, data key) at start, so a daemon that runs with
+        // The daemon reads the app files (pin, uid) at start, so a daemon that runs with
         // other values (an older or other-signed app) must restart after the files are written.
         val stale = appFiles().filter { (path, value) -> readAppFile(path) != value }
         if (current && stale.isEmpty() && probe.isAlive()) return LaunchResult.AlreadyRunning(provider)
@@ -284,7 +277,6 @@ public class BridgeLauncher(
     private fun appFiles(): List<Pair<String, String>> =
         listOfNotNull(
             certPin?.let { PIN_PATH to it },
-            dataKey?.let { DATA_KEY_PATH to it },
             // The uid that the daemon started for. A reinstall gives the app a new uid, so a
             // different value here is stale and the daemon restarts with the new one.
             (UID_PATH to appUid.toString()).takeIf { appUid in 0..MAX_UID },
@@ -532,17 +524,14 @@ public class BridgeLauncher(
         /** The pin file that the daemon reads at start, in its state folder. */
         public const val PIN_PATH: String = "$DATA_DIR/app.pin"
 
-        /** The data signing key file that the daemon reads at start, in its state folder. */
-        public const val DATA_KEY_PATH: String = "$DATA_DIR/data.pub"
-
         /** The uid that the daemon was started for, in its state folder. */
         public const val UID_PATH: String = "$DATA_DIR/app.uid"
 
-        private val APP_FILES = setOf(PIN_PATH, DATA_KEY_PATH, UID_PATH)
+        private val APP_FILES = setOf(PIN_PATH, UID_PATH)
 
         private val DIGITS = Regex("[0-9]{1,5}")
 
-        /** True when [value] has the shape that the file [path] holds: a uid, or a 64 digit hex key. */
+        /** True when [value] has the shape that the file [path] holds: a uid, or a 64 digit hex digest. */
         private fun appFileValueFits(path: String, value: String): Boolean =
             if (path == UID_PATH) DIGITS.matches(value) else SHA256.matches(value)
 

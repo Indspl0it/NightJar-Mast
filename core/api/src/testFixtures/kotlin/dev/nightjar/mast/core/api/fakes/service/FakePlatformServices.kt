@@ -10,14 +10,11 @@ import dev.nightjar.mast.core.api.service.platform.ExportedRecord
 import dev.nightjar.mast.core.api.service.platform.Exporter
 import dev.nightjar.mast.core.api.service.platform.PrefKey
 import dev.nightjar.mast.core.api.service.platform.PreferenceStore
-import dev.nightjar.mast.core.api.service.platform.SignedDataVerifier
-import dev.nightjar.mast.core.api.service.platform.Verification
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import java.io.ByteArrayOutputStream
-import java.io.File
 import java.io.IOException
 import java.io.OutputStream
 import java.security.MessageDigest
@@ -42,49 +39,6 @@ public class FakePreferenceStore : PreferenceStore {
 
     override suspend fun <T> set(key: PrefKey<T>, value: T) {
         setRaw(key.name, key.codec.encode(value))
-    }
-}
-
-/**
- * A [SignedDataVerifier] that answers from a table. It keeps the "unknown is never valid" rule:
- * - A file or signature that does not exist gives [Verification.Unreadable].
- * - A file without a [register] entry gives [Verification.Invalid].
- * - A registered file is [Verification.Valid] only while its content and signature are byte for
- *   byte the registered ones, so a changed file or signature is [Verification.Invalid].
- */
-public class FakeSignedDataVerifier : SignedDataVerifier {
-    private class Entry(val fileSha: String, val sigSha: String, val keyId: String)
-
-    private val lock = Any()
-    private val entries = HashMap<String, Entry>()
-
-    /** The number of verify calls. */
-    @Volatile public var calls: Int = 0
-        private set
-
-    /** Marks the current content of [file] with the signature [sig] as signed by [keyId]. */
-    public fun register(file: File, sig: File, keyId: String = "release") {
-        require(keyId.isNotBlank()) { "A key ID cannot be blank" }
-        val entry = Entry(sha256(file.readBytes()), sha256(sig.readBytes()), keyId)
-        synchronized(lock) { entries[file.absolutePath] = entry }
-    }
-
-    override suspend fun verify(file: File, sig: File): Verification {
-        synchronized(lock) { calls += 1 }
-        val fileBytes = read(file) ?: return Verification.Unreadable("cannot read the data file")
-        val sigBytes = read(sig) ?: return Verification.Unreadable("cannot read the signature file")
-        val entry = synchronized(lock) { entries[file.absolutePath] } ?: return Verification.Invalid("no trusted key signed this file")
-        return when {
-            sha256(fileBytes) != entry.fileSha -> Verification.Invalid("the file content does not match the signature")
-            sha256(sigBytes) != entry.sigSha -> Verification.Invalid("the signature does not match a trusted key")
-            else -> Verification.Valid(entry.keyId)
-        }
-    }
-
-    private fun read(file: File): ByteArray? = try {
-        if (file.isFile) file.readBytes() else null
-    } catch (e: IOException) {
-        null
     }
 }
 
@@ -193,6 +147,3 @@ public class FakeExporter(
         }
     }
 }
-
-private fun sha256(bytes: ByteArray): String =
-    MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }

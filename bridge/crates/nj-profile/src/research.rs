@@ -1,9 +1,9 @@
 //! The radio-safety check for a profile that the user imported in research mode.
 //!
-//! The bridge has no unsigned entry point: `Configure` always needs a valid data-key signature,
-//! so an imported profile cannot reach it today. This pure check is the rule that any future path
-//! for an imported profile must pass. An imported profile can never allow modem setting writes
-//! or name backup partitions, and it never enables writes.
+//! An imported profile cannot reach `Configure` today: the app sends only its bundled profile.
+//! This pure check is the rule that any future path for an imported profile must pass. An
+//! imported profile can never allow modem setting writes or name backup partitions, and it never
+//! enables writes.
 
 use crate::model::{ActiveProfile, Origin};
 use crate::parse::parse_verified;
@@ -15,10 +15,10 @@ pub enum ResearchRefusal {
     ResearchModeOff,
     /// The profile misses a required field or has a bad value.
     NotValid,
-    /// The `nv_allowlist` list is not empty. Only signed profiles can allow modem setting
+    /// The `nv_allowlist` list is not empty. Only the bundled profile can allow modem setting
     /// writes.
     NvAllowlistNotEmpty,
-    /// The `backup_partitions` list is not empty. Only signed profiles can name backup
+    /// The `backup_partitions` list is not empty. Only the bundled profile can name backup
     /// partitions.
     BackupPartitionsNotEmpty,
 }
@@ -33,7 +33,7 @@ pub fn check_research_import(
     if !research_mode {
         return Err(vec![ResearchRefusal::ResearchModeOff]);
     }
-    // The parser treats its input as untrusted, so it is safe for unsigned bytes too.
+    // The parser treats its input as untrusted, so it is safe for imported bytes too.
     let parsed = parse_verified(bytes);
     if parsed.origin != Origin::Signed {
         return Err(vec![ResearchRefusal::NotValid]);

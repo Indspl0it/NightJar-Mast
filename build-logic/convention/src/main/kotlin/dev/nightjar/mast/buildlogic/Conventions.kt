@@ -153,7 +153,6 @@ internal object Hooks {
     const val MODULE_DEPENDENCY_CHECK = "moduleDependencyCheck"
     const val STUB_LEAK_CHECK = "stubLeakCheck"
     const val REPRODUCIBLE_BUILDS = "reproducibleBuilds"
-    const val DATA_SIGNING = "dataSigning"
     const val APK_SIGNING = "apkSigning"
 
     /** Extra property holding the comma-separated hooks called for a project, in call order. */

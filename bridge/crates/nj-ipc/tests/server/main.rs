@@ -482,7 +482,7 @@ fn refused_configure_is_answered_and_the_session_goes_on() -> TestResult {
         }) => {
             assert_eq!(result.id, 0);
             assert_eq!(result.status(), command_result::Status::Refused);
-            assert_eq!(result.error_code, "profile_signature_invalid");
+            assert_eq!(result.error_code, "profile_too_large");
         }
         other => return Err(format!("expected CommandResult, got {other:?}").into()),
     }

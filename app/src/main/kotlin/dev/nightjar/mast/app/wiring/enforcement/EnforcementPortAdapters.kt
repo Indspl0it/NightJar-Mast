@@ -9,7 +9,7 @@ import dev.nightjar.mast.enforcement.backup.BackupPartitionList
  * backup then stops with "no partitions" and every modem settings write stays refused. A failed
  * read is tried again at the next call.
  *
- * @param read The backup partitions of the matching signed profile, or null when no profile matches.
+ * @param read The backup partitions of the matching profile, or null when no profile matches.
  */
 class ProfileBackupPartitions(private val read: () -> List<String>?) : BackupPartitionList {
     private val lock = Any()

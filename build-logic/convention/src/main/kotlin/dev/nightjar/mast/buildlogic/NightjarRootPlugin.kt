@@ -1,6 +1,5 @@
 package dev.nightjar.mast.buildlogic
 
-import dev.nightjar.mast.buildlogic.datasign.applyDataSigning
 import dev.nightjar.mast.buildlogic.deps.applyModuleDependencyCheck
 import dev.nightjar.mast.buildlogic.repro.applyReproducibleBuilds
 import dev.nightjar.mast.buildlogic.signing.applyApkSigning
@@ -20,7 +19,7 @@ import org.gradle.api.tasks.TaskProvider
  * modules never edit a shared list. With no such module, an aggregate does nothing and passes.
  *
  * It also calls the root side of every build hook (module dependency check, stub leak check,
- * reproducible builds, data signing, APK signing). The root `check` also runs the tests of the
+ * reproducible builds, APK signing). The root `check` also runs the tests of the
  * build-logic included build.
  */
 class NightjarRootPlugin : Plugin<Project> {
@@ -40,7 +39,6 @@ class NightjarRootPlugin : Plugin<Project> {
         runHook(Hooks.MODULE_DEPENDENCY_CHECK) { applyModuleDependencyCheck() }
         runHook(Hooks.STUB_LEAK_CHECK) { applyStubLeakCheck() }
         runHook(Hooks.REPRODUCIBLE_BUILDS) { applyReproducibleBuilds() }
-        runHook(Hooks.DATA_SIGNING) { applyDataSigning() }
         runHook(Hooks.APK_SIGNING) { applyApkSigning() }
         gradle.includedBuilds.firstOrNull { it.name == BUILD_LOGIC }?.let { buildLogic ->
             tasks.named("check") { dependsOn(buildLogic.task(":convention:check")) }

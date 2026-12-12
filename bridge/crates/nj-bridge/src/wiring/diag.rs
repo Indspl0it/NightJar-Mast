@@ -15,7 +15,7 @@
 //!   bridge did not start. When it finds one, the open is refused with "logging is in use by
 //!   another tool", Health reports `log_in_use_by_other_tool`, and the reader thread tries
 //!   again when that tool ends (a process end event). The bridge never stops or signals that process.
-//! * Boot: a daemon started at boot without a usable stored signed profile opens the log
+//! * Boot: a daemon started at boot without a usable stored profile opens the log
 //!   transport with the `minimal` set only ([`crate::boot::minimal_mask_only`]).
 //! * Flood counters: [`FloodTap`] counts the frames and bytes of the open stream, with the
 //!   source of each frame (SSID, Mtrace client id, log code). Health carries the counters. They
@@ -106,7 +106,7 @@ pub(crate) fn admit_mdlog() -> Result<MaskSetName, BridgeError> {
         &DIAG,
         &global_board(),
     )?;
-    // At boot without a usable stored signed profile, the bridge logs with the minimal mask only.
+    // At boot without a usable stored profile, the bridge logs with the minimal mask only.
     if crate::boot::minimal_mask_only(active.origin == Origin::Signed) {
         return Ok(MaskSetName::Minimal);
     }

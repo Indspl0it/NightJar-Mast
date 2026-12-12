@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
-description = "Signed profile cache and signature check"
+description = "Device profile cache and parser"
 
 [lints]
 workspace = true
@@ -15,7 +15,6 @@ path = "src/lib.rs"
 [dependencies]
 nj-core = { path = "../nj-core" }
 nj-proto = { path = "../nj-proto" }
-ed25519-dalek.workspace = true
 sha2.workspace = true
 serde.workspace = true
 serde_json.workspace = true

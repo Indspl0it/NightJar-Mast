@@ -1,7 +1,6 @@
 package dev.nightjar.mast.core.api.service.platform
 
 import kotlinx.coroutines.flow.Flow
-import java.io.File
 
 /**
  * Converts a preference value to text and back.
@@ -109,46 +108,4 @@ public interface Clock {
 
     /** Wall-clock UTC epoch milliseconds. Use it only for display and records, never for durations. */
     public fun wallMs(): Long
-}
-
-/**
- * The result of a signature check.
- *
- * @since apiLevel 1
- */
-public sealed interface Verification {
-    /**
-     * The signature matches a key that the app has built in. The caller may load the file.
-     *
-     * @property keyId The ID of the key that signed the file.
-     */
-    public data class Valid(public val keyId: String) : Verification
-
-    /**
-     * The signature does not match a built-in key, or the signature file is not valid. The caller
-     * must not load the file.
-     *
-     * @property reason A short technical description.
-     */
-    public data class Invalid(public val reason: String) : Verification
-
-    /**
-     * The file or the signature cannot be read. The caller must not load the file.
-     *
-     * @property reason A short technical description.
-     */
-    public data class Unreadable(public val reason: String) : Verification
-}
-
-/**
- * Checks the signature of a data file, for example a tower database or a device profile update,
- * against the keys that the app has built in.
- *
- * The caller loads a file only after [Verification.Valid]. Every other result means: do not load.
- *
- * @since apiLevel 1
- */
-public interface SignedDataVerifier {
-    /** Checks [file] against the detached signature [sig]. It never throws. */
-    public suspend fun verify(file: File, sig: File): Verification
 }

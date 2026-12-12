@@ -171,7 +171,7 @@ class DeviceProfileRegistry(
     }
 
     /**
-     * Radio safety: only signed bundled profiles may allow modem setting writes or name backup
+     * Radio safety: only bundled profiles may allow modem setting writes or name backup
      * partitions. An imported profile with either list not empty is refused.
      */
     private fun importRadioProblems(profile: DeviceProfile): List<ProfileProblem> {

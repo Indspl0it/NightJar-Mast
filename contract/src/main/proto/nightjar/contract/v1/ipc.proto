@@ -185,15 +185,16 @@ message HelloReject {
   Reason reason = 1;
 }
 
-// App to bridge. Gives the bridge the signed device profile.
+// App to bridge. Gives the bridge the bundled device profile.
 //
-// The bridge verifies the Ed25519 signature of profile_bytes before it uses them. The bridge
-// never reads app storage.
+// The bridge never reads app storage. It trusts the profile because the peer UID and the app
+// signing certificate of the connection match its pins.
 message Configure {
-  // The device profile, as signed.
+  // Field 2 held an Ed25519 signature of profile_bytes. Data signing is gone: never reuse it.
+  reserved 2;
+  reserved "profile_sig";
+  // The device profile, exactly as bundled in the app.
   bytes profile_bytes = 1;
-  // Ed25519 signature of profile_bytes.
-  bytes profile_sig = 2;
   // SHA-256 of the message database file that the profile expects.
   bytes qdb_sha256 = 3;
   // Linux UID of the app.

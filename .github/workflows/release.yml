@@ -1,11 +1,11 @@
 name: release
 
 # A tag that starts with "v" makes a DRAFT release. The workflow never publishes it.
-# The release holds the unsigned APK, the signed data files, the key fingerprint and SHA256SUMS.
+# The release holds the unsigned APK, the boot module zip and SHA256SUMS.
 # CI never holds the APK key. The maintainer signs the APK offline (see docs/maintainers/releasing.md).
 #
 # Every check below blocks the release when it fails: a bad tag, a missing secret, an APK that is
-# not reproducible, a stub class in the APK, a bad data signature, a signed APK.
+# not reproducible, a stub class in the APK, a signed APK.
 on:
   push:
     tags: ["v*"]
@@ -23,8 +23,6 @@ env:
   ANDROID_BUILD_TOOLS: "37.0.0"
   # The Android NDK of the release bridge. Same value as RELEASE_NDK_REVISION in bridge/build.gradle.kts.
   NDK_REVISION: "30.0.16248370"
-  # Release data public key (Ed25519, SubjectPublicKeyInfo, base64). It is public.
-  DATA_PUBLIC_KEY: "MCowBQYDK2VwAyEArqnJQnHXo+DNjKVYJblAhtyu5Cw5FZ1OBMopLP55D6g="
   UNSIGNED_APK: "app/build/outputs/apk/release/app-release-unsigned.apk"
 
 jobs:
@@ -76,16 +74,10 @@ jobs:
             exit 1
           fi
 
-      - name: Check the signing secrets
-        env:
-          NJ_DATA_SIGNING_KEY: ${{ secrets.NJ_DATA_SIGNING_KEY }}
+      - name: Check that the APK key is not in CI
         run: |
           set -euo pipefail
           set +x
-          if [ -z "${NJ_DATA_SIGNING_KEY//[[:space:]]/}" ]; then
-            echo "::error::The secret NJ_DATA_SIGNING_KEY is missing or empty. The release cannot sign the data files."
-            exit 1
-          fi
           # CI must never hold the APK key. This checks the job environment only (workflow, job
           # and runner variables). The check that the APK is unsigned covers the result.
           for name in NJ_KEYSTORE NJ_KEY_ALIAS NJ_KEYSTORE_PASSWORD NJ_KEY_PASSWORD; do
@@ -154,14 +146,10 @@ jobs:
           fi
           echo "SOURCE_DATE_EPOCH=$epoch" >> "$GITHUB_ENV"
 
-      - name: Build the unsigned release APK with signed data files
-        env:
-          NJ_DATA_SIGNING_KEY: ${{ secrets.NJ_DATA_SIGNING_KEY }}
-        run: ./gradlew :app:assembleRelease -Pnightjar.requireDataSigning=true --no-build-cache --console=plain --stacktrace
+      - name: Build the unsigned release APK
+        run: ./gradlew :app:assembleRelease --no-build-cache --console=plain --stacktrace
 
       - name: Check that no stub class is in the APK
-        env:
-          NJ_DATA_SIGNING_KEY: ${{ secrets.NJ_DATA_SIGNING_KEY }}
         run: ./gradlew :app:checkNoStubsInApk --no-build-cache --console=plain --stacktrace
 
       - name: Check the APK is unsigned and matches the tag
@@ -191,8 +179,6 @@ jobs:
           fi
 
       - name: Check the build is reproducible
-        env:
-          NJ_DATA_SIGNING_KEY: ${{ secrets.NJ_DATA_SIGNING_KEY }}
         run: |
           set -euo pipefail
           # Builds the unsigned release APK twice in separate folders and compares them.
@@ -228,14 +214,11 @@ jobs:
           fi
           cp -- "${zips[0]}" "$RUNNER_TEMP/release-assets/nightjar-mast-boot-module.zip"
 
-      - name: Verify the data signatures and collect the release files
+      - name: Collect the release files
         run: |
           set -euo pipefail
           assets="$RUNNER_TEMP/release-assets"
           mkdir -p "$assets"
-          python3 fastlane/release/release_assets.py verify-data "$UNSIGNED_APK" \
-            --public-key "$DATA_PUBLIC_KEY" --out-dir "$assets" --epoch "$SOURCE_DATE_EPOCH" \
-            --exempt-file fastlane/release/unsigned-assets.txt
           cp -- "$UNSIGNED_APK" "$assets/"
           python3 fastlane/release/release_assets.py sums "$assets"
           (cd "$assets" && sha256sum --check --strict SHA256SUMS)
@@ -246,19 +229,12 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          fingerprint="$(tr -d '\r\n' < "$RUNNER_TEMP/release-assets/data-signing-key.fingerprint")"
-          if [ -z "$fingerprint" ]; then
-            echo "::error::The key fingerprint file is incomplete."
-            exit 1
-          fi
           cat > "$RUNNER_TEMP/release-notes.md" <<EOF
           This is a draft. The APK in this release is not signed. The maintainer signs it offline.
 
           Tag: $TAG
           Commit: $GITHUB_SHA
           Build time (SOURCE_DATE_EPOCH): $SOURCE_DATE_EPOCH
-
-          Data signing key SHA-256 fingerprint: $fingerprint
 
           To check the files, run: sha256sum --check SHA256SUMS
           EOF

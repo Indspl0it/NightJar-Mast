@@ -73,7 +73,7 @@ internal object Profiles {
     /** The folder of the bundled chipset files. */
     const val CHIPSETS_DIR: String = "profiles/src/main/assets/chipsets"
 
-    /** The bundled chipset families, read with the production loader (no signature check on plain files). */
+    /** The bundled chipset families, read with the production loader. */
     fun chipsets(): ChipsetCatalog {
         val folder = RepoFiles.find(CHIPSETS_DIR)
         val source = object : ProfileAssetSource {
@@ -84,7 +84,7 @@ internal object Profiles {
                 return if (file.length() > maxBytes) AssetRead.TooLarge else AssetRead.Bytes(file.readBytes())
             }
         }
-        val load = ChipsetCatalog.load(source, verifier = null, requireSignature = false)
+        val load = ChipsetCatalog.load(source)
         check(load.rejected.isEmpty()) { "A bundled chipset file is not valid: ${load.rejected}" }
         return ChipsetCatalog.of(load.chipsets)
     }

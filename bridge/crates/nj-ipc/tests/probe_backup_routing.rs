@@ -46,7 +46,6 @@ fn hello() -> Frame {
 fn configure() -> Frame {
     wrap(frame::Body::Configure(Configure {
         profile_bytes: vec![1],
-        profile_sig: vec![0; 64],
         app_uid: PEER_UID,
         cert_pin: PIN.to_vec(),
         ..Configure::default()

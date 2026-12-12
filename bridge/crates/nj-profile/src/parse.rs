@@ -1,10 +1,10 @@
-//! Parses signed profile bytes into the values the bridge uses.
+//! Parses profile bytes into the values the bridge uses.
 //!
-//! Call [`parse_verified`] only after the signature check passed. The input is then trusted to
-//! come from the data signing key, but the parser still treats it as untrusted: it never panics
-//! and it bounds every list.
+//! The bridge calls [`parse_verified`] for the profile that the app sends in `Configure` and for
+//! the stored copy at boot. The parser treats its input as untrusted: it never panics and it
+//! bounds every list.
 //!
-//! The signed bytes are one of two JSON forms:
+//! The profile bytes are one of two JSON forms:
 //!
 //! * A device profile: an object whose `profile` member is the profile id string.
 //! * A profile bundle: an object whose `profile` member is the device profile object and whose
@@ -36,8 +36,13 @@ pub const F3_MAP_SCHEMA_VERSION: u32 = 1;
 /// The most F3 map rules the bridge accepts.
 pub const MAX_F3_RULES: usize = 1024;
 
-/// Parses profile bytes whose signature was checked. Never fails: every problem gives the
-/// generic profile with writes disabled and a problem list.
+/// The largest profile the bridge accepts, in bytes. A device profile with its F3 map fits with
+/// a wide margin. The check runs before the parse, so a huge message costs nothing.
+pub const MAX_PROFILE_BYTES: usize = 1024 * 1024;
+
+/// Parses profile bytes that came from the app. Never fails: every problem gives the generic
+/// profile with writes disabled and a problem list. The name is historic: it does not check a
+/// signature.
 pub fn parse_verified(bytes: &[u8]) -> ActiveProfile {
     let source_sha256: [u8; 32] = Sha256::digest(bytes).into();
     let mut problems = Problems::default();

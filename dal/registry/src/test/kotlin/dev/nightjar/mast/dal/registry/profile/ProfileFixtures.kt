@@ -6,12 +6,8 @@ import dev.nightjar.mast.dal.registry.lint.JsonParser
 import dev.nightjar.mast.dal.registry.lint.ProfileLinter
 import java.io.File
 import java.io.IOException
-import java.security.KeyPair
-import java.security.KeyPairGenerator
-import java.security.Signature
-import java.util.Base64
 
-/** Profile JSON, signing keys and in-memory sources for the profile tests. Synthetic data only. */
+/** Profile JSON and in-memory sources for the profile tests. Synthetic data only. */
 internal object ProfileFixtures {
 
     const val DEFAULT_NV: String = """[
@@ -140,22 +136,6 @@ internal object ProfileFixtures {
     fun schema(): JsonObject = JsonParser().parse(schemaFile().readBytes()) as JsonObject
 }
 
-/** An Ed25519 key pair made for one test, and the public key file text the loader reads. */
-internal class TestSigner {
-    private val keyPair: KeyPair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair()
-
-    /** Base64 SubjectPublicKeyInfo, as the build writes it. */
-    val publicKeyText: String = Base64.getEncoder().encodeToString(keyPair.public.encoded)
-
-    val verifier: DataSignatureVerifier = checkNotNull(Ed25519DataVerifier.fromPublicKeyText(publicKeyText))
-
-    fun sign(data: ByteArray): ByteArray = Signature.getInstance("Ed25519").run {
-        initSign(keyPair.private)
-        update(data)
-        sign()
-    }
-}
-
 /** An in-memory [ProfileAssetSource]. */
 internal class FakeAssetSource : ProfileAssetSource {
     val files: MutableMap<String, ByteArray> = LinkedHashMap()
@@ -166,17 +146,14 @@ internal class FakeAssetSource : ProfileAssetSource {
     /** When set, [list] returns these names for `devices` instead of the names in [files]. */
     var devicesListing: List<String>? = null
 
-    /** Adds the fixture F3 map `f3maps/test-modem-1.0.json` (or [bytes]) and, when [signer] is set, its signature. */
-    fun addMap(signer: TestSigner?, bytes: ByteArray = ProfileFixtures.mapJson().toByteArray()) {
-        val name = "f3maps/${ProfileFixtures.MAP_ID}.json"
-        files[name] = bytes
-        if (signer != null) files["$name.sig"] = signer.sign(bytes)
+    /** Adds the fixture F3 map `f3maps/test-modem-1.0.json` (or [bytes]). */
+    fun addMap(bytes: ByteArray = ProfileFixtures.mapJson().toByteArray()) {
+        files["f3maps/${ProfileFixtures.MAP_ID}.json"] = bytes
     }
 
-    /** Adds `devices/<name>` and, when [signer] is set, its signature file. */
-    fun addProfile(name: String, bytes: ByteArray, signer: TestSigner?) {
+    /** Adds `devices/<name>`. */
+    fun addProfile(name: String, bytes: ByteArray) {
         files["devices/$name"] = bytes
-        if (signer != null) files["devices/$name.sig"] = signer.sign(bytes)
     }
 
     override fun list(dir: String): List<String> = devicesListing?.takeIf { dir == "devices" } ?: files.keys

@@ -27,8 +27,8 @@ import org.junit.Assume.assumeTrue
  *   -e nightjar.labDevice true \
  *   -e nightjarLabFingerprint <the recorded fingerprint of the lab device> \
  *   -e scratchEfsPath /nightjar_lab/scratch.bin \
- *   -e profileB64 <signed lab profile, base64> -e profileSigB64 <signature, base64> \
- *   -e certPinHex <SHA-256 of the signing certificate> \
+ *   -e profileB64 <lab profile, base64> \
+ *   -e certPinHex <SHA-256 of the app signing certificate> \
  *   dev.nightjar.mast.quality.tests/androidx.test.runner.AndroidJUnitRunner
  * ```
  */
@@ -36,7 +36,6 @@ internal class LabSetup private constructor(
     val scratchEfsPath: String,
     val offListEfsPath: String,
     val profileBytes: ByteArray,
-    val profileSig: ByteArray,
     val qdbSha256: ByteArray,
     val certPin: ByteArray,
     val researchActionId: String,
@@ -47,7 +46,6 @@ internal class LabSetup private constructor(
         const val ARG_SCRATCH_PATH: String = "scratchEfsPath"
         const val ARG_OFF_LIST_PATH: String = "offListEfsPath"
         const val ARG_PROFILE: String = "profileB64"
-        const val ARG_PROFILE_SIG: String = "profileSigB64"
         const val ARG_QDB_SHA256: String = "qdbSha256Hex"
         const val ARG_CERT_PIN: String = "certPinHex"
         const val ARG_RESEARCH_ACTION: String = "researchActionId"
@@ -87,7 +85,6 @@ internal class LabSetup private constructor(
                 scratchEfsPath = scratch,
                 offListEfsPath = offList,
                 profileBytes = base64(args, ARG_PROFILE),
-                profileSig = base64(args, ARG_PROFILE_SIG),
                 qdbSha256 = args.getString(ARG_QDB_SHA256)?.let { hex(it, ARG_QDB_SHA256, SHA256_BYTES) }
                     ?: ByteArray(0),
                 certPin = hex(required(args, ARG_CERT_PIN), ARG_CERT_PIN, SHA256_BYTES),

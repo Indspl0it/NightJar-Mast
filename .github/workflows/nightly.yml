@@ -302,13 +302,12 @@ jobs:
           LAB_SCRATCH_EFS_PATH: ${{ secrets.NIGHTJAR_LAB_SCRATCH_EFS_PATH }}
           LAB_OFF_LIST_EFS_PATH: ${{ secrets.NIGHTJAR_LAB_OFF_LIST_EFS_PATH }}
           LAB_PROFILE_B64: ${{ secrets.NIGHTJAR_LAB_PROFILE_B64 }}
-          LAB_PROFILE_SIG_B64: ${{ secrets.NIGHTJAR_LAB_PROFILE_SIG_B64 }}
           LAB_QDB_SHA256_HEX: ${{ secrets.NIGHTJAR_LAB_QDB_SHA256_HEX }}
           LAB_CERT_PIN_HEX: ${{ secrets.NIGHTJAR_LAB_CERT_PIN_HEX }}
         run: |
           set -euo pipefail
           missing=0
-          for name in LAB_FINGERPRINT LAB_SCRATCH_EFS_PATH LAB_OFF_LIST_EFS_PATH LAB_PROFILE_B64             LAB_PROFILE_SIG_B64 LAB_QDB_SHA256_HEX LAB_CERT_PIN_HEX; do
+          for name in LAB_FINGERPRINT LAB_SCRATCH_EFS_PATH LAB_OFF_LIST_EFS_PATH LAB_PROFILE_B64             LAB_QDB_SHA256_HEX LAB_CERT_PIN_HEX; do
             if [ -z "${!name:-}" ]; then
               echo "::error::secret NIGHTJAR_$name is not set"
               missing=1
@@ -316,7 +315,7 @@ jobs:
           done
           [ "$missing" -eq 0 ] || exit 1
           arg=-Pandroid.testInstrumentationRunnerArguments
-          ./gradlew :quality:tests:connectedCheck --stacktrace             "$arg.nightjar.labDevice=true"             "$arg.nightjarLabFingerprint=$LAB_FINGERPRINT"             "$arg.scratchEfsPath=$LAB_SCRATCH_EFS_PATH"             "$arg.offListEfsPath=$LAB_OFF_LIST_EFS_PATH"             "$arg.profileB64=$LAB_PROFILE_B64"             "$arg.profileSigB64=$LAB_PROFILE_SIG_B64"             "$arg.qdbSha256Hex=$LAB_QDB_SHA256_HEX"             "$arg.certPinHex=$LAB_CERT_PIN_HEX"
+          ./gradlew :quality:tests:connectedCheck --stacktrace             "$arg.nightjar.labDevice=true"             "$arg.nightjarLabFingerprint=$LAB_FINGERPRINT"             "$arg.scratchEfsPath=$LAB_SCRATCH_EFS_PATH"             "$arg.offListEfsPath=$LAB_OFF_LIST_EFS_PATH"             "$arg.profileB64=$LAB_PROFILE_B64"             "$arg.qdbSha256Hex=$LAB_QDB_SHA256_HEX"             "$arg.certPinHex=$LAB_CERT_PIN_HEX"
 
       # Runs also when the suites failed, so the report names each problem.
       - name: Check that the nightly suites ran green

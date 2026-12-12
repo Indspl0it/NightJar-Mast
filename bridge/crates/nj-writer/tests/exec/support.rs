@@ -47,7 +47,7 @@ fn nv(path: &str, encoding: &str, max: u32) -> Value {
     })
 }
 
-/// A synthetic signed profile with writes enabled.
+/// A synthetic profile with writes enabled.
 pub fn profile() -> Result<ActiveProfile, serde_json::Error> {
     let json = json!({
         "schemaVersion": 1,

@@ -20,7 +20,6 @@ internal fun testConfig(maskSet: MaskSet = MaskSet.MASK_SET_STANDARD): BridgeSes
     appVersion = "1.0-test",
     identifierSalt = ByteArray(32) { it.toByte() },
     profileBytes = byteArrayOf(1, 2, 3, 4),
-    profileSig = ByteArray(64) { 7 },
     qdbSha256 = ByteArray(32) { 3 },
     qdbs = emptyList(),
     appUid = 10_123,

@@ -34,7 +34,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The probe side of a system update, on the real registry code and the real signed profiles of the
+ * The probe side of a system update, on the real registry code and the real bundled profiles of the
  * installed app:
  * - a new build fingerprint or modem build ID makes the probe run again; an unchanged build does
  *   not, and a value that can no longer be read counts as changed,
@@ -134,7 +134,7 @@ class OtaProbeTest {
     }
 
     private fun registry(): DeviceProfileRegistry =
-        DeviceProfileRegistry(DeviceProfileLoader.withBundledKey(apk, ProfileLinter()), ProfileLinter(), NoOverride)
+        DeviceProfileRegistry(DeviceProfileLoader(apk, ProfileLinter()), ProfileLinter(), NoOverride)
 
     private fun matchedProfile(): DeviceProfile =
         registry().select(DeviceIdentity(MANUFACTURER, MODEL, MATCHING_FINGERPRINT), researchMode = false)

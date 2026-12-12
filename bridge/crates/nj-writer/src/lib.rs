@@ -2,7 +2,7 @@
 //!
 //! Every modem, framework, firewall, overlay or property mutation passes one gate
 //! ([`gate::check`]) before it runs. The gate checks the compiled-in ban table ([`bans`]),
-//! the journal transaction, the signed profile's allow-list and the backup.
+//! the journal transaction, the profile's allow-list and the backup.
 //! Every mutation that runs is recorded in the durable mutation log ([`log`]) before and after
 //! it runs, so restore-all can undo it. A research write is the exception: it is not recorded, and
 //! a research QMI message is sent by [`research_qmi`].

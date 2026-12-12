@@ -2,17 +2,15 @@
 //!
 //! Layout, inside `<state_dir>/profile/` (mode `0700` on Unix, files `0600`):
 //!
-//! * `active.json`: the signed profile bytes, exactly as received.
-//! * `active.json.sig`: the 64-byte Ed25519 signature of `active.json`.
+//! * `active.json`: the profile bytes, exactly as received.
 //! * `app.json`: the app UID, the app certificate pin and the SHA-256 of `active.json`.
 //!
-//! A save writes all three files to temporary names, syncs them, renames each one over its final
+//! A save writes both files to temporary names, syncs them, renames each one over its final
 //! name and then syncs the directory. Each rename is atomic, so after a process kill or a power
-//! loss each file is either the old or the new version, never a mix of both. The three files can
+//! loss each file is either the old or the new version, never a mix of both. The two files can
 //! still come from different saves when the power fails between two renames. The load step finds
-//! that case: the signature does not match `active.json`, or the digest in `app.json` does not
-//! match it. The bridge then uses no stored profile, with writes disabled, until the app sends
-//! `Configure` again.
+//! that case: the digest in `app.json` does not match `active.json`. The bridge then uses no
+//! stored profile, with writes disabled, until the app sends `Configure` again.
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
@@ -22,15 +20,14 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::error::ProfileError;
-use crate::parse::{parse_hex, to_hex};
-use crate::verify::{MAX_PROFILE_BYTES, SIGNATURE_LEN};
+use crate::parse::{MAX_PROFILE_BYTES, parse_hex, to_hex};
 
 /// The directory name inside the bridge state directory.
 pub const PROFILE_DIR: &str = "profile";
-/// The signed profile file.
+/// The profile file.
 pub const ACTIVE_FILE: &str = "active.json";
-/// The signature file.
-pub const SIGNATURE_FILE: &str = "active.json.sig";
+/// A file that older bridge versions wrote next to the profile. A save removes it.
+const LEGACY_SIGNATURE_FILE: &str = "active.json.sig";
 /// The app binding file.
 pub const APP_FILE: &str = "app.json";
 
@@ -49,10 +46,8 @@ pub struct AppBinding {
 /// The cache files, read back.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct StoredProfile {
-    /// The signed profile bytes.
+    /// The profile bytes.
     pub profile: Vec<u8>,
-    /// The signature bytes.
-    pub signature: Vec<u8>,
     /// The app that sent the profile.
     pub app: AppBinding,
 }
@@ -85,14 +80,9 @@ impl ProfileStore {
         &self.dir
     }
 
-    /// Stores a verified profile with its signature and app binding. See the module comment
-    /// for what survives a crash. The caller checks the signature first. This function does not.
-    pub fn save(
-        &self,
-        profile: &[u8],
-        signature: &[u8],
-        app: &AppBinding,
-    ) -> Result<(), ProfileError> {
+    /// Stores a checked profile with its app binding. See the module comment for what survives a
+    /// crash. The caller checks the profile first. This function does not.
+    pub fn save(&self, profile: &[u8], app: &AppBinding) -> Result<(), ProfileError> {
         make_private_dir(&self.dir)
             .map_err(|e| ProfileError::io("create the profile directory", e))?;
         let digest: [u8; 32] = Sha256::digest(profile).into();
@@ -103,11 +93,7 @@ impl ProfileStore {
         })
         .map_err(|e| ProfileError::io("encode app.json", io::Error::other(e)))?;
 
-        let files: [(&str, &[u8]); 3] = [
-            (SIGNATURE_FILE, signature),
-            (ACTIVE_FILE, profile),
-            (APP_FILE, &app_json),
-        ];
+        let files: [(&str, &[u8]); 2] = [(ACTIVE_FILE, profile), (APP_FILE, &app_json)];
         // All temporary files first, so that no rename starts before every file is on disk.
         for (name, bytes) in files {
             write_synced(&self.temp_path(name), bytes)
@@ -117,14 +103,16 @@ impl ProfileStore {
             fs::rename(self.temp_path(name), self.dir.join(name))
                 .map_err(|e| ProfileError::io("rename a profile file into place", e))?;
         }
+        // A file of an older bridge version. It is never read, so a failed removal is harmless.
+        let _ = fs::remove_file(self.dir.join(LEGACY_SIGNATURE_FILE));
         sync_dir(&self.dir).map_err(|e| ProfileError::io("sync the profile directory", e))
     }
 
     /// Reads the cache. `Ok(None)` when no profile was ever stored (`active.json` is absent).
     /// Removes temporary files that a crash during a save left behind.
     ///
-    /// The result is not verified. The caller checks the signature, and this function checks
-    /// that `app.json` names the SHA-256 of `active.json`.
+    /// This function checks that `app.json` names the SHA-256 of `active.json`. The caller parses
+    /// the profile.
     pub fn load(&self) -> Result<Option<StoredProfile>, ProfileError> {
         self.remove_temp_files();
         let profile = match read_bounded(&self.dir.join(ACTIVE_FILE), MAX_PROFILE_BYTES) {
@@ -132,8 +120,6 @@ impl ProfileStore {
             Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
             Err(e) => return Err(read_error(e)),
         };
-        let signature =
-            read_bounded(&self.dir.join(SIGNATURE_FILE), SIGNATURE_LEN).map_err(read_error)?;
         let app_bytes =
             read_bounded(&self.dir.join(APP_FILE), MAX_APP_FILE_BYTES).map_err(read_error)?;
         let app_file: AppFile =
@@ -155,7 +141,6 @@ impl ProfileStore {
         }
         Ok(Some(StoredProfile {
             profile,
-            signature,
             app: AppBinding {
                 app_uid: app_file.app_uid,
                 cert_pin,
@@ -170,7 +155,7 @@ impl ProfileStore {
     /// Removes the fixed temporary file names. Errors are ignored: a left-over temporary file
     /// is overwritten by the next save and never read.
     fn remove_temp_files(&self) {
-        for name in [SIGNATURE_FILE, ACTIVE_FILE, APP_FILE] {
+        for name in [ACTIVE_FILE, APP_FILE] {
             let _ = fs::remove_file(self.temp_path(name));
         }
     }

@@ -80,15 +80,15 @@ object BridgeWiringModule {
 
     @Provides
     @Singleton
-    fun signedProfileSource(@ApplicationContext context: Context): SignedProfileSource {
-        val bundled = BundledSignedProfileSource(AndroidAssetProfileSource(context.assets))
+    fun bundledProfileSource(@ApplicationContext context: Context): BundledProfileSource {
+        val bundled = AssetBundledProfileSource(AndroidAssetProfileSource(context.assets))
         // An asset read can throw a checked exception. Log it and report "no profile", so the
         // bridge client shows why the session is not ready.
-        return SignedProfileSource {
+        return BundledProfileSource {
             try {
                 bundled.current()
             } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                NjLog.w(TAG, "The signed device profile cannot be read.", e)
+                NjLog.w(TAG, "The bundled device profile cannot be read.", e)
                 null
             }
         }
@@ -98,7 +98,7 @@ object BridgeWiringModule {
     @Singleton
     fun bridgeSessionConfigSource(
         @ApplicationContext context: Context,
-        profiles: SignedProfileSource,
+        profiles: BundledProfileSource,
         salt: Optional<SaltProvider>,
         maskSet: Optional<BridgeMaskSetSource>,
     ): BridgeSessionConfigSource {

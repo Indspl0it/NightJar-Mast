@@ -43,7 +43,7 @@ object HookProviderModule {
         @ApplicationContext context: Context,
         provider: HookObservationProvider,
     ): KeyLogTranslatingProvider = KeyLogTranslatingProvider(provider) {
-        val loader = DeviceProfileLoader.withBundledKey(AndroidAssetProfileSource(context.assets), ProfileLinter())
+        val loader = DeviceProfileLoader(AndroidAssetProfileSource(context.assets), ProfileLinter())
         val profile = ProfileMatcher.match(runningDevice(), loader.load().accepted)?.profile
         KeyLogEventTranslator(KeyLogTranslatingProvider.keyLogTypesOf(profile?.oemExtension, profile?.oem))
     }

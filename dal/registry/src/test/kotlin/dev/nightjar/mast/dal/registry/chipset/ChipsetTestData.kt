@@ -15,7 +15,7 @@ object ChipsetTestData {
 
     /** A catalog of the bundled chipset files. Fails the test when one of them is not valid. */
     fun bundled(): ChipsetCatalog {
-        val load = ChipsetCatalog.load(directorySource(assetsDir), verifier = null, requireSignature = false)
+        val load = ChipsetCatalog.load(directorySource(assetsDir))
         check(load.rejected.isEmpty()) { "A bundled chipset file is not valid: ${load.rejected}" }
         return ChipsetCatalog.of(load.chipsets)
     }

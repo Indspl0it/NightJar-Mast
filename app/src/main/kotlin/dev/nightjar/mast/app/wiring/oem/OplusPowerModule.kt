@@ -30,7 +30,7 @@ object OplusPowerModule {
     @IntoSet
     fun oplusFreezerStep(@ApplicationContext context: Context): BackgroundExemptionStep =
         ProfileBackgroundExemptionStep {
-            val loader = DeviceProfileLoader.withBundledKey(AndroidAssetProfileSource(context.assets), ProfileLinter())
+            val loader = DeviceProfileLoader(AndroidAssetProfileSource(context.assets), ProfileLinter())
             val profile = ProfileMatcher.match(runningDevice(), loader.load().accepted)?.profile
             exemptionOf(profile?.oemExtension, profile?.oem)
         }

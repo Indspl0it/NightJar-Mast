@@ -14,12 +14,13 @@ pub enum Origin {
     /// No profile was ever configured, or the stored one could not be used. Writes are
     /// disabled.
     NoProfile,
-    /// A correctly signed profile that passed every check.
+    /// A profile from the app that passed every check. The name is historic: no signature is
+    /// involved.
     Signed,
-    /// A correctly signed profile that missed a required field or had a bad value. The bridge
+    /// A profile from the app that missed a required field or had a bad value. The bridge
     /// uses the generic profile with writes disabled.
     Fallback,
-    /// An unsigned profile that the user imported in research mode and that passed
+    /// A profile that the user imported in research mode and that passed
     /// `research::check_research_import`. Writes are always disabled. `Configure` never gives
     /// this origin.
     ResearchImport,
@@ -32,7 +33,7 @@ pub struct ActiveProfile {
     pub profile: Profile,
     /// Why this profile is used.
     pub origin: Origin,
-    /// SHA-256 of the signed bytes, or `None` for [`Origin::NoProfile`].
+    /// SHA-256 of the profile bytes, or `None` for [`Origin::NoProfile`].
     pub source_sha256: Option<[u8; 32]>,
     /// Problems found while parsing, for the bridge log and Health. Field names only, never
     /// field values. At most [`MAX_PROBLEMS`] entries.
@@ -53,7 +54,7 @@ impl ActiveProfile {
         }
     }
 
-    /// True only for a correctly signed profile that passed every check. The guarded writer
+    /// True only for a profile from the app that passed every check. The guarded writer
     /// refuses every write when this is false, whatever the allow-list says. Unknown never reads
     /// as allowed.
     pub fn writes_enabled(&self) -> bool {

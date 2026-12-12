@@ -569,7 +569,7 @@ pub(crate) mod tests {
     /// Allowed network types: LTE and NR.
     const LTE_NR_TYPES: u64 = 0x0008_1000;
 
-    /// A synthetic signed profile with writes enabled and one allow-listed test item.
+    /// A synthetic profile with writes enabled and one allow-listed test item.
     pub(crate) fn test_profile() -> ActiveProfile {
         let json = r#"{
             "schemaVersion": 1,

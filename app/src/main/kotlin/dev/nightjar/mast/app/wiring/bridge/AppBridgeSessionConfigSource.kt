@@ -53,11 +53,11 @@ fun interface BridgeConfigLog {
  * The session values of the bridge client, put together from their sources on each connection.
  *
  * It returns null, and the client does not connect and tries again later, while any part is not
- * ready: no signed profile matches this phone, no salt provider is bound or it fails, the signing
+ * ready: no bundled profile matches this phone, no salt provider is bound or it fails, the signing
  * certificate cannot be read, or the bridge would refuse the values ([BridgeSessionConfig.problem]).
  * The salt is read on [ioDispatcher], because the first read can wait for the Keystore.
  *
- * @param profiles the signed profile of this phone.
+ * @param profiles the bundled profile of this phone.
  * @param salt the per-install identifier salt, or null when no provider is bound.
  * @param identity reads the app values.
  * @param maskSet the mask set of the current mode.
@@ -65,7 +65,7 @@ fun interface BridgeConfigLog {
  * @param log receives each reason for a null result.
  */
 class AppBridgeSessionConfigSource(
-    private val profiles: SignedProfileSource,
+    private val profiles: BundledProfileSource,
     private val salt: SaltProvider?,
     private val identity: () -> AppIdentity,
     private val maskSet: BridgeMaskSetSource,
@@ -107,7 +107,6 @@ class AppBridgeSessionConfigSource(
             appVersion = app.appVersion,
             identifierSalt = saltBytes,
             profileBytes = profile.bytes,
-            profileSig = profile.signature,
             qdbSha256 = profile.mainQdbSha256,
             qdbs = profile.qdbs,
             appUid = app.appUid,
@@ -128,8 +127,8 @@ class AppBridgeSessionConfigSource(
     }
 
     companion object {
-        /** No signed profile matches this phone. */
-        const val REASON_NO_PROFILE: String = "config_no_signed_profile"
+        /** No bundled profile matches this phone. */
+        const val REASON_NO_PROFILE: String = "config_no_profile"
 
         /** No salt provider is bound. */
         const val REASON_NO_SALT: String = "config_no_salt_provider"

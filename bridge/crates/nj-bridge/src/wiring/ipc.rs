@@ -5,7 +5,7 @@
 //! 1. finds the app UID: the `NJ_APP_UID` environment variable that the launcher sets, or, when
 //!    it is absent, the UID of the app package in the system package list;
 //! 2. builds the peer check from the certificate pin that is compiled into this build;
-//! 3. loads the stored signed profile ([`PROFILE`] boot) before the app can connect;
+//! 3. loads the stored profile ([`PROFILE`] boot) before the app can connect;
 //! 4. opens the ring buffer in the bridge state directory;
 //! 5. starts the server on the abstract Unix socket [`SOCKET_NAME`].
 //!
@@ -13,8 +13,8 @@
 //! runs without an app endpoint, which the app sees as "bridge not reachable". A refused stored
 //! profile is not a failure: the generic profile with writes disabled stays active.
 //!
-//! `Configure` goes to the profile cache, which checks the Ed25519 signature with the
-//! compiled-in data key and the database digests against the signed profile. A refusal is
+//! `Configure` goes to the profile cache, which checks the profile size and the database digests
+//! against the profile. A refusal is
 //! answered with a `CommandResult` (id 0): `STATUS_REFUSED` for a message the app can fix,
 //! `STATUS_ERROR` for a failure inside the bridge.
 //!
@@ -315,8 +315,7 @@ fn research_expires_in() -> Option<std::time::Duration> {
     RESEARCH.expires_in()
 }
 
-/// The trimmed text of the small root-written file at `path` (the pin file or the data key
-/// file), or `None` when it is absent, empty, too long or not text.
+/// The trimmed text of the small root-written file at `path` (the pin file), or `None` when it is absent, empty, too long or not text.
 pub(crate) fn read_pin_file(path: &Path) -> Option<String> {
     use std::io::Read;
     let file = std::fs::File::open(path).ok()?;
@@ -1157,8 +1156,8 @@ impl RequestHandler for BridgeHandler {
     }
 
     fn configure(&mut self, request: &Configure) -> Result<(), ConfigureRefusal> {
-        // The profile cache checks the Ed25519 signature with the compiled-in data key and
-        // requires every database digest of the message to be in the signed profile.
+        // The profile cache checks the profile size and requires every database digest of the
+        // message to be in the profile.
         match self.profile.configure(request) {
             Ok(ConfigureOutcome::Applied(_)) => {
                 log::info!("ipc: new profile applied");
@@ -1451,8 +1450,8 @@ fn log_problem(code: &str) -> restore_report::Item {
 
 /// Maps a profile refusal to the `CommandResult` status and code that answer `Configure`.
 ///
-/// A message the app can fix (bad signature, wrong digest, bad field) is `STATUS_REFUSED`. A
-/// failure inside the bridge (cache not loaded, storage error, damaged store, unusable key) is
+/// A message the app can fix (empty or large profile, wrong digest, bad field) is `STATUS_REFUSED`.
+/// A failure inside the bridge (cache not loaded, storage error, damaged store) is
 /// `STATUS_ERROR`. Codes hold no identifiers and no profile content.
 fn configure_refusal(err: &ServiceError) -> ConfigureRefusal {
     let refused = |error_code| ConfigureRefusal {
@@ -1468,15 +1467,11 @@ fn configure_refusal(err: &ServiceError) -> ConfigureRefusal {
         ServiceError::Profile(profile) => match profile {
             ProfileError::EmptyProfile => refused("profile_empty"),
             ProfileError::ProfileTooLarge { .. } => refused("profile_too_large"),
-            ProfileError::Unsigned => refused("profile_unsigned"),
-            ProfileError::SignatureLength { .. } => refused("profile_signature_length"),
-            ProfileError::BadSignature => refused("profile_signature_invalid"),
             ProfileError::BadAppUid { .. } => refused("app_uid_invalid"),
             ProfileError::CertPinLength { .. } => refused("cert_pin_length"),
             ProfileError::CertPinUnset => refused("cert_pin_unset"),
             ProfileError::BadQdbDigest { .. } => refused("qdb_digest_invalid"),
             ProfileError::QdbNotInProfile { .. } => refused("qdb_not_in_profile"),
-            ProfileError::BadPublicKey => failed("profile_key_invalid"),
             ProfileError::Io { .. } => failed("profile_store_failed"),
             ProfileError::BadStore { .. } => failed("profile_store_damaged"),
         },
@@ -2789,11 +2784,10 @@ mod tests {
         assert!(auth_config(10_123, Some("abcd")).is_err());
     }
 
-    /// A message whose signature is not valid for the data key.
-    fn forged() -> Configure {
+    /// A message with a profile that has no usable fields.
+    fn message() -> Configure {
         Configure {
             profile_bytes: b"{\"profile\":\"x\"}".to_vec(),
-            profile_sig: vec![0; 64],
             app_uid: 10_123,
             cert_pin: vec![0xAB; 32],
             ..Configure::default()
@@ -2803,7 +2797,7 @@ mod tests {
     #[test]
     fn configure_before_the_boot_load_is_a_bridge_error() -> TestResult {
         let dir = temp_dir("configure-unbooted")?;
-        let refusal = handler(&dir).configure(&forged());
+        let refusal = handler(&dir).configure(&message());
         assert_eq!(
             refusal,
             Err(ConfigureRefusal {
@@ -2815,22 +2809,24 @@ mod tests {
     }
 
     #[test]
-    fn configure_with_a_bad_signature_is_refused_and_nothing_changes() -> TestResult {
-        let dir = temp_dir("configure-forged")?;
+    fn configure_with_a_bad_message_is_refused_and_nothing_changes() -> TestResult {
+        let dir = temp_dir("configure-refused")?;
         let mut handler = handler(&dir);
         assert_eq!(handler.profile.boot(&dir), BootOutcome::NothingStored);
+        let mut empty = message();
+        empty.profile_bytes.clear();
         assert_eq!(
-            handler.configure(&forged()),
+            handler.configure(&empty),
             Err(ConfigureRefusal {
                 status: command_result::Status::Refused,
-                error_code: "profile_signature_invalid",
+                error_code: "profile_empty",
             })
         );
-        let mut unsigned = forged();
-        unsigned.profile_sig.clear();
+        let mut bad_uid = message();
+        bad_uid.app_uid = 1_000;
         assert_eq!(
-            handler.configure(&unsigned).map_err(|r| r.error_code),
-            Err("profile_unsigned")
+            handler.configure(&bad_uid).map_err(|r| r.error_code),
+            Err("app_uid_invalid")
         );
         assert_eq!(handler.profile.app(), None);
         assert!(!handler.profile.active().writes_enabled());
@@ -2841,7 +2837,6 @@ mod tests {
     fn bridge_side_profile_failures_are_errors_not_refusals() {
         let storage = [
             ServiceError::NotBooted,
-            ServiceError::Profile(ProfileError::BadPublicKey),
             ServiceError::Profile(ProfileError::io(
                 "profile write",
                 std::io::Error::from(std::io::ErrorKind::Other),
@@ -2858,9 +2853,6 @@ mod tests {
         let message = [
             ProfileError::EmptyProfile,
             ProfileError::ProfileTooLarge { len: 2, limit: 1 },
-            ProfileError::Unsigned,
-            ProfileError::SignatureLength { len: 63 },
-            ProfileError::BadSignature,
             ProfileError::BadAppUid { uid: 0 },
             ProfileError::CertPinLength { len: 31 },
             ProfileError::CertPinUnset,

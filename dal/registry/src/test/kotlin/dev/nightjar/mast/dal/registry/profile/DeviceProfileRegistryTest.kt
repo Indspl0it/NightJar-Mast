@@ -11,17 +11,16 @@ import java.util.concurrent.TimeUnit
  */
 class DeviceProfileRegistryTest {
 
-    private val signer = TestSigner()
-    private val source = FakeAssetSource().also { it.addMap(signer) }
+    private val source = FakeAssetSource().also { it.addMap() }
     private val linting = TestLinting()
     private val store = FakeOverrideStore()
     private val phone = DeviceIdentity("TestMaker", "TM-1", "TestMaker/tm1/tm1:16/BUILD.001/1:user/release-keys")
 
     private fun registry(): DeviceProfileRegistry =
-        DeviceProfileRegistry(DeviceProfileLoader(source, signer.verifier, linting.linter), linting.linter, store)
+        DeviceProfileRegistry(DeviceProfileLoader(source, linting.linter), linting.linter, store)
 
-    private fun addSigned(id: String, json: String = ProfileFixtures.profileJson(id = id)) =
-        source.addProfile("$id.json", json.toByteArray(), signer)
+    private fun addProfile(id: String, json: String = ProfileFixtures.profileJson(id = id)) =
+        source.addProfile("$id.json", json.toByteArray())
 
     private fun otherModel(): String = ProfileFixtures.profileJson(id = "other-model", models = listOf("TM-2"))
 
@@ -33,9 +32,9 @@ class DeviceProfileRegistryTest {
 
     @Test
     fun theExactModelWithTheLongestPrefixIsSelected() {
-        addSigned("broad", ProfileFixtures.profileJson(id = "broad", prefixes = listOf("TestMaker/")))
-        addSigned("narrow", ProfileFixtures.profileJson(id = "narrow", prefixes = listOf("TestMaker/tm1/tm1:16/")))
-        addSigned("other-model", otherModel())
+        addProfile("broad", ProfileFixtures.profileJson(id = "broad", prefixes = listOf("TestMaker/")))
+        addProfile("narrow", ProfileFixtures.profileJson(id = "narrow", prefixes = listOf("TestMaker/tm1/tm1:16/")))
+        addProfile("other-model", otherModel())
         val selection = registry().select(phone, researchMode = false)
         assertThat(selection.profile?.profile?.profile).isEqualTo("narrow")
         assertThat(selection.origin).isEqualTo(ProfileSelection.Origin.MATCHED)
@@ -45,7 +44,7 @@ class DeviceProfileRegistryTest {
 
     @Test
     fun noMatchLeavesTheGenericFallbackToTheCaller() {
-        addSigned("other-model", otherModel())
+        addProfile("other-model", otherModel())
         val selection = registry().select(phone, researchMode = false)
         assertThat(selection.profile).isNull()
         assertThat(selection.origin).isEqualTo(ProfileSelection.Origin.NO_MATCH)
@@ -54,8 +53,8 @@ class DeviceProfileRegistryTest {
     @Test
     fun aBundledFileThatFailsTheLinterIsSkippedAndShownOnHealth() {
         // The failing file is the better match; it must be ignored as if absent.
-        addSigned("lint-fails", lintFailsJson(prefixes = listOf("TestMaker/tm1/tm1:16/")))
-        addSigned("fallback-match", ProfileFixtures.profileJson(id = "fallback-match", prefixes = listOf("TestMaker/")))
+        addProfile("lint-fails", lintFailsJson(prefixes = listOf("TestMaker/tm1/tm1:16/")))
+        addProfile("fallback-match", ProfileFixtures.profileJson(id = "fallback-match", prefixes = listOf("TestMaker/")))
         val selection = registry().select(phone, researchMode = false)
         assertThat(selection.profile?.profile?.profile).isEqualTo("fallback-match")
         assertThat(selection.problems.map { it.file }).containsExactly("devices/lint-fails.json")
@@ -63,7 +62,7 @@ class DeviceProfileRegistryTest {
 
     @Test
     fun aFailingOnlyMatchGivesTheGenericFallbackWithTheMessage() {
-        addSigned("lint-fails", lintFailsJson())
+        addProfile("lint-fails", lintFailsJson())
         val selection = registry().select(phone, researchMode = false)
         assertThat(selection.origin).isEqualTo(ProfileSelection.Origin.NO_MATCH)
         assertThat(selection.problems.single().message).contains(ProfileFixtures.MISSING_F3_MAP)
@@ -71,8 +70,8 @@ class DeviceProfileRegistryTest {
 
     @Test
     fun aBundledOverrideAppliesInResearchModeOnly() {
-        addSigned("test-phone")
-        addSigned("other-model", otherModel())
+        addProfile("test-phone")
+        addProfile("other-model", otherModel())
         val registry = registry()
 
         val refused = registry.overrideWithBundled("other-model", researchMode = false)
@@ -96,7 +95,7 @@ class DeviceProfileRegistryTest {
 
     @Test
     fun anOverrideToAnUnknownOrRejectedProfileIsRefused() {
-        addSigned("lint-fails", lintFailsJson())
+        addProfile("lint-fails", lintFailsJson())
         val registry = registry()
         val unknown = registry.overrideWithBundled("nothing-here", researchMode = true) as OverrideResult.Refused
         assertThat(unknown.problems.single().message).contains("No bundled profile")
@@ -107,7 +106,7 @@ class DeviceProfileRegistryTest {
 
     @Test
     fun anImportThatPassesIsSavedAndUsed() {
-        addSigned("test-phone")
+        addProfile("test-phone")
         val registry = registry()
         val bytes = ProfileFixtures.importJson(id = "my-import", models = listOf("TM-9")).toByteArray()
         val result = registry.overrideWithImport(bytes, researchMode = true)
@@ -143,7 +142,7 @@ class DeviceProfileRegistryTest {
 
     @Test
     fun anImportIsLintedTogetherWithTheBundledFiles() {
-        addSigned("test-phone")
+        addProfile("test-phone")
         val registry = registry()
 
         // Same id as the bundled profile.
@@ -162,7 +161,7 @@ class DeviceProfileRegistryTest {
 
     @Test
     fun anImportWithTheSameMatchBlockAsTheBundledProfileIsAccepted() {
-        addSigned("test-phone")
+        addProfile("test-phone")
         val registry = registry()
         // The import selects this phone exactly as the bundled profile does: it is an explicit override.
         val bytes = ProfileFixtures.importJson(id = "my-import").toByteArray()
@@ -181,7 +180,7 @@ class DeviceProfileRegistryTest {
 
     @Test
     fun anOverlappingImportIsStillRefusedForOtherLinterErrors() {
-        addSigned("test-phone")
+        addProfile("test-phone")
         val json = ProfileFixtures.importJson(id = "my-import", f3Map = ProfileFixtures.MISSING_F3_MAP)
         val result = registry().overrideWithImport(json.toByteArray(), researchMode = true) as OverrideResult.Refused
         assertThat(result.problems.map { it.pointer }).containsExactly("/qdb/f3_map")
@@ -190,9 +189,9 @@ class DeviceProfileRegistryTest {
 
     @Test
     fun aLinterCrashRejectsTheBundledFilesAndRefusesTheImport() {
-        addSigned("test-phone")
+        addProfile("test-phone")
         val crashing = TestLinting(crash = true)
-        val loader = DeviceProfileLoader(source, signer.verifier, crashing.linter)
+        val loader = DeviceProfileLoader(source, crashing.linter)
         val registry = DeviceProfileRegistry(loader, crashing.linter, store)
         val selection = registry.select(phone, researchMode = false)
         assertThat(selection.origin).isEqualTo(ProfileSelection.Origin.NO_MATCH)
@@ -225,7 +224,7 @@ class DeviceProfileRegistryTest {
 
     @Test
     fun aSavedImportThatAllowsModemWritesIsNotApplied() {
-        addSigned("test-phone")
+        addProfile("test-phone")
         store.saved = ProfileOverride.Imported(ProfileFixtures.profileBytes("my-import"))
         val selection = registry().select(phone, researchMode = true)
         assertThat(selection.origin).isEqualTo(ProfileSelection.Origin.MATCHED)
@@ -234,7 +233,7 @@ class DeviceProfileRegistryTest {
 
     @Test
     fun aSavedImportIsLintedAgainOnEveryRead() {
-        addSigned("test-phone")
+        addProfile("test-phone")
         // Valid alone, but no bundled F3 map has its id, so it cannot apply.
         val noMap = ProfileFixtures.importJson(id = "my-import", models = listOf("TM-9"))
             .replace("\"test-modem-1.0\"", "\"other-modem-2.0\"")
@@ -266,7 +265,7 @@ class DeviceProfileRegistryTest {
 
     @Test
     fun aDamagedSavedImportIsIgnoredAndReported() {
-        addSigned("test-phone")
+        addProfile("test-phone")
         store.saved = ProfileOverride.Imported("{ damaged".toByteArray())
         val selection = registry().select(phone, researchMode = true)
         assertThat(selection.profile?.profile?.profile).isEqualTo("test-phone")
@@ -277,7 +276,7 @@ class DeviceProfileRegistryTest {
 
     @Test
     fun aSavedBundledOverrideThatIsNoLongerAvailableIsReported() {
-        addSigned("test-phone")
+        addProfile("test-phone")
         store.saved = ProfileOverride.Bundled("removed-profile")
         val selection = registry().select(phone, researchMode = true)
         assertThat(selection.origin).isEqualTo(ProfileSelection.Origin.MATCHED)
@@ -286,7 +285,7 @@ class DeviceProfileRegistryTest {
 
     @Test
     fun storeFailuresNeverCrashTheSelection() {
-        addSigned("test-phone")
+        addProfile("test-phone")
         val registry = registry()
         store.failLoad = true
         val selection = registry.select(phone, researchMode = true)
@@ -303,8 +302,8 @@ class DeviceProfileRegistryTest {
 
     @Test
     fun clearingTheOverrideRestoresTheAutomaticMatch() {
-        addSigned("test-phone")
-        addSigned("other-model", otherModel())
+        addProfile("test-phone")
+        addProfile("other-model", otherModel())
         val registry = registry()
         registry.overrideWithBundled("other-model", researchMode = true)
         assertThat(registry.clearOverride()).isTrue()
@@ -315,7 +314,7 @@ class DeviceProfileRegistryTest {
 
     @Test
     fun theBundledProfilesAreScannedOnceEvenWithConcurrentCallers() {
-        addSigned("test-phone")
+        addProfile("test-phone")
         val registry = registry()
         val pool = Executors.newFixedThreadPool(8)
         try {

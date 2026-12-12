@@ -10,7 +10,7 @@
 //! transport is wrapped in the flood counter tap ([`super::wiring_diag::FloodTap`]).
 //!
 //! The mask comes from the active profile: the `standard` set, or the `minimal` set at a boot
-//! without a stored signed profile. The set has SSID levels, log codes and the Mtrace client
+//! without a stored profile. The set has SSID levels, log codes and the Mtrace client
 //! table. The mdlog transport writes it to the `mask.cfg` file that `diag_mdlog` reads before it
 //! starts the logger, and the stop of the logger clears every mask it set. Each mask command is
 //! checked against the DIAG allow-list before it is used: a hard-banned opcode refuses the whole

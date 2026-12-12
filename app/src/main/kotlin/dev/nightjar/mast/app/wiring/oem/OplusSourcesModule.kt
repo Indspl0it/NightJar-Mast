@@ -42,7 +42,7 @@ import javax.inject.Provider
 import javax.inject.Singleton
 
 /**
- * The matched device profile of this phone, read once from the bundled, signed profiles.
+ * The matched device profile of this phone, read once from the bundled profiles.
  *
  * @param load Reads the matched profile and its view. Called at most once, at the first use. A
  *   throw counts as no match.
@@ -108,7 +108,7 @@ object OplusSourcesModule {
     @Provides
     @Singleton
     fun matchedDeviceProfile(@ApplicationContext context: Context): MatchedDeviceProfile = MatchedDeviceProfile {
-        val loader = DeviceProfileLoader.withBundledKey(AndroidAssetProfileSource(context.assets), ProfileLinter())
+        val loader = DeviceProfileLoader(AndroidAssetProfileSource(context.assets), ProfileLinter())
         val identity = runningDevice()
         val loaded = ProfileMatcher.match(identity, loader.load().accepted) ?: return@MatchedDeviceProfile null
         loaded.profile to loaded.toView(identity, Build.DEVICE.orEmpty(), Build.VERSION.SDK_INT)

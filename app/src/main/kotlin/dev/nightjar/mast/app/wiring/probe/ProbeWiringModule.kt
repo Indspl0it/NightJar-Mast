@@ -81,7 +81,7 @@ object ProbeWiringModule {
     ): ModemInfoProvider {
         // The F3 maps of the bundled profiles, read once on first use.
         val maps = scope.async(Dispatchers.IO, start = CoroutineStart.LAZY) {
-            val loader = DeviceProfileLoader.withBundledKey(AndroidAssetProfileSource(context.assets), ProfileLinter())
+            val loader = DeviceProfileLoader(AndroidAssetProfileSource(context.assets), ProfileLinter())
             F3MapIndex.from(loader.load())
         }
         return BridgeModemInfo(
@@ -164,7 +164,7 @@ object ProbeWiringModule {
 
     /** The bundled profile that matches this phone, or no match. */
     private fun selection(context: Context): ProfileSelection {
-        val loader = DeviceProfileLoader.withBundledKey(AndroidAssetProfileSource(context.assets), ProfileLinter())
+        val loader = DeviceProfileLoader(AndroidAssetProfileSource(context.assets), ProfileLinter())
         val match = ProfileMatcher.match(runningDevice(), loader.load().accepted)
         return ProfileSelection(
             profile = match,

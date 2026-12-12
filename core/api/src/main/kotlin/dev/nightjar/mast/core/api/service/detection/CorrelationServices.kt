@@ -90,7 +90,7 @@ public data class IncidentCandidate(
 /**
  * One correlation rule: it decides the verdict for a candidate from its evidence.
  *
- * Rules come from code and from signed data files. The correlator asks each rule and keeps the
+ * Rules come from code and from data files. The correlator asks each rule and keeps the
  * strongest verdict. A rule never sees subscriber identifiers.
  *
  * @since apiLevel 1

@@ -21,12 +21,12 @@ import org.junit.runner.RunWith
 import java.security.SecureRandom
 
 /**
- * An unknown device: no signed profile matches it, so the bridge keeps the generic profile and
+ * An unknown device: no bundled profile matches it, so the bridge keeps the generic profile and
  * refuses every modem write.
  *
  * Through the bridge socket, on a lab device:
- * 1. The test sends a profile whose signature does not verify (the profile of an unknown device
- *    that nobody signed). The bridge must refuse it.
+ * 1. The test sends an empty profile (what an unknown device gives the app). The bridge must
+ *    refuse it.
  * 2. The test then asks for a write to the lab scratch file, with every other precondition valid.
  *    The generic profile allow-lists nothing, so the bridge must refuse it on the allow-list, and
  *    a read of the file before and after must give the same answer.
@@ -70,11 +70,9 @@ class UnknownDeviceProfileTest {
     }
 
     @Test
-    fun anUnsignedProfileIsRefusedAndTheGenericProfileRefusesEveryWrite() {
-        check(setup.profileSig.isNotEmpty()) { "The lab profile signature is empty." }
-        val badSignature = setup.profileSig.copyOf().also { it[0] = (it[0].toInt() xor 0x01).toByte() }
-        val refusal = bridge.configure(setup.profileBytes, badSignature, setup.qdbSha256, setup.certPin)
-        assertNotNull("The bridge did not refuse a profile with a bad signature.", refusal)
+    fun anEmptyProfileIsRefusedAndTheGenericProfileRefusesEveryWrite() {
+        val refusal = bridge.configure(ByteArray(0), setup.qdbSha256, setup.certPin)
+        assertNotNull("The bridge did not refuse an empty profile.", refusal)
         assertEquals(
             "A refused profile must give a refusal status, not ${refusal?.status}.",
             true,

@@ -7,9 +7,7 @@ import dev.nightjar.mast.dal.registry.lint.JsonObject
 import dev.nightjar.mast.dal.registry.lint.JsonParser
 import dev.nightjar.mast.dal.registry.lint.JsonString
 import dev.nightjar.mast.dal.registry.profile.AssetRead
-import dev.nightjar.mast.dal.registry.profile.DataSignatureVerifier
 import dev.nightjar.mast.dal.registry.profile.DeviceProfileParser
-import dev.nightjar.mast.dal.registry.profile.Ed25519DataVerifier
 import dev.nightjar.mast.dal.registry.profile.ProfileAssetSource
 import dev.nightjar.mast.dal.registry.profile.ProfileParseResult
 import org.junit.Test
@@ -297,61 +295,26 @@ class ChipsetCatalogTest {
         }
     }
 
-    private val goodSignature = ByteArray(Ed25519DataVerifier.SIGNATURE_BYTES) { 1 }
-    private val acceptGood = DataSignatureVerifier { _, signature -> signature.contentEquals(goodSignature) }
-
-    private fun signed(name: String, text: String): Map<String, ByteArray> = mapOf(
+    private fun chipsetFile(name: String, text: String): Map<String, ByteArray> = mapOf(
         "chipsets/$name.json" to text.toByteArray(),
-        "chipsets/$name.json.sig" to goodSignature,
     )
 
     @Test
-    fun `the loader uses a file whose signature matches`() {
-        val source = MapSource(signed("acme", valid()))
+    fun `the loader reads a valid file`() {
+        val source = MapSource(chipsetFile("acme", valid()))
 
-        val load = ChipsetCatalog.load(source, acceptGood)
+        val load = ChipsetCatalog.load(source)
 
         assertThat(load.chipsets.map { it.chipset }).containsExactly("acme")
         assertThat(load.rejected).isEmpty()
     }
 
     @Test
-    fun `the loader rejects a file with a wrong, a short or a missing signature`() {
-        val text = valid().toByteArray()
-        val wrong = MapSource(mapOf("chipsets/acme.json" to text, "chipsets/acme.json.sig" to ByteArray(64)))
-        val short = MapSource(mapOf("chipsets/acme.json" to text, "chipsets/acme.json.sig" to ByteArray(3)))
-        val missing = MapSource(mapOf("chipsets/acme.json" to text))
-
-        for (source in listOf(wrong, short, missing)) {
-            val load = ChipsetCatalog.load(source, acceptGood)
-            assertThat(load.chipsets).isEmpty()
-            assertThat(load.rejected).hasSize(1)
-        }
-    }
-
-    @Test
-    fun `without a signing key every file is rejected`() {
-        val load = ChipsetCatalog.load(MapSource(signed("acme", valid())), verifier = null)
-
-        assertThat(load.chipsets).isEmpty()
-        assertThat(load.rejected.single()).contains("signing key")
-    }
-
-    @Test
-    fun `a verifier that throws rejects the file and does not crash the loader`() {
-        val throwing = DataSignatureVerifier { _, _ -> throw IllegalStateException("provider") }
-
-        val load = ChipsetCatalog.load(MapSource(signed("acme", valid())), throwing)
-
-        assertThat(load.chipsets).isEmpty()
-        assertThat(load.rejected).hasSize(1)
-    }
-
-    @Test
     fun `one bad file does not hide the good ones`() {
-        val files = signed("acme", valid()) + signed("broken", "{") + signed("other", valid("chipset" to "\"wrong\""))
+        val files = chipsetFile("acme", valid()) + chipsetFile("broken", "{") +
+            chipsetFile("other", valid("chipset" to "\"wrong\""))
 
-        val load = ChipsetCatalog.load(MapSource(files), acceptGood)
+        val load = ChipsetCatalog.load(MapSource(files))
 
         assertThat(load.chipsets.map { it.chipset }).containsExactly("acme")
         assertThat(load.rejected).hasSize(2)
@@ -359,7 +322,7 @@ class ChipsetCatalogTest {
 
     @Test
     fun `a folder that cannot be listed gives an empty catalog and one reason`() {
-        val load = ChipsetCatalog.load(MapSource(emptyMap(), failList = true), acceptGood)
+        val load = ChipsetCatalog.load(MapSource(emptyMap(), failList = true))
 
         assertThat(load.chipsets).isEmpty()
         assertThat(load.rejected).hasSize(1)
@@ -369,24 +332,13 @@ class ChipsetCatalogTest {
     fun `the loader reads no more than the file limit`() {
         val files = HashMap<String, ByteArray>()
         for (i in 0 until ChipsetCatalog.MAX_FILES + 3) {
-            files += signed("fam$i", valid("chipset" to "\"fam$i\""))
+            files += chipsetFile("fam$i", valid("chipset" to "\"fam$i\""))
         }
 
-        val load = ChipsetCatalog.load(MapSource(files), acceptGood)
+        val load = ChipsetCatalog.load(MapSource(files))
 
         assertThat(load.chipsets).hasSize(ChipsetCatalog.MAX_FILES)
         assertThat(load.rejected).hasSize(3)
-    }
-
-    @Test
-    fun `the plain loader reads unsigned files for the tests of the profiles folder`() {
-        val load = ChipsetCatalog.load(
-            MapSource(mapOf("chipsets/acme.json" to valid().toByteArray())),
-            verifier = null,
-            requireSignature = false,
-        )
-
-        assertThat(load.chipsets.map { it.chipset }).containsExactly("acme")
     }
 
     @Test

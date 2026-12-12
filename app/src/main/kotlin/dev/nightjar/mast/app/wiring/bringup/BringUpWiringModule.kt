@@ -32,7 +32,6 @@ import dev.nightjar.mast.core.api.event.EventBus
 import dev.nightjar.mast.core.api.security.NjLog
 import dev.nightjar.mast.dal.api.provider.ObservationProvider
 import dev.nightjar.mast.dal.registry.capability.CapabilityRegistry
-import dev.nightjar.mast.dal.registry.profile.Ed25519DataVerifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.io.File
@@ -99,21 +98,7 @@ object BringUpWiringModule {
             startShell = shell,
             recorder = { provider, version -> NjLog.i(TAG, "Root provider: $provider $version") },
             certPin = installedCertPin(context),
-            dataKey = installedDataKey(context),
         )
-    }
-
-    /**
-     * The data signing key of the installed app, read from its bundled public key file. Null when
-     * it cannot be read; the bridge then keeps its built-in key.
-     */
-    private fun installedDataKey(context: Context): String? = try {
-        context.assets.open(Ed25519DataVerifier.PUBLIC_KEY_ASSET).use { input ->
-            AppDataKey.hexOf(String(input.readNBytes(Ed25519DataVerifier.MAX_KEY_FILE_BYTES), Charsets.UTF_8))
-        }
-    } catch (e: java.io.IOException) {
-        NjLog.w(TAG, "The data signing key cannot be read.", e)
-        null
     }
 
     /**

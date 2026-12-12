@@ -47,30 +47,25 @@ data class ProfileLoadReport(
  * Finds the bundled device profiles (`devices/<name>.json` assets) and F3 maps (`f3maps/<name>.json`) and
  * keeps only the files that pass every check, in this order:
  *
- * 1. The file and its `.sig` file can be read and are within the size limits.
- * 2. The Ed25519 signature matches the exact file bytes. No byte is parsed before this check.
- * 3. A profile is accepted by [DeviceProfileParser] (the schema checks and the typed model).
- * 4. One run of [linter] over the profiles and maps that are left reports no error for the file
+ * 1. The file can be read and is within the size limit.
+ * 2. A profile is accepted by [DeviceProfileParser] (the schema checks and the typed model).
+ * 3. One run of [linter] over the profiles and maps that are left reports no error for the file
  *    (profile id equal to the file name, F3 map present and usable, no overlapping
  *    match, and the other linter rules).
  *
  * A file that fails is left out, so matching continues as if the file were absent, and its problems
- * go to [ProfileLoadReport.rejected] for the Health screen. A missing or bad signing key rejects
- * every file. The loader never throws for bad data.
- *
- * @param verifier The signature check, or null when the APK has no valid data signing key.
+ * go to [ProfileLoadReport.rejected] for the Health screen. The loader never throws for bad data.
  */
 class DeviceProfileLoader(
     private val source: ProfileAssetSource,
-    private val verifier: DataSignatureVerifier?,
     private val linter: ProfileLinter,
 ) {
 
     /** Scans the bundled files once. The result depends only on the asset contents. */
     fun load(): ProfileLoadReport {
         val rejected = ArrayList<RejectedProfile>()
-        val maps = verifiedFiles(F3MAPS_DIR, rejected)
-        val profiles = verifiedFiles(DEVICES_DIR, rejected).mapNotNull { file ->
+        val maps = readFiles(F3MAPS_DIR, rejected)
+        val profiles = readFiles(DEVICES_DIR, rejected).mapNotNull { file ->
             when (val parsed = DeviceProfileParser.parse(file.name, file.bytes)) {
                 is ProfileParseResult.Parsed -> ParsedFile(file, parsed.profile)
 
@@ -112,12 +107,12 @@ class DeviceProfileLoader(
         return ProfileLoadReport(accepted, rejected.sortedBy { it.file }, acceptedProfiles, acceptedMaps)
     }
 
-    /** Reads every `<name>.json` file of [dir] whose signature matches. Every other file goes to [rejected]. */
-    private fun verifiedFiles(dir: String, rejected: MutableList<RejectedProfile>): List<LintSource> {
+    /** Reads every `<name>.json` file of [dir]. A file that cannot be read goes to [rejected]. */
+    private fun readFiles(dir: String, rejected: MutableList<RejectedProfile>): List<LintSource> {
         val names = source.list(dir)
             .filter { it.endsWith(JSON_SUFFIX) && it.length > JSON_SUFFIX.length }
             .sorted()
-        val verified = ArrayList<LintSource>()
+        val files = ArrayList<LintSource>()
         names.forEachIndexed { index, name ->
             val file = "$dir/$name"
             if (index >= MAX_FILES_PER_FOLDER) {
@@ -125,35 +120,21 @@ class DeviceProfileLoader(
                 rejected += RejectedProfile(file, listOf(problem(file, message)))
                 return@forEachIndexed
             }
-            when (val result = readVerified(file)) {
-                is Verified.Ok -> verified += LintSource(file, result.bytes)
-                is Verified.Bad -> rejected += RejectedProfile(file, listOf(problem(file, result.message)))
+            when (val result = readFile(file)) {
+                is FileRead.Ok -> files += LintSource(file, result.bytes)
+                is FileRead.Bad -> rejected += RejectedProfile(file, listOf(problem(file, result.message)))
             }
         }
-        return verified
+        return files
     }
 
-    private fun readVerified(file: String): Verified {
-        val bytes = when (val read = safeRead(file, DeviceProfileParser.MAX_PROFILE_BYTES)) {
-            is AssetRead.Bytes -> read.bytes
-            AssetRead.Absent -> return Verified.Bad("The file could not be found.")
-            AssetRead.TooLarge -> return Verified.Bad("The file is larger than $MAX_BYTES bytes.")
-            is AssetRead.Failed -> return Verified.Bad("The file could not be read (${read.reason}).")
+    private fun readFile(file: String): FileRead =
+        when (val read = safeRead(file, DeviceProfileParser.MAX_PROFILE_BYTES)) {
+            is AssetRead.Bytes -> FileRead.Ok(read.bytes)
+            AssetRead.Absent -> FileRead.Bad("The file could not be found.")
+            AssetRead.TooLarge -> FileRead.Bad("The file is larger than $MAX_BYTES bytes.")
+            is AssetRead.Failed -> FileRead.Bad("The file could not be read (${read.reason}).")
         }
-        val signaturePath = file + Ed25519DataVerifier.SIGNATURE_SUFFIX
-        val signature = when (val read = safeRead(signaturePath, Ed25519DataVerifier.SIGNATURE_BYTES)) {
-            is AssetRead.Bytes -> read.bytes
-            AssetRead.Absent -> return Verified.Bad("The signature file is missing.")
-            AssetRead.TooLarge -> return Verified.Bad("The signature file is not valid.")
-            is AssetRead.Failed -> return Verified.Bad("The signature file could not be read (${read.reason}).")
-        }
-        val check = verifier
-            ?: return Verified.Bad("The data signing key is missing or not valid, so the file cannot be checked.")
-        if (signature.size != Ed25519DataVerifier.SIGNATURE_BYTES || !safeVerify(check, bytes, signature)) {
-            return Verified.Bad("The signature does not match the file.")
-        }
-        return Verified.Ok(bytes)
-    }
 
     private fun safeRead(path: String, maxBytes: Int): AssetRead = try {
         source.read(path, maxBytes)
@@ -161,19 +142,13 @@ class DeviceProfileLoader(
         AssetRead.Failed(e.javaClass.simpleName)
     }
 
-    private fun safeVerify(check: DataSignatureVerifier, bytes: ByteArray, signature: ByteArray): Boolean = try {
-        check.verify(bytes, signature)
-    } catch (e: RuntimeException) {
-        false
-    }
-
     private fun problem(file: String, message: String): ProfileProblem = ProfileProblem(file, "", message)
 
     private class ParsedFile(val source: LintSource, val profile: DeviceProfile)
 
-    private sealed interface Verified {
-        class Ok(val bytes: ByteArray) : Verified
-        class Bad(val message: String) : Verified
+    private sealed interface FileRead {
+        class Ok(val bytes: ByteArray) : FileRead
+        class Bad(val message: String) : FileRead
     }
 
     companion object {
@@ -188,22 +163,6 @@ class DeviceProfileLoader(
 
         private const val JSON_SUFFIX = ".json"
         private const val MAX_BYTES = DeviceProfileParser.MAX_PROFILE_BYTES
-
-        /**
-         * Makes a loader that checks signatures with the public key in the assets
-         * ([Ed25519DataVerifier.PUBLIC_KEY_ASSET]). Without a valid key every file is rejected.
-         */
-        fun withBundledKey(source: ProfileAssetSource, linter: ProfileLinter): DeviceProfileLoader {
-            val keyRead = try {
-                source.read(Ed25519DataVerifier.PUBLIC_KEY_ASSET, Ed25519DataVerifier.MAX_KEY_FILE_BYTES)
-            } catch (e: RuntimeException) {
-                AssetRead.Failed(e.javaClass.simpleName)
-            }
-            val verifier = (keyRead as? AssetRead.Bytes)?.let {
-                Ed25519DataVerifier.fromPublicKeyText(it.bytes.toString(Charsets.UTF_8))
-            }
-            return DeviceProfileLoader(source, verifier, linter)
-        }
     }
 }
 

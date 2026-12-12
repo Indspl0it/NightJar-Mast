@@ -6,9 +6,8 @@ use nj_proto::v1::Configure;
 
 use crate::error::ProfileError;
 use crate::model::{ActiveProfile, Origin};
-use crate::parse::parse_verified;
+use crate::parse::{MAX_PROFILE_BYTES, parse_verified};
 use crate::store::{AppBinding, ProfileStore};
-use crate::verify::ProfileVerifier;
 
 /// The first Android app UID (`Process.FIRST_APPLICATION_UID`).
 pub const FIRST_APP_ID: u32 = 10_000;
@@ -25,7 +24,7 @@ pub const MAX_QDB_DIGESTS: usize = 8;
 pub enum ConfigureOutcome {
     /// The profile was stored and is active now.
     Applied(Arc<ActiveProfile>),
-    /// The same profile, signature and app binding were already active and stored. Nothing was
+    /// The same profile and app binding were already active and stored. Nothing was
     /// written, so a reconnecting app does not wear the flash.
     AlreadyActive(Arc<ActiveProfile>),
 }
@@ -44,8 +43,8 @@ impl ConfigureOutcome {
 pub enum BootOutcome {
     /// No profile was ever stored. The generic profile is active with writes disabled.
     NothingStored,
-    /// The stored profile passed the signature check and is active. It can still be the
-    /// generic fallback when its fields are not valid.
+    /// The stored profile is active. It can still be the generic fallback when its fields are
+    /// not valid.
     Loaded,
     /// The stored profile could not be used. The generic profile is active with writes
     /// disabled until the app sends `Configure` again.
@@ -58,7 +57,6 @@ pub enum BootOutcome {
 /// Readers take an [`Arc`] snapshot with [`ProfileCache::active`] and never block a change.
 #[derive(Debug)]
 pub struct ProfileCache {
-    verifier: ProfileVerifier,
     store: ProfileStore,
     active: Arc<ActiveProfile>,
     stored: Option<Stored>,
@@ -68,34 +66,28 @@ pub struct ProfileCache {
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Stored {
     profile: Vec<u8>,
-    signature: Vec<u8>,
     app: AppBinding,
 }
 
 impl ProfileCache {
-    /// Loads the stored profile, checks its signature again and makes it active. Any problem
-    /// gives the generic profile with writes disabled. Never fails.
-    pub fn boot(verifier: ProfileVerifier, store: ProfileStore) -> (Self, BootOutcome) {
+    /// Loads the stored profile and makes it active. Any problem gives the generic profile with
+    /// writes disabled. Never fails.
+    pub fn boot(store: ProfileStore) -> (Self, BootOutcome) {
         let mut cache = Self {
-            verifier,
             store,
             active: Arc::new(ActiveProfile::no_profile(Vec::new())),
             stored: None,
         };
         let outcome = match cache.store.load() {
             Ok(None) => BootOutcome::NothingStored,
-            Ok(Some(stored)) => match cache.verifier.verify(&stored.profile, &stored.signature) {
-                Ok(()) => {
-                    cache.active = Arc::new(parse_verified(&stored.profile));
-                    cache.stored = Some(Stored {
-                        profile: stored.profile,
-                        signature: stored.signature,
-                        app: stored.app,
-                    });
-                    BootOutcome::Loaded
-                }
-                Err(err) => cache.refuse_stored(&err),
-            },
+            Ok(Some(stored)) => {
+                cache.active = Arc::new(parse_verified(&stored.profile));
+                cache.stored = Some(Stored {
+                    profile: stored.profile,
+                    app: stored.app,
+                });
+                BootOutcome::Loaded
+            }
             Err(err) => cache.refuse_stored(&err),
         };
         (cache, outcome)
@@ -120,23 +112,21 @@ impl ProfileCache {
     /// Handles a `Configure` message.
     ///
     /// The checks run in this order: the app UID, the certificate pin and the database digest
-    /// shapes; then the signature, before any byte of the profile is parsed; then the parse;
-    /// then that every database digest in the message is one the signed profile lists. Then the
-    /// cache files are written and the new profile becomes active.
+    /// shapes; then the profile size, before any byte of the profile is parsed; then the parse;
+    /// then that every database digest in the message is one the profile lists. Then the cache
+    /// files are written and the new profile becomes active.
     ///
     /// On any error the previous profile stays active. When a write fails part way, the next
     /// boot finds the mixed files and starts without a stored profile, with writes disabled.
     pub fn configure(&mut self, configure: &Configure) -> Result<ConfigureOutcome, ProfileError> {
         let app = check_app(configure)?;
         check_digest_shapes(configure)?;
-        self.verifier
-            .verify(&configure.profile_bytes, &configure.profile_sig)?;
+        check_profile_size(&configure.profile_bytes)?;
 
-        let unchanged = self.stored.as_ref().is_some_and(|stored| {
-            stored.profile == configure.profile_bytes
-                && stored.signature == configure.profile_sig
-                && stored.app == app
-        });
+        let unchanged = self
+            .stored
+            .as_ref()
+            .is_some_and(|stored| stored.profile == configure.profile_bytes && stored.app == app);
         if unchanged {
             return Ok(ConfigureOutcome::AlreadyActive(self.active()));
         }
@@ -144,16 +134,28 @@ impl ProfileCache {
         let parsed = parse_verified(&configure.profile_bytes);
         check_digests_in_profile(configure, &parsed)?;
 
-        self.store
-            .save(&configure.profile_bytes, &configure.profile_sig, &app)?;
+        self.store.save(&configure.profile_bytes, &app)?;
         self.active = Arc::new(parsed);
         self.stored = Some(Stored {
             profile: configure.profile_bytes.clone(),
-            signature: configure.profile_sig.clone(),
             app,
         });
         Ok(ConfigureOutcome::Applied(self.active()))
     }
+}
+
+/// Checks that the profile is not empty and not larger than [`MAX_PROFILE_BYTES`].
+fn check_profile_size(profile: &[u8]) -> Result<(), ProfileError> {
+    if profile.is_empty() {
+        return Err(ProfileError::EmptyProfile);
+    }
+    if profile.len() > MAX_PROFILE_BYTES {
+        return Err(ProfileError::ProfileTooLarge {
+            len: profile.len(),
+            limit: MAX_PROFILE_BYTES,
+        });
+    }
+    Ok(())
 }
 
 /// Checks the app UID and the certificate pin.
@@ -207,10 +209,10 @@ fn check_digest_shapes(configure: &Configure) -> Result<(), ProfileError> {
     Ok(())
 }
 
-/// Checks that every database digest in the message is one that the signed profile lists. A
-/// profile that is not fully valid (the generic fallback) lists no database, so it accepts no
-/// digest: the unsigned fields of the message can never choose a database by themselves. Empty
-/// digest fields are always accepted.
+/// Checks that every database digest in the message is one that the profile lists. A profile
+/// that is not fully valid (the generic fallback) lists no database, so it accepts no digest:
+/// the digest fields of the message can never choose a database by themselves. Empty digest
+/// fields are always accepted.
 fn check_digests_in_profile(
     configure: &Configure,
     parsed: &ActiveProfile,

@@ -34,23 +34,14 @@
 //   nightjar.bridge.skipNative  true builds debug variants without the binaries, with a warning.
 //                               A release variant then fails. Use it only where no NDK exists.
 //
-// Data signing key (NJ_DATA_SPKI): the bridge accepts a device profile only with a signature of
-// the data signing key that it has compiled in. Each build type gets its own binaries, so that
-// key matches the key that signs the profiles of that build type (build-logic DataSigning):
-//
-//   debug     buildBridgeBinaries: the debug key of this checkout (build/nightjar/data-signing-
-//             debug.key at the root, created here when it is missing). No setting is needed.
-//   release   buildBridgeBinariesRelease: the key in the environment variable NJ_DATA_SIGNING_KEY,
-//             or the release key that the bridge has compiled in when the variable is not set.
-//
-// The boot module zip packages the debug binaries.
+// Each build type gets its own binaries: buildBridgeBinaries (debug) and buildBridgeBinariesRelease
+// (release, pinned NDK revision). The boot module zip packages the debug binaries.
 //
 // The build never downloads anything: cargo runs with --locked --offline. Fetch the crates once
 // with "cargo fetch --locked" in this folder. Output is reproducible: paths of the checkout, the
 // cargo home and the target folder are remapped, and the build id is a hash of the content.
 
 import com.android.build.api.variant.BuildConfigField
-import dev.nightjar.mast.buildlogic.datasign.DataSigningKeys
 import java.security.MessageDigest
 import java.util.Properties
 import javax.inject.Inject
@@ -155,10 +146,6 @@ abstract class BuildBridgeBinaries @Inject constructor(
     /** The pinned app certificate digest for NJ_CERT_SHA256, or empty for the release pin. */
     @get:Input
     abstract val certSha256: Property<String>
-
-    /** The data signing public key for NJ_DATA_SPKI (base64 SubjectPublicKeyInfo), or empty for the release key. */
-    @get:Input
-    abstract val dataSpki: Property<String>
 
     /** The NDK folder from the Gradle property, if set. */
     @get:Internal
@@ -327,7 +314,6 @@ abstract class BuildBridgeBinaries @Inject constructor(
                 spec.environment("CARGO_NET_OFFLINE", "true")
                 spec.environment("CARGO_TERM_COLOR", "never")
                 certSha256.get().trim().takeIf { it.isNotEmpty() }?.let { spec.environment("NJ_CERT_SHA256", it) }
-                dataSpki.get().trim().takeIf { it.isNotEmpty() }?.let { spec.environment("NJ_DATA_SPKI", it) }
             }
         } catch (e: Exception) {
             throw GradleException(
@@ -480,12 +466,11 @@ val bridgeWorkspace: Directory = layout.projectDirectory
  * Registers the cargo build of one build type. [dir] is empty for debug, which keeps the folders
  * that the boot module zip reads.
  */
-fun registerBridgeBinaries(name: String, buildType: String, dir: String, spki: Provider<String>, requiredNdk: String = "") =
+fun registerBridgeBinaries(name: String, buildType: String, dir: String, requiredNdk: String = "") =
     tasks.register(name, BuildBridgeBinaries::class.java) {
         val task = this
         task.group = "nightjar"
         task.description = "Builds the $buildType bridge and probe binaries with cargo and puts them into jniLibs."
-        task.dataSpki.set(spki)
         task.requiredNdkRevision.set(requiredNdk)
         task.sources.from(
             bridgeWorkspace.files("Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "clippy.toml"),
@@ -547,29 +532,11 @@ fun registerBridgeBinaries(name: String, buildType: String, dir: String, spki: P
         task.checksumFile.set(layout.buildDirectory.file("bridge$dir/sha256.properties"))
     }
 
-// Debug: the public key of the debug data key of this checkout. The key is created now when it
-// is missing, and its content is a configuration input, so a new key builds a new bridge.
-val debugDataKeyFile: RegularFile = rootProject.layout.buildDirectory.file(DataSigningKeys.DEBUG_KEY_PATH).get()
-val debugDataSpki: Provider<String> = if (skipBridgeNative) {
-    providers.provider { "" }
-} else {
-    DataSigningKeys.ensureDebugKey(debugDataKeyFile.asFile)
-    providers.fileContents(debugDataKeyFile).asText.map { DataSigningKeys.publicKeyOf(it) }
-}
-
-// Release: the public key of NJ_DATA_SIGNING_KEY, or empty for the release key of the bridge.
-val releaseDataSpki: Provider<String> = providers.environmentVariable(DataSigningKeys.ENV_KEY)
-    .map { it.trim() }
-    .filter { it.isNotEmpty() }
-    .map { DataSigningKeys.publicKeyOf(it) }
-    .orElse("")
-
-val buildBridgeBinaries = registerBridgeBinaries("buildBridgeBinaries", "debug", "", debugDataSpki)
+val buildBridgeBinaries = registerBridgeBinaries("buildBridgeBinaries", "debug", "")
 val buildBridgeBinariesRelease = registerBridgeBinaries(
     "buildBridgeBinariesRelease",
     "release",
     "/release",
-    releaseDataSpki,
     BuildBridgeBinaries.RELEASE_NDK_REVISION,
 )
 
@@ -599,7 +566,6 @@ androidComponents {
                 }
             }
         } else {
-            // Each build type pins the data signing key that signs its profiles.
             val binaries = if (variant.buildType == "debug") buildBridgeBinaries else buildBridgeBinariesRelease
             variant.sources.jniLibs?.addGeneratedSourceDirectory(binaries, BuildBridgeBinaries::jniLibsDir)
             for (abi in requestedBridgeAbis) {

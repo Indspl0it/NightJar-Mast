@@ -23,7 +23,7 @@ use nj_writer::gate::{GateContext, check};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-/// A synthetic signed profile with writes enabled. Its allow-list names an item below the
+/// A synthetic profile with writes enabled. Its allow-list names an item below the
 /// numbered NV folder as writable, to show that the IMEI ban wins over the allow-list.
 const PROFILE: &str = r#"{
   "schemaVersion": 1,

@@ -30,7 +30,7 @@ import java.util.concurrent.atomic.AtomicLong
 
 /**
  * A bridge client that leaves the Configure step to the test. The write-gate client always
- * configures the signed lab profile; the profile failure test must send a profile that the bridge
+ * configures the lab profile; the profile failure test must send a profile that the bridge
  * refuses, and then see what the bridge does without a valid profile.
  *
  * Every wait has a timeout. The client never logs payload bytes, and it keeps only the SHA-256 of
@@ -102,12 +102,11 @@ internal class RawBridgeClient private constructor(private val socket: LocalSock
      * Sends Configure and returns the refusal (a CommandResult with id 0), or null when the bridge
      * sends none within the settle time.
      */
-    fun configure(profile: ByteArray, signature: ByteArray, qdbSha256: ByteArray, certPin: ByteArray): CommandResult? {
+    fun configure(profile: ByteArray, qdbSha256: ByteArray, certPin: ByteArray): CommandResult? {
         send(
             Frame(
                 configure = Configure(
                     profile_bytes = profile.toByteString(),
-                    profile_sig = signature.toByteString(),
                     qdb_sha256 = qdbSha256.toByteString(),
                     app_uid = Process.myUid(),
                     cert_pin = certPin.toByteString(),

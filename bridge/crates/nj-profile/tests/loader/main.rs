@@ -1,8 +1,7 @@
-//! Tests of the signed profile loader, with test keys only.
+//! Tests of the profile loader.
 
 mod configure;
 mod parse;
 mod research;
-mod signature;
 mod store;
 mod support;

@@ -85,9 +85,9 @@ object ProfileModemSubsystemsModule {
     ): ModemSubsystems = ProfileModemSubsystems(
         matched = { matched.profile },
         generic = { id ->
-            // Read only when no device profile matched, which is rare, so the signed profiles
+            // Read only when no device profile matched, which is rare, so the bundled profiles
             // are scanned a second time only then.
-            val loader = DeviceProfileLoader.withBundledKey(AndroidAssetProfileSource(context.assets), ProfileLinter())
+            val loader = DeviceProfileLoader(AndroidAssetProfileSource(context.assets), ProfileLinter())
             loader.load().accepted.firstOrNull { it.profile.profile == id }?.profile
         },
         socManufacturer = { Build.SOC_MANUFACTURER },

@@ -55,7 +55,7 @@ pub fn profile_json() -> Value {
     })
 }
 
-/// The parsed signed profile. Writes are enabled.
+/// The parsed profile. Writes are enabled.
 pub fn profile() -> Result<ActiveProfile, serde_json::Error> {
     Ok(parse_verified(&serde_json::to_vec(&profile_json())?))
 }

@@ -37,7 +37,6 @@ packages_list     nj-peerauth    required  packages.list parser
 
 # Further targets in the bridge.
 f3_map            nj-f3          required  F3 map applied to decoded records
-profile_verify    nj-profile     required  profile signature check
 qmi_decoders      nj-qmi         required  QMI service decoders (SIM files, card status, calls, NAS)
 remoteproc_frame  nj-remoteproc  required  modem restart watcher frame decoder
 remoteproc_state  nj-remoteproc  required  modem restart state text parser and state machine

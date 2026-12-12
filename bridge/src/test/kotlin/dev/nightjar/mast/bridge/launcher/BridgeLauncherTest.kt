@@ -135,7 +135,6 @@ class BridgeLauncherTest {
         dir: File = libDir,
         devicePath: String = "/data/app/~~test/dev.nightjar.mast-1/lib/arm64/libnjbridge.so",
         certPin: String? = null,
-        dataKey: String? = null,
         withPipe: Boolean = false,
         readyWaitMs: Long = BridgeLauncher.START_WAIT_MS,
     ) = BridgeLauncher(
@@ -158,7 +157,6 @@ class BridgeLauncherTest {
         onStarted = { started++ },
         shellPath = { devicePath },
         certPin = certPin,
-        dataKey = dataKey,
         readyWaitMs = readyWaitMs,
         startShell = if (withPipe) {
             BridgeLauncher.RootStreamShell { script ->
@@ -169,20 +167,6 @@ class BridgeLauncherTest {
             null
         },
     )
-
-    @Test
-    fun aNewDataKeyIsWrittenAndTheBridgeRestarts() {
-        shell.installedHash = expected
-        shell.pin = pinA
-        shell.files[BridgeLauncher.DATA_KEY_PATH] = pinB
-        alive = true
-
-        val result = launcher(certPin = pinA, dataKey = pinA).ensureRunning()
-
-        assertEquals(pinA, shell.files[BridgeLauncher.DATA_KEY_PATH])
-        assertEquals(1, shutdowns)
-        assertEquals(LaunchResult.Started(RootProvider.Magisk, updated = false), result)
-    }
 
     @Test
     fun onlyTheTwoAppFilesCanBeWritten() {

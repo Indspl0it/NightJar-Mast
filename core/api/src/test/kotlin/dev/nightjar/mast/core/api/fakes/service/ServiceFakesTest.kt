@@ -32,7 +32,6 @@ import dev.nightjar.mast.core.api.service.platform.ExportResult
 import dev.nightjar.mast.core.api.service.platform.ExportedRecord
 import dev.nightjar.mast.core.api.service.platform.PrefCodec
 import dev.nightjar.mast.core.api.service.platform.PrefKey
-import dev.nightjar.mast.core.api.service.platform.Verification
 import dev.nightjar.mast.dal.api.capability.Availability
 import dev.nightjar.mast.dal.api.capability.AvailabilityConfidence
 import dev.nightjar.mast.dal.api.capability.AvailabilityStatus
@@ -408,20 +407,6 @@ class ServiceFakesTest {
         assertThat(prefs.get(key).first()).isTrue()
         prefs.setRaw("alerts.quiet", "maybe")
         assertThat(prefs.get(key).first()).isFalse()
-    }
-
-    @Test
-    fun onlyARegisteredUnchangedFileIsValid() = runTest {
-        val verifier = FakeSignedDataVerifier()
-        val file = tmp.newFile("towers.db").apply { writeBytes(byteArrayOf(1, 2, 3)) }
-        val sig = tmp.newFile("towers.db.sig").apply { writeBytes(ByteArray(64)) }
-
-        assertThat(verifier.verify(file, sig)).isInstanceOf(Verification.Invalid::class.java)
-        verifier.register(file, sig)
-        assertThat(verifier.verify(file, sig)).isEqualTo(Verification.Valid("release"))
-        file.writeBytes(byteArrayOf(9))
-        assertThat(verifier.verify(file, sig)).isInstanceOf(Verification.Invalid::class.java)
-        assertThat(verifier.verify(tmp.root.resolve("missing"), sig)).isInstanceOf(Verification.Unreadable::class.java)
     }
 
     @Test

@@ -38,7 +38,6 @@ class BridgeClientSetupTest {
             val configure = setup[1].configure
             assertThat(configure).isNotNull()
             assertThat(configure!!.profile_bytes).isEqualTo(config.profileBytes.toByteString())
-            assertThat(configure.profile_sig).isEqualTo(config.profileSig.toByteString())
             assertThat(configure.qdb_sha256).isEqualTo(config.qdbSha256.toByteString())
             assertThat(configure.app_uid).isEqualTo(config.appUid)
             assertThat(configure.cert_pin).isEqualTo(config.certPin.toByteString())
@@ -149,14 +148,14 @@ class BridgeClientSetupTest {
             configureRefusal = CommandResult(
                 id = 0L,
                 status = CommandResult.Status.STATUS_REFUSED,
-                error_code = "profile_signature_invalid",
+                error_code = "profile_too_large",
             )
         }
         val client = newClient(bridge)
         client.start()
         try {
             val refused = client.awaitHealth { it.state == BridgeState.REFUSED }
-            assertThat(refused.reason).isEqualTo("profile_signature_invalid")
+            assertThat(refused.reason).isEqualTo("profile_too_large")
             eventually { bridge.received.any { it.goodbye != null } }
             assertThat(bridge.receivedOf { it.goodbye }.first().reason).isEqualTo("configure_refused")
         } finally {
@@ -208,7 +207,6 @@ class BridgeClientSetupTest {
             appVersion = "1.0-test",
             identifierSalt = ByteArray(16),
             profileBytes = byteArrayOf(1),
-            profileSig = byteArrayOf(2),
             qdbSha256 = ByteArray(32),
             qdbs = emptyList(),
             appUid = 10_123,
