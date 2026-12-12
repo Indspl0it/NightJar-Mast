@@ -348,7 +348,9 @@ pub fn mount_out_dir(
     let fs_type = rustix::fs::fstatfs(&root)
         .map_err(|errno| io_err("mdlog ram folder stat", errno))?
         .f_type;
-    if u64::try_from(fs_type).ok() != Some(TMPFS_MAGIC) {
+    // The type of this field is signed on some targets and unsigned on others: compare in a type
+    // that holds both.
+    if i128::from(fs_type) != i128::from(TMPFS_MAGIC) {
         return Err(unsafe_folder("the mount root is not a RAM filesystem"));
     }
     rustix::fs::fchmod(&root, Mode::from_bits_truncate(MDLOG_DIR_MODE))

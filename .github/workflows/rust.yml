@@ -184,6 +184,7 @@ jobs:
         with:
           toolchain: ${{ steps.toolchain.outputs.channel }}
           targets: aarch64-linux-android
+          components: clippy
 
       # The pinned NDK, as android.yml installs it, not the one on the runner image.
       - name: Install the pinned NDK
@@ -238,6 +239,9 @@ jobs:
           export AR_aarch64_linux_android="$ar"
           # Same linking as the release build: dynamic, against the system libraries of Android.
           cd bridge
+          # The host lint does not see code that only the Android target compiles, or types that
+          # differ there.
+          cargo clippy --locked --workspace --all-targets --target aarch64-linux-android -- -D warnings
           cargo build --release --locked --workspace --target aarch64-linux-android
           # ELF machine, size cap of the bridge, list of shared libraries and no symbols. The
           # workspace is built here for aarch64 only, so only that target is checked.
