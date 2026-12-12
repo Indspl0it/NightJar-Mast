@@ -26,7 +26,7 @@
     <string name="export_kind_forced_2g">The phone was moved to a 2G network</string>
     <string name="export_kind_encryption_off">Encryption was off on the radio link</string>
     <string name="export_kind_sim_id_asked">The network asked for the SIM identity</string>
-    <string name="export_kind_untrusted_tower">The phone used a cell that NightJar does not trust</string>
+    <string name="export_kind_untrusted_tower">The phone used a tower that NightJar does not trust</string>
     <string name="export_kind_locked_out">The network rejected the phone</string>
     <string name="export_kind_location_asked">The network asked for the phone location</string>
     <string name="export_kind_sim_command">The SIM card received a command</string>
@@ -54,7 +54,7 @@
     <string name="export_harmless_forced_2g">Some places have only 2G coverage, for example far from towns or inside large buildings.</string>
     <string name="export_harmless_encryption_off">Some carriers stop encryption for a short time during maintenance.</string>
     <string name="export_harmless_sim_id_asked">The network can ask for the SIM identity after a network fault or when you travel.</string>
-    <string name="export_harmless_untrusted_tower">A new cell or a cell that is not in the downloaded list can cause this.</string>
+    <string name="export_harmless_untrusted_tower">A new tower or a tower that is not in the downloaded list can cause this.</string>
     <string name="export_harmless_locked_out">An account problem or a SIM problem can cause this.</string>
     <string name="export_harmless_location_asked">An emergency service or a location service of the carrier can ask for the location.</string>
     <string name="export_harmless_sim_command">The carrier can send SIM commands for updates.</string>

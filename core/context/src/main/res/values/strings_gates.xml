@@ -15,8 +15,8 @@
     <string name="gate_coverage_hole">Both SIMs lost 4G and 5G at almost the same time, and the signal was weak before. This area can have bad coverage.</string>
     <string name="gate_coverage_hole_not">The signal loss did not look like an area with bad coverage.</string>
 
-    <string name="gate_second_sim_witness">The other SIM, on a different network, saw the same thing near the same cells. Thus the cause can be the area and not one network.</string>
-    <string name="gate_second_sim_witness_not">The other SIM did not see the same thing near the same cells.</string>
+    <string name="gate_second_sim_witness">The other SIM, on a different network, saw the same thing near the same towers. Thus the cause can be the area and not one network.</string>
+    <string name="gate_second_sim_witness_not">The other SIM did not see the same thing near the same towers.</string>
 
     <string name="gate_home_network">The SIM was on its home network.</string>
     <string name="gate_home_network_not">The SIM was not on its home network.</string>

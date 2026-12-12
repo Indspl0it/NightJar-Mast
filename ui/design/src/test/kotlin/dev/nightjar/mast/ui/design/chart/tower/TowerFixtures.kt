@@ -30,7 +30,7 @@ internal object TowerFixtures {
     val user = MapUser(position = userPosition, accuracyMetres = 8.0, headingDegrees = 0.0, placeName = "Market Street")
 
     /** The serving tower with its tip at design (152.2, 290.9). */
-    val homeTower = MapTower(at(-42.8, 75.1), TowerPinKind.Known, name = "Home cell", servingSims = setOf(1))
+    val homeTower = MapTower(at(-42.8, 75.1), TowerPinKind.Known, name = "Home tower", servingSims = setOf(1))
 
     /** The new tower with its tip at design (276.1, 175.5). */
     val newTower = MapTower(at(81.1, 190.5), TowerPinKind.New)
@@ -59,7 +59,7 @@ internal object TowerFixtures {
             MapTower(at(81.1, 190.5), TowerPinKind.Alert, focus = true),
             MapTower(at(110.0, 128.0), TowerPinKind.New),
             MapTower(at(10.0, -172.0), TowerPinKind.New),
-            MapTower(at(-150.0, 40.0), TowerPinKind.Known, name = "Station cell"),
+            MapTower(at(-150.0, 40.0), TowerPinKind.Known, name = "Station tower"),
         ),
         timingDistanceMetres = 2_200.0,
     )

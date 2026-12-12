@@ -115,7 +115,7 @@ class FindingReasonResolverTest {
     @Test
     fun `a line without placeholders ignores extra arguments`() {
         val text = resolver.resolve("dereg_good_radio_suspect_cell", listOf(FindingFormatArg.Count(11)))
-        assertThat(text.text).isEqualTo("Cell is part of an open suspect-cell alert")
+        assertThat(text.text).isEqualTo("Tower is part of an open suspect-tower alert")
     }
 
     @Test

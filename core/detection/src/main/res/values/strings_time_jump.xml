@@ -2,7 +2,7 @@
 <resources>
   <!-- The detector that reports a network time or time zone that does not fit the country or the satellite time. -->
   <string name="time_jump_title">Network time anomaly</string>
-  <string name="time_jump_summary">Cell time or time zone disagrees with the country or GNSS time</string>
+  <string name="time_jump_summary">Tower time or time zone disagrees with the country or GNSS time</string>
   <!-- Harmless causes of a finding. -->
   <string name="time_jump_innocent_operator">Carrier sends a wrong time zone after maintenance</string>
   <!-- What the user can do. -->

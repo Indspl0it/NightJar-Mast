@@ -11,7 +11,7 @@
 
     <string name="design_glossary_rrc" translatable="false">RRC</string>
     <string name="design_glossary_rrc_name" translatable="false">Radio Resource Control</string>
-    <string name="design_glossary_rrc_text">The protocol that starts and stops the radio link between the phone and the cell.</string>
+    <string name="design_glossary_rrc_text">The protocol that starts and stops the radio link between the phone and the tower.</string>
 
     <string name="design_glossary_nas" translatable="false">NAS</string>
     <string name="design_glossary_nas_name" translatable="false">Non-Access Stratum</string>
@@ -31,27 +31,27 @@
 
     <string name="design_glossary_tac" translatable="false">TAC</string>
     <string name="design_glossary_tac_name" translatable="false">Tracking Area Code</string>
-    <string name="design_glossary_tac_text">The code of a group of 4G and 5G cells. Your phone tells the network when this code changes.</string>
+    <string name="design_glossary_tac_text">The code of a group of 4G and 5G towers. Your phone tells the network when this code changes.</string>
 
     <string name="design_glossary_lac" translatable="false">LAC</string>
     <string name="design_glossary_lac_name" translatable="false">Location Area Code</string>
-    <string name="design_glossary_lac_text">The code of a group of 2G and 3G cells. Your phone tells the network when this code changes.</string>
+    <string name="design_glossary_lac_text">The code of a group of 2G and 3G towers. Your phone tells the network when this code changes.</string>
 
     <string name="design_glossary_arfcn" translatable="false">ARFCN</string>
     <string name="design_glossary_arfcn_name" translatable="false">Absolute Radio Frequency Channel Number</string>
-    <string name="design_glossary_arfcn_text">The number of the radio channel that a cell uses. It shows the frequency band.</string>
+    <string name="design_glossary_arfcn_text">The number of the radio channel that a tower uses. It shows the frequency band.</string>
 
     <string name="design_glossary_pci" translatable="false">PCI</string>
     <string name="design_glossary_pci_name" translatable="false">Physical Cell Identity</string>
-    <string name="design_glossary_pci_text">A short number that a 4G or 5G cell sends. Cells near each other use different numbers. Cells far apart can use the same number.</string>
+    <string name="design_glossary_pci_text">A short number that a 4G or 5G tower sends. Towers near each other use different numbers. Towers far apart can use the same number.</string>
 
     <string name="design_glossary_bsic" translatable="false">BSIC</string>
     <string name="design_glossary_bsic_name" translatable="false">Base Station Identity Code</string>
-    <string name="design_glossary_bsic_text">A short code that a 2G cell sends. The phone uses it to tell near cells apart.</string>
+    <string name="design_glossary_bsic_text">A short code that a 2G tower sends. The phone uses it to tell near towers apart.</string>
 
     <string name="design_glossary_ta" translatable="false">TA</string>
     <string name="design_glossary_ta_name" translatable="false">Timing Advance</string>
-    <string name="design_glossary_ta_text">A value that shows the approximate distance between the phone and the cell.</string>
+    <string name="design_glossary_ta_text">A value that shows the approximate distance between the phone and the tower.</string>
 
     <string name="design_glossary_eea0" translatable="false">EEA0</string>
     <string name="design_glossary_eea0_name" translatable="false">EPS Encryption Algorithm 0</string>
@@ -75,7 +75,7 @@
 
     <string name="design_glossary_sc0" translatable="false">SC=0</string>
     <string name="design_glossary_sc0_name" translatable="false">Start encryption: no</string>
-    <string name="design_glossary_sc0_text">The 2G cell told the phone not to use encryption. A person with radio equipment can hear calls and read SMS on this link.</string>
+    <string name="design_glossary_sc0_text">The 2G tower told the phone not to use encryption. A person with radio equipment can hear calls and read SMS on this link.</string>
 
     <string name="design_glossary_suci" translatable="false">SUCI</string>
     <string name="design_glossary_suci_name" translatable="false">Subscription Concealed Identifier</string>
@@ -83,11 +83,11 @@
 
     <string name="design_glossary_imsi" translatable="false">IMSI</string>
     <string name="design_glossary_imsi_name" translatable="false">International Mobile Subscriber Identity</string>
-    <string name="design_glossary_imsi_text">The permanent number of your SIM. A fake cell can ask for it to track the phone.</string>
+    <string name="design_glossary_imsi_text">The permanent number of your SIM. A fake tower can ask for it to track the phone.</string>
 
     <string name="design_glossary_imei" translatable="false">IMEI</string>
     <string name="design_glossary_imei_name" translatable="false">International Mobile Equipment Identity</string>
-    <string name="design_glossary_imei_text">The permanent number of your phone hardware. A fake cell can ask for it to track the phone.</string>
+    <string name="design_glossary_imei_text">The permanent number of your phone hardware. A fake tower can ask for it to track the phone.</string>
 
     <!-- Evidence rows: what TalkBack reads for the direction icon. -->
     <string name="design_evidence_from_network">From the network</string>

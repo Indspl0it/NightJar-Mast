@@ -114,15 +114,15 @@ class ProtectTalkBackTest {
     @Test
     fun eachTowerPinHasOneSpokenDescription() {
         show { GoldenTowerPins() }
-        composeRule.onNodeWithContentDescription("Known cell. Home cell.").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("New cell, not seen before. Market Street.").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Cell linked to an alert.").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Known tower. Home tower.").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("New tower, not seen before. Market Street.").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Tower linked to an alert.").assertIsDisplayed()
     }
 
     @Test
     fun aPinWithoutAnActionIsAnImage() {
         show { TowerPin(kind = TowerPinKind.Known) }
-        composeRule.onNode(descriptionIs("Known cell.") and hasRole(Role.Image)).assertHasNoClickAction()
+        composeRule.onNode(descriptionIs("Known tower.") and hasRole(Role.Image)).assertHasNoClickAction()
     }
 
     private fun levelWord(level: ProtectLevel): String =

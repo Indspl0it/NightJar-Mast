@@ -24,7 +24,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import nightjar.contract.v1.NetType
 
-/** The "Neighbour cells" section shows only when the neighbour list is proven. */
+/** The "Neighbour towers" section shows only when the neighbour list is proven. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RadioNeighboursProofTest {
 

@@ -21,7 +21,7 @@
     <string name="limit_passive_localisation">A receiver that only listens leaves no trace on the phone.</string>
     <string name="limit_core_network_queries">SS7 and Diameter lookups stay inside the carrier network.</string>
     <string name="limit_overshadowing">A well-built overshadowing attack can get past every detection method known today.</string>
-    <string name="limit_cloned_tower">A copy of a real cell can pass the trust check.</string>
+    <string name="limit_cloned_tower">A copy of a real tower can pass the trust check.</string>
     <string name="limit_phy_tracking">Signal measurement gives no modem event.</string>
     <string name="limit_carrier_internal">NightJar cannot see problems inside your carrier, including the sale of location data.</string>
     <string name="limit_silent_modem_exploit">A modem attack without a crash can leave no trace.</string>
@@ -33,7 +33,7 @@
     <string name="limit_passive_localisation_title">Passive tracking</string>
     <string name="limit_core_network_queries_title">Carrier core queries</string>
     <string name="limit_overshadowing_title">Overshadowing</string>
-    <string name="limit_cloned_tower_title">Cloned cell</string>
+    <string name="limit_cloned_tower_title">Cloned tower</string>
     <string name="limit_phy_tracking_title">Radio-layer tracking</string>
     <string name="limit_carrier_internal_title">Carrier internals</string>
     <string name="limit_silent_modem_exploit_title">Silent modem exploit</string>

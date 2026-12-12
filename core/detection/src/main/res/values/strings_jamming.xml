@@ -7,7 +7,7 @@
     <string name="jamming_todo_move">Move a few metres or go outside</string>
     <string name="jamming_todo_emergency">Emergency calls work on any network</string>
     <string name="jamming_reason_sinr">High interference at strong signal (%1$d s)</string>
-    <string name="jamming_reason_both">Both SIMs lost all service on a suspect cell</string>
+    <string name="jamming_reason_both">Both SIMs lost all service on a suspect tower</string>
     <string name="jamming_learn_more">NightJar counts link failures and interference at strong signal. It also checks a loss of service on both SIMs. Strong signal with these signs can mean jamming. Airplane mode and NightJar changes do not alert.</string>
     <string name="jamming_fp_note">Usual causes: network outage, no coverage (lifts, basements).</string>
     <string name="jamming_na_tier">Radio link failures not exposed on this phone. Uses service state and signal strength only.</string>

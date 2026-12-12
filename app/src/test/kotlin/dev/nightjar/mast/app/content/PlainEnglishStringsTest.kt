@@ -44,17 +44,19 @@ class PlainEnglishStringsTest {
         val seeds = listOf(
             "long instruction" to "Open Settings and set 2G to Off and then check that the switch stays Off after you restart the phone today.",
             "long description" to "NightJar saw that your phone left a strong network and joined an older network that protects calls less well than the network before it did today.",
-            "semicolon" to "The modem restarted; this can happen near a new cell.",
+            "semicolon" to "The modem restarted; this can happen near a new tower.",
             "phrasal verb" to "Reach out to your carrier if the setting comes back.",
             "phrasal verb" to "Turn off 2G.",
             "phrasal verb" to "Did you set up forwarding?",
             "noun cluster" to "Modem log mask file",
             "noun cluster" to "Network location requests log",
             "present perfect" to "Your phone has moved to a weaker network.",
-            "present perfect" to "The cells have changed.",
+            "present perfect" to "The towers have changed.",
             "glossary" to "Set the radio mode to Off.",
             "glossary" to "Pick a connection class.",
             "glossary" to "A fake base station is near.",
+            "glossary" to "A fake cell is near.",
+            "glossary" to "The phone left a cell tower.",
             "glossary" to "Ask the phone maker for an update.",
         )
         for ((rule, text) in seeds) {
@@ -68,14 +70,18 @@ class PlainEnglishStringsTest {
         val good = listOf(
             "Your phone moved to an older network. This network protects calls less well. You can set lockdown to On.",
             "Open Settings. Set 2G to Off. Check that the switch is Off.",
-            "The setting that downloads cell history",
+            "The setting that downloads tower history",
             "NightJar has not checked this phone yet.",
             "Contact your carrier if the setting comes back.",
             "Pick a network type.",
             "International Mobile Subscriber Identity",
             "Base Station Identity Code",
             "%1\$d events on SIM %2\$d",
-            "Hide SIM ID from unknown cells",
+            "Hide SIM ID from unknown towers",
+            "Cell ID",
+            "Physical cell ID out of range",
+            "Needs plain modem logs of cell broadcasts",
+            "Home or office small cell",
         )
         good.forEach { assertEquals(emptyList(), check(Entry("seed.xml", "seed", it)), it) }
     }
@@ -158,13 +164,26 @@ class PlainEnglishStringsTest {
         }
 
         /**
+         * Standard technical names that keep the word "cell" in user text. The glossary check
+         * ignores these. Every other use of "cell" must be "tower".
+         */
+        val FIXED_TECHNICAL_TERMS: List<String> = listOf(
+            "physical cell id", "physical cell identity", "cell identity", "cell id", "cell broadcast",
+            "small cell", "cell info",
+        )
+
+        private val FIXED_TERM_PATTERNS: List<Regex> =
+            FIXED_TECHNICAL_TERMS.map { Regex("\\b${Regex.escape(it)}s?\\b", RegexOption.IGNORE_CASE) }
+
+        /**
          * The glossary concepts: the term in docs/l10n and the other names that must not be used
          * for it. A match inside a proper name in title case (for example the long form of an
-         * identifier) does not count.
+         * identifier) does not count. A match inside a fixed technical name
+         * ([FIXED_TECHNICAL_TERMS]) does not count either.
          */
         val CONCEPTS: Map<String, List<String>> = mapOf(
             "network type" to listOf("radio mode", "connection class", "radio access technology", "network generation"),
-            "cell" to listOf("tower", "base station", "cell tower", "cell site", "cell-site simulator"),
+            "tower" to listOf("base station", "cell", "cell tower", "cell site", "cell-site simulator"),
             "carrier" to listOf("operator", "mobile operator", "network operator"),
             "encryption" to listOf("ciphering"),
             "OEM" to listOf("phone maker", "handset maker"),
@@ -248,8 +267,12 @@ class PlainEnglishStringsTest {
                 found += "present perfect: ${match.value}"
             }
             val properNames = properNameSpans(text)
+            // The fixed technical names are blanked with the same length, so the spans stay valid.
+            val glossaryText = FIXED_TERM_PATTERNS.fold(text) { rest, fixed ->
+                fixed.replace(rest) { match -> "_".repeat(match.value.length) }
+            }
             for ((term, other, pattern) in CONCEPT_PATTERNS) {
-                val inText = pattern.findAll(text).any { m -> properNames.none { m.range.first >= it.first && m.range.last <= it.last } }
+                val inText = pattern.findAll(glossaryText).any { m -> properNames.none { m.range.first >= it.first && m.range.last <= it.last } }
                 if (inText) found += "glossary: \"$other\" is a second name for \"$term\""
             }
             return found

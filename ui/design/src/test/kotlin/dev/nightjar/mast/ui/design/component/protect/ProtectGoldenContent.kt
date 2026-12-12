@@ -22,7 +22,7 @@ internal fun GoldenLevels(level: ProtectLevel? = ProtectLevel.Guard) {
 internal fun GoldenTowerPins() {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            TowerPin(kind = TowerPinKind.Known, label = "Home cell")
+            TowerPin(kind = TowerPinKind.Known, label = "Home tower")
             TowerPin(kind = TowerPinKind.New, label = "Market Street")
             TowerPin(kind = TowerPinKind.Alert)
         }

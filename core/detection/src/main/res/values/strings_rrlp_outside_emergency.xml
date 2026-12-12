@@ -2,7 +2,7 @@
 <resources>
   <!-- The check that finds a 2G cell that asks for the exact position of the phone. -->
   <string name="rrlp_outside_emergency_title">2G RRLP position request</string>
-  <string name="rrlp_outside_emergency_summary">2G cell requested the exact phone position</string>
+  <string name="rrlp_outside_emergency_summary">2G tower requested the exact phone position</string>
   <!-- Usual harmless causes. -->
   <string name="rrlp_outside_emergency_innocent_1">Emergency calls on 2G use this request</string>
   <!-- What the user can do. -->

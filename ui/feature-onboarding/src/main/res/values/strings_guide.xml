@@ -22,7 +22,7 @@
     <string name="guide_legend_enc_dashed_line">Unencrypted</string>
     <string name="guide_legend_enc_dotted">Dotted</string>
     <string name="guide_legend_enc_dotted_line">NA</string>
-    <string name="guide_legend_trust">Cell trust</string>
+    <string name="guide_legend_trust">Tower trust</string>
     <string name="guide_legend_known">Known</string>
     <string name="guide_legend_known_line">Seen before, or marked Trusted</string>
     <string name="guide_legend_new">New</string>
@@ -51,7 +51,7 @@
     <string name="guide_how_read">Read</string>
     <string name="guide_how_read_line">Radio messages from the modem, and Android signals.</string>
     <string name="guide_how_check">Check</string>
-    <string name="guide_how_check_line">Detectors compare each cell and link with what you saw before.</string>
+    <string name="guide_how_check_line">Detectors compare each tower and link with what you saw before.</string>
     <string name="guide_how_verdict">Verdict</string>
     <string name="guide_how_verdict_line">Secure, Info, Suspicious or Threat. One per screen.</string>
     <string name="guide_how_act">Act</string>
@@ -74,7 +74,7 @@
     <string name="guide_lsposed_step_restart">Restart the phone</string>
     <string name="guide_lsposed_step_restart_line">LSPosed loads modules at power-on. This page updates after that.</string>
     <string name="guide_lsposed_adds">Adds</string>
-    <string name="guide_lsposed_add_filter">Fake 2G cell filter</string>
+    <string name="guide_lsposed_add_filter">Fake 2G tower filter</string>
     <string name="guide_lsposed_add_filter_line">Encryption check</string>
     <string name="guide_lsposed_add_audit">Radio call audit</string>
     <string name="guide_lsposed_add_audit_line">Which apps call the radio</string>

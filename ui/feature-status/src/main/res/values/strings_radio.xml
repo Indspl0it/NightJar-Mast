@@ -18,18 +18,18 @@
     <string name="radio_not_encrypted">Unencrypted</string>
     <string name="radio_encryption_unknown">Encryption not visible</string>
     <string name="radio_modem_logs_encrypted">Modem logs encrypted</string>
-    <string name="radio_cell">Cell %1$s</string>
+    <string name="radio_cell">Tower %1$s</string>
     <string name="radio_dbm">%1$s dBm</string>
     <string name="radio_trust_known">Known</string>
     <string name="radio_trust_new">New</string>
     <string name="radio_trust_untrusted">Untrusted</string>
     <string name="radio_trust_suspect">Suspect</string>
-    <string name="radio_open_cell">Open cell %1$s</string>
+    <string name="radio_open_cell">Open tower %1$s</string>
 
-    <!-- Serving cell. -->
-    <string name="radio_serving_title">Serving cell</string>
+    <!-- Serving tower. -->
+    <string name="radio_serving_title">Serving tower</string>
     <string name="radio_key_operator">Carrier</string>
-    <string name="radio_key_cell_pci">Cell · PCI</string>
+    <string name="radio_key_cell_pci">Tower · PCI</string>
     <string name="radio_key_tac_band">TAC · Band</string>
     <string name="radio_key_trust">Trust</string>
     <string name="radio_key_encryption">Encryption</string>
@@ -44,7 +44,7 @@
     <!-- Signal. -->
     <string name="radio_signal_title">Signal</string>
     <string name="radio_signal_window">60 min</string>
-    <string name="radio_legend_cell_change">Cell change</string>
+    <string name="radio_legend_cell_change">Tower change</string>
     <string name="radio_quality_good">Good</string>
     <string name="radio_quality_fair">Fair</string>
     <string name="radio_quality_poor">Poor</string>
@@ -56,14 +56,14 @@
     <string name="radio_carrier_primary">%1$s · %2$d MHz · primary</string>
     <string name="radio_carrier">%1$s · %2$d MHz</string>
 
-    <!-- Neighbour cells. -->
-    <string name="radio_neighbours_title">Neighbour cells</string>
+    <!-- Neighbour towers. -->
+    <string name="radio_neighbours_title">Neighbour towers</string>
     <string name="radio_neighbours_aside">RSRP</string>
-    <string name="radio_neighbours_not_visible">Neighbour cells are not visible on this phone.</string>
-    <!-- %1$d is the number of neighbour cells in the last cell report. 0 is a valid count. -->
+    <string name="radio_neighbours_not_visible">Neighbour towers are not visible on this phone.</string>
+    <!-- %1$d is the number of neighbour towers in the last tower report. 0 is a valid count. -->
     <plurals name="radio_neighbours_count">
-        <item quantity="one">%1$d neighbour cell</item>
-        <item quantity="other">%1$d neighbour cells</item>
+        <item quantity="one">%1$d neighbour tower</item>
+        <item quantity="other">%1$d neighbour towers</item>
     </plurals>
     <string name="radio_serving_name">PCI %1$d</string>
 
@@ -72,7 +72,7 @@
 
     <!-- Identifiers. -->
     <string name="radio_identifiers">Identifiers</string>
-    <string name="radio_id_cell_key">Cell key</string>
+    <string name="radio_id_cell_key">Tower key</string>
     <string name="radio_id_arfcn">ARFCN</string>
     <string name="radio_id_pci">PCI</string>
     <string name="radio_id_tac">TAC</string>

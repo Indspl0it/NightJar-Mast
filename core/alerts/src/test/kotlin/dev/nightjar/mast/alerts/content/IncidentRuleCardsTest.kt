@@ -157,10 +157,11 @@ class IncidentRuleCardsTest {
     }
 
     @Test
-    fun theTextsUseCellNotTower() {
-        // The glossary word is "cell". Only the resource names keep the old word.
+    fun theTextsUseTowerNotCell() {
+        // The glossary word is "tower". Only the resource names and the fixed technical names keep "cell".
         for ((name, text) in strings) {
-            assertThat(text.lowercase()).doesNotContain("tower")
+            val withoutFixedTerms = FIXED_CELL_TERMS.fold(text.lowercase()) { rest, term -> rest.replace(term, "") }
+            assertThat(withoutFixedTerms).doesNotContain("cell")
             assertThat(text).doesNotContain("?")
             assertThat(name).isNotEmpty()
         }
@@ -169,5 +170,8 @@ class IncidentRuleCardsTest {
     private companion object {
         const val MAX_TITLE = 30
         const val MAX_LINE = 80
+
+        /** Standard technical names that keep the word "cell" in user text. */
+        val FIXED_CELL_TERMS = listOf("physical cell id", "cell id", "cell broadcast", "small cell", "cell info")
     }
 }

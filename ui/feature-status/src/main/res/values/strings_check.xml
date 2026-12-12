@@ -53,7 +53,7 @@
     <string name="check_type_forced_2g">Forced onto 2G</string>
     <string name="check_type_encryption_off">Encryption off</string>
     <string name="check_type_sim_id">SIM identity requested</string>
-    <string name="check_type_untrusted_cell">Untrusted cell</string>
+    <string name="check_type_untrusted_cell">Untrusted tower</string>
     <string name="check_type_locked_out">Locked out of the network</string>
     <string name="check_type_location">Location requested</string>
     <string name="check_type_sim_command">Hidden SIM command</string>

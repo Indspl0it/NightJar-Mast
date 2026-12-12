@@ -8,7 +8,7 @@
     <string name="welcome_name">NightJar Mast</string>
     <string name="welcome_headline">Cellular security\nfor rooted Android</string>
     <string name="welcome_detection_title">Detection</string>
-    <string name="welcome_detection_text">Fake cells, forced 2G, unencrypted links and SIM identity requests.</string>
+    <string name="welcome_detection_text">Fake towers, forced 2G, unencrypted links and SIM identity requests.</string>
     <string name="welcome_hardening_title">Hardening</string>
     <string name="welcome_hardening_text">Modem and network settings. Stock values are saved first.</string>
     <string name="welcome_research_title">Research mode</string>

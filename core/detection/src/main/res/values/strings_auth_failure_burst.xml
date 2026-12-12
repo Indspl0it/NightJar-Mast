@@ -4,15 +4,15 @@
     <string name="auth_failure_burst_summary">3+ failed or rejected SIM auth checks in a short time</string>
     <string name="auth_failure_burst_innocent_resync">SQN resync, then success</string>
     <string name="auth_failure_burst_innocent_sim">New or faulty SIM, or a network fault</string>
-    <string name="auth_failure_burst_todo_leave">Toggle airplane mode to leave this cell</string>
+    <string name="auth_failure_burst_todo_leave">Toggle airplane mode to leave this tower</string>
     <string name="auth_failure_burst_todo_watch">On repeat, lock down this SIM</string>
-    <string name="auth_failure_burst_learn_more">SIM and network authenticate each other with a sequence counter. A fake cell can force failures to read the counter and link the SIM to earlier sessions. Trigger: 3 failures close together, or one reject.</string>
+    <string name="auth_failure_burst_learn_more">SIM and network authenticate each other with a sequence counter. A fake tower can force failures to read the counter and link the SIM to earlier sessions. Trigger: 3 failures close together, or one reject.</string>
     <string name="auth_failure_burst_fp_note">One failure followed by success is normal. A SIM moved from another phone shows this.</string>
     <string name="auth_failure_burst_na_tier">SIM auth messages not exposed on this phone</string>
     <string name="auth_failure_burst_na_needs_install">Needs root access</string>
     <string name="auth_failure_burst_na_unverified">SIM auth messages not tested on this phone. Run Device check.</string>
     <string name="auth_failure_burst_na_t2only">Failure reason visible only in radio message capture</string>
     <string name="feature_auth_failure_burst_title">SIM auth failures</string>
-    <string name="feature_auth_failure_burst_summary">Cell rejects the phone or repeatedly fails SIM auth</string>
+    <string name="feature_auth_failure_burst_summary">Tower rejects the phone or repeatedly fails SIM auth</string>
     <string name="feature_auth_failure_burst_honest_limit">Needs modem logs. Failure reason per check not visible.</string>
 </resources>

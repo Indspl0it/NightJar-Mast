@@ -41,7 +41,7 @@
     <string name="system_change_failed_block_2g">2G still on.</string>
     <string name="system_change_failed_require_encryption">Encryption not enforced.</string>
     <string name="system_change_failed_limit_location">Location requests still answered.</string>
-    <string name="system_change_failed_mark_untrusted">Cell not avoided.</string>
+    <string name="system_change_failed_mark_untrusted">Tower not avoided.</string>
     <string name="system_change_failed_other">Setting not as chosen.</string>
 
     <!-- Research tools. -->

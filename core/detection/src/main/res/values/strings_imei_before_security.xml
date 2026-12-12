@@ -2,7 +2,7 @@
 <resources>
   <!-- The check that finds a cell that asks for the IMEI before encryption starts. -->
   <string name="imei_before_security_title">IMEI request before security mode</string>
-  <string name="imei_before_security_summary">Cell requested the IMEI before cipher started</string>
+  <string name="imei_before_security_summary">Tower requested the IMEI before cipher started</string>
   <!-- Usual harmless causes. -->
   <string name="imei_before_security_innocent_1">Some networks check the device model on first attach</string>
   <!-- What the user can do. One instruction for each text. -->

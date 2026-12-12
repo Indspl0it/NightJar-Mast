@@ -64,26 +64,26 @@
   <string name="finding_reason_rrlp_request_after_cipher">RRLP position request: after cipher (2G)</string>
 
   <!-- Cell setup. -->
-  <string name="finding_reason_area_code_differs">TAC/LAC: differs from neighbour cells</string>
+  <string name="finding_reason_area_code_differs">TAC/LAC: differs from neighbour towers</string>
   <string name="finding_reason_sib_no_neighbours">SIB neighbour list: empty</string>
   <string name="finding_reason_sib_flip_flop">SIB: changed repeatedly</string>
   <string name="finding_reason_sib_legacy_priority">SIB priority: 2G above 4G</string>
-  <string name="finding_reason_new_cell_familiar_place">New cell: short-lived (familiar place)</string>
+  <string name="finding_reason_new_cell_familiar_place">New tower: short-lived (familiar place)</string>
 
   <!-- Connection loops. -->
   <string name="finding_reason_si_reacq_loop">SIB: re-read loop</string>
-  <string name="finding_reason_rach_rlf_loop">RACH and link failure: loop on one cell</string>
+  <string name="finding_reason_rach_rlf_loop">RACH and link failure: loop on one tower</string>
 
   <!-- Modem clients. -->
   <string name="finding_reason_unexpected_modem_client_plain">Modem client: unknown app</string>
   <string name="finding_reason_unexpected_ril_caller_plain">RIL command: unknown app</string>
-  <string name="finding_reason_modem_blocked_fake_bts">Fake 2G cell: blocked by modem</string>
+  <string name="finding_reason_modem_blocked_fake_bts">Fake 2G tower: blocked by modem</string>
 
   <!-- Network type changes. -->
   <string name="finding_reason_dropped_to_2g">Network type: 4G/5G to 2G</string>
   <string name="finding_reason_dropped_to_3g">Network type: 4G/5G to 3G</string>
-  <string name="finding_reason_on_2g_not_learned">2G cell: not learned for this place</string>
-  <string name="finding_reason_on_2g_partner_roaming">2G cell: partner network</string>
+  <string name="finding_reason_on_2g_not_learned">2G tower: not learned for this place</string>
+  <string name="finding_reason_on_2g_partner_roaming">2G tower: partner network</string>
   <string name="finding_reason_sa_pushed_to_nsa">5G SA to NSA: RSRP strong</string>
   <string name="finding_reason_release_to_2g_before_security">Release to 2G: before security mode</string>
   <string name="finding_reason_release_to_3g_before_security">Release to 3G: before security mode</string>
@@ -121,15 +121,15 @@
   <string name="finding_reason_esim_profile_change_not_user">eSIM profile changed (not by user)</string>
 
   <!-- Location sources. -->
-  <string name="finding_reason_far_from_prior">Cell location: far from earlier sightings</string>
-  <string name="finding_reason_impossible_speed">Cell sequence: impossible travel speed</string>
+  <string name="finding_reason_far_from_prior">Tower location: far from earlier sightings</string>
+  <string name="finding_reason_impossible_speed">Tower sequence: impossible travel speed</string>
   <!-- The first value is a distance in metres. The second value is the reference source: a finding_token_ label below. -->
   <string name="finding_reason_position_disagreement">Position mismatch: %1$d m (network vs %2$s)</string>
   <string name="finding_reason_position_disagreement_plain">Position mismatch: network vs other source</string>
   <string name="finding_reason_nfw_position_context">Network location request: sources disagree</string>
 
   <!-- A reason that NightJar does not know. Shown instead of the reason key. -->
-  <string name="finding_reason_unknown">Event on this cell</string>
+  <string name="finding_reason_unknown">Event on this tower</string>
 
   <!--
     Token labels. A reason line shows the label in place of a code word that an analyzer gives as

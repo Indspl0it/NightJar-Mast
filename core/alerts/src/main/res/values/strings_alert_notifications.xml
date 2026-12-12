@@ -10,11 +10,11 @@
          The title of a Back to normal notice has the SIM in place of the finding. -->
     <string name="alert_post_title">%1$s · %2$s</string>
 
-    <!-- The lock screen shows only these words. No cell or SIM detail. -->
+    <!-- The lock screen shows only these words. No tower or SIM detail. -->
     <string name="alert_post_public_title">NightJar · %1$s</string>
     <string name="alert_post_public_summary">NightJar</string>
 
-    <!-- The text of an alert is the SIM, the cell and the time, for example "SIM 1 · Cell 50117 · 14:01".
+    <!-- The text of an alert is the SIM, the tower and the time, for example "SIM 1 · Tower 50117 · 14:01".
          The code joins the parts and leaves out a part that is not known. The big text adds the summary. -->
     <string name="alert_post_big_text">%1$s\n%2$s</string>
 

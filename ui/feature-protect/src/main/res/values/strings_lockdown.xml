@@ -3,7 +3,7 @@
     <string name="lockdown_keeps_calls">Calls on 4G, 5G</string>
     <string name="lockdown_keeps_data">Mobile data</string>
     <string name="lockdown_stops_2g_3g">2G and 3G</string>
-    <string name="lockdown_stops_unknown_cells">Unknown cells</string>
+    <string name="lockdown_stops_unknown_cells">Unknown towers</string>
     <string name="lockdown_preview_required">Required</string>
     <string name="lockdown_preview_from">Changes from %1$s</string>
     <string name="lockdown_level_watch">Detect</string>

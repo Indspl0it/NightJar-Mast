@@ -108,7 +108,7 @@ class RadioScreenTest {
         compose.setContent {
             NjMastTheme(dark = true) { RadioContent(live(proven = false), 1, RecordingNavigator(), zone = fx.ZONE) }
         }
-        compose.onNodeWithText("Neighbour cells are not visible on this phone.").assertExists()
+        compose.onNodeWithText("Neighbour towers are not visible on this phone.").assertExists()
     }
 
     private fun golden(name: String, value: RadioUiState, sim: Int = 1, width: Dp = 390.dp) =

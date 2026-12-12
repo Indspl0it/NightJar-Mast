@@ -27,7 +27,7 @@
     <string name="incident_kind_network_type">Network type</string>
     <string name="incident_kind_encryption_off">Encryption off</string>
     <string name="incident_kind_sim_id">Identity requests</string>
-    <string name="incident_kind_untrusted_cell">Untrusted cell</string>
+    <string name="incident_kind_untrusted_cell">Untrusted tower</string>
     <string name="incident_kind_locked_out">Network reject</string>
     <string name="incident_kind_location">Location requests</string>
     <string name="incident_kind_sim_command">SIM command</string>
@@ -54,8 +54,8 @@
     <string name="incident_identity_requests">Identity requests</string>
     <string name="incident_identity_aside">SIM %1$d · per 3 h · 7 days</string>
     <string name="incident_signals">Signals</string>
-    <string name="incident_cell">Cell</string>
-    <string name="incident_open_cell">Open cell</string>
+    <string name="incident_cell">Tower</string>
+    <string name="incident_open_cell">Open tower</string>
 
     <!-- What happened steps -->
     <string name="incident_step_change">NightJar change: %1$s</string>
@@ -63,7 +63,7 @@
     <string name="incident_step_change_applied">Applied %1$s</string>
     <string name="incident_step_change_restored">Applied %1$s · restored %2$s</string>
     <string name="incident_step_return">Back on %1$s</string>
-    <string name="incident_step_cell">Cell %1$s</string>
+    <string name="incident_step_cell">Tower %1$s</string>
     <string name="incident_signal_seen">Seen %1$s</string>
 
     <!-- Network chart legend -->
@@ -79,8 +79,8 @@
     <string name="incident_why_no_strong">Strong signal: none.</string>
     <string name="incident_why_no_change">NightJar changed nothing.</string>
 
-    <!-- Cell section -->
-    <string name="incident_cell_name">Cell %1$s</string>
+    <!-- Tower section -->
+    <string name="incident_cell_name">Tower %1$s</string>
     <string name="incident_cell_new">New</string>
     <string name="incident_cell_known">Known</string>
     <string name="incident_cell_untrusted">Untrusted</string>
@@ -111,7 +111,7 @@
     <string name="incident_sequence_phone">Phone</string>
     <string name="incident_sequence_phone_sim">SIM %1$d</string>
     <string name="incident_sequence_phone_device">All SIMs</string>
-    <string name="incident_sequence_cell">Cell</string>
+    <string name="incident_sequence_cell">Tower</string>
     <string name="incident_sequence_cell_unknown">NA</string>
     <string name="incident_raw_events">Raw events</string>
     <plurals name="incident_raw_rows">
@@ -124,10 +124,10 @@
     </plurals>
     <string name="incident_events_unavailable">Modem events: not available on this build</string>
     <string name="incident_events_none">Modem events: none cited by this alert</string>
-    <string name="incident_cell_at">Cell at %1$s</string>
+    <string name="incident_cell_at">Tower at %1$s</string>
     <string name="incident_id_plmn">PLMN</string>
     <string name="incident_id_area">Area</string>
-    <string name="incident_id_cell">Cell</string>
+    <string name="incident_id_cell">Tower</string>
     <string name="incident_id_arfcn">ARFCN</string>
     <string name="incident_id_band">Band</string>
     <string name="incident_band_value">%1$s · %2$s</string>
@@ -143,7 +143,7 @@
     <string name="incident_event_network_time_observed">Network time</string>
     <string name="incident_event_registration_state">Registration state</string>
     <string name="incident_event_nas_procedure_observed">NAS procedure</string>
-    <string name="incident_event_cell_observed">Cell seen</string>
+    <string name="incident_event_cell_observed">Tower seen</string>
     <string name="incident_event_net_type_changed">Network type change</string>
     <string name="incident_event_enforcement_event">NightJar change</string>
     <string name="incident_event_journal_applied">Change applied</string>
@@ -165,15 +165,15 @@
     <string-array name="incident_harmless_encryption_off">
         <item>Network sets A5/0 during maintenance.</item>
         <item>Weak 4G/5G coverage: fallback to 2G.</item>
-        <item>Phone moved or network added a cell.</item>
+        <item>Phone moved or network added a tower.</item>
     </string-array>
     <string-array name="incident_harmless_sim_id">
-        <item>Network added a cell: re-registration.</item>
-        <item>Cell change between two carriers at a border.</item>
+        <item>Network added a tower: re-registration.</item>
+        <item>Tower change between two carriers at a border.</item>
         <item>Phone restart or flight mode exit.</item>
     </string-array>
     <string-array name="incident_harmless_untrusted_cell">
-        <item>New carrier cell.</item>
+        <item>New carrier tower.</item>
         <item>Phone moved to a new place.</item>
     </string-array>
     <string-array name="incident_harmless_locked_out">

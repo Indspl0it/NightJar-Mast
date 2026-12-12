@@ -2,8 +2,8 @@
 <resources>
     <string name="nv_knob_explorer_cost">None. NightJar only reads the modem settings.</string>
     <string name="nv_knob_explorer_revert">The explorer does not change modem settings.</string>
-    <string name="nv_knob_explorer_knob_fake_bs_detection">Lets the modem find fake 2G cells. A value of 01 means on.</string>
-    <string name="nv_knob_explorer_knob_fake_bts_barring">Lets the modem bar a 2G cell that it finds to be fake. A value of 01 means on.</string>
+    <string name="nv_knob_explorer_knob_fake_bs_detection">Lets the modem find fake 2G towers. A value of 01 means on.</string>
+    <string name="nv_knob_explorer_knob_fake_bts_barring">Lets the modem bar a 2G tower that it finds to be fake. A value of 01 means on.</string>
     <string name="nv_knob_explorer_knob_mdt_disable">Stops the LTE modem from offering drive test location reports to the network. A value of 01 means that the reports are off.</string>
     <string name="nv_knob_explorer_knob_lpp_enable">Controls which LPP positioning modes the modem allows. A value of 00 disables LPP.</string>
     <string name="nv_knob_explorer_knob_1x_up_supl">Controls SUPL positioning over the old 1x network. Research has not confirmed the values.</string>
@@ -13,6 +13,6 @@
     <string name="nv_knob_explorer_knob_g2l_blind_redir_list">A list of LTE channels that 2G redirects without measurement must not use. Research has not confirmed the format.</string>
     <string name="nv_knob_explorer_knob_lte_redirection_params">Settings for how the LTE modem handles redirects from the network. Research has not confirmed the values.</string>
     <string name="nv_knob_explorer_knob_nas_lte_redirect">A network registration setting for LTE redirects. Research has not confirmed the values.</string>
-    <string name="nv_knob_explorer_knob_nr_plmn_mismatch_bar">Controls whether the 5G modem bars a cell that announces a different network. Research has not confirmed the values.</string>
-    <string name="nv_knob_explorer_knob_wcdma_cell_bar_duration">The time in seconds that the 3G modem bars a cell. Research has not confirmed the values.</string>
+    <string name="nv_knob_explorer_knob_nr_plmn_mismatch_bar">Controls whether the 5G modem bars a tower that announces a different network. Research has not confirmed the values.</string>
+    <string name="nv_knob_explorer_knob_wcdma_cell_bar_duration">The time in seconds that the 3G modem bars a tower. Research has not confirmed the values.</string>
 </resources>

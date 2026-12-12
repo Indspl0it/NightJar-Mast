@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="location_measurement_request_title">Cell location request</string>
-    <string name="location_measurement_request_summary">Cell requested measurements that include location</string>
+    <string name="location_measurement_request_title">Tower location request</string>
+    <string name="location_measurement_request_summary">Tower requested measurements that include location</string>
     <string name="location_measurement_request_innocent_1">Collection of network coverage data</string>
     <string name="location_measurement_request_innocent_2">Failed-connection reports (can include location)</string>
     <string name="location_measurement_request_todo_1">Enable Do not answer network location requests</string>
-    <string name="location_measurement_request_learn_more">A network can request location in radio measurements. Real networks do this after security mode, to improve coverage. A request before security mode can mean a fake cell.</string>
+    <string name="location_measurement_request_learn_more">A network can request location in radio measurements. Real networks do this after security mode, to improve coverage. A request before security mode can mean a fake tower.</string>
     <string name="location_measurement_request_fp_note">Mostly real networks collecting coverage data. Only a request before security mode is a strong sign.</string>
     <string name="location_measurement_request_unavailable_unsupported">Radio requests not exposed on this phone</string>
     <string name="location_measurement_request_unavailable_needs_install">Needs root access</string>

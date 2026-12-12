@@ -8,7 +8,7 @@
   <string name="network_name_anomaly_innocent_operator">Carrier sends odd names after updates</string>
   <!-- What the user can do. -->
   <string name="network_name_anomaly_todo_update">Keep the phone updated</string>
-  <string name="network_name_anomaly_todo_avoid">On repeat, mark the cell untrusted</string>
+  <string name="network_name_anomaly_todo_avoid">On repeat, mark the tower untrusted</string>
   <!-- Why the detector cannot run, or runs only in part. Device check shows one of these texts. -->
   <string name="network_name_anomaly_unavailable_phone">Unavailable on this phone</string>
   <string name="network_name_anomaly_unavailable_unverified">Untested on this phone</string>

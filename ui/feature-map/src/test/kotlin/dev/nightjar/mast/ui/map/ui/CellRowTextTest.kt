@@ -95,7 +95,7 @@ class CellRowTextTest {
 
     @Test
     fun theStateReasonsReadForSuspectAndForTheAppMark() {
-        assertThat(reasonText(context, cell(TrustReason.SUSPECT_EVIDENCE))).isEqualTo("Suspect · alert evidence on this cell")
+        assertThat(reasonText(context, cell(TrustReason.SUSPECT_EVIDENCE))).isEqualTo("Suspect · alert evidence on this tower")
         assertThat(cell(TrustReason.SUSPECT_EVIDENCE).reasonIsStrong()).isTrue()
         assertThat(reasonText(context, cell(TrustReason.APP_UNTRUSTED)))
             .isEqualTo("Untrusted · marked by NightJar, stays until you remove it")

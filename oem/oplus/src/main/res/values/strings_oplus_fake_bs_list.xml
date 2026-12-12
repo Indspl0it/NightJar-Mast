@@ -2,7 +2,7 @@
 <resources>
     <string name="oplus_fake_bs_list_cost">None. NightJar only shows the list.</string>
     <string name="oplus_fake_bs_list_revert">The list does not change phone settings.</string>
-    <string name="feature_oplus_fake_bs_list_title">Blocked fake cells</string>
-    <string name="feature_oplus_fake_bs_list_summary">Shows the fake cells that your phone blocked. OxygenOS keeps this list hidden.</string>
+    <string name="feature_oplus_fake_bs_list_title">Blocked fake towers</string>
+    <string name="feature_oplus_fake_bs_list_summary">Shows the fake towers that your phone blocked. OxygenOS keeps this list hidden.</string>
     <string name="feature_oplus_fake_bs_list_honest_limit">New entries need the radio hook module. Without it, the list shows only the history that NightJar already has.</string>
 </resources>

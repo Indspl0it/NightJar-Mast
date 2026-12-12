@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The cell and band lock tool of Research. -->
 <resources>
-    <string name="research_lock_title">Cell and band lock</string>
-    <string name="research_lock_summary">Lock a SIM to one cell and band</string>
+    <string name="research_lock_title">Tower and band lock</string>
+    <string name="research_lock_summary">Lock a SIM to one tower and band</string>
     <string name="research_lock_not_available">Unavailable. The OEM radio service does not answer on this phone. It needs the LSPosed module.</string>
     <string name="research_lock_sim">SIM</string>
     <string name="research_lock_sim_name">SIM %1$d</string>
     <string name="research_lock_net_type">Network type</string>
     <string name="research_lock_net_lte">LTE</string>
     <string name="research_lock_net_nr">NR</string>
-    <string name="research_lock_cell">Cell</string>
+    <string name="research_lock_cell">Tower</string>
     <string name="research_lock_arfcn">ARFCN</string>
     <string name="research_lock_pci">PCI</string>
     <string name="research_lock_band">Band</string>

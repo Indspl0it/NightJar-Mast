@@ -11,13 +11,13 @@
   <!-- Could it be harmless: heat or battery. -->
   <string name="crash_correlator_innocent_heat">Overheating or low battery</string>
   <!-- What to do: avoid the cell. -->
-  <string name="crash_correlator_todo_avoid">Mark the cell untrusted</string>
+  <string name="crash_correlator_todo_avoid">Mark the tower untrusted</string>
   <!-- What to do: update the phone. -->
   <string name="crash_correlator_todo_update">Install the latest system update</string>
   <!-- What to do: export and report. -->
   <string name="crash_correlator_todo_report">Export the evidence and report it</string>
   <!-- Reason line: a second restart on the same cell. -->
-  <string name="crash_correlator_reason_repeat">Second restart on this cell within 24 h</string>
+  <string name="crash_correlator_reason_repeat">Second restart on this tower within 24 h</string>
   <!-- Reason line: a telephony app crashed. The value is the app or service name. -->
   <string name="crash_correlator_reason_app">Crash: %1$s</string>
   <!-- Reason line: 3 or more restarts in 24 hours. -->
@@ -35,5 +35,5 @@
   <!-- Why the check cannot run: root access is not installed. -->
   <string name="crash_correlator_unavailable_needs_install">Needs root access</string>
   <!-- Note about usual harmless causes. -->
-  <string name="crash_correlator_fp_note">A single restart is usually a software bug. Two on one cell in a day are rare.</string>
+  <string name="crash_correlator_fp_note">A single restart is usually a software bug. Two on one tower in a day are rare.</string>
 </resources>

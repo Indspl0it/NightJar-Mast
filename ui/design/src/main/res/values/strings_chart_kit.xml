@@ -40,8 +40,8 @@
     </plurals>
 
     <!-- Use strip, coverage bars and hour rate bars. -->
-    <string name="design_chart_kit_use_none">Use of this cell in the last 14 days: none</string>
-    <string name="design_chart_kit_use_summary">Use of this cell on %1$d of the last 14 days, %2$s in all, most on %3$s.</string>
+    <string name="design_chart_kit_use_none">Use of this tower in the last 14 days: none</string>
+    <string name="design_chart_kit_use_summary">Use of this tower on %1$d of the last 14 days, %2$s in all, most on %3$s.</string>
     <string name="design_chart_kit_coverage_none">Coverage in the last 7 days: none</string>
     <string name="design_chart_kit_coverage_summary">NightJar monitored %1$d%% of the last 7 days.</string>
     <string name="design_chart_kit_rate_summary">%1$d events in the day, the most at %2$s.</string>
@@ -61,9 +61,9 @@
     <!-- Mini map. -->
     <string name="design_chart_kit_map_scale_m">%1$d m</string>
     <string name="design_chart_kit_map_scale_km">%1$d km</string>
-    <string name="design_chart_kit_map_centre_known">Known cell</string>
-    <string name="design_chart_kit_map_centre_untrusted">Untrusted cell</string>
-    <string name="design_chart_kit_map_centre_new">New cell</string>
+    <string name="design_chart_kit_map_centre_known">Known tower</string>
+    <string name="design_chart_kit_map_centre_untrusted">Untrusted tower</string>
+    <string name="design_chart_kit_map_centre_new">New tower</string>
     <string name="design_chart_kit_map_summary">%1$s. The position is an estimate within %2$s.</string>
     <string name="design_chart_kit_map_summary_no_estimate">%1$s. The position has no estimate.</string>
 </resources>

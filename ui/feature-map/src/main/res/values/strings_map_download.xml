@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="map_empty_download_running">Map for this area: downloading.</string>
-    <string name="map_empty_no_connection">Offline. Cells only.</string>
+    <string name="map_empty_no_connection">Offline. Towers only.</string>
     <string name="map_empty_not_downloaded">Map for this area: not downloaded.</string>
-    <string name="map_empty_source_unavailable">Map source unavailable. Cells only.</string>
+    <string name="map_empty_source_unavailable">Map source unavailable. Towers only.</string>
     <string name="map_empty_server_not_set">Map download: not available.</string>
 </resources>

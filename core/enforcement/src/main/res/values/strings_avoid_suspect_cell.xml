@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="avoid_suspect_cell_cost">Your phone moves to a different cell or band while the untrusted mark stays. The signal can be weaker.</string>
+    <string name="avoid_suspect_cell_cost">Your phone moves to a different tower or band while the untrusted mark stays. The signal can be weaker.</string>
     <string name="avoid_suspect_cell_revert">The avoidance stops when you remove the untrusted mark. To stop it now, set the shield to Off. NightJar restores the previous setting.</string>
 </resources>

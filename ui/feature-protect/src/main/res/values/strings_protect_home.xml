@@ -7,8 +7,8 @@
     <string name="protect_allowed_checked">checked %1$s</string>
     <string name="protect_allowed_unknown">Allowed radio: not visible on this phone.</string>
     <plurals name="protect_cells_avoided">
-        <item quantity="one">%d cell avoided</item>
-        <item quantity="other">%d cells avoided</item>
+        <item quantity="one">%d tower avoided</item>
+        <item quantity="other">%d towers avoided</item>
     </plurals>
     <string name="protect_sim_label">SIM %1$d</string>
     <string name="protect_all_sims">All SIMs</string>
@@ -56,7 +56,7 @@
     <string name="protect_rule_schedule">Schedule</string>
     <string name="protect_rule_wifi">Wi-Fi calling</string>
     <string name="protect_rule_attack">On attack</string>
-    <string name="protect_rule_untrusted">Untrusted cells</string>
+    <string name="protect_rule_untrusted">Untrusted towers</string>
     <string name="protect_rule_on">On</string>
     <string name="protect_rule_off">Off</string>
     <string name="protect_wifi_follow">Follows the level</string>

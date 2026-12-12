@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="lower_layer_loop_title">Connection failure loop</string>
-    <string name="lower_layer_loop_summary">Repeated reconnects to one cell at good signal</string>
+    <string name="lower_layer_loop_summary">Repeated reconnects to one tower at good signal</string>
     <string name="lower_layer_loop_ta_title">Timing advance jump</string>
     <string name="lower_layer_loop_reason_ta">Timing advance jumped while stationary</string>
-    <string name="lower_layer_loop_innocent_load">Busy or faulty cell retrying</string>
-    <string name="lower_layer_loop_innocent_edge">Handover ping-pong at a cell edge</string>
+    <string name="lower_layer_loop_innocent_load">Busy or faulty tower retrying</string>
+    <string name="lower_layer_loop_innocent_edge">Handover ping-pong at a tower edge</string>
     <string name="lower_layer_loop_todo_move">Move a few metres or switch to Wi-Fi</string>
-    <string name="lower_layer_loop_learn_more">Counts connection failures and SI reads per cell. Compares them with signal strength and the cell\'s usual rate. Compares timing advance with movement. A fake cell can force failures to drain the battery or keep the phone busy. Airplane mode and NightJar changes do not alert.</string>
-    <string name="lower_layer_loop_fp_note">Usual causes: busy cell, network fault, cell edge.</string>
+    <string name="lower_layer_loop_learn_more">Counts connection failures and SI reads per tower. Compares them with signal strength and the tower\'s usual rate. Compares timing advance with movement. A fake tower can force failures to drain the battery or keep the phone busy. Airplane mode and NightJar changes do not alert.</string>
+    <string name="lower_layer_loop_fp_note">Usual causes: busy tower, network fault, tower edge.</string>
     <string name="lower_layer_loop_na_unverified">Radio events not tested on this phone. Parts of this check do not work yet.</string>
     <string name="lower_layer_loop_na_tier">RLF and SI reads not exposed on this phone. Timing advance only.</string>
-    <string name="lower_layer_loop_unavailable_unsupported">Serving cell and signal strength not exposed on this phone</string>
+    <string name="lower_layer_loop_unavailable_unsupported">Serving tower and signal strength not exposed on this phone</string>
     <string name="lower_layer_loop_unavailable_needs_install">Needs root access</string>
     <string name="lower_layer_loop_unavailable_needs_permission">Needs location and phone state permissions</string>
     <string name="feature_lower_layer_loop_title">Connection failure loop</string>

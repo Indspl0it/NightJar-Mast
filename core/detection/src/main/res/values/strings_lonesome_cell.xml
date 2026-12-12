@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="lonesome_cell_title">Cell with no neighbours</string>
-    <string name="lonesome_cell_summary">Cell announces no neighbour cells (fake cells often look like this)</string>
+    <string name="lonesome_cell_title">Tower with no neighbours</string>
+    <string name="lonesome_cell_summary">Tower announces no neighbour towers (fake towers often look like this)</string>
     <string name="lonesome_cell_innocent_1">Home or office small cell</string>
-    <string name="lonesome_cell_innocent_2">Rural area with one cell</string>
+    <string name="lonesome_cell_innocent_2">Rural area with one tower</string>
     <string name="lonesome_cell_todo_1">Alone, this item needs no action</string>
-    <string name="lonesome_cell_learn_more">A real cell usually lists its neighbours. A fake cell often does not. Checks for no neighbours, or an area code that differs from the neighbours.</string>
-    <string name="lonesome_cell_fp_note">Small cells and rural cells often have no neighbours. Not an attack sign alone.</string>
+    <string name="lonesome_cell_learn_more">A real tower usually lists its neighbours. A fake tower often does not. Checks for no neighbours, or an area code that differs from the neighbours.</string>
+    <string name="lonesome_cell_fp_note">Small cells and rural towers often have no neighbours. Not an attack sign alone.</string>
     <string name="lonesome_cell_unavailable_unsupported">Needs decoded neighbour lists. This phone gives none.</string>
     <string name="lonesome_cell_unavailable_needs_install">Needs root access</string>
-    <string name="lonesome_cell_unavailable_needs_permission">Needs location permission. Android hides cell details without it.</string>
+    <string name="lonesome_cell_unavailable_needs_permission">Needs location permission. Android hides tower details without it.</string>
     <string name="lonesome_cell_unavailable_unverified">Untested on this phone. Run Device check.</string>
-    <string name="lonesome_cell_unavailable_degraded">Decoded neighbour lists for some network types only. Some lone cells can be missed.</string>
+    <string name="lonesome_cell_unavailable_degraded">Decoded neighbour lists for some network types only. Some lone towers can be missed.</string>
 </resources>

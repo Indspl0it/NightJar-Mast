@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Cell charts: the cell map overlay, the trust strip and the distance ring. -->
+    <!-- Tower charts: the tower map overlay, the trust strip and the distance ring. -->
 
     <!-- Shared. Lists join as "A, B and C". Sentences join with a space and keep their own full stop. -->
     <string name="design_chart_tower_list_comma">%1$s, %2$s</string>
@@ -25,11 +25,11 @@
     <string name="design_chart_tower_dir_nw">north-west</string>
     <!-- A distance and a direction, for example "340 metres south-west". -->
     <string name="design_chart_tower_distance_direction">%1$s %2$s</string>
-    <string name="design_chart_tower_unnamed">an unnamed cell</string>
-    <string name="design_chart_tower_unnamed_start">An unnamed cell</string>
+    <string name="design_chart_tower_unnamed">an unnamed tower</string>
+    <string name="design_chart_tower_unnamed_start">An unnamed tower</string>
 
-    <!-- Cell map. Summary example: "Map of Riverside. You are near River Road, GPS accurate to 8 metres.
-         SIM 1 uses Home cell, 340 metres south-west. One new cell, not seen before, 450 metres north-east." -->
+    <!-- Tower map. Summary example: "Map of Riverside. You are near River Road, GPS accurate to 8 metres.
+         SIM 1 uses Home tower, 340 metres south-west. One new tower, not seen before, 450 metres north-east." -->
     <string name="design_chart_tower_map_area">Map of %1$s.</string>
     <string name="design_chart_tower_map_no_area">Map of the area near you.</string>
     <string name="design_chart_tower_map_you">You are near %1$s.</string>
@@ -41,28 +41,28 @@
     <string name="design_chart_tower_map_no_location">Your location is not known, so distances are not shown.</string>
     <string name="design_chart_tower_map_serving">SIM %1$d uses %2$s, %3$s.</string>
     <string name="design_chart_tower_map_serving_no_location">SIM %1$d uses %2$s.</string>
-    <string name="design_chart_tower_map_new_one">One new cell, not seen before, %1$s.</string>
-    <string name="design_chart_tower_map_new_one_no_location">One new cell, not seen before.</string>
+    <string name="design_chart_tower_map_new_one">One new tower, not seen before, %1$s.</string>
+    <string name="design_chart_tower_map_new_one_no_location">One new tower, not seen before.</string>
     <plurals name="design_chart_tower_map_new_many">
-        <item quantity="one">%1$d new cell, not seen before. It is %2$s.</item>
-        <item quantity="other">%1$d new cells, not seen before. The nearest is %2$s.</item>
+        <item quantity="one">%1$d new tower, not seen before. It is %2$s.</item>
+        <item quantity="other">%1$d new towers, not seen before. The nearest is %2$s.</item>
     </plurals>
     <plurals name="design_chart_tower_map_new_many_no_location">
-        <item quantity="one">%d new cell, not seen before.</item>
-        <item quantity="other">%d new cells, not seen before.</item>
+        <item quantity="one">%d new tower, not seen before.</item>
+        <item quantity="other">%d new towers, not seen before.</item>
     </plurals>
     <string name="design_chart_tower_map_alert">%1$s is linked to an alert, %2$s.</string>
     <string name="design_chart_tower_map_alert_no_location">%1$s is linked to an alert.</string>
     <!-- Label beside an alert pin that does not carry the severity glyph, because a map has one chart mark. -->
     <string name="design_chart_tower_map_alert_badge">Alert</string>
     <plurals name="design_chart_tower_map_known">
-        <item quantity="one">%d other cell used before.</item>
-        <item quantity="other">%d other cells used before.</item>
+        <item quantity="one">%d other tower used before.</item>
+        <item quantity="other">%d other towers used before.</item>
     </plurals>
-    <string name="design_chart_tower_map_timing">Signal timing puts the serving cell about %1$s away.</string>
+    <string name="design_chart_tower_map_timing">Signal timing puts the serving tower about %1$s away.</string>
     <plurals name="design_chart_tower_map_cells">
-        <item quantity="one">%d cell seen by this phone on this map.</item>
-        <item quantity="other">%d cells seen by this phone on this map.</item>
+        <item quantity="one">%d tower seen by this phone on this map.</item>
+        <item quantity="other">%d towers seen by this phone on this map.</item>
     </plurals>
     <string name="design_chart_tower_map_sim_label">SIM %1$d</string>
     <string name="design_chart_tower_map_timing_label">Signal: ~%1$s</string>

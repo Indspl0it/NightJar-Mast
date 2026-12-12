@@ -11,27 +11,27 @@
         <item quantity="other">%1$d days</item>
     </plurals>
     <plurals name="mapscreen_summary_cells">
-        <item quantity="one">%1$d cell</item>
-        <item quantity="other">%1$d cells</item>
+        <item quantity="one">%1$d tower</item>
+        <item quantity="other">%1$d towers</item>
     </plurals>
     <string name="mapscreen_summary_untrusted">%1$d untrusted</string>
     <string name="mapscreen_summary_empty">Data in this range: none</string>
     <string name="mapscreen_summary_loading">Loading</string>
-    <string name="mapscreen_summary_unavailable">Cell history not available</string>
+    <string name="mapscreen_summary_unavailable">Tower history not available</string>
     <string name="mapscreen_sim_tag">SIM %1$d</string>
     <string name="mapscreen_check_filter">Check: %1$s</string>
     <string name="mapscreen_check_filter_clear">Show all alerts</string>
-    <string name="mapscreen_tab_cells">Cells</string>
+    <string name="mapscreen_tab_cells">Towers</string>
     <string name="mapscreen_tab_incidents">Alerts</string>
     <string name="mapscreen_tab_places">Places</string>
 
     <!-- Lists and empty states -->
-    <string name="mapscreen_empty_cells">Cells in this range: none.</string>
+    <string name="mapscreen_empty_cells">Towers in this range: none.</string>
     <string name="mapscreen_empty_incidents">Alerts with a position in this range: none.</string>
     <string name="mapscreen_empty_places">Places: none.</string>
-    <string name="mapscreen_unavailable">Cell history cannot be read.</string>
-    <string name="mapscreen_row_cell">Cell %1$s</string>
-    <string name="mapscreen_row_cell_unknown_id">Cell</string>
+    <string name="mapscreen_unavailable">Tower history cannot be read.</string>
+    <string name="mapscreen_row_cell">Tower %1$s</string>
+    <string name="mapscreen_row_cell_unknown_id">Tower</string>
     <string name="mapscreen_row_cell_sub">%1$s · %2$s</string>
     <string name="mapscreen_row_place_sub">%1$s · %2$s</string>
     <string name="mapscreen_row_incident_sub">%1$s · %2$s</string>
@@ -94,7 +94,7 @@
     <string name="mapscreen_reason_user_untrusted">Marked untrusted</string>
     <string name="mapscreen_reason_familiar">Known · seen on 3 or more days</string>
     <string name="mapscreen_reason_new">New · seen on fewer than 3 days</string>
-    <string name="mapscreen_reason_suspect">Suspect · alert evidence on this cell</string>
+    <string name="mapscreen_reason_suspect">Suspect · alert evidence on this tower</string>
     <string name="mapscreen_reason_app_untrusted">Untrusted · marked by NightJar, stays until you remove it</string>
     <string name="mapscreen_reason_not_seen">First seen</string>
     <string name="mapscreen_reason_encryption">Unencrypted</string>
@@ -123,7 +123,7 @@
         <item quantity="other">%1$d times</item>
     </plurals>
     <string name="mapscreen_card_source_phone">Position from a phone fix</string>
-    <string name="mapscreen_card_source_cell">Position from the saved cell position</string>
+    <string name="mapscreen_card_source_cell">Position from the saved tower position</string>
     <string name="mapscreen_card_hex_title">Time in this area</string>
     <string name="mapscreen_card_hex_row">%1$s · %2$s</string>
     <string name="mapscreen_card_hex_row_no_sim">%1$s</string>
@@ -143,7 +143,7 @@
     <string name="mapscreen_type_network_downgraded">Lower network type</string>
     <string name="mapscreen_type_encryption_off">Encryption off</string>
     <string name="mapscreen_type_sim_id">SIM ID requested</string>
-    <string name="mapscreen_type_untrusted_cell">Untrusted cell</string>
+    <string name="mapscreen_type_untrusted_cell">Untrusted tower</string>
     <string name="mapscreen_type_locked_out">Locked out of the network</string>
     <string name="mapscreen_type_location">Location requested</string>
     <string name="mapscreen_type_sim_command">Hidden SIM command</string>
@@ -166,17 +166,17 @@
 
     <!-- Layers sheet -->
     <string name="mapscreen_layers_title">Layers</string>
-    <string name="mapscreen_layers_cells">Cells</string>
+    <string name="mapscreen_layers_cells">Towers</string>
     <string name="mapscreen_layers_path">Path by network</string>
     <string name="mapscreen_layers_incidents">Alerts</string>
     <string name="mapscreen_layers_places">Places</string>
-    <string name="mapscreen_layers_history">Nearby cells from history</string>
+    <string name="mapscreen_layers_history">Nearby towers from history</string>
     <string name="mapscreen_legend_title">Legend</string>
     <string name="mapscreen_legend_known">Known</string>
     <string name="mapscreen_legend_new">New</string>
     <string name="mapscreen_legend_suspect">Suspect</string>
     <string name="mapscreen_legend_untrusted">Untrusted</string>
-    <string name="mapscreen_legend_cluster">Cell cluster</string>
+    <string name="mapscreen_legend_cluster">Tower cluster</string>
     <string name="mapscreen_legend_likely">Threat</string>
     <string name="mapscreen_legend_worth">Suspicious</string>
     <string name="mapscreen_legend_place">Place</string>

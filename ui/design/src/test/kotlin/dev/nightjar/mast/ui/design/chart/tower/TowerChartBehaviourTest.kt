@@ -98,7 +98,7 @@ class TowerChartBehaviourTest {
 
     @Test
     fun aMapWithTwoAlertTowersKeepsTheBudget() {
-        val second = MapTower(TowerFixtures.at(-100.0, 0.0), TowerPinKind.Alert, name = "Second alert cell")
+        val second = MapTower(TowerFixtures.at(-100.0, 0.0), TowerPinKind.Alert, name = "Second alert tower")
         val data = TowerFixtures.alertMap.copy(towers = TowerFixtures.alertMap.towers + second)
         val recording = record { MapUnderTest(data) }
         // Only the chosen alert pin carries the severity glyph; the other has a neutral glyph and a label.
@@ -107,7 +107,7 @@ class TowerChartBehaviourTest {
         recording.assertColourBudget()
         // The summary still lists every alert tower.
         val summary = towerMapSummary(data, res)
-        assertThat(summary).contains("Second alert cell is linked to an alert")
+        assertThat(summary).contains("Second alert tower is linked to an alert")
         assertThat(Regex("linked to an alert").findAll(summary).count()).isEqualTo(2)
     }
 

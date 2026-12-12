@@ -2,7 +2,7 @@
 <resources>
   <!-- Pre-security redirect check: a cell sends the phone to 2G before encryption starts. -->
   <string name="presecurity_redirect_title">Redirect to 2G before security mode</string>
-  <string name="presecurity_redirect_summary">Cell moved the phone to 2G before cipher started</string>
+  <string name="presecurity_redirect_summary">Tower moved the phone to 2G before cipher started</string>
   <!-- Usual harmless causes. -->
   <string name="presecurity_redirect_innocent_1">2G fallback for calls at weak signal</string>
   <string name="presecurity_redirect_innocent_2">Carrier with 2G voice service</string>

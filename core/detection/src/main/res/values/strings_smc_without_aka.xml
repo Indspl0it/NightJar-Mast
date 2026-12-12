@@ -2,7 +2,7 @@
 <resources>
   <!-- The detector that reports a cell that started encryption before it proved its identity. -->
   <string name="smc_without_aka_title">Security mode without AKA</string>
-  <string name="smc_without_aka_summary">Cell started cipher before network authentication</string>
+  <string name="smc_without_aka_summary">Tower started cipher before network authentication</string>
   <!-- Harmless causes of a finding. -->
   <string name="smc_without_aka_innocent_1">Network reusing cached keys after a short break</string>
   <string name="smc_without_aka_innocent_2">Cached keys lost at phone restart</string>

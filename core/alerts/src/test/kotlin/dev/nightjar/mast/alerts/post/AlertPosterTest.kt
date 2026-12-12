@@ -134,7 +134,7 @@ class AlertPosterTest {
         val n = checkNotNull(shown(5))
         assertThat(n.channelId).isEqualTo(AlertChannelId.LIKELY)
         assertThat(n.title()).isEqualTo("Threat · Identity requests")
-        assertThat(n.text()).isEqualTo("SIM 1 · Cell 50117 · 09:00")
+        assertThat(n.text()).isEqualTo("SIM 1 · Tower 50117 · 09:00")
         assertThat(n.smallIcon.resId).isEqualTo(R.drawable.ic_verdict_likely)
         assertThat(n.groupAlertBehavior).isEqualTo(Notification.GROUP_ALERT_CHILDREN)
         assertThat(n.actions).hasLength(1)
@@ -204,7 +204,7 @@ class AlertPosterTest {
 
         val big = checkNotNull(shown(5)).extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString()
         assertThat(big).isEqualTo(
-            "SIM 1 · Cell 50117 · 09:00\n" + context.getString(R.string.alert_sim_id_asked_summary),
+            "SIM 1 · Tower 50117 · 09:00\n" + context.getString(R.string.alert_sim_id_asked_summary),
         )
     }
 
@@ -315,7 +315,7 @@ class AlertPosterTest {
 
         val n = checkNotNull(shown(1))
         assertThat(n.group).isEqualTo(AlertGroupKey.forSim(SimSlot.DEVICE.index))
-        assertThat(n.text()).isEqualTo("Both SIMs · Cell 50117 · 09:00")
+        assertThat(n.text()).isEqualTo("Both SIMs · Tower 50117 · 09:00")
         assertThat(n.actions[0].title.toString()).isEqualTo("Lock down")
         val button = shadowOf(n.actions[0].actionIntent).savedIntent.getStringExtra(RouteIntents.EXTRA_ROUTE)
         assertThat(RouteIntents.decodeRoute(button)).isEqualTo(Route.LockdownSheet(null))

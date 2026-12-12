@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <!-- The detector that reports when the phone modem refuses a fake 2G cell. -->
-  <string name="modem_fake_bts_blocked_title">Modem blocked fake 2G cell</string>
-  <string name="modem_fake_bts_blocked_summary">Modem flagged a 2G cell as fake and did not use it</string>
+  <string name="modem_fake_bts_blocked_title">Modem blocked fake 2G tower</string>
+  <string name="modem_fake_bts_blocked_summary">Modem flagged a 2G tower as fake and did not use it</string>
   <!-- Harmless causes of a finding. -->
-  <string name="modem_fake_bts_blocked_innocent_1">Real 2G cell with wrong parameters</string>
+  <string name="modem_fake_bts_blocked_innocent_1">Real 2G tower with wrong parameters</string>
   <!-- What the user can do. -->
   <string name="modem_fake_bts_blocked_todo_1">Keep Block 2G on</string>
   <string name="modem_fake_bts_blocked_todo_2">On repeat at this place, avoid it</string>

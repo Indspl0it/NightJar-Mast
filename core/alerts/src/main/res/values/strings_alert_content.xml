@@ -5,7 +5,7 @@
 
     <!-- Forced to 2G. -->
     <string name="alert_forced_2g_title">Redirect to 2G</string>
-    <string name="alert_forced_2g_summary">Network type forced to 2G by a cell.</string>
+    <string name="alert_forced_2g_summary">Network type forced to 2G by a tower.</string>
     <string name="alert_forced_2g_harmless">2G-only coverage, or network load.</string>
     <string name="alert_forced_2g_limit">Reason for the redirect: not visible.</string>
 
@@ -17,7 +17,7 @@
 
     <!-- SIM identity requested. -->
     <string name="alert_sim_id_asked_title">Identity requests</string>
-    <string name="alert_sim_id_asked_summary">SIM identity requested by a cell.</string>
+    <string name="alert_sim_id_asked_summary">SIM identity requested by a tower.</string>
     <string name="alert_sim_id_asked_harmless">The network asks after a restart or a long offline period.</string>
     <string name="alert_sim_id_asked_limit">Who keeps the identity: not visible.</string>
 
@@ -29,10 +29,10 @@
     <string name="alert_action_suci_clear">Ask the carrier for a SIM that hides the identity</string>
 
     <!-- Untrusted cell. -->
-    <string name="alert_untrusted_tower_title">Unusual cell</string>
-    <string name="alert_untrusted_tower_summary">Cell behaviour does not match a normal cell.</string>
-    <string name="alert_untrusted_tower_harmless">The carrier adds or changes cells in the area.</string>
-    <string name="alert_untrusted_tower_limit">Cell position: not visible.</string>
+    <string name="alert_untrusted_tower_title">Unusual tower</string>
+    <string name="alert_untrusted_tower_summary">Tower behaviour does not match a normal tower.</string>
+    <string name="alert_untrusted_tower_harmless">The carrier adds or changes towers in the area.</string>
+    <string name="alert_untrusted_tower_limit">Tower position: not visible.</string>
 
     <!-- Locked out. -->
     <string name="alert_locked_out_title">Registration refused</string>
@@ -67,7 +67,7 @@
     <!-- Service dropped. -->
     <string name="alert_service_dropped_title">Service lost</string>
     <string name="alert_service_dropped_summary">Network service lost with good signal.</string>
-    <string name="alert_service_dropped_harmless">Network work, or a busy cell.</string>
+    <string name="alert_service_dropped_harmless">Network work, or a busy tower.</string>
     <string name="alert_service_dropped_limit">Network behaviour during the gap: not visible.</string>
 
     <!-- Device integrity. -->
@@ -90,11 +90,11 @@
     <string name="alert_action_lockdown">Lock down</string>
     <string name="alert_action_lockdown_sim">Lock down SIM %1$s</string>
 
-    <!-- Cell phrases. -->
-    <string name="alert_cell">Cell %1$s</string>
-    <string name="alert_tower_new">new cell</string>
-    <string name="alert_tower_rare">rarely used cell</string>
-    <string name="alert_tower_usual">usual cell</string>
+    <!-- Tower phrases. -->
+    <string name="alert_cell">Tower %1$s</string>
+    <string name="alert_tower_new">new tower</string>
+    <string name="alert_tower_rare">rarely used tower</string>
+    <string name="alert_tower_usual">usual tower</string>
 
     <!-- Evidence weights. -->
     <string name="alert_weight_weak">Weak</string>

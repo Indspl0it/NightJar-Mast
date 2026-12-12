@@ -25,10 +25,10 @@
         <item quantity="one">%1$d message between %2$s and %3$s.</item>
         <item quantity="other">%1$d messages between %2$s and %3$s.</item>
     </plurals>
-    <string name="design_chart_kit2_neighbours_none">Neighbour cells read: none.</string>
+    <string name="design_chart_kit2_neighbours_none">Neighbour towers read: none.</string>
     <plurals name="design_chart_kit2_neighbours_summary">
-        <item quantity="one">%1$d neighbour cell. Strongest neighbour %2$s dBm.</item>
-        <item quantity="other">%1$d neighbour cells. Strongest neighbour %2$s dBm.</item>
+        <item quantity="one">%1$d neighbour tower. Strongest neighbour %2$s dBm.</item>
+        <item quantity="other">%1$d neighbour towers. Strongest neighbour %2$s dBm.</item>
     </plurals>
     <string name="design_chart_kit2_carriers_none">Carrier aggregation: none.</string>
     <plurals name="design_chart_kit2_carriers_summary">
@@ -46,7 +46,7 @@
     <string name="design_chart_kit2_unit_db">dB</string>
     <string name="design_chart_kit2_signal_summary">Signal, %1$d min: %2$s.</string>
     <plurals name="design_chart_kit2_signal_cell_changes">
-        <item quantity="one">%1$d cell change.</item>
-        <item quantity="other">%1$d cell changes.</item>
+        <item quantity="one">%1$d tower change.</item>
+        <item quantity="other">%1$d tower changes.</item>
     </plurals>
 </resources>

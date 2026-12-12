@@ -24,9 +24,9 @@ class TowerSummaryTest {
     fun towerMapGivesTheDesignSentences() {
         assertThat(towerMapSummary(TowerFixtures.map, res)).isEqualTo(
             "Map of Test Area. You are near Market Street. GPS accurate to 8 metres. " +
-                "SIM 1 uses Home cell, 340 metres south-west. " +
-                "One new cell, not seen before, 440 metres north-east. " +
-                "5 cells seen by this phone on this map.",
+                "SIM 1 uses Home tower, 340 metres south-west. " +
+                "One new tower, not seen before, 440 metres north-east. " +
+                "5 towers seen by this phone on this map.",
         )
     }
 
@@ -34,11 +34,11 @@ class TowerSummaryTest {
     fun towerMapNamesTheAlertTheNearestNewTowerAndTheTiming() {
         assertThat(towerMapSummary(TowerFixtures.alertMap, res)).isEqualTo(
             "Map of Test Area. You are near Market Street. GPS accurate to 8 metres. " +
-                "SIM 1 uses Home cell, 340 metres south-west. " +
-                "An unnamed cell is linked to an alert, 440 metres north-east. " +
-                "2 new cells, not seen before. The nearest is 460 metres east. " +
-                "1 other cell used before. " +
-                "Signal timing puts the serving cell about 2.2 kilometres away.",
+                "SIM 1 uses Home tower, 340 metres south-west. " +
+                "An unnamed tower is linked to an alert, 440 metres north-east. " +
+                "2 new towers, not seen before. The nearest is 460 metres east. " +
+                "1 other tower used before. " +
+                "Signal timing puts the serving tower about 2.2 kilometres away.",
         )
     }
 
@@ -46,8 +46,8 @@ class TowerSummaryTest {
     fun towerMapWithoutALocationGivesNoDistances() {
         assertThat(towerMapSummary(TowerFixtures.noLocationMap, res)).isEqualTo(
             "Map of Test Area. Your location is not known, so distances are not shown. " +
-                "SIM 1 uses Home cell. One new cell, not seen before. " +
-                "5 cells seen by this phone on this map.",
+                "SIM 1 uses Home tower. One new tower, not seen before. " +
+                "5 towers seen by this phone on this map.",
         )
     }
 
@@ -72,8 +72,8 @@ class TowerSummaryTest {
         )
         assertThat(towerMapSummary(data, res)).isEqualTo(
             "Map of Test Area. You are near Market Street. GPS accurate to 8 metres. " +
-                "SIM 1 uses an unnamed cell, at your location. " +
-                "SIM 2 uses Home cell, 340 metres south-west.",
+                "SIM 1 uses an unnamed tower, at your location. " +
+                "SIM 2 uses Home tower, 340 metres south-west.",
         )
     }
 
@@ -81,8 +81,8 @@ class TowerSummaryTest {
     fun towerMapCountsNewTowersWithoutALocation() {
         val data = TowerFixtures.alertMap.copy(user = null)
         val summary = towerMapSummary(data, res)
-        assertThat(summary).contains("An unnamed cell is linked to an alert.")
-        assertThat(summary).contains("2 new cells, not seen before.")
+        assertThat(summary).contains("An unnamed tower is linked to an alert.")
+        assertThat(summary).contains("2 new towers, not seen before.")
         // The timing ring needs the phone, so the timing sentence goes too.
         assertThat(summary).doesNotContain("Signal timing")
     }

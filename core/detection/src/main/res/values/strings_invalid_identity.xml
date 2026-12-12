@@ -14,5 +14,5 @@
   <string name="invalid_identity_unavailable_permission">Needs location permission</string>
   <string name="invalid_identity_unavailable_data">Needs the country data file</string>
   <string name="invalid_identity_unavailable_unverified">Untested on this phone</string>
-  <string name="invalid_identity_unavailable_degraded">Partial cell data on this phone</string>
+  <string name="invalid_identity_unavailable_degraded">Partial tower data on this phone</string>
 </resources>

@@ -62,7 +62,7 @@
     <string name="problem_effect_bridge">NightJar cannot read the modem or apply changes.</string>
     <string name="problem_effect_modem_link">NightJar cannot send requests to the modem.</string>
     <string name="problem_effect_modem_logs">NightJar reads fewer modem events.</string>
-    <string name="problem_effect_correlator">NightJar still records cells and signal. It gives no verdict.</string>
+    <string name="problem_effect_correlator">NightJar still records towers and signal. It gives no verdict.</string>
     <string name="problem_effect_store">NightJar cannot save new events.</string>
     <string name="problem_effect_boot_module">NightJar does not monitor from power-on.</string>
     <string name="problem_effect_hook">The features that need LSPosed do not work.</string>
@@ -116,7 +116,7 @@
         <item quantity="one">%d this week</item>
         <item quantity="other">%d this week</item>
     </plurals>
-    <string name="fake_base_stations">Fake cells</string>
+    <string name="fake_base_stations">Fake towers</string>
     <string name="cost_battery">Battery</string>
     <string name="cost_battery_value">%1$s / day</string>
     <string name="cost_storage">Storage</string>

@@ -5,8 +5,8 @@
     <string name="network_downgrade_summary">Left 4G/5G for an older type while 4G/5G was available</string>
     <!-- The carrier 2G check: a move to 2G where NightJar did not learn that 2G is normal. -->
     <string name="network_downgrade_on_2g_title">Moved to 2G</string>
-    <string name="network_downgrade_on_2g_summary">On a 2G cell, not learned for this network here</string>
-    <string name="network_downgrade_on_2g_roaming_summary">On a partner 2G cell, not learned for this network here</string>
+    <string name="network_downgrade_on_2g_summary">On a 2G tower, not learned for this network here</string>
+    <string name="network_downgrade_on_2g_roaming_summary">On a partner 2G tower, not learned for this network here</string>
     <!-- The 5G standalone check: a move off 5G standalone while the 5G signal was good. -->
     <string name="network_downgrade_sa_push_title">Left 5G SA</string>
     <string name="network_downgrade_sa_push_summary">Left 5G SA at good 5G signal (SA conceals the SIM ID)</string>
@@ -16,13 +16,13 @@
     <string name="network_downgrade_innocent_roaming">Partner network on 2G while roaming</string>
     <string name="network_downgrade_innocent_sa_gaps">Gaps in 5G SA coverage</string>
     <!-- Steps for the user, in order. -->
-    <string name="network_downgrade_todo_1">Look for a second alert on this cell</string>
+    <string name="network_downgrade_todo_1">Look for a second alert on this tower</string>
     <string name="network_downgrade_todo_2">Enable Block 2G if 2G is not needed</string>
-    <string name="network_downgrade_todo_reconnect">Toggle airplane mode to reselect a cell</string>
+    <string name="network_downgrade_todo_reconnect">Toggle airplane mode to reselect a tower</string>
     <!-- For a move off 5G standalone. -->
     <string name="network_downgrade_todo_sa_preferred">In Protect, prefer 5G SA</string>
     <string name="network_downgrade_fp_note">Usual causes: weak coverage, voice fallback, partner-network roaming. For a move off 5G SA: coverage gaps.</string>
-    <string name="network_downgrade_learn_more">Compares network type before and after each change, and signal strength in the preceding minute. Learns where each network uses 2G, from 2G cells that secure 4G cells announce and from 2G use on 3 different days. Also checks a move off 5G SA at good 5G signal, not during a call. Changes started by NightJar or the user do not alert. A well-built overshadowing attack can get past every detection method known today.</string>
+    <string name="network_downgrade_learn_more">Compares network type before and after each change, and signal strength in the preceding minute. Learns where each network uses 2G, from 2G towers that secure 4G towers announce and from 2G use on 3 different days. Also checks a move off 5G SA at good 5G signal, not during a call. Changes started by NightJar or the user do not alert. A well-built overshadowing attack can get past every detection method known today.</string>
     <!-- Reasons why the check cannot run, or runs with less data. -->
     <string name="network_downgrade_unavailable_no_source">Network type not exposed on this phone. Check cannot run.</string>
     <string name="network_downgrade_unavailable_permission">Needs phone state permission</string>

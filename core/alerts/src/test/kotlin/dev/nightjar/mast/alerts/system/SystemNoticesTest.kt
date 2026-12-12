@@ -176,7 +176,7 @@ class SystemNoticesTest {
         val device = notices.build(SystemNotice.ChangeFailed("block_3g", setOf(SimSlot.DEVICE)))
 
         assertThat(both.title()).isEqualTo("Mark untrusted failed on both SIMs")
-        assertThat(both.text()).isEqualTo("Cell not avoided.")
+        assertThat(both.text()).isEqualTo("Tower not avoided.")
         assertThat(phone.title()).isEqualTo("Require encryption failed")
         assertThat(device.title()).isEqualTo("Change failed")
         assertThat(device.text()).isEqualTo("Setting not as chosen.")

@@ -4,7 +4,7 @@
   <string name="weaker_2g_cipher_title">Cipher downgrade</string>
   <string name="weaker_2g_cipher_summary">Network used a weaker cipher than before</string>
   <!-- Harmless causes of a finding. -->
-  <string name="weaker_2g_cipher_innocent_1">Older cells in the same network with weaker settings</string>
+  <string name="weaker_2g_cipher_innocent_1">Older towers in the same network with weaker settings</string>
   <!-- What the user can do. -->
   <string name="weaker_2g_cipher_todo_1">Enable Block 2G</string>
   <!-- Why the detector cannot run, or runs only in part. Device check shows one of these texts. -->

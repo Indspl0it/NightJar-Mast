@@ -60,7 +60,7 @@
     <string name="design_protect_export_evidence_ext" translatable="false">PCAP</string>
     <string name="design_protect_export_full_log_ext" translatable="false">TXT</string>
     <!-- Export formats: what each file holds. -->
-    <string name="design_protect_export_summary_sub">Verdict, steps, signals, cell</string>
+    <string name="design_protect_export_summary_sub">Verdict, steps, signals, tower</string>
     <string name="design_protect_export_full_log_sub">Every event in the range</string>
     <string name="design_protect_export_evidence_sub">Raw modem messages</string>
     <!-- Export sheet: switch that removes identifiers from the file. -->
@@ -69,10 +69,10 @@
     <string name="design_protect_export_mask_on">Recommended</string>
     <!-- Line under the identifier switch when it is off. -->
     <string name="design_protect_export_mask_off">The file shows the SIM and phone IDs.</string>
-    <!-- Export sheet: switch that adds the estimated cell area to the file. -->
-    <string name="design_protect_export_location">Include cell area</string>
-    <!-- Line under the cell area switch. -->
-    <string name="design_protect_export_location_line">Estimated area of each cell. No GPS fixes.</string>
+    <!-- Export sheet: switch that adds the estimated tower area to the file. -->
+    <string name="design_protect_export_location">Include tower area</string>
+    <!-- Line under the tower area switch. -->
+    <string name="design_protect_export_location_line">Estimated area of each tower. No GPS fixes.</string>
     <!-- Export sheet: limit line at the bottom. -->
     <!-- Export sheet: line when the file size is not known. -->
     <string name="design_protect_export_size_unknown">Size not known yet.</string>
@@ -81,17 +81,17 @@
     <!-- Export sheet: main button. -->
     <string name="design_protect_export_share">Share</string>
 
-    <!-- Spoken names of the cell pins on the map. -->
-    <string name="design_protect_pin_known">Known cell</string>
-    <string name="design_protect_pin_new">New cell, not seen before</string>
-    <string name="design_protect_pin_alert">Cell linked to an alert</string>
-    <!-- Badge on a new cell pin. -->
+    <!-- Spoken names of the tower pins on the map. -->
+    <string name="design_protect_pin_known">Known tower</string>
+    <string name="design_protect_pin_new">New tower, not seen before</string>
+    <string name="design_protect_pin_alert">Tower linked to an alert</string>
+    <!-- Badge on a new tower pin. -->
     <string name="design_protect_pin_new_badge">NEW</string>
-    <string name="design_protect_pin_untrusted">Untrusted cell</string>
+    <string name="design_protect_pin_untrusted">Untrusted tower</string>
     <string name="design_protect_pin_place">Saved place</string>
     <plurals name="design_protect_pin_cluster">
-        <item quantity="one">%d cell</item>
-        <item quantity="other">%d cells</item>
+        <item quantity="one">%d tower</item>
+        <item quantity="other">%d towers</item>
     </plurals>
     <string name="design_protect_pin_cluster_untrusted">One is untrusted</string>
 

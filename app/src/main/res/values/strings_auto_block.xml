@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="auto_block_title">Cell blocked on SIM %1$d</string>
-  <string name="auto_block_text">NightJar blocked a cell with attack evidence. Select Remove mark on the cell screen to end the block.</string>
+  <string name="auto_block_title">Tower blocked on SIM %1$d</string>
+  <string name="auto_block_text">NightJar blocked a tower with attack evidence. Select Remove mark on the tower screen to end the block.</string>
   <string name="auto_block_lifted_title">Block lifted on SIM %1$d</string>
-  <string name="auto_block_lifted_text">No other cell here, staying connected</string>
-  <string name="auto_block_failed_title">Cell block failed on SIM %1$d</string>
-  <string name="auto_block_failed_text">The block did not apply. The SIM stays on its cell.</string>
+  <string name="auto_block_lifted_text">No other tower here, staying connected</string>
+  <string name="auto_block_failed_title">Tower block failed on SIM %1$d</string>
+  <string name="auto_block_failed_text">The block did not apply. The SIM stays on its tower.</string>
 </resources>

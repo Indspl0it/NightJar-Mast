@@ -25,7 +25,7 @@
     <string name="timeline_key_likely_attack">Threat</string>
     <string name="timeline_key_worth_a_look">Suspicious</string>
     <string name="timeline_key_change">NightJar change</string>
-    <string name="timeline_key_cell_change">Cell change</string>
+    <string name="timeline_key_cell_change">Tower change</string>
     <string name="timeline_key_not_encrypted">Unencrypted</string>
 
     <!-- Stat tiles. -->
@@ -35,8 +35,8 @@
     </plurals>
     <string name="timeline_tile_two_g">On 2G</string>
     <plurals name="timeline_tile_new_cells">
-        <item quantity="one">New cell</item>
-        <item quantity="other">New cells</item>
+        <item quantity="one">New tower</item>
+        <item quantity="other">New towers</item>
     </plurals>
     <plurals name="timeline_tile_nightjar_changes">
         <item quantity="one">NightJar change</item>
@@ -58,7 +58,7 @@
     <string name="timeline_chip_count">%1$s %2$d</string>
     <string name="timeline_category_encryption">Encryption</string>
     <string name="timeline_category_identity">Identity</string>
-    <string name="timeline_category_towers">Cells</string>
+    <string name="timeline_category_towers">Towers</string>
     <string name="timeline_category_network">Network</string>
     <string name="timeline_category_location">Location</string>
     <string name="timeline_category_sim_and_calls">SIM and calls</string>
@@ -69,7 +69,7 @@
     <string name="timeline_scope_action">Show all</string>
     <string name="timeline_scope_incident">one alert</string>
     <string name="timeline_scope_sim">SIM %1$d</string>
-    <string name="timeline_scope_cell">one cell</string>
+    <string name="timeline_scope_cell">one tower</string>
     <string name="timeline_scope_check">one check</string>
     <string name="timeline_scope_join">%1$s, %2$s</string>
 
@@ -77,8 +77,8 @@
     <string name="timeline_empty_all">Events in this range: none.</string>
     <string name="timeline_empty_incidents">Alerts in this range: none.</string>
     <string name="timeline_empty_category">%1$s rows in this range: none.</string>
-    <!-- Shown only when the encryption state of every SIM was known all range, with no unencrypted time and no new cell. -->
-    <string name="timeline_empty_secure">All time encrypted. Known cells only.</string>
+    <!-- Shown only when the encryption state of every SIM was known all range, with no unencrypted time and no new tower. -->
+    <string name="timeline_empty_secure">All time encrypted. Known towers only.</string>
     <string name="timeline_empty_action">Show all events</string>
 
     <!-- Event list paging. -->
@@ -107,13 +107,13 @@
         <item quantity="one">%1$d network change</item>
         <item quantity="other">%1$d network changes</item>
     </plurals>
-    <string name="timeline_row_cell">Cell change</string>
-    <string name="timeline_row_cell_new">New cell</string>
-    <string name="timeline_row_cell_untrusted">Untrusted cell</string>
-    <string name="timeline_row_cell_suspect">Suspect cell</string>
+    <string name="timeline_row_cell">Tower change</string>
+    <string name="timeline_row_cell_new">New tower</string>
+    <string name="timeline_row_cell_untrusted">Untrusted tower</string>
+    <string name="timeline_row_cell_suspect">Suspect tower</string>
     <plurals name="timeline_row_cell_folded">
-        <item quantity="one">%1$d cell change</item>
-        <item quantity="other">%1$d cell changes</item>
+        <item quantity="one">%1$d tower change</item>
+        <item quantity="other">%1$d tower changes</item>
     </plurals>
     <string name="timeline_row_arrived">Arrived: %1$s</string>
     <string name="timeline_arrival_country_code">country code %1$s</string>
@@ -143,7 +143,7 @@
     <string name="timeline_type_network_downgraded">Lower network type</string>
     <string name="timeline_type_encryption_off">Encryption off</string>
     <string name="timeline_type_sim_id">Identity requests</string>
-    <string name="timeline_type_untrusted_cell">Unusual cell</string>
+    <string name="timeline_type_untrusted_cell">Unusual tower</string>
     <string name="timeline_type_locked_out">Locked out of the network</string>
     <string name="timeline_type_location">Location requests</string>
     <string name="timeline_type_sim_command">Hidden SIM command</string>

@@ -66,7 +66,7 @@ class TimelineTextTest {
     fun `a tile label agrees with its count`() {
         assertThat(tileLabel(tile(TileKind.INCIDENTS, 1), resources)).isEqualTo("Alert")
         assertThat(tileLabel(tile(TileKind.INCIDENTS, 2), resources)).isEqualTo("Alerts")
-        assertThat(tileLabel(tile(TileKind.NEW_CELLS, 1), resources)).isEqualTo("New cell")
+        assertThat(tileLabel(tile(TileKind.NEW_CELLS, 1), resources)).isEqualTo("New tower")
         assertThat(tileLabel(tile(TileKind.TWO_G, 5), resources)).isEqualTo("On 2G")
     }
 
@@ -193,10 +193,10 @@ class TimelineTextTest {
     fun `every category has a chip label`() {
         val labels = IncidentCategory.entries.map { resources.getString(categoryLabelRes(it)) }
         assertThat(labels).containsExactly(
-            "Encryption", "Identity", "Cells", "Network", "Location", "SIM and calls", "Phone",
+            "Encryption", "Identity", "Towers", "Network", "Location", "SIM and calls", "Phone",
         ).inOrder()
         assertThat(emptyText(TimelineFilter.ALL, resources, IncidentCategory.TOWERS))
-            .isEqualTo("Cells rows in this range: none.")
+            .isEqualTo("Towers rows in this range: none.")
     }
 
     @Test
@@ -222,7 +222,7 @@ class TimelineTextTest {
             TimelineFixtures.cellChange(DAY_START + 10 * HOUR, sim = TimelineFixtures.SIM1),
             TimelineFixtures.cellChange(DAY_START + 11 * HOUR + 40 * MINUTE, sim = TimelineFixtures.SIM1),
         ).single()
-        assertThat(rowTitle(row, resources)).isEqualTo("3 cell changes")
+        assertThat(rowTitle(row, resources)).isEqualTo("3 tower changes")
         assertThat(rowSub(row, TimelineRange.DAY, zone, resources, locale)).isEqualTo("Home · 4G · SIM 2 · until 11:40")
         assertThat(rowEnd(row, TimelineRange.DAY, zone, locale)).isEqualTo("11:40")
     }
@@ -231,7 +231,7 @@ class TimelineTextTest {
     fun `a cell change says new or untrusted, a network change says where it goes`() {
         val fresh = rowsOf(TimelineFixtures.cellChange(DAY_START + HOUR, TimelineFixtures.newCell)).single()
         assertThat(fresh.state).isEqualTo(TowerState.NEW)
-        assertThat(rowTitle(fresh, resources)).isEqualTo("New cell")
+        assertThat(rowTitle(fresh, resources)).isEqualTo("New tower")
         assertThat(rowSub(fresh, TimelineRange.DAY, zone, resources, locale)).isEqualTo("River Road · 2G · SIM 1")
 
         val network = rowsOf(
@@ -275,7 +275,7 @@ class TimelineTextTest {
     fun `all time encrypted shows only with the state known, no unencrypted time and no new cell`() {
         val encrypted = TimelineFixtures.fourG().copy(encryptionSeen = true)
         val secure = ready(listOf(TimelineFixtures.day(tracks = listOf(encrypted))))
-        assertThat(emptySub(secure, resources)).isEqualTo("All time encrypted. Known cells only.")
+        assertThat(emptySub(secure, resources)).isEqualTo("All time encrypted. Known towers only.")
 
         val off = encrypted.copy(notEncrypted = listOf(TimeSpan(DAY_START + HOUR, DAY_START + 2 * HOUR)))
         assertThat(emptySub(ready(listOf(TimelineFixtures.day(tracks = listOf(off)))), resources))

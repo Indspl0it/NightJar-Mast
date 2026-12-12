@@ -223,7 +223,7 @@ class SheetTalkBackTest {
     @Test
     fun locationSwitchReadsItsLine() {
         show { GoldenExportSheet() }
-        composeRule.onNode(descriptionIs("Include cell area. Estimated area of each cell. No GPS fixes.") and hasRole(Role.Switch))
+        composeRule.onNode(descriptionIs("Include tower area. Estimated area of each tower. No GPS fixes.") and hasRole(Role.Switch))
             .assertIsOff()
             .assertTouchTarget()
     }

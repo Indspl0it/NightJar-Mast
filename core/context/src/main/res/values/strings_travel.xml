@@ -4,7 +4,7 @@
     <string name="gate_arrival">The phone was off the network for a long time. Then it connected in a different country or far away. After a flight, networks often ask for the identity of the phone.</string>
     <string name="gate_arrival_not">The phone did not arrive in a new place in the last 30 minutes.</string>
 
-    <string name="gate_inflight_maritime">The SIM was on a network on an aircraft or a ship. These networks use different cells.</string>
+    <string name="gate_inflight_maritime">The SIM was on a network on an aircraft or a ship. These networks use different towers.</string>
     <string name="gate_inflight_maritime_not">The SIM was not on a network on an aircraft or a ship.</string>
 
     <!-- Timeline entry when the phone arrives in a new place. %1$s is the country or city. -->
@@ -14,5 +14,5 @@
 
     <!-- Status check list row for a SIM on a network on an aircraft or a ship. -->
     <string name="travel_status_on_board">On-board network</string>
-    <string name="travel_status_on_board_detail">This SIM uses a network on an aircraft or a ship. NightJar does not check the cells of this network.</string>
+    <string name="travel_status_on_board_detail">This SIM uses a network on an aircraft or a ship. NightJar does not check the towers of this network.</string>
 </resources>

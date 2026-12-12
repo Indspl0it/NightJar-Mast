@@ -62,7 +62,7 @@
     <string name="status_parts_live">%1$d of %2$d live</string>
 
     <!-- SIM rows. -->
-    <string name="status_sim_cell">Cell %1$s</string>
+    <string name="status_sim_cell">Tower %1$s</string>
     <string name="status_sim_pci">PCI %1$d</string>
     <string name="status_sim_last_values">Last values</string>
     <string name="status_sim_signal_summary">Signal over the last hour</string>
@@ -118,8 +118,8 @@
     <string name="status_week_no_incidents">0 alerts in 7 days</string>
     <string name="status_week_two_g">%1$d min on 2G</string>
     <plurals name="status_week_cells">
-        <item quantity="one">%1$d cell</item>
-        <item quantity="other">%1$d cells</item>
+        <item quantity="one">%1$d tower</item>
+        <item quantity="other">%1$d towers</item>
     </plurals>
 
     <!-- Limit line. -->

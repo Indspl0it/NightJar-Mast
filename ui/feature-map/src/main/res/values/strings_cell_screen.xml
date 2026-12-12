@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Cell screen. Terse labels. "Cell" for a tower, "carrier" for an operator. -->
-    <string name="cellscreen_title">Cell %1$s</string>
-    <string name="cellscreen_title_unknown_id">Cell</string>
-    <string name="cellscreen_timeline">Timeline for this cell</string>
+    <!-- Tower screen. Terse labels. "Tower" for a base station, "carrier" for an operator. -->
+    <string name="cellscreen_title">Tower %1$s</string>
+    <string name="cellscreen_title_unknown_id">Tower</string>
+    <string name="cellscreen_timeline">Timeline for this tower</string>
 
-    <string name="cellscreen_loading">Loading cell</string>
-    <string name="cellscreen_unavailable">Cell data is not available on this phone.</string>
-    <string name="cellscreen_not_found">This phone has no record of this cell.</string>
+    <string name="cellscreen_loading">Loading tower</string>
+    <string name="cellscreen_unavailable">Tower data is not available on this phone.</string>
+    <string name="cellscreen_not_found">This phone has no record of this tower.</string>
 
     <string name="cellscreen_verdict_known">Known</string>
     <string name="cellscreen_verdict_new">New</string>
@@ -15,7 +15,7 @@
     <string name="cellscreen_verdict_suspect">Suspect</string>
     <string name="cellscreen_verdict_not_checked">Unchecked</string>
 
-    <!-- %1$s is the list of SIMs that use the cell now, for example "SIM 1 · SIM 2". -->
+    <!-- %1$s is the list of SIMs that use the tower now, for example "SIM 1 · SIM 2". -->
     <string name="cellscreen_sim">SIM %1$d</string>
 
     <string name="cellscreen_trust_label">Trust check</string>
@@ -42,19 +42,19 @@
 
     <string name="cellscreen_check_seen_fail">Earlier use: none.</string>
     <string name="cellscreen_check_distance_fail">The distance does not match the claim.</string>
-    <string name="cellscreen_check_distance_fail_values">Timing advance gives %1$s. The cell claims %2$s.</string>
-    <string name="cellscreen_check_band_fail">Known cells on this band here: none.</string>
-    <string name="cellscreen_check_neighbours_fail">The cell lists no neighbour cells.</string>
+    <string name="cellscreen_check_distance_fail_values">Timing advance gives %1$s. The tower claims %2$s.</string>
+    <string name="cellscreen_check_band_fail">Known towers on this band here: none.</string>
+    <string name="cellscreen_check_neighbours_fail">The tower lists no neighbour towers.</string>
     <string name="cellscreen_check_encryption_fail">Connection without encryption.</string>
     <string name="cellscreen_note_not_measured_5g">Unavailable on 5G</string>
-    <!-- %1$d is the number of neighbour cells that the phone saw with the cell. 0 is a valid count. -->
+    <!-- %1$d is the number of neighbour towers that the phone saw with the tower. 0 is a valid count. -->
     <plurals name="cellscreen_check_neighbours_count">
         <item quantity="one">%1$d neighbour</item>
         <item quantity="other">%1$d neighbours</item>
     </plurals>
     <string name="cellscreen_check_neighbours_unknown">Unknown</string>
     <string name="cellscreen_check_modem_logs_encrypted">Modem logs encrypted</string>
-    <string name="cellscreen_note_not_measured">Trust check result for this cell: none.</string>
+    <string name="cellscreen_note_not_measured">Trust check result for this tower: none.</string>
 
     <string name="cellscreen_incident_label">Alert</string>
     <string name="cellscreen_incident_row">Linked alert</string>
@@ -63,16 +63,16 @@
 
     <string name="cellscreen_position_label">Position</string>
     <string name="cellscreen_position_aside">± %1$s</string>
-    <string name="cellscreen_position_none">Position for this cell: none.</string>
+    <string name="cellscreen_position_none">Position for this tower: none.</string>
     <string name="cellscreen_position_show">Show on map</string>
-    <string name="cellscreen_position_cd">Position estimate of this cell</string>
+    <string name="cellscreen_position_cd">Position estimate of this tower</string>
 
     <string name="cellscreen_use_label">Use</string>
     <string name="cellscreen_use_aside">%1$d days</string>
     <string name="cellscreen_use_none">Use in the last %1$d days: none.</string>
     <string name="cellscreen_use_once">Used once · %1$s</string>
-    <string name="cellscreen_use_cd">Hours on this cell for each of the last %1$d days</string>
-    <string name="cellscreen_stat_hours">On this cell</string>
+    <string name="cellscreen_use_cd">Hours on this tower for each of the last %1$d days</string>
+    <string name="cellscreen_stat_hours">On this tower</string>
     <string name="cellscreen_stat_first">First seen</string>
     <string name="cellscreen_stat_last">Last seen</string>
     <string name="cellscreen_stat_now">Now</string>
@@ -82,13 +82,13 @@
     <string name="cellscreen_remove_untrusted">Remove untrusted mark</string>
     <string name="cellscreen_mark_trusted">Mark trusted</string>
     <string name="cellscreen_remove_trusted">Remove trusted mark</string>
-    <!-- Takes off the untrusted mark that NightJar made from evidence. Only newer evidence marks the cell again. -->
+    <!-- Takes off the untrusted mark that NightJar made from evidence. Only newer evidence marks the tower again. -->
     <string name="cellscreen_remove_app_mark">Remove mark</string>
     <string name="cellscreen_choice_failed">The choice did not save. Try again.</string>
 
     <string name="cellscreen_ids_label">Technical</string>
     <string name="cellscreen_ids_share">Share</string>
-    <string name="cellscreen_ids_share_title">Share cell identifiers</string>
+    <string name="cellscreen_ids_share_title">Share tower identifiers</string>
     <string name="cellscreen_id_plmn">PLMN</string>
     <string name="cellscreen_id_cell">Cell ID</string>
     <string name="cellscreen_id_cell_value">%1$s (0x%2$s)</string>
@@ -96,14 +96,14 @@
     <string name="cellscreen_id_pci">PCI</string>
     <string name="cellscreen_id_ta">Timing advance</string>
     <string name="cellscreen_id_first_seen">First seen</string>
-    <string name="cellscreen_head_title">%1$s %2$s cell</string>
-    <string name="cellscreen_head_title_no_carrier">%1$s cell</string>
+    <string name="cellscreen_head_title">%1$s %2$s tower</string>
+    <string name="cellscreen_head_title_no_carrier">%1$s tower</string>
     <string name="cellscreen_head_about">About %1$s</string>
     <string name="cellscreen_head_time_span">%1$s, %2$s</string>
     <string name="cellscreen_check_seen_pass">Used before</string>
     <string name="cellscreen_check_distance_pass">Matches the claimed distance</string>
     <string name="cellscreen_check_band_pass">Usual band here</string>
-    <string name="cellscreen_check_neighbours_pass">Lists neighbour cells</string>
+    <string name="cellscreen_check_neighbours_pass">Lists neighbour towers</string>
     <string name="cellscreen_check_encryption_pass">Encrypted</string>
     <string name="cellscreen_did_avoided">Avoided while marked untrusted</string>
     <string name="cellscreen_did_trusted">Avoidance skipped while marked trusted</string>
