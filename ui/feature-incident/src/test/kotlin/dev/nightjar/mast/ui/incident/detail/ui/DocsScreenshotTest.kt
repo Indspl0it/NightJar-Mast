@@ -110,11 +110,11 @@ class DocsScreenshotTest {
         reasons = listOf(
             ReasonItem("Forced to 2G", ReasonStrength.STRONG, start),
             ReasonItem("Cipher off", ReasonStrength.MEDIUM, start + 2 * minute),
-            ReasonItem("New cell", ReasonStrength.WEAK, start + minute),
+            ReasonItem("New tower", ReasonStrength.WEAK, start + minute),
         ),
         steps = listOf(
             StepItem(start, StepKind.FLAGGED, text = "Forced to 2G", cellId = 5678),
-            StepItem(start + minute, StepKind.EVENT, text = "New cell", cellId = 5678),
+            StepItem(start + minute, StepKind.EVENT, text = "New tower", cellId = 5678),
             StepItem(start + 2 * minute, StepKind.EVENT, text = "Cipher off"),
             StepItem(start + 3 * minute, StepKind.RETURN, net = NetType.NET_TYPE_LTE),
         ),
