@@ -140,8 +140,7 @@ class CoarseLocationActionTest {
     fun `a memory from before the unset list checks every member again and sets the missing one`() = runTest {
         // The file on a phone that ran an older build: the mode is on, and the SUPL member was never set.
         val old = """{"sims":{"0":{"disable_mdt":null,"lpp_gating":null,"supl_xtra_control":"on"}}}"""
-        val loaded = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
-            .decodeFromString(CoarseLocationMemory.serializer(), old)
+        val loaded = kotlinx.serialization.json.Json.decodeFromString(CoarseLocationMemory.serializer(), old)
         memory.save(loaded)
         mdt.value = "01"
         lpp.value = "01"
