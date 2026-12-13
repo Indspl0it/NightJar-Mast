@@ -218,7 +218,7 @@ enum class FailedChange(val featureId: String?) {
     /** Require encryption. */
     REQUIRE_ENCRYPTION("require_encryption"),
 
-    /** Do not answer network location requests. */
+    /** Block network location requests. */
     LIMIT_LOCATION_REQUESTS("lpp_gating"),
 
     /** Avoid a cell that the user marked untrusted. */

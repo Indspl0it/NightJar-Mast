@@ -6,7 +6,7 @@
   <!-- Usual harmless causes. -->
   <string name="ni_supl_init_innocent_1">Carrier locating the phone for emergency services</string>
   <!-- What the user can do. -->
-  <string name="ni_supl_init_todo_1">Enable Do not answer network location requests</string>
+  <string name="ni_supl_init_todo_1">Enable Block network location requests</string>
   <!-- Why the check cannot run on this phone. -->
   <string name="ni_supl_init_unavailable_data">Location request messages and Android location reports not supplied by this phone</string>
 </resources>

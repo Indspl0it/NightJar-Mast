@@ -229,6 +229,41 @@ class DetectionWiringTest {
     }
 
     @Test
+    fun `every bundled analyzer descriptor loads`() = runTest {
+        val h = Harness(this, correlated = true)
+        runCurrent()
+        val running = h.runtime.state.value as DetectionState.Running
+        assertWithMessage("rejected bundled descriptors").that(running.rejected).isEmpty()
+        val status = h.health.statuses.value.getValue(DetectionRuntime.HEALTH_COMPONENT)
+        assertThat(status.state).isEqualTo(SourceState.LIVE)
+        assertThat(status.reasonKey).isNotEqualTo(DetectionRuntime.REASON_SOME_REJECTED)
+    }
+
+    @Test
+    fun `a rejected descriptor makes the checks degraded on Health while the others run`() = runTest {
+        // A copy of a bundled descriptor with a new ID and an enum value that the contract does not have.
+        val root = kotlin.io.path.createTempDirectory("analyzer-root").toFile()
+        try {
+            val dir = File(root, ANALYZER_ROOT).apply { mkdirs() }
+            val text = File(DETECTION_MAIN, "${ANALYZER_ROOT}/null-cipher.yaml").readText()
+            File(dir, "broken-copy.yaml").writeText(
+                text.replace("id: null_cipher", "id: broken_copy").replace("event.anomaly == SC_ZERO", "event.anomaly == NOT_A_VALUE"),
+            )
+            val h = Harness(this, correlated = true, extraRoots = listOf(root))
+            runCurrent()
+
+            val running = h.runtime.state.value as DetectionState.Running
+            assertThat(running.rejected.single()).contains("broken-copy.yaml")
+            assertThat(running.loaded).isAtLeast(1)
+            val status = h.health.statuses.value.getValue(DetectionRuntime.HEALTH_COMPONENT)
+            assertThat(status.state).isEqualTo(SourceState.DEGRADED)
+            assertThat(status.reasonKey).isEqualTo(DetectionRuntime.REASON_SOME_REJECTED)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `an analyzer whose Kotlin code is not built yet is named on Health, not hidden in the log`() = runTest {
         val h = Harness(this, correlated = true)
         runCurrent()
@@ -259,7 +294,12 @@ class DetectionWiringTest {
         assertThat(h.bus.subscribers.value).isEqualTo(1)
     }
 
-    private class Harness(scope: TestScope, correlated: Boolean, noDescriptors: Boolean = false) {
+    private class Harness(
+        scope: TestScope,
+        correlated: Boolean,
+        noDescriptors: Boolean = false,
+        extraRoots: List<File> = emptyList(),
+    ) {
         val health = PipelineHealthRegistry { BASE_WALL_MS }.also { HealthWiringModule.expectCoreComponents(it) }
         val bus = TestBus()
         val capabilities = MutableStateFlow<Map<CapabilityId, Availability>>(emptyMap())
@@ -274,7 +314,10 @@ class DetectionWiringTest {
 
         val runtime: DetectionRuntime = DetectionWiring.runtime(
             source = ClassPathAnalyzerSource(
-                URLClassLoader(if (noDescriptors) emptyArray() else arrayOf(DETECTION_MAIN.toURI().toURL()), null),
+                URLClassLoader(
+                    if (noDescriptors) emptyArray() else (listOf(DETECTION_MAIN) + extraRoots).map { it.toURI().toURL() }.toTypedArray(),
+                    null,
+                ),
             ),
             metricsConfig = { FileInputStream(File(DETECTION_MAIN, "assets/" + BaselineMetricNames.ASSET_PATH)) },
             kotlinAnalyzers = emptyMap(),
@@ -452,6 +495,9 @@ class DetectionWiringTest {
 
         // The unit test runs in the app module folder; the descriptors live in the detection module.
         val DETECTION_MAIN = File("../core/detection/src/main")
+
+        /** The folder of the bundled analyzer descriptors inside a class path root. */
+        const val ANALYZER_ROOT: String = "assets/analyzers"
 
         fun available(): Availability = availability(AvailabilityStatus.AVAILABLE, AvailabilityConfidence.PROBED)
 

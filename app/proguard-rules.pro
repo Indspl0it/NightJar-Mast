@@ -12,6 +12,11 @@
 -keep class dev.nightjar.mast.** { *; }
 -keep interface dev.nightjar.mast.** { *; }
 -keep enum dev.nightjar.mast.** { *; }
+# The contract classes are in their own package. Keeping them also keeps their inner class
+# attributes, so a nested contract enum has the same simple name as in a debug build. The analyzer
+# loader does not depend on that name: it takes each enum prefix from the constant names.
+-keep class nightjar.contract.v1.** { *; }
+-keep enum nightjar.contract.v1.** { *; }
 
 # Libraries whose native code calls back into Java by class, method and field name.
 # The release APK scan reads who refers to the HTTP client by class name. R8 must not merge these

@@ -7,7 +7,7 @@
   <string name="rrlp_outside_emergency_innocent_1">Emergency calls on 2G use this request</string>
   <!-- What the user can do. -->
   <string name="rrlp_outside_emergency_todo_1">Enable Block 2G</string>
-  <string name="rrlp_outside_emergency_todo_2">Enable Do not answer network location requests</string>
+  <string name="rrlp_outside_emergency_todo_2">Enable Block network location requests</string>
   <!-- Why the check cannot run on this phone. -->
   <string name="rrlp_outside_emergency_unavailable_data">Needs 2G location requests, 2G cipher state and emergency call state. Not supplied by this phone.</string>
   <string name="rrlp_outside_emergency_unavailable_unverified">Location request data not tested for this modem. Check off.</string>

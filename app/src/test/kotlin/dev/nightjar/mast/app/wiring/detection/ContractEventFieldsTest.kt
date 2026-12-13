@@ -1,6 +1,7 @@
 package dev.nightjar.mast.app.wiring.detection
 
 import com.google.common.truth.Truth.assertThat
+import com.squareup.wire.WireEnum
 import dev.nightjar.mast.core.api.analyzer.descriptor.EventTypeNames
 import dev.nightjar.mast.dal.api.capability.Availability
 import dev.nightjar.mast.dal.api.capability.AvailabilityConfidence
@@ -23,6 +24,13 @@ import nightjar.contract.v1.NormalizedEvent
 import nightjar.contract.v1.SecurityState
 import nightjar.contract.v1.Source
 import org.junit.Test
+
+/** A contract-style enum whose class name matches no value prefix, as a release build can give. */
+private enum class Zq(override val value: Int) : WireEnum {
+    PROCEDURE_UNSPECIFIED(0),
+    PROCEDURE_ATTACH_REQUEST(1),
+    PROCEDURE_AUTH_REJECT(2),
+}
 
 /** The contract field reader, the metric reader and the activation inputs. Synthetic values only. */
 class ContractEventFieldsTest {
@@ -107,6 +115,41 @@ class ContractEventFieldsTest {
         assertThat(ContractEventFields.upperSnake("CipherAlg")).isEqualTo("CIPHER_ALG")
         assertThat(ContractEventFields.upperSnake("Command")).isEqualTo("COMMAND")
         assertThat(ContractEventFields.upperSnake("SmsCBMode")).isEqualTo("SMS_CB_MODE")
+    }
+
+    @Test
+    fun `an enum prefix comes from the constant names, not from the class name that a release build changes`() {
+        // The class name matches no value prefix, as after a release build that renames or drops the
+        // inner class name. The short names of the descriptors must still be the values.
+        val type = fields.enumTypeOf(Zq::class.java)
+
+        assertThat(type?.values).containsExactly("ATTACH_REQUEST", "AUTH_REJECT").inOrder()
+        assertThat(type?.name).isEqualTo("Zq")
+        assertThat(fields.enumValueOf(Zq.PROCEDURE_AUTH_REJECT)).isEqualTo(GuardValue.Constant("AUTH_REJECT"))
+        assertThat(fields.enumValueOf(Zq.PROCEDURE_UNSPECIFIED)).isEqualTo(GuardValue.Unknown)
+    }
+
+    @Test
+    fun `the simple name of a nested enum in a release build gives the same prefix and name`() {
+        // Without the inner class attribute, Class.simpleName of a nested enum is "Outer$Inner".
+        val names = listOf("PROCEDURE_UNSPECIFIED", "PROCEDURE_ATTACH_REQUEST", "PROCEDURE_AUTH_REJECT")
+        val releaseName = ContractEventFields.upperSnake("NasProcedureObserved\$Procedure") + "_"
+
+        assertThat(ContractEventFields.prefixOfNames(names, zeroName = null, namePrefix = releaseName)).isEqualTo("PROCEDURE_")
+        assertThat(ContractEventFields.prefixOfNames(names, zeroName = "PROCEDURE_UNSPECIFIED", namePrefix = releaseName))
+            .isEqualTo("PROCEDURE_")
+        assertThat(ContractEventFields.enumName(ImsStatus.Tech::class.java)).isEqualTo("Tech")
+        assertThat(ContractEventFields.protoEnumPrefix(ImsStatus.Tech::class.java)).isEqualTo("TECH_")
+    }
+
+    @Test
+    fun `an enum with no shared prefix keeps its names whole`() {
+        assertThat(ContractEventFields.prefixOfNames(listOf("UNKNOWN", "ALPHA", "BETA"), zeroName = "UNKNOWN", namePrefix = "X_"))
+            .isEmpty()
+        assertThat(ContractEventFields.prefixOfNames(listOf("ONLY_ONE"), zeroName = null, namePrefix = null)).isEmpty()
+        // The common start must end at an underscore and leave a name after it.
+        assertThat(ContractEventFields.prefixOfNames(listOf("MODE_A", "MODE_AB"), zeroName = null, namePrefix = null))
+            .isEqualTo("MODE_")
     }
 
     @Test

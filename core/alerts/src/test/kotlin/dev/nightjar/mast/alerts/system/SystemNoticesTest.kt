@@ -65,7 +65,7 @@ class SystemNoticesTest {
             "coarse_location", "disable_log_upload", "disable_mdt", "esim_change_confirm", "forwarding_revert",
             "ignore_legacy_redirect", "legacy_positioning_knobs", "lpp_gating", "network_hint_policy",
             "nv_knob_explorer", "pdc_mcfg_selection", "qcom_fake_bts_barring", "radio_kill_switch",
-            "redirection_hardening", "reject_backoff", "require_encryption", "sa_n1_mode", "supl_xtra_control",
+            "reject_backoff", "require_encryption", "sa_n1_mode", "supl_xtra_control",
             "telemetry_firewall", "transparency_events", "volte_vowifi_kill",
         )
     }

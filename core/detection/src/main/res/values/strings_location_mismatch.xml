@@ -20,7 +20,7 @@
   <string name="location_mismatch_todo_alone">Alone, this alert needs no action</string>
   <string name="location_mismatch_todo_other_alerts">Check other alerts for this tower</string>
   <string name="location_mismatch_todo_check">Compare both positions on the map</string>
-  <string name="location_mismatch_todo_deny">On repeat, enable Do not answer network location requests</string>
+  <string name="location_mismatch_todo_deny">On repeat, enable Block network location requests</string>
   <string name="location_mismatch_learn_more">The tower is compared with earlier sightings, and the positions the phone already holds are compared. No new position is requested. A fake tower can send false position data, so a large difference can mean a fake tower.</string>
   <string name="location_mismatch_fp_note">Usual causes: outdated tower record, moved tower, weak GNSS indoors or between tall buildings.</string>
   <!-- The cell card shows this text when the phone has no earlier record of the cell. -->

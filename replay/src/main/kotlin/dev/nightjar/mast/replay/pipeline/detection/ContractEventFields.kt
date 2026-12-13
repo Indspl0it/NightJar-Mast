@@ -1,6 +1,7 @@
 package dev.nightjar.mast.replay.pipeline.detection
 
 import com.squareup.wire.Message
+import com.squareup.wire.WireEnum
 import com.squareup.wire.WireField
 import dev.nightjar.mast.core.api.analyzer.descriptor.EventTypeNames
 import dev.nightjar.mast.detection.dsl.GuardType
@@ -31,9 +32,11 @@ import java.util.concurrent.ConcurrentHashMap
  *   contains itself.
  * - Reflection that fails reads as unknown and never throws.
  *
- * The app build does not shrink or rename classes. If shrinking is turned on, the contract message
- * classes need these keep rules (in the app or contract rules file), or every field reads as
- * unknown and every descriptor that names a field is rejected:
+ * The release build shrinks the app but does not rename classes. The enum prefixes come from the
+ * constant names ([protoEnumPrefix]), never from a class name, because a release build can change
+ * the simple name of a nested class. The contract message classes still need these keep rules (the
+ * app rules file has them), or every field reads as unknown and every descriptor that names a field
+ * is rejected:
  *
  * ```
  * -keepattributes RuntimeVisibleAnnotations,InnerClasses
@@ -210,13 +213,13 @@ class ContractEventFields {
         // The enum type refuses a value set it cannot use, for example one with only the
         // unspecified value. That field is then left out of the schema.
         return try {
-            GuardType.Enum.fromProto(type.simpleName, prefixOf(type), names)
+            GuardType.Enum.fromProto(enumName(type), prefixOf(type), names)
         } catch (_: IllegalArgumentException) {
             null
         }
     }
 
-    private fun prefixOf(type: Class<*>): String = prefixByEnum.getOrPut(type) { upperSnake(type.simpleName) + "_" }
+    private fun prefixOf(type: Class<*>): String = prefixByEnum.getOrPut(type) { protoEnumPrefix(type) }
 
     private fun fieldsOf(type: Class<*>): Map<String, FieldInfo> = fieldsByClass.getOrPut(type) { scan(type) }
 
@@ -289,6 +292,64 @@ class ContractEventFields {
         private val NUMBER_TYPES: Set<Class<*>> = listOf(
             Int::class, Long::class, Short::class, Byte::class, Float::class, Double::class,
         ).flatMap { listOfNotNull(it.javaPrimitiveType, it.javaObjectType) }.toSet()
+
+        /**
+         * The value prefix of the contract enum class [type], with its trailing underscore, for
+         * example `PROCEDURE_` for `NasProcedureObserved.Procedure`.
+         *
+         * The prefix comes from the constant names, which are data of the contract: the class name
+         * is not. A release build can change what `Class.simpleName` gives: without the inner class
+         * attribute, the simple name of a nested enum is `NasProcedureObserved$Procedure`. A prefix
+         * made from that name matches no constant, so every short value name in a descriptor was
+         * unknown and the descriptor was rejected. In order:
+         *
+         * 1. The zero value of the enum (Wire value 0) named `<PREFIX>UNSPECIFIED`: its `<PREFIX>`.
+         * 2. The upper snake case of the enum name, when every constant starts with it.
+         * 3. The longest common start of all constant names, cut after its last underscore.
+         * 4. No prefix: the names stay whole.
+         */
+        fun protoEnumPrefix(type: Class<*>): String {
+            val constants = try {
+                type.enumConstants?.filterIsInstance<Enum<*>>().orEmpty()
+            } catch (_: RuntimeException) {
+                emptyList()
+            }
+            val zero = constants.firstOrNull { (it as? WireEnum)?.value == 0 }?.name
+            return prefixOfNames(constants.map { it.name }, zero, upperSnake(enumName(type)) + "_")
+        }
+
+        /**
+         * The value prefix of the enum constants [names], with the rules of [protoEnumPrefix].
+         * [zeroName] is the name of the zero value, or null. [namePrefix] is the prefix made from
+         * the enum name; it is used only when every constant starts with it.
+         */
+        fun prefixOfNames(names: List<String>, zeroName: String?, namePrefix: String?): String {
+            if (zeroName != null && zeroName.endsWith(UNSPECIFIED) && zeroName.length > UNSPECIFIED.length) {
+                val prefix = zeroName.removeSuffix(UNSPECIFIED)
+                if (prefix.endsWith('_')) return prefix
+            }
+            if (!namePrefix.isNullOrEmpty() && names.isNotEmpty() &&
+                names.all { it.startsWith(namePrefix) && it.length > namePrefix.length }
+            ) {
+                return namePrefix
+            }
+            if (names.size < 2) return ""
+            var common = names.first()
+            for (name in names) common = common.commonPrefixWith(name)
+            val cut = common.lastIndexOf('_')
+            if (cut <= 0) return ""
+            val prefix = common.substring(0, cut + 1)
+            return if (names.all { it.length > prefix.length }) prefix else ""
+        }
+
+        /**
+         * The name of the enum class [type] for the guard type and its messages, for example
+         * `Procedure`. A nested class can show its outer class name and a `$` in a release build;
+         * the part after the last `$` is the same in both builds.
+         */
+        fun enumName(type: Class<*>): String = type.name.substringAfterLast('.').substringAfterLast('$')
+
+        private const val UNSPECIFIED = "UNSPECIFIED"
 
         /**
          * The upper snake case of a Pascal case name, as the contract names enum constants:

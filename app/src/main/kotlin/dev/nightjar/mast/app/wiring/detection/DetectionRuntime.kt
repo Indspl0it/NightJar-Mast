@@ -188,12 +188,14 @@ class DetectionRuntime(
                 notBuilt = result.notBuilt,
             )
             // Running. Rejected or not built analyzers are named in the reason; the others run.
-            val reason = when {
-                result.rejected.isNotEmpty() -> REASON_SOME_REJECTED
-                result.notBuilt.isNotEmpty() -> REASON_NOT_BUILT
-                else -> null
+            // A rejected descriptor is a bundled check that should run and does not: proof of a
+            // fault, so the checks read degraded. An analyzer that is not built yet is a known
+            // limit of this app, not a fault.
+            when {
+                result.rejected.isNotEmpty() -> reportHealth(SourceState.DEGRADED, REASON_SOME_REJECTED)
+                result.notBuilt.isNotEmpty() -> reportHealth(SourceState.LIVE, REASON_NOT_BUILT)
+                else -> reportHealth(SourceState.LIVE, null)
             }
-            reportHealth(SourceState.LIVE, reason)
         }
     }
 

@@ -6,7 +6,7 @@
   <!-- Harmless causes of a finding. -->
   <string name="nfw_location_log_innocent_1">Carrier locating the phone for emergency services</string>
   <!-- What the user can do. -->
-  <string name="nfw_location_log_todo_1">Enable Do not answer network location requests</string>
+  <string name="nfw_location_log_todo_1">Enable Block network location requests</string>
   <!-- Log row labels for one location request. -->
   <string name="nfw_location_log_delivered">Location sent</string>
   <string name="nfw_location_log_refused">Request refused</string>
