@@ -547,6 +547,19 @@ class RootBinderInvokerTest {
     }
 
     @Test
+    fun `the GNSS lock read is never kept, so an override that lands after the first read back is seen`() = runTest {
+        val invoker = timed()
+        launcher.calls.gpsLocks[11] = 0
+
+        // The override call is done, and the carrier configuration does not hold the value yet.
+        assertThat(invoker.call(RootBinderRequest.GetGpsLock(0))).isEqualTo(RootBinderResult.LongValue(0L))
+
+        // The value lands inside the cache time, and the change signal makes the caller read again.
+        launcher.calls.gpsLocks[11] = 2
+        assertThat(invoker.call(RootBinderRequest.GetGpsLock(0))).isEqualTo(RootBinderResult.LongValue(2L))
+    }
+
+    @Test
     fun `a stopped helper drops the cache`() = runTest {
         val invoker = timed()
         launcher.calls.masks[11 to NetworkTypeReason.USER] = 0b101L

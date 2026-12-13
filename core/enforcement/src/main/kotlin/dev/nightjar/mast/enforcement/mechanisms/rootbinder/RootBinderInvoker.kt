@@ -48,12 +48,14 @@ import kotlin.time.Duration.Companion.seconds
  *   backoff, so a caller that asks often can never start a root process in a loop.
  * - One helper serves many calls: the process starts at the first call and lives as long as the
  *   pipe to the app. It ends when the app closes the pipe ([close]) or dies. There is no idle exit.
- * - A read of a setting ([RootBinderRequest.GetAllowedNetworkTypes], [RootBinderRequest.GetToggle],
- *   [RootBinderRequest.GetGpsLock]) that worked is kept for [readCacheMs]. The steps of one
+ * - A read of a setting ([RootBinderRequest.GetAllowedNetworkTypes], [RootBinderRequest.GetToggle])
+ *   that worked is kept for [readCacheMs]. The steps of one
  *   enforcement pass (observe, preflight, apply, verify) read the same setting several times, and
  *   the cache answers the repeats without a binder call. Any call that can change a setting, and
  *   any stop of the helper, drops the cache, so a read after a write always asks the phone. The
- *   radio power read is never kept.
+ *   radio power read is never kept. The GNSS lock read ([RootBinderRequest.GetGpsLock]) is never
+ *   kept: a carrier configuration override reaches the configuration a short time after its call,
+ *   so a read that is kept after the call can hold the old value when the change signal comes.
  */
 @Singleton
 class RootBinderInvoker internal constructor(
@@ -271,6 +273,8 @@ class RootBinderInvoker internal constructor(
      * change a setting may have changed it also when it failed, so the cache goes in every case.
      */
     private fun keepRead(request: RootBinderRequest, result: RootBinderResult) {
+        // A read that is never kept changes nothing, so the kept reads stay.
+        if (request is RootBinderRequest.GetGpsLock) return
         if (!isCacheable(request)) {
             readCache.clear()
             return
@@ -283,8 +287,7 @@ class RootBinderInvoker internal constructor(
     private fun isCacheable(request: RootBinderRequest): Boolean =
         readCacheMs > 0L && (
             request is RootBinderRequest.GetAllowedNetworkTypes ||
-                request is RootBinderRequest.GetToggle ||
-                request is RootBinderRequest.GetGpsLock
+                request is RootBinderRequest.GetToggle
             )
 
     private suspend fun exchange(request: RootBinderRequest): RootBinderResult {
