@@ -28,9 +28,6 @@
 use super::index::SeqIndex;
 use super::layout::{ENTRY_ALIGN, Entry, next_off, parse_entry, wraps_here};
 
-/// Offset of the seq field inside an entry.
-const SEQ_FIELD_OFF: usize = 8;
-
 /// The result of a recovery scan.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Scan {
@@ -181,32 +178,26 @@ pub fn resync(input: &ScanInput<'_>, bad_pos: usize, prev_seq: u64) -> (Option<u
 /// power loss, records whose data pages reached storage while the newer
 /// header page did not. The next appends use those seqs again, so the old
 /// entries must not stay valid: a later scan or replay would see two
-/// records with one seq. The sweep visits every aligned offset once, reads
-/// the seq field first and computes a checksum only for a seq above
-/// `commit_seq`.
+/// records with one seq.
+///
+/// The sweep goes through the data region once. A valid entry is passed in
+/// one step of its full size, so the sweep does not read the payload of a
+/// valid record as possible entries. In a full ring this is one checksum for
+/// each record. Bytes that are not a valid entry are passed in `ENTRY_ALIGN`
+/// steps. The payload of a record that stays valid is never changed.
 pub fn clear_newer_entries(data: &mut [u8], salt: u64, max_payload: usize, commit_seq: u64) -> u64 {
     let mut cleared: u64 = 0;
     let mut pos: usize = 0;
     while !wraps_here(data.len(), pos) {
-        let seq_field = pos
-            .checked_add(SEQ_FIELD_OFF)
-            .and_then(|start| Some((start, start.checked_add(8)?)))
-            .and_then(|(start, end)| data.get(start..end))
-            .and_then(|b| <[u8; 8]>::try_from(b).ok())
-            .map(u64::from_le_bytes);
-        let newer = seq_field.is_some_and(|seq| seq > commit_seq);
-        let entry = if newer {
-            parse_entry(data, pos, salt, max_payload, u64::MAX)
-        } else {
-            None
-        };
-        let step = match entry {
+        let step = match parse_entry(data, pos, salt, max_payload, u64::MAX) {
             Some(e) => {
-                let end = pos.saturating_add(e.size);
-                if let Some(bytes) = data.get_mut(pos..end) {
-                    bytes.fill(0);
+                if e.seq > commit_seq {
+                    let end = pos.saturating_add(e.size);
+                    if let Some(bytes) = data.get_mut(pos..end) {
+                        bytes.fill(0);
+                    }
+                    cleared = cleared.saturating_add(1);
                 }
-                cleared = cleared.saturating_add(1);
                 e.size
             }
             None => ENTRY_ALIGN,
@@ -294,4 +285,61 @@ pub fn scan(input: &ScanInput<'_>, index: &mut SeqIndex) -> Scan {
         result.tail_seq = 0;
     }
     result
+}
+
+#[cfg(test)]
+mod tests {
+    // Test code: an overflow panic here fails the test, which is wanted.
+    #![allow(clippy::arithmetic_side_effects)]
+    use super::super::layout::{MAX_PAYLOAD_LEN, encode_entry, entry_len};
+    use super::*;
+
+    const SALT: u64 = 0x0123_4567_89ab_cdef;
+
+    fn encoded(seq: u64, payload: &[u8]) -> Vec<u8> {
+        let mut buf = vec![0u8; entry_len(payload.len()).unwrap()];
+        encode_entry(&mut buf, SALT, seq, 99, 3, payload).unwrap();
+        buf
+    }
+
+    fn region(parts: &[&[u8]], len: usize) -> Vec<u8> {
+        let mut data = parts.concat();
+        assert!(data.len() <= len);
+        data.resize(len, 0);
+        data
+    }
+
+    #[test]
+    fn the_sweep_clears_each_newer_entry_and_keeps_the_committed_ones() {
+        let (a, b, c) = (encoded(1, b"one"), encoded(2, b"two"), encoded(3, b"three"));
+        let mut data = region(&[&a, &b, &c], 4096);
+        assert_eq!(clear_newer_entries(&mut data, SALT, MAX_PAYLOAD_LEN, 1), 2);
+        assert!(parse_entry(&data, 0, SALT, MAX_PAYLOAD_LEN, u64::MAX).is_some());
+        assert!(data[a.len()..].iter().all(|&x| x == 0));
+    }
+
+    #[test]
+    fn the_sweep_finds_a_newer_entry_after_bytes_that_are_not_an_entry() {
+        let (a, c) = (encoded(1, b"one"), encoded(9, b"nine"));
+        let junk = [0xa5u8; 40];
+        let mut data = region(&[&a, &junk, &c], 4096);
+        assert_eq!(clear_newer_entries(&mut data, SALT, MAX_PAYLOAD_LEN, 1), 1);
+        let after = a.len() + junk.len();
+        assert!(data[after..].iter().all(|&x| x == 0));
+        assert_eq!(&data[a.len()..after], &junk);
+    }
+
+    #[test]
+    fn the_sweep_does_not_change_the_payload_of_a_committed_record() {
+        // The payload holds the bytes of an entry with a newer seq at an aligned offset.
+        let inner = encoded(9, b"inner");
+        let mut payload = vec![0u8; 6];
+        payload.extend_from_slice(&inner);
+        let outer = encoded(1, &payload);
+        let mut data = region(&[&outer], 4096);
+        let before = data.clone();
+        assert!(parse_entry(&data, 32, SALT, MAX_PAYLOAD_LEN, u64::MAX).is_some());
+        assert_eq!(clear_newer_entries(&mut data, SALT, MAX_PAYLOAD_LEN, 1), 0);
+        assert_eq!(data, before);
+    }
 }
