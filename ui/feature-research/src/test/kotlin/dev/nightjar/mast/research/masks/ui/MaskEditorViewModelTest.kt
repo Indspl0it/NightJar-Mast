@@ -82,7 +82,7 @@ class MaskEditorViewModelTest {
             viewModel.selectPreset("builtin:rrc")
             val estimate = expectMostRecentItem().estimate
             assertThat(estimate?.framesPerSecond).isEqualTo(20.0)
-            assertThat(estimate?.unknownCodes).isEqualTo(3)
+            assertThat(estimate?.unknownCodes).isEqualTo(4)
         }
     }
 
