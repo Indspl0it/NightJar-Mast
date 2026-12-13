@@ -1275,16 +1275,56 @@ mod tests {
         0x05, 0x1C, 0x00, 0x00, 0x2B, 0x2B, 0x2B, 0x2B,
     ];
 
-    #[test]
-    fn gsm_blocks_join_to_the_last_type_3_message() -> Result<(), BridgeError> {
-        let mut normalizer = OtaNormalizer::new();
-        // Type 2 before any type 3 message has no cell.
+    /// The cell of the system information record of `events`, one per record.
+    fn cells(events: &[NormalizedEvent]) -> Vec<Option<(u32, u64)>> {
+        events
+            .iter()
+            .filter_map(|e| match &e.body {
+                Some(Body::SystemInfoObserved(b)) => {
+                    Some(b.cell.as_ref().map(|c| (c.tac_or_lac, c.cell_id)))
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// System information type 3 of the test cell `cell` in location area 0x1111. `more` sets the
+    /// rest octets that announce type 2ter.
+    fn gsm_si3(cell: u16, more: bool) -> Vec<u8> {
+        let mut pdu = GSM_SI3.to_vec();
+        let [high, low] = cell.to_be_bytes();
+        if let Some(at) = pdu.get_mut(3) {
+            *at = high;
+        }
+        if let Some(at) = pdu.get_mut(4) {
+            *at = low;
+        }
+        if more && let Some(rest) = pdu.get_mut(19) {
+            // The rest octets of the type 3 corpus vector with type 2ter.
+            *rest = 0x0B;
+        }
+        pdu
+    }
+
+    /// An empty type 2 message with the extension indication 0 (the whole BA list).
+    fn gsm_si2_empty() -> Vec<u8> {
         let mut si2 = vec![0x59, 0x06, 0x1A];
         si2.extend_from_slice(&[0u8; 16]);
         si2.extend_from_slice(&[0xFF, 0, 0, 0]);
-        assert!(run(&mut normalizer, &gsm_packet(0x81, &si2))?.is_empty());
+        si2
+    }
+
+    #[test]
+    fn gsm_type_3_records_name_their_cell_and_blocks_have_none() -> Result<(), BridgeError> {
+        let mut normalizer = OtaNormalizer::new();
+        let si2 = gsm_si2_empty();
+        // Type 2 before any type 3 message: it belongs to the serving cell, so it has no cell.
+        let events = run(&mut normalizer, &gsm_packet(0x81, &si2))?;
+        assert_eq!(blocks(&events), [block("si2", 0, Some(true))]);
+        assert_eq!(cells(&events), [None]);
         let events = run(&mut normalizer, &gsm_packet(0x81, &GSM_SI3))?;
-        assert_eq!(blocks(&events), [block("si3", 0, None)]);
+        // The type 3 message announces no type 2ter and no type 2quater.
+        assert_eq!(blocks(&events), [block("si3", 0, Some(true))]);
         let Some(Body::SystemInfoObserved(body)) = only(&events) else {
             return Err(BridgeError::Unsupported {
                 what: "wrong event",
@@ -1296,17 +1336,52 @@ mod tests {
             (wire::net::GSM, "001", "01")
         );
         assert_eq!((cell.tac_or_lac, cell.cell_id), (0x1111, 0x1234));
-        // Type 2 with an empty list: complete, because type 3 announces nothing more.
-        let events = run(&mut normalizer, &gsm_packet(0x81, &si2))?;
-        assert_eq!(blocks(&events), [block("si2", 0, Some(true))]);
-        // Another SIM has no cell yet.
+        // Another SIM has its own messages: its type 2 block gives its own record.
         let mut other = LogPacketRecord::new(RecordTime::received(7));
         other.log_code = decode::GSM_RR_V;
         other.version = Some(1);
         other.channel = Some(0x81);
         other.sub_id = Some(2);
         other.payload = si2.clone();
-        assert!(run(&mut normalizer, &Record::LogPacket(other))?.is_empty());
+        let events = run(&mut normalizer, &Record::LogPacket(other))?;
+        assert_eq!(blocks(&events), [block("si2", 0, Some(true))]);
+        Ok(())
+    }
+
+    #[test]
+    fn a_gsm_camp_with_neighbour_type_3_messages_keeps_each_record_apart() -> Result<(), BridgeError>
+    {
+        let mut normalizer = OtaNormalizer::new();
+        // While on the old cell, the phone reads the type 3 message of a neighbour that
+        // announces type 2ter.
+        let events = run(&mut normalizer, &gsm_packet(0x81, &gsm_si3(0x0A01, true)))?;
+        assert_eq!(blocks(&events), [block("si3", 0, Some(false))]);
+        // It camps on the cell 0x1234: type 2 first, then the type 3 message of a second
+        // neighbour, then the type 3 message of the new cell, then a repeat of it.
+        let order = [
+            gsm_si2_empty(),
+            gsm_si3(0x0A02, true),
+            gsm_si3(0x1234, false),
+            gsm_si3(0x1234, false),
+        ];
+        let mut all = Vec::new();
+        for pdu in &order {
+            all.extend(run(&mut normalizer, &gsm_packet(0x81, pdu))?);
+        }
+        // Each message gives its own record. No neighbour message resets or completes the
+        // type 2 record, and the repeat of the type 3 message gives nothing.
+        assert_eq!(
+            blocks(&all),
+            [
+                block("si2", 0, Some(true)),
+                block("si3", 0, Some(false)),
+                block("si3", 0, Some(true)),
+            ]
+        );
+        assert_eq!(
+            cells(&all),
+            [None, Some((0x1111, 0x0A02)), Some((0x1111, 0x1234))]
+        );
         Ok(())
     }
 

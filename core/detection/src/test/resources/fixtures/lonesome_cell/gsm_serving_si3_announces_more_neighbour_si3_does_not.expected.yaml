@@ -1,0 +1,4 @@
+# The serving 2G tower broadcasts an empty SI2, and its SI3 announces SI2ter or SI2quater, which has not
+# come. A neighbour SI3 that announces nothing more comes after it. Only the SI3 of the serving tower
+# counts, so the chain stays incomplete: no finding.
+findings: []

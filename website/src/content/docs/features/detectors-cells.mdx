@@ -116,6 +116,17 @@ schedule in SIB1 shows which blocks the tower sends, and the check reads each sc
 reads the full SI2 chain first. A block of the same tower that lists a neighbour ends the check. Each serving tower is
 reported once.
 
+The check uses the serving tower that Android reports. The blocks must have the identity of that tower: the same
+network type, MCC, MNC, area code and cell ID. The phone also reads blocks of neighbour towers, and these blocks never
+count. Android reports a new serving tower some seconds after the blocks of the camp, so the check runs again when that
+report comes, for up to 10 minutes after the blocks. An unknown serving tower gives no finding.
+
+On 2G the modem log shows no channel, so an SI3 can come from the serving tower or from a neighbour. The phone reads
+the SI2 chain on the serving tower only, when it camps there. The check joins the SI2 chain to the serving tower when
+the SI3 of that tower comes within 30 seconds of the SI2 and announces no SI2ter and no SI2quater. The SI3 of a
+neighbour tower changes nothing. The modem logs the SI2 chain only at a camp, so a tower where the phone camped before
+the log started gives no result until the next camp.
+
 The check waits 2 minutes after a Mast change. It waits 1 minute after a service loss, a radio or airplane mode change,
 a SIM change or a monitoring gap. The check is quiet during an emergency call.
 

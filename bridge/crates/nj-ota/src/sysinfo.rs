@@ -1,9 +1,11 @@
 //! Joins decoded system information blocks to the cell that sent them, and states what the cell
 //! does not send.
 //!
-//! The neighbour blocks of a cell carry no identity of their own. This module keeps, per SIM,
-//! the cell that the last SIB1 (LTE) or type 3 message (GSM) named, and gives every later block
-//! the full cell key of that cell. The detectors that read neighbour lists need that key.
+//! The neighbour blocks of a cell carry no identity of their own. On LTE this module keeps, per
+//! SIM, the cells that the SIB1 messages named, and gives every later block of the same channel
+//! and physical cell ID the full cell key of that cell. On GSM the log gives no channel, so the
+//! blocks go out without a cell (see below). The detectors that read neighbour lists compare the
+//! key with the serving cell that the framework reports.
 //!
 //! # LTE
 //!
@@ -27,17 +29,29 @@
 //!
 //! # GSM
 //!
-//! The header of the log packet has no channel number. The module joins type 2, 2bis, 2ter and
-//! 2quater to the last type 3 message of the same SIM. A type 3 message with another cell
-//! identity or location area starts a new cell and drops the old blocks. Type 3 repeats every
-//! second or so, so a repeat that changes nothing gives no event, except every
-//! [`GSM_REPEATS_PER_PICTURE`]th repeat, which sends the whole picture again.
+//! The header of the log packet has no channel number, and the same log code carries the
+//! messages of the serving cell and of the neighbour cells. A phone in idle mode reads type 2,
+//! 2bis, 2ter and 2quater on its serving cell only, when it camps there. It reads type 3 on the
+//! serving cell and also on its strongest neighbours, to rank them for reselection. So a type 3
+//! message does not tell which cell serves the phone, and the module never joins a type 2 block
+//! to a type 3 message.
 //!
-//! The type 2 list is empty only when its list is the complete BA list (extension indication
-//! 0, or a type 2bis that completes it) and every other message that type 3 announces (type
-//! 2ter, type 2quater) has arrived. Until then the type 2 record says that its chain is
-//! incomplete, so it counts as unknown and never as empty. Type 2quater counts as a neighbour
-//! list by its presence alone.
+//! - A record of type 2, 2bis, 2ter or 2quater has no cell. It belongs to the serving cell of
+//!   the SIM at the time of the message. The detector takes the identity of that cell from the
+//!   framework and joins the blocks to the type 3 message of that cell.
+//! - The type 2 and type 2bis records give the number of ARFCNs of their list. Their
+//!   `chain_complete` is false when the extension indication says that the list is only a part
+//!   of the BA list.
+//! - Type 2quater counts as a neighbour list by its presence alone.
+//! - A type 3 record has the cell that it names. Its `chain_complete` is true when the message
+//!   announces no type 2ter and no type 2quater, so the type 2 lists are all the lists of that
+//!   cell. It is false when the message announces one of them.
+//!
+//! A message equal to the last message of its type gives no record, except every
+//! [`GSM_REPEATS_PER_PICTURE`]th repeat. A type 3 message gives a record again after a record of
+//! a type 2 block, and a type 2 block gives a record again after a type 3 message that names
+//! another cell than the type 3 message before it. A camp on a new cell reads the blocks again,
+//! so each camp gives its records, also when the new cell sends the same lists as the old one.
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -50,7 +64,7 @@ use crate::normalize::{plmn_text, wire};
 /// The most LTE cells that the join keeps for one SIM.
 pub const MAX_LTE_CELLS: usize = 8;
 
-/// Every this many identical type 3 messages, the GSM picture is sent again.
+/// Every this many identical GSM messages of one type, the record is sent again.
 pub const GSM_REPEATS_PER_PICTURE: u32 = 8;
 
 /// The SIB numbers that carry neighbour lists, of the same or another network type.
@@ -185,73 +199,73 @@ impl LteCell {
     }
 }
 
-/// One GSM cell: the last type 3 message of a SIM and the blocks that came after it.
-#[derive(Debug, Clone)]
-struct GsmCell {
-    key: CellKey,
-    si2ter_expected: bool,
-    si2quater_expected: bool,
-    si2: Option<FrequencyList>,
-    si2bis: Option<FrequencyList>,
-    si2ter: Option<FrequencyList>,
-    si2quater: bool,
+/// The last GSM message of one type, and when it was last sent as a record.
+#[derive(Debug, Clone, Copy)]
+struct Held<T> {
+    value: Option<T>,
+    /// The type 3 count ([`GsmSim::cells_named`]) when the record was last sent.
+    cells_named: u32,
     repeats: u32,
 }
 
-impl GsmCell {
-    fn event(&self, block: &str) -> SystemInfoObserved {
-        SystemInfoObserved {
-            sib: block.to_owned(),
-            cell: Some(self.key.clone()),
-            ..Default::default()
+impl<T> Default for Held<T> {
+    fn default() -> Self {
+        Self {
+            value: None,
+            cells_named: 0,
+            repeats: 0,
         }
     }
+}
 
-    fn list_event(&self, block: &str, list: &FrequencyList, complete: bool) -> SystemInfoObserved {
-        let mut event = self.event(block);
-        event.neighbour_count = to_i32(list.arfcns);
-        event.chain_complete = Some(complete);
-        event
-    }
-
-    /// True when the type 2 list is the whole list of the cell and nothing announced is
-    /// still to come.
-    fn si2_chain_complete(&self) -> bool {
-        let Some(si2) = &self.si2 else {
-            return false;
+impl<T: Copy + PartialEq> Held<T> {
+    /// Takes `value` and returns true when it must go out as a record: it is new, a type 3
+    /// message named another cell since the last record, or it is the
+    /// [`GSM_REPEATS_PER_PICTURE`]th repeat.
+    fn take(&mut self, value: T, cells_named: u32) -> bool {
+        if self.value == Some(value) && self.cells_named == cells_named {
+            self.repeats = self.repeats.saturating_add(1);
+            return self.repeats.checked_rem(GSM_REPEATS_PER_PICTURE) == Some(0);
+        }
+        *self = Self {
+            value: Some(value),
+            cells_named,
+            repeats: 0,
         };
-        let bis_done = !si2.part_of_ba || self.si2bis.is_some_and(|bis| !bis.part_of_ba);
-        let ter_done = !self.si2ter_expected || self.si2ter.is_some();
-        let quater_done = !self.si2quater_expected || self.si2quater;
-        bis_done && ter_done && quater_done
+        true
     }
+}
 
-    fn si2_event(&self) -> Option<SystemInfoObserved> {
-        let si2 = self.si2.as_ref()?;
-        Some(self.list_event("si2", si2, self.si2_chain_complete()))
-    }
+/// The last type 3 message of a SIM: the cell it names and whether it announces more blocks.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct LastSi3 {
+    key: CellKey,
+    announces_more: bool,
+}
 
-    fn quater_event(&self) -> Option<SystemInfoObserved> {
-        // The presence is the only fact: the rest octets are not read. The count of 1 says
-        // that the message is there, not how many neighbours it names.
-        self.si2quater.then(|| {
-            let mut event = self.event("si2quater");
-            event.neighbour_count = 1;
-            event
-        })
-    }
+/// The GSM messages of one SIM. Nothing here names the serving cell: see the module text.
+#[derive(Debug, Clone, Default)]
+struct GsmSim {
+    si3: Option<LastSi3>,
+    si3_repeats: u32,
+    /// True when a record of a type 2 block went out after the last type 3 record.
+    block_since_si3: bool,
+    /// Counts the type 3 messages that named another cell than the type 3 message before.
+    cells_named: u32,
+    si2: Held<FrequencyList>,
+    si2bis: Held<FrequencyList>,
+    si2ter: Held<FrequencyList>,
+    si2quater: Held<()>,
+}
 
-    fn picture(&self) -> Vec<SystemInfoObserved> {
-        let mut out = Vec::new();
-        out.extend(self.si2_event());
-        if let Some(bis) = &self.si2bis {
-            out.push(self.list_event("si2bis", bis, true));
-        }
-        if let Some(ter) = &self.si2ter {
-            out.push(self.list_event("si2ter", ter, true));
-        }
-        out.extend(self.quater_event());
-        out
+/// A record of a type 2 block. It has no cell: the block belongs to the serving cell.
+fn gsm_block_event(block: &str, count: usize, complete: bool) -> SystemInfoObserved {
+    SystemInfoObserved {
+        sib: block.to_owned(),
+        cell: None,
+        neighbour_count: to_i32(count),
+        chain_complete: Some(complete),
+        ..Default::default()
     }
 }
 
@@ -259,7 +273,7 @@ impl GsmCell {
 #[derive(Debug, Clone, Default)]
 pub struct SysInfoJoin {
     lte: HashMap<u8, Vec<LteCell>>,
-    gsm: HashMap<u8, GsmCell>,
+    gsm: HashMap<u8, GsmSim>,
 }
 
 impl SysInfoJoin {
@@ -399,97 +413,79 @@ impl SysInfoJoin {
 
     /// Takes a GSM system information message.
     pub fn gsm(&mut self, sim: u8, info: &SystemInfo) -> Vec<SystemInfoObserved> {
+        let state = self.gsm.entry(sim).or_default();
         match info {
-            SystemInfo::Si3(si3) => self.gsm_si3(sim, si3),
-            other => {
-                let Some(cell) = self.gsm.get_mut(&sim) else {
-                    return Vec::new();
-                };
-                gsm_block(cell, other)
-            }
+            SystemInfo::Si3(si3) => gsm_si3(state, si3),
+            other => gsm_block(state, other),
         }
     }
+}
 
-    fn gsm_si3(&mut self, sim: u8, si3: &Si3) -> Vec<SystemInfoObserved> {
-        let (mcc, mnc) = plmn_text(Some(&si3.plmn));
-        let key = CellKey {
+/// Takes a type 3 message: the cell that it names, of the serving cell or of a neighbour.
+fn gsm_si3(state: &mut GsmSim, si3: &Si3) -> Vec<SystemInfoObserved> {
+    let (mcc, mnc) = plmn_text(Some(&si3.plmn));
+    let now = LastSi3 {
+        key: CellKey {
             net_type: wire::net::GSM,
             mcc,
             mnc,
             tac_or_lac: u32::from(si3.lac),
             cell_id: u64::from(si3.cell_id),
             ..Default::default()
-        };
-        let head = SystemInfoObserved {
-            sib: "si3".to_owned(),
-            cell: Some(key.clone()),
-            ..Default::default()
-        };
-        if let Some(cell) = self.gsm.get_mut(&sim)
-            && cell.key == key
-        {
-            let same = cell.si2ter_expected == si3.si2ter_indicator
-                && cell.si2quater_expected == si3.si2quater_indicator;
-            cell.si2ter_expected = si3.si2ter_indicator;
-            cell.si2quater_expected = si3.si2quater_indicator;
-            cell.repeats = cell.repeats.saturating_add(1);
-            if same && cell.repeats.checked_rem(GSM_REPEATS_PER_PICTURE) != Some(0) {
-                return Vec::new();
-            }
-            let mut out = vec![head];
-            out.extend(cell.picture());
-            return out;
+        },
+        announces_more: si3.si2ter_indicator || si3.si2quater_indicator,
+    };
+    if state.si3.as_ref() == Some(&now) {
+        state.si3_repeats = state.si3_repeats.saturating_add(1);
+        let due = state.block_since_si3
+            || state.si3_repeats.checked_rem(GSM_REPEATS_PER_PICTURE) == Some(0);
+        if !due {
+            return Vec::new();
         }
-        let cell = GsmCell {
-            key,
-            si2ter_expected: si3.si2ter_indicator,
-            si2quater_expected: si3.si2quater_indicator,
-            si2: None,
-            si2bis: None,
-            si2ter: None,
-            si2quater: false,
-            repeats: 0,
-        };
-        self.gsm.insert(sim, cell);
-        vec![head]
+    } else {
+        if state.si3.as_ref().is_none_or(|last| last.key != now.key) {
+            state.cells_named = state.cells_named.wrapping_add(1);
+        }
+        state.si3_repeats = 0;
+        state.si3 = Some(now.clone());
     }
+    state.block_since_si3 = false;
+    vec![SystemInfoObserved {
+        sib: "si3".to_owned(),
+        cell: Some(now.key),
+        chain_complete: Some(!now.announces_more),
+        ..Default::default()
+    }]
 }
 
-/// Stores one GSM block in `cell` and returns the records that changed.
-fn gsm_block(cell: &mut GsmCell, info: &SystemInfo) -> Vec<SystemInfoObserved> {
-    let mut out = Vec::new();
-    match info {
-        SystemInfo::Si2(list) => {
-            if cell.si2.as_ref() != Some(list) {
-                cell.si2 = Some(*list);
-                out.extend(cell.si2_event());
-            }
-        }
-        SystemInfo::Si2bis(list) => {
-            if cell.si2bis.as_ref() != Some(list) {
-                cell.si2bis = Some(*list);
-                out.push(cell.list_event("si2bis", list, true));
-                // The type 2 record depends on whether this message completes the list.
-                out.extend(cell.si2_event());
-            }
-        }
-        SystemInfo::Si2ter(list) => {
-            if cell.si2ter.as_ref() != Some(list) {
-                cell.si2ter = Some(*list);
-                out.push(cell.list_event("si2ter", list, true));
-                out.extend(cell.si2_event());
-            }
-        }
-        SystemInfo::Si2quater => {
-            if !cell.si2quater {
-                cell.si2quater = true;
-                out.extend(cell.quater_event());
-                out.extend(cell.si2_event());
-            }
-        }
-        SystemInfo::Si3(_) => {}
+/// Takes a type 2, 2bis, 2ter or 2quater message of the serving cell.
+fn gsm_block(state: &mut GsmSim, info: &SystemInfo) -> Vec<SystemInfoObserved> {
+    let named = state.cells_named;
+    let event = match info {
+        SystemInfo::Si2(list) => state
+            .si2
+            .take(*list, named)
+            .then(|| gsm_block_event("si2", list.arfcns, !list.part_of_ba)),
+        SystemInfo::Si2bis(list) => state
+            .si2bis
+            .take(*list, named)
+            .then(|| gsm_block_event("si2bis", list.arfcns, !list.part_of_ba)),
+        SystemInfo::Si2ter(list) => state
+            .si2ter
+            .take(*list, named)
+            .then(|| gsm_block_event("si2ter", list.arfcns, true)),
+        // The presence is the only fact: the rest octets are not read. The count of 1 says that
+        // the message is there, not how many neighbours it names.
+        SystemInfo::Si2quater => state
+            .si2quater
+            .take((), named)
+            .then(|| gsm_block_event("si2quater", 1, true)),
+        SystemInfo::Si3(_) => None,
+    };
+    if event.is_some() {
+        state.block_since_si3 = true;
     }
-    out
+    event.into_iter().collect()
 }
 
 /// The priority records of SIB6 and SIB7 for a cell with no SIB1 yet: the partial key of the
@@ -782,89 +778,106 @@ mod tests {
         }
     }
 
-    #[test]
-    fn gsm_si2_is_empty_only_when_nothing_announced_is_missing() {
-        let mut join = SysInfoJoin::new();
-        // Blocks before the first type 3 message have no cell.
-        assert!(join.gsm(1, &SystemInfo::Si2(list(0, false))).is_empty());
-        let out = join.gsm(1, &SystemInfo::Si3(si3(1, 2, true, true)));
-        assert_eq!(names(&out), ["si3"]);
-        let out = join.gsm(1, &SystemInfo::Si2(list(0, false)));
-        let e = event(&out, "si2");
-        assert_eq!(
-            e.map(|e| (e.neighbour_count, e.chain_complete)),
-            Some((0, Some(false)))
-        );
-        // Type 2ter arrives: type 2quater is still announced.
-        let out = join.gsm(1, &SystemInfo::Si2ter(list(0, false)));
-        assert_eq!(
-            event(&out, "si2").and_then(|e| e.chain_complete),
-            Some(false)
-        );
-        // Type 2quater arrives: the list is complete and empty, and the quater block lists.
-        let out = join.gsm(1, &SystemInfo::Si2quater);
-        assert_eq!(names(&out), ["si2quater", "si2"]);
-        assert_eq!(
-            event(&out, "si2").and_then(|e| e.chain_complete),
-            Some(true)
-        );
-        // A repeat of a block gives nothing.
-        assert!(join.gsm(1, &SystemInfo::Si2quater).is_empty());
-        // The key has the location area and no channel number.
-        let key = event(&out, "si2")
-            .and_then(|e| e.cell.clone())
-            .unwrap_or_default();
-        assert_eq!(
-            (key.net_type, key.tac_or_lac, key.cell_id),
-            (wire::net::GSM, 2, 1)
-        );
-        assert_eq!((key.pci, key.arfcn), (None, None));
+    /// The block name, the neighbour count, the chain flag and whether the record has a cell.
+    fn gsm_records(out: &[SystemInfoObserved]) -> Vec<(&str, i32, Option<bool>, bool)> {
+        out.iter()
+            .map(|e| {
+                (
+                    e.sib.as_str(),
+                    e.neighbour_count,
+                    e.chain_complete,
+                    e.cell.is_some(),
+                )
+            })
+            .collect()
     }
 
-    #[test]
-    fn gsm_part_of_ba_waits_for_type_2bis() {
-        let mut join = SysInfoJoin::new();
-        join.gsm(1, &SystemInfo::Si3(si3(1, 2, false, false)));
-        let out = join.gsm(1, &SystemInfo::Si2(list(0, true)));
-        assert_eq!(
-            event(&out, "si2").and_then(|e| e.chain_complete),
-            Some(false)
-        );
-        // A type 2bis that is itself a part leaves it open.
-        let out = join.gsm(1, &SystemInfo::Si2bis(list(0, true)));
-        assert_eq!(
-            event(&out, "si2").and_then(|e| e.chain_complete),
-            Some(false)
-        );
-        let out = join.gsm(1, &SystemInfo::Si2bis(list(0, false)));
-        assert_eq!(
-            event(&out, "si2").and_then(|e| e.chain_complete),
-            Some(true)
-        );
-        // A list with ARFCNs is a list whatever the chain says.
-        let out = join.gsm(1, &SystemInfo::Si2(list(3, true)));
-        assert_eq!(event(&out, "si2").map(|e| e.neighbour_count), Some(3));
-    }
-
-    #[test]
-    fn a_new_gsm_cell_drops_the_old_blocks_and_repeats_are_quiet() {
-        let mut join = SysInfoJoin::new();
-        join.gsm(1, &SystemInfo::Si3(si3(1, 2, false, false)));
-        join.gsm(1, &SystemInfo::Si2(list(4, false)));
-        // Repeats of the same type 3 message give nothing, except every eighth.
+    fn count_sent(join: &mut SysInfoJoin, info: &SystemInfo, times: u32) -> u32 {
         let mut sent = 0u32;
-        for _ in 0..GSM_REPEATS_PER_PICTURE.saturating_mul(2) {
-            let out = join.gsm(1, &SystemInfo::Si3(si3(1, 2, false, false)));
-            if !out.is_empty() {
+        for _ in 0..times {
+            if !join.gsm(1, info).is_empty() {
                 sent = sent.saturating_add(1);
-                assert_eq!(names(&out), ["si3", "si2"]);
             }
         }
-        assert_eq!(sent, 2);
-        // Another cell identity starts again: its type 2 is unknown until it arrives.
-        let out = join.gsm(1, &SystemInfo::Si3(si3(9, 2, false, false)));
-        assert_eq!(names(&out), ["si3"]);
-        // Another SIM has its own cell.
-        assert!(join.gsm(2, &SystemInfo::Si2(list(1, false))).is_empty());
+        sent
+    }
+
+    #[test]
+    fn gsm_blocks_have_no_cell_and_need_no_type_3_message() {
+        let mut join = SysInfoJoin::new();
+        // A type 2 block before any type 3 message gives its record: it is of the serving cell.
+        let out = join.gsm(1, &SystemInfo::Si2(list(0, false)));
+        assert_eq!(gsm_records(&out), [("si2", 0, Some(true), false)]);
+        // The extension indication says that the list is only a part of the BA list.
+        let out = join.gsm(1, &SystemInfo::Si2bis(list(0, true)));
+        assert_eq!(gsm_records(&out), [("si2bis", 0, Some(false), false)]);
+        let out = join.gsm(1, &SystemInfo::Si2ter(list(2, false)));
+        assert_eq!(gsm_records(&out), [("si2ter", 2, Some(true), false)]);
+        let out = join.gsm(1, &SystemInfo::Si2quater);
+        assert_eq!(gsm_records(&out), [("si2quater", 1, Some(true), false)]);
+        // A list with ARFCNs gives its count, whatever its extension indication says.
+        let out = join.gsm(1, &SystemInfo::Si2(list(3, true)));
+        assert_eq!(gsm_records(&out), [("si2", 3, Some(false), false)]);
+        // Another SIM has its own messages.
+        let out = join.gsm(2, &SystemInfo::Si2(list(3, true)));
+        assert_eq!(gsm_records(&out), [("si2", 3, Some(false), false)]);
+    }
+
+    #[test]
+    fn a_type_3_record_names_its_cell_and_says_whether_it_announces_more() {
+        let mut join = SysInfoJoin::new();
+        let out = join.gsm(1, &SystemInfo::Si3(si3(1, 2, false, false)));
+        assert_eq!(gsm_records(&out), [("si3", 0, Some(true), true)]);
+        let key = out.first().and_then(|e| e.cell.clone()).unwrap_or_default();
+        assert_eq!(
+            (key.net_type, key.mcc.as_str(), key.mnc.as_str()),
+            (wire::net::GSM, "001", "01")
+        );
+        assert_eq!((key.tac_or_lac, key.cell_id), (2, 1));
+        // The log gives no channel number.
+        assert_eq!((key.pci, key.arfcn), (None, None));
+        // A type 2ter or a type 2quater announced: the type 2 lists are not all the lists.
+        let out = join.gsm(1, &SystemInfo::Si3(si3(1, 2, true, false)));
+        assert_eq!(gsm_records(&out), [("si3", 0, Some(false), true)]);
+        let mut other = SysInfoJoin::new();
+        let out = other.gsm(1, &SystemInfo::Si3(si3(1, 2, false, true)));
+        assert_eq!(gsm_records(&out), [("si3", 0, Some(false), true)]);
+    }
+
+    #[test]
+    fn a_neighbour_type_3_message_never_touches_the_serving_blocks() {
+        let mut join = SysInfoJoin::new();
+        join.gsm(1, &SystemInfo::Si3(si3(1, 2, false, false)));
+        join.gsm(1, &SystemInfo::Si2(list(0, false)));
+        // The phone reads the type 3 messages of two neighbours. Each gives its own record
+        // only: no type 2 record goes out again and none is dropped.
+        for cell in [9u16, 10] {
+            let out = join.gsm(1, &SystemInfo::Si3(si3(cell, 3, true, true)));
+            assert_eq!(gsm_records(&out), [("si3", 0, Some(false), true)]);
+        }
+        // The next camp reads the type 2 block again: it gives a record, also with the same list.
+        let out = join.gsm(1, &SystemInfo::Si2(list(0, false)));
+        assert_eq!(gsm_records(&out), [("si2", 0, Some(true), false)]);
+    }
+
+    #[test]
+    fn repeats_are_quiet_and_each_camp_gives_its_records() {
+        let mut join = SysInfoJoin::new();
+        let serving = SystemInfo::Si3(si3(1, 2, false, false));
+        let si2 = SystemInfo::Si2(list(4, false));
+        join.gsm(1, &serving);
+        join.gsm(1, &si2);
+        // The first type 3 message after a type 2 record goes out: the camp read of the cell.
+        assert_eq!(names(&join.gsm(1, &serving)), ["si3"]);
+        // Then repeats give nothing, except every eighth.
+        let times = GSM_REPEATS_PER_PICTURE.saturating_mul(2);
+        assert_eq!(count_sent(&mut join, &serving, times), 2);
+        // The same for a type 2 block while no type 3 message names another cell.
+        assert_eq!(count_sent(&mut join, &si2, times), 2);
+        // A camp on another cell that sends the same list: both messages go out.
+        let next = SystemInfo::Si3(si3(9, 2, false, false));
+        assert_eq!(names(&join.gsm(1, &next)), ["si3"]);
+        assert_eq!(names(&join.gsm(1, &si2)), ["si2"]);
+        assert_eq!(names(&join.gsm(1, &next)), ["si3"]);
     }
 }

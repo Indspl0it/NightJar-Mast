@@ -1,9 +1,9 @@
-# Block 2G is committed and stays on. Then an LTE tower broadcasts an empty SIB4 and an empty SIB5.
-# A lasting lock does not change what a tower broadcasts, so it hides nothing: one
-# sib_no_neighbours finding.
+# Block 2G is committed and stays on. Then an LTE tower broadcasts an empty SIB4 and an empty SIB5,
+# and the framework reports that tower as the serving tower. A lasting lock does not change what a
+# tower broadcasts, so it hides nothing: one sib_no_neighbours finding when the serving tower is known.
 findings:
   - analyzer: lonesome_cell
-    version: 9
+    version: 10
     reason: sib_no_neighbours
     severity: INFO
     evidence_seqs: [5, 6]

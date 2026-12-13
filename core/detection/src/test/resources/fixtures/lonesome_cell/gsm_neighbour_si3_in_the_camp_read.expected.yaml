@@ -1,0 +1,11 @@
+# The phone is on a 2G tower and reads the SI3 of a neighbour. It camps on another tower: an empty SI2,
+# the SI3 of a second neighbour, then the SI3 of the new tower that announces nothing more. The
+# framework still reports the old tower at the SI2 and reports the new tower later. The SI3 records of
+# the neighbours change nothing: one sib_no_neighbours finding for the new tower, with its SI2 and its
+# SI3 as evidence.
+findings:
+  - analyzer: lonesome_cell
+    version: 10
+    reason: sib_no_neighbours
+    severity: INFO
+    evidence_seqs: [4, 6]

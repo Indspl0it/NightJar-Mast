@@ -3,7 +3,7 @@ title: Changelog
 description: The changes in each NightJar Mast release.
 ---
 
-## v0.5.2
+## v0.5.2
 
 ### Added
 
@@ -24,6 +24,10 @@ description: The changes in each NightJar Mast release.
 - The root bridge starts in less than one second with a full event store. The app no longer shows it as stopped
   after an app update.
 - "Hide SIM ID from location servers" no longer fails with a read-back error on the data SIM.
+- "Tower with no neighbours" reports only the serving tower that Android reports. The blocks of a neighbour tower
+  never count. On 2G the SI2 chain joins the serving tower through the SI3 of that tower from the same camp, and the
+  SI3 of a neighbour tower changes nothing. The check runs again when Android reports the serving tower after the
+  blocks.
 
 ## v0.5.1
 

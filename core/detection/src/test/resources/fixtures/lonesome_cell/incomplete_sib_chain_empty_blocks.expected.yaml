@@ -1,1 +1,3 @@
+# The SIB4 and SIB5 records of the serving tower have an incomplete chain: unknown is not empty, so no
+# finding. The SIB5 of another tower lists neighbours.
 findings: []

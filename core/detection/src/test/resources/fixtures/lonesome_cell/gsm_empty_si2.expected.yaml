@@ -1,8 +1,9 @@
-# A 2G tower broadcasts a complete, empty SI2 and announces no SI2ter or SI2quater: one
+# At the camp a 2G tower broadcasts an empty SI2 with the whole BA list, and its SI3 announces no
+# SI2ter and no SI2quater. The framework then reports the tower as the serving tower: one
 # sib_no_neighbours finding.
 findings:
   - analyzer: lonesome_cell
-    version: 9
+    version: 10
     reason: sib_no_neighbours
     severity: INFO
-    evidence_seqs: [2]
+    evidence_seqs: [2, 3]

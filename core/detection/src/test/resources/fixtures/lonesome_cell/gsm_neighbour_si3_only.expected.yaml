@@ -1,0 +1,4 @@
+# The logging starts after the camp, so the SI2 of the serving 2G tower is not in the log. The modem
+# reads the SI3 of its neighbours from time to time. An SI3 is no neighbour list, and none of them is
+# of the serving tower: no finding.
+findings: []

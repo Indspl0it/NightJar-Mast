@@ -140,6 +140,11 @@ internal fun simContext(sim: Int = 0): SimContext = SimContext(
  * One SIM lane, as the scheduler runs it: events of other SIMs never arrive, device-wide events
  * do, and non-context events below the descriptor minimum confidence are dropped. The call context
  * follows the call-state events of the lane, as the app's call context does.
+ *
+ * With [followServingCell], the SIM context follows the serving cell records (`CellObserved` with
+ * `serving` true) of the lane, as the context stage of the app does before the analyzers run: the
+ * serving cell key, its network type, area code and channel. The context changes before the
+ * analyzer sees the event, also when the analyzer does not consume it or its confidence is low.
  */
 internal class Lane(
     private val analyzer: Analyzer,
@@ -149,6 +154,7 @@ internal class Lane(
     var emergencyCall: Boolean = false,
     /** True while the call context is any call, ordinary or emergency, besides the calls of the events. */
     var callActive: Boolean = false,
+    private val followServingCell: Boolean = false,
 ) {
     private var state: ByteArray = analyzer.initialState()
     private val calls = TestCalls()
@@ -167,6 +173,7 @@ internal class Lane(
             // The call context of the app covers every SIM, so it sees the calls of the other SIM too.
             calls.observe(event)
             if (event.sim != sim && event.sim != -1) continue
+            if (followServingCell) followServing(event)
             // A call-state event reaches only an analyzer that consumes it, as in the runner.
             if (event.call_state_changed != null && CALL_STATE !in analyzer.descriptor.consumes) continue
             if (!passesConfidence(analyzer.descriptor, event)) continue
@@ -176,6 +183,20 @@ internal class Lane(
         }
         findings += made
         return made
+    }
+
+    /** The serving cell part of the context stage: a serving cell record of this SIM sets the cell. */
+    private fun followServing(event: NormalizedEvent) {
+        val observed = event.cell_observed ?: return
+        if (!observed.serving || event.sim != sim) return
+        val key = observed.cell ?: return
+        val known = key.net_type.takeUnless { it == NetType.NET_TYPE_UNSPECIFIED || it == NetType.NET_TYPE_NONE }
+        context = context.copy(
+            cellKey = key,
+            netType = known ?: context.netType,
+            tac = key.tac_or_lac.toLong() and 0xFFFF_FFFFL,
+            arfcn = key.arfcn ?: context.arfcn,
+        )
     }
 
     fun tick(nowNs: Long): List<Finding> {
@@ -259,9 +280,10 @@ internal fun fixtures(dir: Path): List<AnalyzerFixture> =
  * (`emergency` starts the run in an emergency call), `roaming` (boolean, the SIM context roaming
  * flag) and `two_g_normal_here` (boolean). A missing `two_g_normal_here` is "not learned", as the
  * app SIM context reads an unknown presence. Other analyzer tests share this helper, so other
- * keys are left to them.
+ * keys are left to them. With [followServingCell] the lane context follows the serving cell
+ * records of the fixture (see [Lane]).
  */
-internal fun laneFor(analyzer: Analyzer, fixture: AnalyzerFixture): Lane {
+internal fun laneFor(analyzer: Analyzer, fixture: AnalyzerFixture, followServingCell: Boolean = false): Lane {
     val context = fixture.events.context.orEmpty()
     val sim = (context["sim"] as? FixtureValue.Num)?.asLong()?.toInt() ?: 0
     val emergency = (context["emergency_state"] as? FixtureValue.Str)?.value.equals("emergency", ignoreCase = true)
@@ -271,7 +293,7 @@ internal fun laneFor(analyzer: Analyzer, fixture: AnalyzerFixture): Lane {
         roaming = roaming,
         twoGPresence = if (twoGNormal) TwoGPresence.TWO_G_NORMAL_HERE else TwoGPresence.NOT_LEARNED,
     )
-    return Lane(analyzer, sim, sims, emergency)
+    return Lane(analyzer, sim, sims, emergency, followServingCell = followServingCell)
 }
 
 /** The events of a reference capture in the replay corpus. */

@@ -7,6 +7,19 @@
 # SIB7 (GERAN) and SIB24 (NR) on LTE, SI2quater on 2G. A block of the same tower that lists a
 # neighbour of any network type ends the check for that tower, so a tower that lists only towers of
 # another network type is not reported.
+# The check reports only the serving tower that the framework reports for the SIM (SIM context
+# cell key). The blocks must have the identity of that tower: the same network type, MCC and MNC
+# as numbers, area code and cell identity. The physical cell ID and the channel are not compared.
+# The blocks of a neighbour tower (an LTE SIB1 read for a cell identity report, a 2G SI3 read for
+# reselection) carry the key of the neighbour and never count. An unknown serving tower gives no
+# finding. The framework reports a new serving tower some time after the blocks of the camp, so the
+# check runs on every event of the SIM, also on the serving cell records (CellObserved), within the
+# 10 minute window of the blocks. CellObserved only starts the check; its neighbour data is not read.
+# On 2G the SI2, SI2bis, SI2ter and SI2quater blocks have no cell: the phone reads them on its
+# serving tower only. They join the serving tower when the SI3 of that tower came within 30 seconds
+# of the SI2 (the same camp read) and announces no SI2ter and no SI2quater, and when the framework
+# reported at most two serving towers since the SI2, the last one being the serving tower now. The
+# SI3 of a neighbour tower changes nothing.
 # The check keeps a bounded list of reported cells and reports each serving cell once.
 # Unknown is not a finding: tower or neighbour data with an unknown confidence gives no finding. A
 # tower whose block chain is not complete (a block that the decoder cannot read is still to come, or
@@ -24,14 +37,15 @@
 # analyzer reads decoded system information only, so obs.sib.content is required: a phone without
 # it shows the check as unavailable. The framework neighbour list (obs.cell.neighbours) is not read.
 # The bridge decodes these blocks on a phone that logs LTE and 2G signalling in plain text. It
-# proves an empty list from the scheduling list of SIB1 (LTE) and from the type 3 message (2G).
+# proves an empty list from the scheduling list of SIB1 (LTE). On 2G the SI3 record says whether
+# the tower announces SI2ter or SI2quater, and the SI2 record whether its list is the whole BA list.
 id: lonesome_cell
-version: 9
+version: 10
 feature_id: lonesome_cell
 kind: consistency
 implementation: kotlin:dev.nightjar.mast.detection.analyzers.lonesome_cell.LonesomeCellAnalyzer
 requires: { all: [obs.sib.content, ctx.enforcement.own_net_type_change] }
-consumes: [SystemInfoObserved, RegistrationState, EnforcementEvent, RadioPowerChanged, SimChanged, MonitoringGap]
+consumes: [SystemInfoObserved, CellObserved, RegistrationState, EnforcementEvent, RadioPowerChanged, SimChanged, MonitoringGap]
 min_confidence: MEDIUM
 default_enabled: true
 quiet_during_emergency_call: true
@@ -68,4 +82,5 @@ changelog:
   - { version: 7, date: "2026-12-05", change: "The area code check reads the neighbour area codes of the decoded system information blocks, not the framework cell list. It is made per network type (LTE and 2G only)." }
   - { version: 8, date: "2026-12-05", change: "The check needs decoded system information (obs.sib.content) and no longer asks for the framework neighbour list that it never reads. A phone without decoded system information shows the check as unavailable. The detection logic is unchanged." }
   - { version: 9, date: "2026-12-12", change: "The area code reason is removed. A tower that lists neighbour towers of another network type (SIB6, SIB7 and SIB24 on LTE, SI2quater on 2G) is no longer reported as a tower with no neighbours. A lasting network-type lock hides nothing. The decoder now gives these blocks and the proof that a tower broadcasts no neighbour block." }
+  - { version: 10, date: "2026-12-12", change: "The check reports only the serving tower that Android reports, and the blocks must have the identity of that tower; the blocks of a neighbour tower never count. On 2G the SI2 blocks join the serving tower through the SI3 of that tower read at the same time, and the SI3 of a neighbour changes nothing. The check runs again when Android reports the serving tower after the blocks. An unknown serving tower gives no finding." }
 budget_ms: 2

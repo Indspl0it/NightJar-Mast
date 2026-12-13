@@ -1,9 +1,10 @@
-# Block 3G is committed and not reverted while the SIM is on a 2G tower. The tower broadcasts an
-# empty SI2 with a complete chain. The lock does not change what the tower broadcasts, so it
-# hides nothing: one sib_no_neighbours finding.
+# Block 3G is committed and not reverted while the SIM is on a 2G tower. At the camp the tower
+# broadcasts an empty SI2 with the whole BA list, and its SI3 announces no SI2ter and no SI2quater.
+# The framework reports the tower later. The lock does not change what the tower broadcasts, so it
+# hides nothing: one sib_no_neighbours finding with the SI2 and the SI3 as evidence.
 findings:
   - analyzer: lonesome_cell
-    version: 9
+    version: 10
     reason: sib_no_neighbours
     severity: INFO
-    evidence_seqs: [5]
+    evidence_seqs: [5, 6]

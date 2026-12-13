@@ -50,10 +50,13 @@ class AnalyzerHistorySurvivalTest {
     private class Run<A>(private val analyzer: A, initial: ByteArray? = null) where A : Analyzer, A : HistoryAnalyzer {
         var state: ByteArray = initial ?: analyzer.initialState()
 
+        /** The SIM context of the next steps. A reset keeps it, as the context stage does. */
+        var context = simContext()
+
         fun feed(vararg events: NormalizedEvent): List<Finding> {
             val made = mutableListOf<Finding>()
             for (event in events) {
-                val step = analyzer.onEvent(event, simContext(), state, event.ts_elapsed_ns)
+                val step = analyzer.onEvent(event, context, state, event.ts_elapsed_ns)
                 state = step.state
                 made += step.findings
             }
@@ -61,7 +64,7 @@ class AnalyzerHistorySurvivalTest {
         }
 
         fun tick(nowNs: Long): List<Finding> {
-            val step = analyzer.onTick(simContext(), state, nowNs)
+            val step = analyzer.onTick(context, state, nowNs)
             state = step.state
             return step.findings
         }
@@ -384,7 +387,10 @@ class AnalyzerHistorySurvivalTest {
     }.toTypedArray()
 
     // The watch of the analyzer starts at [at]. The blocks come 200 seconds later, after the own-change window.
+    // The framework reports the cell as the serving cell: the analyzer reports only that cell.
     private fun reportEmptyLists(run: Run<LonesomeCellAnalyzer>, at: Long, cellId: Long): List<Finding> {
+        val key = CellKey(net_type = NetType.NET_TYPE_LTE, mcc = "001", mnc = "01", tac_or_lac = TAC, cell_id = cellId, pci = 17, arfcn = 1300)
+        run.context = simContext().copy(cellKey = key, netType = NetType.NET_TYPE_LTE)
         run.feed(registered(at))
         return run.feed(*emptyLists(at + 200 * SECOND, cellId))
     }

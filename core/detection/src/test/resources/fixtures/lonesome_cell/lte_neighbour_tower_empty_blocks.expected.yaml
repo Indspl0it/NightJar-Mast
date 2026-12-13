@@ -1,0 +1,4 @@
+# The phone reads the SIB1 of a neighbour LTE tower for a cell identity report. That SIB1 schedules no
+# neighbour block, so the bridge gives an empty SIB4 and SIB5 with the key of the neighbour. The
+# neighbour is not the serving tower, and the serving tower lists neighbours: no finding.
+findings: []

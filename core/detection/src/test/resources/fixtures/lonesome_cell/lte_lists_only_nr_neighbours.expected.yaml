@@ -1,4 +1,4 @@
-# An LTE tower broadcasts an empty SIB4 and an empty SIB5, but its SIB24 lists NR carriers: no
-# finding.
+# The serving LTE tower broadcasts an empty SIB4 and an empty SIB5, but its SIB24 lists NR carriers:
+# no finding.
 # The bridge sends the blocks that list neighbours before the empty SIB4 and SIB5 records.
 findings: []
