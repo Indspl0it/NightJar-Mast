@@ -55,7 +55,6 @@ profile.
 - `ril` calls the `ISubsysRadio` methods that the profile names, for tower bar and tower lock.
 - `samode` sets the 5G mode of each SIM through the OEM 5G mode service.
 - `scene` enters the modem scene that ignores redirections to 2G and 3G.
-- `pseudocell` sets the pseudo cell mode and the fake base station weight of the OEM radio layer.
 - `power` keeps the OEM app freezer from freezing NightJar, through the per-app battery setting.
 
 ## Capability merge

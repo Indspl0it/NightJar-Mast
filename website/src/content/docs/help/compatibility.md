@@ -56,6 +56,14 @@ A probe check counts only when its result is supported. An unknown or partial re
 
 Some detectors need L3. The modem's fake 2G tower report, for example, arrives only through the radio hook.
 
+Some OEM builds freeze background apps while the screen is off. On OxygenOS the OEM app freezer then pauses NightJar,
+and monitoring stops while the phone is locked. With root, NightJar sets its own row in the OEM battery settings at
+app start, and sets it again after a pause. At L3, an LSPosed hook in the system server also keeps NightJar out of the
+freezer. The hook takes effect after a phone restart. Without the hook, the Monitoring screen states the limit, counts
+the pauses since app start and opens the Android app details page of NightJar. There, the OEM setting **Allow
+background activity** can be checked by hand. The Android battery setting **Unrestricted** does not stop the freezer. The
+device profile names the freezer, so a phone without one shows no limit.
+
 ## Report a phone
 
 1. Install Mast and complete the first run.

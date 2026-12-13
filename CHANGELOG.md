@@ -10,14 +10,52 @@ The changes in each NightJar Mast release.
   form. The checks "Tower with no neighbours" and the legacy priority check get data from them. On 5G the messages
   stay encrypted.
 - A device profile states for each network type if the modem logs are plain or encrypted.
+- On OxygenOS, the OEM app freezer paused NightJar with the screen off, so monitoring stopped while the phone was
+  locked. NightJar sets its own row in the OEM battery settings at app start and again after a pause. At L3 the
+  LSPosed hook keeps NightJar out of the freezer. With no hook, the Monitoring screen states the limit and the number
+  of pauses.
 
 ### Changed
 
 - "Tower with no neighbours" counts neighbours of other network types. A tower is reported only when it lists no
   neighbour of any type. The area code reason is removed.
+- A Protect setting sheet has the choices Level default, On and Off for each modem setting. A setting that takes
+  effect after a modem restart shows "After modem restart" and the button "Restart modem".
+- New titles on the Protect screen: "Stop OEM log upload", "Stop carrier drive tests" and "Block network location
+  requests". Also "Block old location methods", "Retry after false rejects" and "Skip retired network types".
+- At Lockdown, "Block network location requests" is on and location assistance is off.
+- A Protect row shows "Hook not linked" when LSPosed is active but the hooks in the system processes are not
+  linked to NightJar.
+
+### Removed
+
+- "Redirect hardening": no phone profile named its modem settings, so it changed nothing.
+- "OEM fake tower filter": the OEM radio layer has no path for it on any phone.
 
 ### Fixed
 
+- "Send only coarse location" and six more Protect settings are applied when you set them. The levels had no
+  value for them, so a change did nothing.
+- "Send only coarse location" shows "Partly on" and names the part that does not have its value. The row and the
+  sheet show the same state.
+- The hooks in the system processes link to NightJar again after an app update, with no phone restart.
+- "Ignore 2G and 3G redirects" is available on phones where the OEM radio hook is installed. The hook did not
+  report itself to the app.
+- A setting that needs a modem restart is not written again when the modem puts its own value back at start.
+  The row shows "Modem restores its value at start". On the OnePlus 13 this is true for "Block network location
+  requests" and "Block old location methods", so the two show "Absent on this phone".
+- A 2G block that Android does not take while it loads the SIM is reported as phone not ready. NightJar applies it
+  again when Android has loaded the SIM.
+- The bridge reports a modem file that does not exist as absent. "Stop carrier drive tests" now saves the old
+  state, so Off removes its files.
+- The release build loads all checks. In 0.5.1 it rejected 10 of them, such as the checks for network identity
+  requests, null encryption, forced rejects and a redirect before security. Health shows a check that does not
+  load.
+- Location assistance is set to off on a phone where the stock GNSS configuration file has bytes that are not
+  UTF-8. The bridge refused such a file, so "Send only coarse location" stayed partly on.
+- An app update that holds a changed bridge replaces the bridge that the boot module started. Before, the old
+  bridge stayed until the next phone restart.
+- A setting that an update drops for a phone can be set to off, and its old values are put back.
 - A tower row far down the map list opens its card in view.
 - A time range that ends on a later day names the day at both ends.
 - The signal charts hold the last reading while the phone reports no change, such as with the screen off. Only a
@@ -32,6 +70,9 @@ The changes in each NightJar Mast release.
   never count. On 2G the SI2 chain joins the serving tower through the SI3 of that tower from the same camp. The
   SI3 of a neighbour tower changes nothing. The check runs again when Android reports the serving tower after the
   blocks.
+- The bridge keeps the link to the app when the app reads slowly.
+- A setting change during a restart of the phone process waits until the phone is ready. Before, the change log
+  showed a failed change.
 
 ## [0.5.1]
 

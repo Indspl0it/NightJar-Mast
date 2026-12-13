@@ -30,13 +30,12 @@ Network actions change the radio. A SIM loses service where only blocked network
 | Block 2G | 2G bits of the allowed network types | Prevent, Lockdown | Root |
 | Block 3G | 3G bits of the allowed network types | Lockdown | Root |
 | Ignore 2G and 3G redirects | One OEM modem scene | Lockdown | LSPosed, device profile |
-| Retired network types | 2G or 3G bits named by the network | Prevent, Lockdown | Root |
+| Skip retired network types | 2G or 3G bits named by the network | Prevent, Lockdown | Root |
 | Prefer 5G standalone | 5G mode of the SIM | Prevent where supported, Lockdown | Root, SIM with a concealment key |
 | Require encryption | One radio HAL preference | Prevent where supported, Lockdown | Root, radio support |
-| Reject back-off | Two modem setting files | Your shield only | Root, Qualcomm modem, device profile |
+| Retry after false rejects | Two modem setting files | Your shield only | Root, Qualcomm modem, device profile |
 | Modem fake 2G tower barring | Two modem setting files | Prevent, Lockdown | Root, Qualcomm modem, device profile |
 | Modem security reports | Two indication settings | Detect where supported, Prevent, Lockdown | Root, radio support |
-| Redirect hardening | Unavailable on every phone | None | Device profile with files |
 | Airplane mode on attack | Airplane mode | Lockdown, after a Threat, rule On | Root |
 
 ## Network
@@ -48,6 +47,8 @@ modem** on a shield sheet, or with **Restart** next to **Needs a modem restart**
 after a crash.
 
 - **Changes**: one modem restart through fixed root commands. Mast writes nothing to the modem.
+- **After the restart**: a setting that the modem sets back to its own value at its start is not written again. Its
+  row shows **Modem restores its value at start**. Turn the shield on again to try once more.
 - **Calls and data**: both SIMs have no service for approximately 30 to 40 seconds. Skipped during a call.
 - **Levels**: none. It starts on your tap only.
 - **Revert**: the modem connects again by itself.
@@ -129,7 +130,7 @@ modem scene that the device profile names, then reads it back. Mast sends the sc
 - **Revert**: Mast puts back the previous scene.
 - **Needs**: LSPosed, and a device profile with the scene methods.
 
-### Retired network types
+### Skip retired network types
 
 Blocks the 2G or 3G types that the registered network says it no longer runs. Mast keeps the hints of each network on
 the phone. The block is a part of the network type controller mask, so it combines with Block 2G and Block 3G.
@@ -162,7 +163,7 @@ and integrity preference of the radio HAL through the root helper.
 - **Revert**: Mast puts back the previous preference.
 - **Needs**: root, and a radio that supports the preference.
 
-### Reject back-off
+### Retry after false rejects
 
 Turns on the standard back-off of the modem after a reject without integrity protection. The modem then waits and
 tries again, so a false tower can't keep the phone without service. Mast writes two modem setting files, for LTE and
@@ -195,11 +196,6 @@ receive these events. The connection doesn't change.
 - **Levels**: Detect where the phone supports it, Prevent and Lockdown.
 - **Revert**: Mast puts back the previous settings.
 - **Needs**: root, and a radio interface that sends these indications.
-
-### Redirect hardening
-
-Modem settings against forced moves to weaker network types. The device profiles name no file for it, so the
-feature is unavailable on every phone, and each level leaves it off.
 
 ## Attack response
 

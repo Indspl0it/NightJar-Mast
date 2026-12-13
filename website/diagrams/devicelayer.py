@@ -42,7 +42,7 @@ d.zone(680, 280, 340, 180, "oem/oplus")
 OEM = [
     ("keylog", "key-log events"), ("ril", "ISubsysRadio calls"),
     ("samode", "5G mode"), ("scene", "redirect skip"),
-    ("pseudocell", "pseudo cell mode"), ("power", "freezer exemption"),
+    ("power", "freezer exemption"),
 ]
 for i, (title, sub) in enumerate(OEM):
     d.box(700 + (i % 2) * 160, 314 + (i // 2) * 48, 145, 40, title, sub)

@@ -89,21 +89,21 @@ The levels are **Detect**, **Prevent** and **Lockdown**. Change the level on the
 | Block 2G | Off | On | On |
 | Block 3G | Off | Off | On |
 | Require encryption | Off | On | On |
-| Retired network types | Off | On | On |
+| Skip retired network types | Off | On | On |
 | Prefer 5G standalone | Off | On, with a concealment key | On |
 | Modem fake 2G tower barring | Off | On | On |
-| Stop drive test reports | Off | On | On |
-| Hide SIM ID from location servers | Off | SIM ID only | Off |
-| Do not answer network location requests | Off | Off | Detects only |
+| Stop carrier drive tests | Off | On | On |
+| Hide SIM ID from location servers | Off | SIM ID only | All parts |
+| Block network location requests | Off | Off | On |
 | Wi-Fi calling control | Off | Familiar Wi-Fi only | Wi-Fi calling off |
 | Avoid suspect towers | Suggest | Off | Off |
 | Telemetry firewall | Off | Off | On |
-| Stop log upload | Off | Off | On |
+| Stop OEM log upload | Off | Off | On |
 | Airplane mode on attack | Off | Off | Opt-in, on a Threat |
 
 Detect changes no radio setting. Modem security reports is on at Detect because it only requests more reports from
-the radio. Two Lockdown values need a proof condition that the app does not set. Thus Do not answer network location
-requests stays off, and VoLTE stays as it is at Lockdown. [Protect actions](/NightJar-Mast/features/protect-actions/)
+the radio. One Lockdown value needs a proof condition that the app does not set. Thus VoLTE stays as it is at
+Lockdown. [Protect actions](/NightJar-Mast/features/protect-actions/)
 describes each feature.
 
 ## Merge order

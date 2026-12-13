@@ -17,7 +17,7 @@ sequenceDiagram
     participant S as SUPL server
 
     N->>M: MDT measurement configuration
-    Note over M: Stop drive test reports: no MDT logs
+    Note over M: Stop carrier drive tests: no MDT logs
     N->>M: LPP request, control plane
     Note over M: modem answers, gnss_lpp_enable stays as it is
     N->>G: SUPL INIT, network-initiated
@@ -47,7 +47,7 @@ mode `off` of the shield also turns off three more parts: assisted GPS, the XTRA
 - **Revert**: Mast releases the parts in reverse order and puts back each old value. The XTRA overlay takes effect at the next boot. The carrier configuration override lasts until a reboot.
 - **Needs**: root, the LSPosed hook for the SIM identity, and the boot module for the XTRA overlay.
 
-### Stop drive test reports
+### Stop carrier drive tests
 
 Turns off minimization of drive tests (MDT) in the LTE stack of the modem. With MDT, the network can ask the phone to
 log signal measurements with positions and send them later. Mast writes `mdt_r10_feature_disable` with the value
@@ -59,11 +59,14 @@ log signal measurements with positions and send them later. Mast writes `mdt_r10
 - **Revert**: the old values apply after the next modem restart.
 - **Needs**: root, a Qualcomm modem, and a device profile that marks the file writable.
 
-### Do not answer network location requests
+### Block network location requests
 
-Turns off LPP in the GNSS stack of the modem, so the network gets no control-plane position. The OnePlus 13 profile
-names `gnss_lpp_enable` but keeps the feature unavailable, and the Lockdown preset waits on a proof flag that no
-code sets. The feature therefore stays off on every phone today.
+Turns off LPP in the GNSS stack of the modem, so the network gets no control-plane position. The generic Qualcomm
+profile names `gnss_lpp_enable`. Lockdown turns the feature on. The change starts after a modem restart. Android can
+set the LPP profile again at each GNSS start.
+
+On the OnePlus 13 (build 16.0.10.501) the feature is absent. The modem writes its own value into `gnss_lpp_enable`
+at each modem start. Thus a value from Mast never takes effect there. The row shows **Absent on this phone**.
 
 - **Changes**: `gnss_lpp_enable` set to `00`, on a phone whose profile allows it.
 - **Calls and data**: none for calls. Emergency positioning depends on the modem.
@@ -73,16 +76,19 @@ code sets. The feature therefore stays off on every phone today.
 ### Send only coarse location
 
 Turns on the three actions above as a group. Mast first saves your shield settings of the three members. It then
-sets Stop drive test reports and Do not answer network location requests to on. Hide SIM ID from location servers
+sets Stop carrier drive tests and Block network location requests to on. Hide SIM ID from location servers
 gets the `off` mode. The group shows on, partial or off, from the states of its members.
 
 - **Changes**: the overrides of the three member features.
 - **Calls and data**: the sum of the members.
 - **Revert**: Mast puts back your earlier member overrides.
-- **Needs**: the needs of each member. A member that can't work leaves the group at partial.
+- **Needs**: the needs of each member. A member that is absent on this phone is left out: the group is on when
+  every other member is on. A member that the policy refuses, or whose change failed, leaves the group at partial.
 
-### Block old positioning methods
+### Block old location methods
 
 Limits the LPP extensions (LPPe) of the modem to emergency sessions. Mast writes `gnss_lppe_cp_config` and
-`gnss_lppe_up_config` with `07020000`, which clears bit `0x10` for each SIM. The feature is a research tool. See
+`gnss_lppe_up_config` with `07020000`, which clears bit `0x10` for each SIM. On the OnePlus 13 (build 16.0.10.501) the feature is absent. The modem writes
+its own values into these files at each modem start. Thus a value from Mast never takes effect there. The generic
+Qualcomm profile still names the files for other phones. The feature is a research tool. See
 [Research toolkit](/NightJar-Mast/research/overview/).

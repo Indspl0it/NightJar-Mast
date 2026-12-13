@@ -45,14 +45,17 @@ NightJar change. If Mast changed nothing, off writes nothing.
 | Feature | Files | Value |
 |---|---|---|
 | Modem fake 2G tower barring | `fake_bs_detection_enabled`, `fake_bts_cell_barring_enabled` | `01` |
-| Stop drive test reports | `mdt_r10_feature_disable`, per SIM | `01` |
-| Reject back-off | `dos_mitigation_feature_config`, `mm5g_dos_mitigation_feature_config` | `01040a` |
-| Do not answer network location requests | `gnss_lpp_enable`, per SIM | `00` |
-| Block old positioning methods | `gnss_lppe_cp_config`, `gnss_lppe_up_config`, per SIM | `07020000` |
+| Stop carrier drive tests | `mdt_r10_feature_disable`, per SIM | `01` |
+| Retry after false rejects | `dos_mitigation_feature_config`, `mm5g_dos_mitigation_feature_config` | `01040a` |
 
-The Reject back-off value turns on timer T3247, with 4 counts and 10 entries. The profile keeps Do not answer network
-location requests unavailable, and Block old positioning methods runs only in research mode. Redirect hardening has
-no files in any profile.
+Block network location requests (`gnss_lpp_enable`) and Block old location methods (`gnss_lppe_cp_config`,
+`gnss_lppe_up_config`) are absent on the OnePlus 13. On build 16.0.10.501 the modem writes its own values into these
+files at each modem start, so a value from Mast never takes effect. Their rows show **Absent on this phone**. The
+generic Qualcomm profile still names them for other phones.
+
+The Retry after false rejects value turns on timer T3247, with 4 counts and 10 entries. Each feature in this table
+applies at the next modem start. Its shield sheet shows **After modem restart** until the modem starts again, and
+offers **Restart modem**.
 
 ## Modem hardening screen
 
@@ -64,5 +67,10 @@ show.
 A failed change keeps its cause on the row, for example "Last change not applied: the modem did not keep the new
 value". A reload of the stock value after a modem restart or a phone start is put back and never counts. Two resets
 in a row with no such event between them stop the change. The row then shows "The phone keeps changing this back.
-NightJar stopped setting it." The [Modem settings explorer](/NightJar-Mast/research/qmi-nv/) reads and writes other files in
+NightJar stopped setting it."
+
+A feature that applies at the next modem start can have files that the modem itself sets back at that start. On any
+phone, when such a file reads back at another value right after a modem restart, Mast does not write it again. The
+row shows **Modem restores its value at start** and the change stays failed. Mast writes again only when you turn the
+shield on again, or after a phone update. The [Modem settings explorer](/NightJar-Mast/research/qmi-nv/) reads and writes other files in
 research mode.
