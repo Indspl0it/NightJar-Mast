@@ -22,6 +22,7 @@ import dev.nightjar.mast.backend.bridgeclient.ipc.BridgeClient
 import dev.nightjar.mast.backend.bridgeclient.ipc.BridgeConnectTriggers
 import dev.nightjar.mast.backend.bridgeclient.ipc.BridgeState
 import dev.nightjar.mast.bridge.launcher.BridgeLauncher
+import dev.nightjar.mast.bridge.watchdog.BridgeStartGate
 import dev.nightjar.mast.bridge.watchdog.BridgeSupervisor
 import dev.nightjar.mast.bridge.watchdog.BridgeWatchdog
 import dev.nightjar.mast.bridge.watchdog.LauncherActions
@@ -73,6 +74,7 @@ object BringUpWiringModule {
         @ApplicationContext context: Context,
         commands: BridgeCommands,
         client: BridgeClient,
+        startGate: BridgeStartGate,
     ): BridgeLauncher {
         val shell = BridgeLauncher.SuShell()
         return BridgeLauncher(
@@ -93,8 +95,12 @@ object BringUpWiringModule {
                 isUp = { it.state == BridgeState.UP },
                 failLoudly = BuildConfig.DEBUG,
             )::await,
-            // The client connects at once after the start script, not after a retry wait.
-            onStarted = client::reconnectNow,
+            // The client connects at once after the start script, not after a retry wait. A new
+            // bridge is up, so the first connection of this process may go to it now.
+            onStarted = {
+                startGate.open()
+                client.reconnectNow()
+            },
             startShell = shell,
             recorder = { provider, version -> NjLog.i(TAG, "Root provider: $provider $version") },
             certPin = installedCertPin(context),
@@ -113,9 +119,17 @@ object BringUpWiringModule {
         null
     }
 
+    /**
+     * Holds the first bridge connection of this process until the watchdog's start-up check of the
+     * bridge binary has ended, so no client sees an old bridge that the check replaces.
+     */
     @Provides
     @Singleton
-    fun launcherWatchdog(launcher: BridgeLauncher, client: BridgeClient): BridgeWatchdog {
+    fun bridgeStartGate(): BridgeStartGate = BridgeStartGate()
+
+    @Provides
+    @Singleton
+    fun launcherWatchdog(launcher: BridgeLauncher, client: BridgeClient, startGate: BridgeStartGate): BridgeWatchdog {
         val executor: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor { runnable ->
             Thread(runnable, "nj-bridge-watchdog").apply { isDaemon = true }
         }
@@ -137,6 +151,7 @@ object BringUpWiringModule {
                 val text = describe(state)
                 if (last.getAndSet(text) != text) NjLog.i(TAG, "Bridge watchdog: $text")
             },
+            startGate = startGate,
         )
     }
 

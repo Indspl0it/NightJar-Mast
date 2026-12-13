@@ -60,7 +60,7 @@ use nj_proto::v1::{
     RestoreAll, RingClear, RingDrain, RingEvents, RingReplay, SnapshotBegin, SnapshotRecord,
     SnapshotStatus, SnapshotStatusRequest, StreamKind, Subscribe, SystemCommand,
     SystemCommandResult, WriteRequest, WriteResult, command, command_result, firewall_command,
-    frame, hello_reject, module_request, snapshot_begin, write_result,
+    frame, hello_ack, hello_reject, module_request, snapshot_begin, write_result,
 };
 
 use crate::chunks::{Assembler, CHUNK_INVALID, Joined};
@@ -278,6 +278,8 @@ pub struct Session {
     chunks: Assembler,
     /// Reads the persistent modem restart record for `HelloAck`.
     modem_restarts: fn() -> Option<ModemRestartRecord>,
+    /// How the previous session of this bridge run ended (`hello_ack::SessionEnd`), for `HelloAck`.
+    previous_end: i32,
 }
 
 /// The default source of the modem restart record: none.
@@ -293,7 +295,21 @@ impl Session {
             phase: Phase::AwaitHello,
             chunks: Assembler::new(),
             modem_restarts: no_modem_restarts,
+            previous_end: hello_ack::SessionEnd::Unspecified as i32,
         }
+    }
+
+    /// Sets how the previous session of this bridge run ended. It goes into `HelloAck`, so the
+    /// app learns that its last session ended because it read nothing (the app was frozen).
+    #[must_use]
+    pub fn with_previous_end(mut self, end: hello_ack::SessionEnd) -> Self {
+        self.previous_end = end as i32;
+        self
+    }
+
+    /// Like [`Session::with_previous_end`], on a session in place.
+    pub fn set_previous_end(&mut self, end: hello_ack::SessionEnd) {
+        self.previous_end = end as i32;
     }
 
     /// Sets the source of the modem restart record that goes into `HelloAck`. The session reads
@@ -441,6 +457,7 @@ impl Session {
             capabilities: self.params.capabilities.clone(),
             ring_epoch: 0,
             modem_restarts: (self.modem_restarts)(),
+            previous_session_end: self.previous_end,
         })))]
     }
 

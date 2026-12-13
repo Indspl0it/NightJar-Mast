@@ -19,6 +19,13 @@ public interface WatchdogActions {
 
     /** The newest panic report, or null. Blocks. */
     public fun latestCrash(): CrashReport?
+
+    /**
+     * Makes the installed bridge current: installs the packaged bridge when it differs by content
+     * from the installed one and starts it again, through the boot module when the module can start
+     * it, else as the app. Returns true when a bridge was started. Blocks. The default does nothing.
+     */
+    public fun refreshModuleBridge(): Boolean = false
 }
 
 /**
@@ -40,6 +47,8 @@ public class LauncherActions(
     }
 
     override fun latestCrash(): CrashReport? = crashReports.latest()
+
+    override fun refreshModuleBridge(): Boolean = launcher.refreshModuleBridge() is LaunchResult.Started
 }
 
 /**
@@ -58,6 +67,8 @@ public class LauncherActions(
  *
  * @param clock Monotonic time in milliseconds, for example `SystemClock.elapsedRealtime`.
  * @param listener Gets every new state. It runs on the calling thread and must not block.
+ * @param startGate Holds the first client connection until [checkBeforeConnect] has ended. The
+ *   default gate is open: nothing waits.
  */
 public class BridgeWatchdog(
     private val supervisor: BridgeSupervisor,
@@ -65,9 +76,11 @@ public class BridgeWatchdog(
     private val executor: ScheduledExecutorService,
     private val clock: () -> Long,
     private val listener: (WatchdogState) -> Unit,
+    private val startGate: BridgeStartGate = BridgeStartGate.opened(),
 ) {
     private var timer: ScheduledFuture<*>? = null
     private var started = false
+    private var checked = false
     private var lastPublished: WatchdogState? = null
 
     /** The current state. */
@@ -93,6 +106,41 @@ public class BridgeWatchdog(
     public fun setRestartOwner(owner: RestartOwner) {
         supervisor.setOwner(owner)
         publish()
+    }
+
+    /**
+     * The start-up check of the bridge binary, once per app process. The first client connection
+     * calls it and waits for [startGate]; later calls do nothing.
+     *
+     * On the executor, it makes the installed bridge current ([WatchdogActions.refreshModuleBridge]):
+     * a bridge that differs by content is replaced and started again before any client connects, so
+     * no client ever sees the old bridge. Then the gate opens, whatever the result (a failed check
+     * must never hold the client), and the client is asked to connect when a bridge was started. The
+     * check runs on the event of the first connection, never on a timer, and for both owners: the
+     * launcher starts the new bridge through the boot module when the module can start it.
+     */
+    public fun checkBeforeConnect() {
+        if (!claimCheck()) return
+        try {
+            executor.execute {
+                val started = try {
+                    runCatching { actions.refreshModuleBridge() }.getOrDefault(false)
+                } finally {
+                    startGate.open()
+                }
+                if (started) runCatching { actions.reconnect() }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            // The executor is shut down: the app process ends. The client must not wait for it.
+            startGate.open()
+        }
+    }
+
+    @Synchronized
+    private fun claimCheck(): Boolean {
+        if (checked) return false
+        checked = true
+        return true
     }
 
     /** Stops the timers. The bridge keeps running. */

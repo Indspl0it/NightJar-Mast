@@ -234,3 +234,65 @@ def test_supervise_without_a_path_fails(tmp_path: Path) -> None:
 
     assert "code=1" in proc.stdout
     assert sup.lines("starts.txt") == []
+
+
+# A fake event wait for nj_bridge_restart: records its sources, then runs $NJ_TEST_ON_WAIT.
+FAKE_EV_WAIT = """
+nj_ev_wait() {
+  echo "$*" >> "$NJ_TEST_DIR/ev.txt"
+  eval "${NJ_TEST_ON_WAIT:-return 2}"
+}
+"""
+
+
+def old_run(sup: Sup) -> str:
+    """Shell lines that start a stand-in for the run of the old bridge and record its PID."""
+    pid_file = (sup.data / "run" / "bridge-supervisor.pid").as_posix()
+    return f'mkdir -p "{(sup.data / "run").as_posix()}"; /bin/sleep 20 & OLD=$!; echo "$OLD" > "{pid_file}"'
+
+
+def test_restart_with_no_old_run_starts_one_new_level_2_run(tmp_path: Path) -> None:
+    sup = Sup(tmp_path)
+
+    proc = sup.run(FAKE_EV_WAIT + f'nj_bridge_restart "{sup.bridge.as_posix()}"; echo "code=$?"; /bin/sleep 1')
+
+    assert "code=0" in proc.stdout, proc.stderr
+    assert sup.lines("ev.txt") == [], "nothing to wait for"
+    assert sup.lines("starts.txt") == ["daemon --level l2 --boot"]
+    assert "started again by the app" in (sup.data / "log" / "supervisor.log").read_text()
+
+
+def test_restart_waits_for_the_old_run_and_starts_nothing_while_it_stays(tmp_path: Path) -> None:
+    sup = Sup(tmp_path)
+
+    proc = sup.run(FAKE_EV_WAIT + old_run(sup) + f'\nnj_bridge_restart "{sup.bridge.as_posix()}"; '
+                   'echo "code=$?"; kill "$OLD"')
+
+    assert "code=3" in proc.stdout, proc.stderr
+    waits = sup.lines("ev.txt")
+    assert len(waits) == 1
+    run_dir = (sup.data / "run").as_posix()
+    assert f"inotify:{run_dir}:d" in waits[0] and "until:nj_br_run_gone" in waits[0] and "timeout:5" in waits[0]
+    assert sup.lines("starts.txt") == [], "two runs never start"
+
+
+def test_restart_starts_the_new_run_when_the_old_run_ends_during_the_wait(tmp_path: Path) -> None:
+    sup = Sup(tmp_path)
+    pid_file = (sup.data / "run" / "bridge-supervisor.pid").as_posix()
+
+    proc = sup.run(FAKE_EV_WAIT + old_run(sup) + f'\nnj_bridge_restart "{sup.bridge.as_posix()}"; '
+                   'echo "code=$?"; /bin/sleep 1',
+                   NJ_TEST_ON_WAIT=f'kill "$OLD"; wait "$OLD" 2>/dev/null; rm -f "{pid_file}"; return 0')
+
+    assert "code=0" in proc.stdout, proc.stderr
+    assert len(sup.lines("ev.txt")) == 1
+    assert sup.lines("starts.txt") == ["daemon --level l2 --boot"]
+
+
+def test_restart_without_a_path_fails(tmp_path: Path) -> None:
+    sup = Sup(tmp_path)
+
+    proc = sup.run('nj_bridge_restart ""; echo "code=$?"')
+
+    assert "code=1" in proc.stdout
+    assert sup.lines("starts.txt") == []

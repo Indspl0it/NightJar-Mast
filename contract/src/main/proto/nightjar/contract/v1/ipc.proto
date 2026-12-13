@@ -165,6 +165,19 @@ message HelloAck {
   // The persistent modem restart record. Absent from a bridge that keeps none. The app reads it
   // at every connection and handles each restart that it did not see yet.
   ModemRestartRecord modem_restarts = 10;
+
+  // How an app session of this bridge run ended.
+  enum SessionEnd {
+    // No earlier session in this bridge run, or a bridge that does not say.
+    SESSION_END_UNSPECIFIED = 0;
+    // The app closed the connection, or the bridge ended it for a reason that is not a stall.
+    SESSION_END_CLOSED = 1;
+    // The app read nothing for the write time limit of the bridge (the app was frozen or
+    // stalled), so the bridge ended the session.
+    SESSION_END_CLIENT_STALLED = 2;
+  }
+  // How the previous app session of this bridge run ended. The app reads it at every connection.
+  SessionEnd previous_session_end = 11;
 }
 
 // Bridge to app. The bridge refuses the connection and closes it after this frame.

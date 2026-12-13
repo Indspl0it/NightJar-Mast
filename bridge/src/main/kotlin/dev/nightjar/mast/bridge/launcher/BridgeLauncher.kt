@@ -1,5 +1,6 @@
 package dev.nightjar.mast.bridge.launcher
 
+import dev.nightjar.mast.bridge.module.RootModuleFiles
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -168,9 +169,9 @@ public class BridgeLauncher(
                 return LaunchResult.InstallFailed("app file not written")
             }
         }
-        // The new file goes in first, through a partial file and one atomic move. The module
-        // supervisor starts the bridge again as soon as the old one stops, and it must find the
-        // new file then. The running old process keeps its old file until it ends.
+        // The new file goes in first, through a partial file and one atomic move, so every later
+        // start (this one, the next boot of the module) finds the new file. The running old
+        // process keeps its old file until it ends.
         if (!current) {
             val install = shell.run(installScript(sourcePath, expectedSha256), INSTALL_TIMEOUT_MS)
             if (install.exitCode != 0) return LaunchResult.InstallFailed(installReason(install.exitCode))
@@ -183,6 +184,67 @@ public class BridgeLauncher(
         val ready = startDaemon()
         onStarted()
         val alive = if (ready == DaemonStart.EXITED) probe.isAlive() else waitAlive()
+        return if (alive) LaunchResult.Started(provider, updated = !current) else LaunchResult.StartTimedOut
+    }
+
+    /**
+     * Keeps the installed bridge current. Call it once at app start, before the first client
+     * connection; it blocks while root commands run.
+     *
+     * The boot module starts the bridge at boot and never starts it again, and the app does not
+     * start a module-owned bridge, so without this call an app update that carries a new bridge
+     * takes effect only at the next boot. Without the boot module, the same check runs before the
+     * first connection, so the client never connects to the old bridge that the check replaces. The check is by content: the sha256 of the installed file
+     * against the packaged one, never a version name or code (a rebuild keeps both).
+     *
+     * - The installed file is current and the app files hold this app's values: nothing changes
+     *   ([LaunchResult.AlreadyRunning]), also when the module has not started the bridge yet.
+     * - Otherwise the app files and the new binary go in first, through a partial file and one atomic
+     *   move. A running old bridge is then asked to stop over IPC and, when it does not, stopped
+     *   with SIGTERM: both are its normal shutdown, which puts the original DIAG log mask back. Only
+     *   a process that ignores both is killed.
+     * - The bridge starts again through the module's own supervisor ([moduleStartScript]), at the
+     *   module level, so the module keeps owning it. When the module start script cannot run (the
+     *   module is gone or disabled), the app starts the bridge itself so it never stays down.
+     */
+    public fun refreshModuleBridge(): LaunchResult {
+        if (expectedSha256.isEmpty()) return LaunchResult.NotBuilt
+        require(certPin == null || SHA256.matches(certPin)) { "The certificate pin is not 64 lowercase hex digits." }
+        require(SHA256.matches(expectedSha256)) { "The expected sha256 is not 64 lowercase hex digits." }
+        val source = File(nativeLibraryDir, LIBRARY_NAME)
+        if (!source.isFile || sha256(source) != expectedSha256) return LaunchResult.PackagedHashMismatch
+        val sourcePath = shellPath(source)
+        if (!isSafePath(sourcePath)) return LaunchResult.InstallFailed("unsafe library path")
+
+        val id = shell.run(SCRIPT_ID, SHORT_TIMEOUT_MS)
+        if (id.exitCode != 0 || id.stdout.trim() != "0") return LaunchResult.RootUnavailable
+        val provider = detectProvider()
+
+        val current = installedSha256() == expectedSha256
+        val stale = appFiles().filter { (path, value) -> readAppFile(path) != value }
+        if (current && stale.isEmpty()) return LaunchResult.AlreadyRunning(provider)
+
+        for ((path, value) in stale) {
+            if (shell.run(appFileScript(path, value), SHORT_TIMEOUT_MS).exitCode != 0 || readAppFile(path) != value) {
+                return LaunchResult.InstallFailed("app file not written")
+            }
+        }
+        if (!current) {
+            val install = shell.run(installScript(sourcePath, expectedSha256), INSTALL_TIMEOUT_MS)
+            if (install.exitCode != 0) return LaunchResult.InstallFailed(installReason(install.exitCode))
+            if (installedSha256() != expectedSha256) return LaunchResult.InstallFailed("installed copy does not match")
+        }
+        if (probe.isAlive() || processRunning()) stopOld()
+
+        val module = shell.run(moduleStartScript(), SHORT_TIMEOUT_MS)
+        val alive = if (module.exitCode == 0) {
+            onStarted()
+            waitAlive()
+        } else {
+            val ready = startDaemon()
+            onStarted()
+            if (ready == DaemonStart.EXITED) probe.isAlive() else waitAlive()
+        }
         return if (alive) LaunchResult.Started(provider, updated = !current) else LaunchResult.StartTimedOut
     }
 
@@ -291,11 +353,13 @@ public class BridgeLauncher(
 
     /**
      * Asks the old daemon to stop, and stops its process when it does not. The request goes over
-     * the app session, which an old daemon with another pin refuses.
+     * the app session, which an old daemon with another pin refuses. A request that does not go
+     * out (no session yet: the start-up check runs before the first connection) or that the daemon
+     * refuses goes straight to SIGTERM, the daemon's normal shutdown, without a wait for an exit
+     * that nothing asked for.
      */
     private fun stopOld() {
-        stopper.requestShutdown()
-        if (waitGone()) return
+        if (stopper.requestShutdown() && waitGone()) return
         shell.run(SCRIPT_KILL, SHORT_TIMEOUT_MS)
         waitGone()
     }
@@ -562,6 +626,34 @@ public class BridgeLauncher(
             |[ -e $LOCK_PATH ] && timeout 5 flock -x $LOCK_PATH true
             |pkill -KILL -f '$BRIDGE_PROCESS_PATTERN'
             |exit 0
+            |""".trimMargin()
+
+        /** The folder of the active boot module. */
+        internal const val MODULE_DIR: String = "/data/adb/modules/${RootModuleFiles.MODULE_ID}"
+
+        /** Exit codes of [moduleStartScript] when the module cannot start the bridge. */
+        internal const val MODULE_START_MISSING = 30
+        internal const val MODULE_START_DISABLED = 31
+        internal const val MODULE_START_OLD = 32
+
+        /**
+         * Starts the bridge again through the supervisor of the boot module (`nj_bridge_restart` in
+         * the module's `lib/bridge.sh`), as the module does at boot: the level 2 daemon, owned by
+         * the module. A module that is missing, disabled, marked for removal or too old for the
+         * restart call gives a non-zero exit code, and the caller starts the bridge itself.
+         */
+        internal fun moduleStartScript(): String = """
+            |M=$MODULE_DIR
+            |[ -f "${'$'}M/lib/events.sh" ] && [ -f "${'$'}M/lib/bridge.sh" ] || exit $MODULE_START_MISSING
+            |if [ -e "${'$'}M/disable" ] || [ -e "${'$'}M/remove" ]; then exit $MODULE_START_DISABLED; fi
+            |umask 077
+            |MODDIR="${'$'}M"
+            |NJ_DATA_DIR=$DATA_DIR
+            |export MODDIR NJ_DATA_DIR
+            |cd / || exit $MODULE_START_MISSING
+            |. "${'$'}M/lib/events.sh" && . "${'$'}M/lib/bridge.sh" || exit $MODULE_START_MISSING
+            |command -v nj_bridge_restart >/dev/null 2>&1 || exit $MODULE_START_OLD
+            |nj_bridge_restart $BRIDGE_PATH
             |""".trimMargin()
 
         /** Writes one app file as root, mode 0600, through a partial file. */

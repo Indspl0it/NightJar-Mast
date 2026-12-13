@@ -9,14 +9,17 @@ use std::sync::atomic::Ordering;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use nj_ipc::limits::{BATCH_MAX_EVENTS, JOB_QUEUE_LEN, MAX_FRAME_BYTES, MIN_API_LEVEL};
+use nj_ipc::limits::{
+    BATCH_MAX_EVENTS, JOB_QUEUE_LEN, MAX_FRAME_BYTES, MIN_API_LEVEL, WRITE_TIMEOUT,
+};
 use nj_ipc::session::UNSUPPORTED_MESSAGE;
 use nj_ipc::{IpcServer, ListenAddr, PeerAuthenticator, ServerConfig};
 use nj_peerauth::{AuthConfig, CertPin};
 use nj_proto::v1::{
     BackupRequest, Command, ExtStatus, FileRead, Frame, OfflineDecodeRequest, ProbeRequest,
     RestoreAll, RingClear, RingDrain, RingEvents, RingReplay, StreamKind, WriteRequest, command,
-    command_result, frame, hello_reject, normalized_event, offline_decode_request, write_result,
+    command_result, frame, hello_ack, hello_reject, normalized_event, offline_decode_request,
+    write_result,
 };
 use nj_ringbuf::ring::{Ring, RingConfig};
 
@@ -1056,5 +1059,123 @@ fn ring_stats_command_is_answered_by_the_server_with_the_ring_counters() -> Test
     assert!(stats.fill_pct <= 100);
     // The handler never saw the command.
     assert!(!harness.recorder.calls().contains(&"command:61".to_owned()));
+    Ok(())
+}
+
+/// The app reader stalls longer than the old 5 s write limit while the ring holds about a
+/// megabyte of events (far more than the socket buffer), then reads again. The link survives,
+/// the replies come back in their order and before the end of the event backlog, and every
+/// event arrives once, in order.
+/// Waits until the server has no session, for at most `limit`.
+fn wait_for_no_session(harness: &Harness, limit: Duration) -> TestResult {
+    let deadline = Instant::now().checked_add(limit).ok_or("time overflow")?;
+    while harness.server()?.has_session() {
+        if Instant::now() >= deadline {
+            return Err("the session did not end before the time limit".into());
+        }
+        thread::sleep(Duration::from_millis(50));
+    }
+    Ok(())
+}
+
+#[test]
+fn the_next_hello_ack_tells_how_the_previous_session_ended() -> TestResult {
+    const EVENTS: u64 = 40_000;
+    let harness = Harness::start_with("session-end", 16 * 1024 * 1024)?;
+    let mut first = harness.connect()?;
+    let ack = first.setup(harness.uid, None)?;
+    assert_eq!(
+        ack.previous_session_end(),
+        hello_ack::SessionEnd::Unspecified,
+        "no earlier session in this bridge run"
+    );
+    wait_for(|| {
+        harness
+            .recorder
+            .calls()
+            .iter()
+            .any(|c| c.starts_with("subscribed"))
+    })?;
+    harness.publish_range(1..=EVENTS)?;
+    // The app reads nothing (frozen): the bridge ends the session after its write time limit.
+    let limit = WRITE_TIMEOUT
+        .checked_add(Duration::from_secs(15))
+        .ok_or("time overflow")?;
+    wait_for_no_session(&harness, limit)?;
+    drop(first);
+
+    let mut second = harness.connect()?;
+    let ack = second.setup(harness.uid, None)?;
+    assert_eq!(
+        ack.previous_session_end(),
+        hello_ack::SessionEnd::ClientStalled
+    );
+    // A session that the app closes reads as closed, not as a stall.
+    drop(second);
+    wait_for_no_session(&harness, WAIT)?;
+    let mut third = harness.connect()?;
+    let ack = third.setup(harness.uid, None)?;
+    assert_eq!(ack.previous_session_end(), hello_ack::SessionEnd::Closed);
+    Ok(())
+}
+
+#[test]
+fn a_reader_that_stalls_then_resumes_keeps_the_link_and_gets_replies_in_order() -> TestResult {
+    const EVENTS: u64 = 40_000;
+    let harness = Harness::start_with("stall", 16 * 1024 * 1024)?;
+    let mut client = harness.connect()?;
+    let _ = client.setup(harness.uid, None)?;
+    wait_for(|| {
+        harness
+            .recorder
+            .calls()
+            .iter()
+            .any(|c| c.starts_with("subscribed"))
+    })?;
+    harness.publish_range(1..=EVENTS)?;
+    // The app reads nothing now. Its requests still go out: the bridge reader keeps reading.
+    for id in [71_u64, 72, 73] {
+        client.send(&wrap(frame::Body::Command(Command {
+            id,
+            kind: command::Kind::Verno as i32,
+            read_only: true,
+            ..Command::default()
+        })))?;
+    }
+    thread::sleep(Duration::from_millis(6_500));
+    assert!(
+        harness.server()?.has_session(),
+        "the stall must not end the session"
+    );
+
+    let mut replies = Vec::new();
+    let mut seqs = Vec::new();
+    let mut events_before_last_reply = 0_usize;
+    while replies.len() < 3 || u64::try_from(seqs.len())? < EVENTS {
+        match client.recv_message(WAIT)? {
+            Some(Frame {
+                body: Some(frame::Body::CommandResult(result)),
+            }) => {
+                assert_eq!(result.status(), command_result::Status::Ok);
+                replies.push(result.id);
+                events_before_last_reply = seqs.len();
+            }
+            Some(Frame {
+                body: Some(frame::Body::EventBatch(batch)),
+            }) => {
+                assert_eq!(batch.dropped, 0);
+                seqs.extend(batch.events.iter().map(|event| event.seq));
+            }
+            Some(other) => return Err(format!("unexpected frame {other:?}").into()),
+            None => return Err("the bridge closed the link after the stall".into()),
+        }
+    }
+    assert_eq!(replies, vec![71, 72, 73]);
+    assert_eq!(seqs, (1..=EVENTS).collect::<Vec<u64>>());
+    assert!(
+        u64::try_from(events_before_last_reply)? < EVENTS,
+        "a reply does not wait behind the whole event backlog"
+    );
+    assert!(harness.server()?.has_session());
     Ok(())
 }

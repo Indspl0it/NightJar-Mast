@@ -15,7 +15,6 @@ core/store/src/main/kotlin/** | qdb | the frozen event and export schema stores 
 core/detection/src/main/assets/analyzers/modem-fake-bts-blocked.yaml | oplus | a "sources" citation that names the firmware research the analyzer rests on (the transparency check requires sources); the analyzer logic uses no vendor name
 core/detection/src/main/assets/analyzers/modem-fake-bts-blocked.yaml | qualcomm | a "sources" citation that names the modem firmware research the analyzer rests on; the analyzer logic uses no vendor name
 core/policy/src/main/assets/presets/* | qcom | action ID from the frozen descriptive-name table (qcom_fake_bts_barring); renaming it is a contract change
-core/policy/src/main/assets/presets/* | oplus | action ID from the frozen descriptive-name table (oplus_pseudo_cell); renaming it is a contract change
 ui/design/src/main/kotlin/dev/nightjar/mast/ui/design/chart/** | pixel | screen pixels in chart geometry (PixelPolyline, pixel columns), not the Google Pixel phone
 ui/feature-health/src/main/kotlin/dev/nightjar/mast/ui/health/vm/MonitoringModel.kt | qdb | the health source ID "qdb" that the bridge reports for the message database; the monitoring list only sorts that ID into the modem logs part, and renaming the ID is a contract change
 

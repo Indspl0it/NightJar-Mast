@@ -60,3 +60,4 @@ parse_uevent      nj-qrtr        required  kernel uevent datagram parser
 crash_snapshot    nj-ringbuf     required  crash snapshot file reader
 sockaudit_parse   nj-sockaudit   required  /proc socket table, DIAG socket list and link text parsers
 sockaudit_wire    nj-sockaudit   required  socket audit frame decoder
+overlay_build     nj-writer      required  GNSS configuration overlay builder (stock file bytes from the phone)

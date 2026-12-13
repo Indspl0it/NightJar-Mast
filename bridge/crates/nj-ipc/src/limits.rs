@@ -52,9 +52,18 @@ pub const BATCH_READ_RESERVE: usize = 67_078;
 /// Largest number of ring reads in one session poll. This bounds the time of one poll.
 pub const MAX_RING_READS_PER_POLL: usize = 16;
 
-/// Time limit for one write to the app socket. A slower app is disconnected. Its events stay
-/// in the ring, and it catches up with `Subscribe.from_seq` after it connects again.
-pub const WRITE_TIMEOUT: Duration = Duration::from_secs(5);
+/// Longest time that a write to the app socket may make no progress (20 s). The writer waits
+/// for the socket to take bytes, so an app that reads slowly for a moment keeps its link; an app
+/// that reads nothing for this long is disconnected. 20 s is the longest time that the app waits
+/// for one bridge answer by default (a ring replay window), so every request of such an app has
+/// timed out already. Its events stay in the ring, and it catches up with `Subscribe.from_seq`
+/// after it connects again.
+pub const WRITE_TIMEOUT: Duration = Duration::from_secs(20);
+
+/// Capacity of the control lane of the writer thread: replies and protocol frames waiting to be
+/// written. The session thread waits while it is full; a reply is never dropped. The replies in
+/// flight are bounded by the request queues, so the lane fills only when the app reads nothing.
+pub const CONTROL_QUEUE_LEN: usize = 256;
 
 /// Time limit of a wait of the session threads for a full queue to drain. A closed socket ends a
 /// blocked read at once, so no thread polls with this interval while idle.

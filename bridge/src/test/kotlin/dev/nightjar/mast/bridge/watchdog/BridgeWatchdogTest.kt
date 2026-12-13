@@ -2,7 +2,10 @@ package dev.nightjar.mast.bridge.watchdog
 
 import dev.nightjar.mast.bridge.launcher.BridgeLauncher
 import dev.nightjar.mast.bridge.launcher.BridgeLauncher.ShellResult
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
@@ -37,6 +40,14 @@ class BridgeWatchdogTest {
         override fun latestCrash(): CrashReport? {
             calls += "report"
             return report
+        }
+
+        /** True when the refresh started a new bridge. */
+        var refreshStarts = false
+
+        override fun refreshModuleBridge(): Boolean {
+            calls += "refresh"
+            return refreshStarts
         }
     }
 
@@ -89,12 +100,106 @@ class BridgeWatchdogTest {
         assertEquals(listOf("start", "start"), actions.calls)
     }
 
+    private fun gatedWatchdog(
+        actions: WatchdogActions,
+        gate: BridgeStartGate,
+        owner: RestartOwner = RestartOwner.MODULE,
+    ) =
+        BridgeWatchdog(BridgeSupervisor(owner, now), actions, executor, { now }, { states += it }, gate)
+
     @Test
-    fun startWithTheModuleSupervisorOnlyReconnects() {
-        val actions = FakeActions()
-        val watchdog = watchdog(actions, RestartOwner.MODULE)
+    fun withAChangedBinaryNoClientConnectsBeforeTheSwapIsDone() {
+        val events = mutableListOf<String>()
+        val actions = object : WatchdogActions {
+            override fun startBridge(): Boolean = true
+            override fun reconnect() {
+                events += "reconnect"
+            }
+            override fun latestCrash(): CrashReport? = null
+            override fun refreshModuleBridge(): Boolean {
+                events += "stop old bridge"
+                events += "start new bridge"
+                return true
+            }
+        }
+        val gate = BridgeStartGate()
+        val watchdog = gatedWatchdog(actions, gate)
+        // The client's first connection waits on the gate and asks for the check.
+        gate.whenOpen { events += "client connects" }
+        assertTrue(events.isEmpty(), "nothing connects before the check")
+        watchdog.checkBeforeConnect()
+
+        // The old code connected first and swapped the bridge under the open session.
+        assertEquals(listOf("stop old bridge", "start new bridge", "client connects", "reconnect"), events)
+        watchdog.checkBeforeConnect()
         watchdog.start()
+        watchdog.setRestartOwner(RestartOwner.APP)
+        assertEquals(1, events.count { it == "stop old bridge" }, "one check per app process")
+    }
+
+    @Test
+    fun theGateStaysClosedWhileTheSwapRunsOnTheWatchdogThread() {
+        val swapping = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val actions = object : WatchdogActions {
+            override fun startBridge(): Boolean = true
+            override fun reconnect() = Unit
+            override fun latestCrash(): CrashReport? = null
+            override fun refreshModuleBridge(): Boolean {
+                swapping.countDown()
+                release.await(5, TimeUnit.SECONDS)
+                return true
+            }
+        }
+        val thread = Executors.newSingleThreadScheduledExecutor()
+        try {
+            val gate = BridgeStartGate()
+            val connected = CountDownLatch(1)
+            val watchdog = BridgeWatchdog(
+                BridgeSupervisor(RestartOwner.APP, now), actions, thread, { now }, { states += it }, gate,
+            )
+            gate.whenOpen { connected.countDown() }
+            watchdog.checkBeforeConnect()
+
+            assertTrue(swapping.await(5, TimeUnit.SECONDS))
+            assertTrue(!gate.isOpen && connected.count == 1L, "no connection while the old bridge is replaced")
+            release.countDown()
+            assertTrue(connected.await(5, TimeUnit.SECONDS), "the client connects once the swap is done")
+        } finally {
+            thread.shutdownNow()
+        }
+    }
+
+    @Test
+    fun aCheckThatFailsOrThrowsStillOpensTheGate() {
+        val failing = object : WatchdogActions {
+            override fun startBridge(): Boolean = true
+            override fun reconnect() = Unit
+            override fun latestCrash(): CrashReport? = null
+            override fun refreshModuleBridge(): Boolean = error("root shell failed")
+        }
+        val gate = BridgeStartGate()
+        gatedWatchdog(failing, gate, RestartOwner.APP).checkBeforeConnect()
+        assertTrue(gate.isOpen)
+
+        val stoppedGate = BridgeStartGate()
+        val stopped = ScheduledThreadPoolExecutor(1).apply { shutdownNow() }
+        BridgeWatchdog(BridgeSupervisor(RestartOwner.APP, now), FakeActions(), stopped, { now }, { }, stoppedGate)
+            .checkBeforeConnect()
+        assertTrue(stoppedGate.isOpen, "a shut-down watchdog never holds the client")
+    }
+
+    @Test
+    fun startAloneRunsNoCheckAndAnUnusedGateKeepsTheOldOrder() {
+        val actions = FakeActions()
+        watchdog(actions, RestartOwner.MODULE).start()
         assertEquals(listOf("reconnect"), actions.calls)
+        val open = BridgeStartGate.opened()
+        var ran = 0
+        open.whenOpen { ran++ }
+        val cancel = BridgeStartGate().whenOpen { ran += 10 }
+        cancel()
+        assertEquals(1, ran)
     }
 
     @Test

@@ -251,7 +251,7 @@ public class QualcommObservationProvider internal constructor(
             mutableMaskSet.value = config.maskSet
             running.value = config
             if (wasRunning) return
-            droppedAtStart = link.stats.value.droppedByBridge
+            droppedAtStart = droppedOf(link.stats.value)
             delivered.set(0L)
             lastEventWallMs = null
             linkActiveSinceStart = false
@@ -365,7 +365,10 @@ public class QualcommObservationProvider internal constructor(
         }
     }
 
-    private fun droppedSince(stats: BridgeClientStats): Long = (stats.droppedByBridge - droppedAtStart).coerceAtLeast(0L)
+    private fun droppedSince(stats: BridgeClientStats): Long = (droppedOf(stats) - droppedAtStart).coerceAtLeast(0L)
+
+    /** The events lost on the way: dropped in the bridge before its ring, or in the client queue for a slow collector. */
+    private fun droppedOf(stats: BridgeClientStats): Long = stats.droppedByBridge + stats.droppedByClient
 
     public companion object {
         /** The backend name in each event of this backend. */

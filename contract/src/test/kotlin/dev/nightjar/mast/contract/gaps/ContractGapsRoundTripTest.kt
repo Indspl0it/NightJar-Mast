@@ -72,6 +72,24 @@ class ContractGapsRoundTripTest {
     }
 
     @Test
+    fun helloAckPreviousSessionEndUsesFieldEleven() {
+        // The same bytes as the bridge test of this field.
+        assertRoundTrip(
+            HelloAck.ADAPTER,
+            HelloAck(previous_session_end = HelloAck.SessionEnd.SESSION_END_CLIENT_STALLED),
+            "5802",
+        )
+    }
+
+    @Test
+    fun helloAckFromAnOlderBridgeHasNoSessionEnd() {
+        assertEquals(
+            HelloAck.SessionEnd.SESSION_END_UNSPECIFIED,
+            HelloAck.ADAPTER.decode("2805".decodeHex()).previous_session_end,
+        )
+    }
+
+    @Test
     fun modemCrashRestartNumberUsesFieldsSevenAndEight() {
         assertRoundTrip(ModemCrash.ADAPTER, ModemCrash(restart_generation = 9L, restart_count = 4L), "38094004")
     }

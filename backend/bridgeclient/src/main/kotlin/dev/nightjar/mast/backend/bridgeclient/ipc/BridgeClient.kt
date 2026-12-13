@@ -185,7 +185,8 @@ class BridgeClient(
 
     private val batches = Channel<Delivery>(
         capacity = EVENT_QUEUE_BATCHES,
-        onUndeliveredElement = { it.undelivered = true },
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        onUndeliveredElement = ::dropped,
     )
 
     /**
@@ -196,8 +197,9 @@ class BridgeClient(
      *
      * Event batches go into their own queue of [EVENT_QUEUE_BATCHES] batches, apart from the
      * replies of requests: the reader hands each reply to its waiter at once and never needs the
-     * collector for it. Only a full event queue holds the reader back, and the bridge then keeps
-     * the events in its ring.
+     * collector for it. The reader never waits for the collector: when the queue is full, the
+     * oldest batch goes and its events are counted in [BridgeClientStats.droppedByClient]. Replies
+     * so always arrive, and the memory of the queue stays bounded.
      */
     val events: Flow<NormalizedEvent> = flow {
         for (delivery in batches) {
@@ -1060,7 +1062,10 @@ class BridgeClient(
             session.end(End(BridgeState.DOWN, BridgeReasons.PROTOCOL_ERROR, GOODBYE_PROTOCOL))
             return
         }
-        statsState.update { it.copy(connections = it.connections + 1) }
+        val stalled = ack.previous_session_end == HelloAck.SessionEnd.SESSION_END_CLIENT_STALLED
+        statsState.update {
+            it.copy(connections = it.connections + 1, clientStalls = it.clientStalls + if (stalled) 1 else 0)
+        }
         if (!cursorLoaded) {
             // Once for each process: resume where the previous app process stopped.
             cursorLoaded = true
@@ -1270,8 +1275,16 @@ class BridgeClient(
     }
 
     private suspend fun deliver(session: Session, delivery: Delivery) {
+        // The queue drops its oldest batch when it is full, so this send never waits.
         batches.send(delivery)
         statsState.update { it.copy(eventsDelivered = it.eventsDelivered + delivery.events.size) }
+    }
+
+    /** Counts the events of a batch that the queue dropped for a newer one, or that it never handed on. */
+    private fun dropped(delivery: Delivery) {
+        delivery.undelivered = true
+        val count = delivery.events.size.toLong()
+        statsState.update { it.copy(droppedByClient = it.droppedByClient + count) }
     }
 
     private fun publishCursorStats(batches: Long) {
@@ -1540,8 +1553,8 @@ class BridgeClient(
         const val CLIENT_BACKEND: String = "app"
 
         /**
-         * Event batches that wait for the collector. The reader waits only when this queue is
-         * full, so a slow collector delays a reply only after this many batches.
+         * Event batches that wait for the collector. A full queue drops its oldest batch, so the
+         * reader never waits and a slow collector never delays a reply.
          */
         const val EVENT_QUEUE_BATCHES = 64
 

@@ -192,3 +192,25 @@ nj_bridge_supervise() {
   printf '%s\n' "$!" > "$NJ_BR_PID_FILE"
   return 0
 }
+
+# True when no run from an earlier call runs any more.
+nj_br_run_gone() {
+  ! nj_br_running
+}
+
+# Starts the bridge in $1 again after the app installed a new bridge file and stopped the old
+# bridge. The run of the old bridge ends just after its bridge: it writes the status and removes
+# its PID file. This call waits for that removal (an event), with a one-shot limit of 5 seconds as
+# a request timeout, and then starts a new run with nj_bridge_supervise. Returns 3 when the old run
+# is still there after the limit: nothing is started then, and the app starts the bridge itself.
+nj_bridge_restart() {
+  [ -n "$1" ] || return 1
+  if nj_br_running; then
+    NJ_EV_NAMES="${NJ_BR_PID_FILE##*/}"
+    nj_ev_wait "inotify:${NJ_BR_PID_FILE%/*}:d" "until:nj_br_run_gone" "timeout:5"
+    unset NJ_EV_NAMES
+    nj_br_running && return 3
+  fi
+  nj_br_log "bridge started again by the app after an update of the bridge file"
+  nj_bridge_supervise "$1"
+}

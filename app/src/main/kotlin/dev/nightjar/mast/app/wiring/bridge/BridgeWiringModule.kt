@@ -7,6 +7,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dev.nightjar.mast.app.wiring.bringup.awaitOpen
 import dev.nightjar.mast.app.wiring.capability.CapabilityWiringScope
 import dev.nightjar.mast.backend.bridgeclient.command.BridgeCommands
 import dev.nightjar.mast.backend.bridgeclient.health.BridgeConnection
@@ -16,6 +17,8 @@ import dev.nightjar.mast.backend.bridgeclient.health.asBridgeConnection
 import dev.nightjar.mast.backend.bridgeclient.health.diagProbeOf
 import dev.nightjar.mast.backend.bridgeclient.ipc.BridgeClient
 import dev.nightjar.mast.backend.bridgeclient.ipc.BridgeSessionConfigSource
+import dev.nightjar.mast.bridge.watchdog.BridgeStartGate
+import dev.nightjar.mast.bridge.watchdog.BridgeWatchdog
 import dev.nightjar.mast.core.api.security.NjLog
 import dev.nightjar.mast.core.api.security.SaltProvider
 import dev.nightjar.mast.dal.registry.profile.AndroidAssetProfileSource
@@ -23,6 +26,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import java.util.Optional
+import javax.inject.Provider
 import javax.inject.Singleton
 
 /**
@@ -101,6 +105,9 @@ object BridgeWiringModule {
         profiles: BundledProfileSource,
         salt: Optional<SaltProvider>,
         maskSet: Optional<BridgeMaskSetSource>,
+        startGate: BridgeStartGate,
+        // A provider: the watchdog needs the launcher, which needs the client, which needs this.
+        watchdog: Provider<BridgeWatchdog>,
     ): BridgeSessionConfigSource {
         val source = AppBridgeSessionConfigSource(
             profiles = profiles,
@@ -113,6 +120,9 @@ object BridgeWiringModule {
         // The bridge client turns a failure into "config unavailable" and drops the cause, so
         // log the cause here before the client sees it.
         return BridgeSessionConfigSource {
+            // The first connection of this process waits until the start-up check of the bridge
+            // binary has ended: a changed bridge is replaced before any client connects to it.
+            startGate.awaitOpen { watchdog.get().checkBeforeConnect() }
             try {
                 source.current()
             } catch (e: CancellationException) {

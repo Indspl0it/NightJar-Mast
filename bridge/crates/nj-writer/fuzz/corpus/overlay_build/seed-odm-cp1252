@@ -1,0 +1,7 @@
+ÿNTP_SERVER=time.xtracloud.net
+# This setting enables GPS engine to estimate clock
+# bias and drift when the signal from at least 1
+# SV is available and the UE’s position is known by
+# other position engines.
+#POSITION_ASSISTED_CLOCK_ESTIMATOR_ENABLED = 0
+SUPL_VER=0x10000

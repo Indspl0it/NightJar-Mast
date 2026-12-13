@@ -20,6 +20,9 @@ class BridgeLauncherTest {
         var installedHash: String? = null
         var installExit = 0
         var hashAfterInstall: String? = null
+
+        /** The exit code of the module start script; 0 means the module supervisor started the bridge. */
+        var moduleExit = 0
         // The uid file starts with the uid of these tests, as after an earlier launch.
         val files = mutableMapOf(BridgeLauncher.UID_PATH to "10123")
         var pin: String?
@@ -61,6 +64,7 @@ class BridgeLauncherTest {
                     val running = processPolls != 0
                     if (running) ShellResult(0, "4242\n") else ShellResult(1, "")
                 }
+                script.contains("nj_bridge_restart") -> ShellResult(moduleExit, "")
                 script == BridgeLauncher.SCRIPT_INSTALLED_HASH ->
                     installedHash?.let { ShellResult(0, "$it  -\n") } ?: ShellResult(1, "")
                 script.contains("mv -f") -> {
@@ -74,6 +78,7 @@ class BridgeLauncherTest {
         fun installs() = scripts.count { it.contains("mv -f") }
         fun starts() = scripts.filter { it.contains("setsid") }
         fun kills() = scripts.count { it == BridgeLauncher.SCRIPT_KILL }
+        fun moduleStarts() = scripts.count { it.contains("nj_bridge_restart") }
         fun processChecks() = scripts.count { it == BridgeLauncher.SCRIPT_PIDOF }
     }
 
@@ -151,7 +156,8 @@ class BridgeLauncherTest {
         recorder = { p, v -> recorded += p to v },
         awaitAlive = { ms ->
             aliveWaits += ms
-            if (aliveAfterStart && (shell.starts().isNotEmpty() || pipeScripts.isNotEmpty())) alive = true
+            val moduleStarted = shell.moduleExit == 0 && shell.moduleStarts() > 0
+            if (aliveAfterStart && (shell.starts().isNotEmpty() || pipeScripts.isNotEmpty() || moduleStarted)) alive = true
             alive
         },
         onStarted = { started++ },
@@ -167,6 +173,98 @@ class BridgeLauncherTest {
             null
         },
     )
+
+    @Test
+    fun aModuleBridgeThatDiffersByContentIsInstalledStoppedNormallyAndStartedByTheModule() {
+        // Same app version, new bridge bytes: only the content tells them apart.
+        shell.installedHash = "c".repeat(64)
+        alive = true
+
+        val result = launcher().refreshModuleBridge()
+
+        assertEquals(LaunchResult.Started(RootProvider.Magisk, updated = true), result)
+        assertEquals(1, shell.installs())
+        // The normal stop over IPC: the bridge puts the original DIAG mask back on its way out.
+        assertEquals(1, shutdowns)
+        assertEquals(0, shell.kills())
+        assertEquals(1, shell.moduleStarts())
+        assertTrue(shell.starts().isEmpty(), "the module starts the bridge, not the app")
+        val installAt = shell.scripts.indexOfFirst { it.contains("mv -f") }
+        val startAt = shell.scripts.indexOfFirst { it.contains("nj_bridge_restart") }
+        assertTrue(installAt in 0 until startAt, "the new file is in place before the start")
+        assertEquals(1, started)
+    }
+
+    @Test
+    fun aCurrentModuleBridgeIsLeftAloneAlsoWhenItDoesNotRunYet() {
+        shell.installedHash = expected
+        for (running in listOf(true, false)) {
+            alive = running
+            assertEquals(LaunchResult.AlreadyRunning(RootProvider.Magisk), launcher().refreshModuleBridge())
+        }
+        assertEquals(0, shell.installs())
+        assertEquals(0, shutdowns)
+        assertEquals(0, shell.moduleStarts())
+        assertTrue(shell.starts().isEmpty())
+    }
+
+    @Test
+    fun aModuleThatCannotStartTheBridgeLetsTheAppStartIt() {
+        shell.installedHash = "c".repeat(64)
+        shell.moduleExit = BridgeLauncher.MODULE_START_OLD
+        alive = true
+
+        val result = launcher().refreshModuleBridge()
+
+        assertEquals(LaunchResult.Started(RootProvider.Magisk, updated = true), result)
+        assertEquals(1, shell.moduleStarts())
+        assertTrue(shell.starts().single().contains("daemon --app-uid 10123 --level l1"))
+    }
+
+    @Test
+    fun aModuleBridgeThatIgnoresTheStopRequestGetsSigtermFirst() {
+        shell.installedHash = "c".repeat(64)
+        alive = true
+        shutdownWorks = false
+        shell.processPolls = 1
+
+        launcher().refreshModuleBridge()
+
+        assertEquals(1, shell.kills())
+        assertTrue(BridgeLauncher.SCRIPT_KILL.lineSequence().first().contains("-TERM"))
+    }
+
+    @Test
+    fun aStopRequestThatDoesNotGoOutSendsSigtermWithoutAWaitFirst() {
+        shell.installedHash = "c".repeat(64)
+        alive = true
+        // No client session yet: the start-up check runs before the first connection.
+        shutdownWorks = false
+        shell.processPolls = 1
+
+        launcher().refreshModuleBridge()
+
+        val kill = shell.scripts.indexOf(BridgeLauncher.SCRIPT_KILL)
+        val firstWait = shell.scripts.indexOf(BridgeLauncher.SCRIPT_WAIT_RELEASE)
+        assertTrue(kill >= 0 && (firstWait < 0 || firstWait > kill), "SIGTERM comes before any wait on the lock")
+    }
+
+    @Test
+    fun aPackagedBinaryThatDoesNotMatchItsHashIsNeverInstalledForTheModule() {
+        shell.installedHash = "c".repeat(64)
+        assertEquals(LaunchResult.PackagedHashMismatch, launcher(sha = "d".repeat(64)).refreshModuleBridge())
+        assertEquals(0, shell.installs())
+        assertEquals(0, shell.moduleStarts())
+    }
+
+    @Test
+    fun theModuleStartScriptUsesTheModuleSupervisorAndRefusesADisabledModule() {
+        val script = BridgeLauncher.moduleStartScript()
+        assertTrue(script.contains("M=/data/adb/modules/nightjar_mast"))
+        assertTrue(script.contains("\"${'$'}M/disable\"") && script.contains("\"${'$'}M/remove\""))
+        assertTrue(script.contains("nj_bridge_restart ${BridgeLauncher.BRIDGE_PATH}"))
+        assertTrue(!script.contains("--level l1"), "the module starts its own level")
+    }
 
     @Test
     fun onlyTheTwoAppFilesCanBeWritten() {

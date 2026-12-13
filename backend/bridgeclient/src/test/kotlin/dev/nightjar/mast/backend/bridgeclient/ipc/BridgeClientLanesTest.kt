@@ -18,6 +18,7 @@ import nightjar.contract.v1.WriteResult
 import okio.ByteString
 import okio.ByteString.Companion.toByteString
 import org.junit.Test
+import kotlin.concurrent.thread
 
 /** Reply lane, raw read rounds, chunked payloads and unsolicited restore reports. */
 class BridgeClientLanesTest {
@@ -38,6 +39,42 @@ class BridgeClientLanesTest {
             assertThat(reply).isInstanceOf(BridgeReply.Answered::class.java)
             val result = (reply as BridgeReply.Answered<WriteResult>).value
             assertThat(result.txn_id).isEqualTo(5L)
+        } finally {
+            client.stop()
+        }
+    }
+
+    @Test
+    fun aStalledEventCollectorNeverStopsTheReaderAndTheOldestBatchesAreCounted() = runBridgeTest {
+        val bridge = FakeBridge()
+        val client = newClient(bridge)
+        client.start()
+        try {
+            client.awaitUp()
+            val batches = BridgeClient.EVENT_QUEUE_BATCHES * 3
+            // No one collects client.events. The old reader waited at a full queue, so the bridge
+            // could not send and the write result below never came.
+            val sender = thread(isDaemon = true) { bridge.addEvents(bridge.batchSize * batches) }
+            eventually(10_000L) { client.stats.value.batchesReceived >= batches }
+            val reply = client.sendWrite(WriteRequest(txn_id = 6L), 2_000L)
+            assertThat(reply).isInstanceOf(BridgeReply.Answered::class.java)
+            assertThat((reply as BridgeReply.Answered<WriteResult>).value.txn_id).isEqualTo(6L)
+            sender.join(5_000L)
+
+            val stats = client.stats.value
+            val queued = bridge.batchSize.toLong() * BridgeClient.EVENT_QUEUE_BATCHES
+            assertThat(stats.droppedByClient).isEqualTo(stats.eventsDelivered - queued)
+            assertThat(stats.droppedByClient).isGreaterThan(0L)
+
+            // The collector that starts late gets the newest batches, in order.
+            val (job, events) = collectEvents(client)
+            eventually { events.size.toLong() >= queued }
+            val seqs = events.ringSeqs()
+            assertThat(seqs).isInOrder()
+            // The queue kept the newest batches: one unbroken run of the last events.
+            assertThat(seqs).hasSize(queued.toInt())
+            assertThat(seqs.last() - seqs.first()).isEqualTo(queued - 1L)
+            job.cancel()
         } finally {
             client.stop()
         }

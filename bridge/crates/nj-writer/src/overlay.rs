@@ -411,57 +411,109 @@ fn valid_label(label: &str) -> bool {
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
 }
 
-/// Builds the overlay from the stock file and the edits. Each line `KEY=VALUE` (spaces around
-/// the key allowed) whose key is edited becomes `KEY=<new value>`; every other line stays as it
-/// is. An edited key that the stock file does not have is added at the end, in key order.
+/// Builds the overlay from the stock file and the edits. Each line `KEY=VALUE` (spaces or tabs
+/// around the key allowed) whose key is edited becomes `KEY=<new value>`; every other line is
+/// copied byte for byte, also its carriage return. An edited key that the stock file does not
+/// have is added at the end, in key order. The last line always ends with a line feed, so an added
+/// key starts on its own line.
+///
+/// The builder works on bytes, not on UTF-8 text: OEM configuration files often hold Latin-1 or
+/// Windows-1252 bytes in their comments (for example 0x92, a right single quote). Keys are matched
+/// as ASCII. A file is text ([`is_text`]) unless it holds a NUL byte or an ASCII control byte
+/// other than tab, line feed, vertical tab, form feed and carriage return.
 ///
 /// # Errors
-/// `not_text` when the stock file is not UTF-8, `too_large` when the overlay is larger than
-/// [`MAX_OVERLAY_BYTES`].
+/// `not_text` when the stock file is binary by that rule, `too_large` when the overlay is larger
+/// than [`MAX_OVERLAY_BYTES`].
 pub fn build_overlay(
     stock: &[u8],
     edits: &BTreeMap<String, String>,
 ) -> Result<Vec<u8>, &'static str> {
-    let text = std::str::from_utf8(stock).map_err(|_| "not_text")?;
-    let mut out = String::with_capacity(text.len().saturating_add(256));
+    if !is_text(stock) {
+        return Err("not_text");
+    }
+    let mut out: Vec<u8> = Vec::with_capacity(stock.len().saturating_add(256));
     let mut seen: Vec<&str> = Vec::new();
-    for line in text.lines() {
+    for line in stock_lines(stock) {
         match line_key(line).filter(|key| edits.contains_key(*key)) {
             Some(key) => {
                 if !seen.contains(&key) {
                     seen.push(key);
                 }
-                out.push_str(key);
-                out.push('=');
-                out.push_str(edits.get(key).map_or("", String::as_str));
+                out.extend_from_slice(key.as_bytes());
+                out.push(b'=');
+                out.extend_from_slice(edits.get(key).map_or("", String::as_str).as_bytes());
+                if line.last() == Some(&b'\r') {
+                    out.push(b'\r');
+                }
             }
-            None => out.push_str(line),
+            None => out.extend_from_slice(line),
         }
-        out.push('\n');
+        out.push(b'\n');
+        // Stop early: a stock file near the cap never grows a second large buffer.
+        if out.len() > MAX_OVERLAY_BYTES {
+            return Err("too_large");
+        }
     }
     for (key, value) in edits {
         if !seen.contains(&key.as_str()) {
-            out.push_str(key);
-            out.push('=');
-            out.push_str(value);
-            out.push('\n');
+            out.extend_from_slice(key.as_bytes());
+            out.push(b'=');
+            out.extend_from_slice(value.as_bytes());
+            out.push(b'\n');
         }
     }
     if out.len() > MAX_OVERLAY_BYTES {
         return Err("too_large");
     }
-    Ok(out.into_bytes())
+    Ok(out)
 }
 
-/// The key of a `KEY=VALUE` line, or `None` for a comment, a blank line or another line.
-fn line_key(line: &str) -> Option<&str> {
-    let trimmed = line.trim_start();
-    if trimmed.starts_with('#') {
+/// True when `bytes` is a text file for the overlay: no NUL byte and no ASCII control byte other
+/// than tab, line feed, vertical tab, form feed and carriage return. Bytes 0x80 to 0xFF (UTF-8,
+/// Latin-1, Windows-1252) are text.
+pub fn is_text(bytes: &[u8]) -> bool {
+    bytes
+        .iter()
+        .all(|&b| !b.is_ascii_control() || matches!(b, b'\t' | b'\n' | 0x0B | 0x0C | b'\r'))
+}
+
+/// The lines of a stock file without their line feeds. A last line feed ends the last line and
+/// gives no empty line after it; an empty file has no line.
+fn stock_lines(stock: &[u8]) -> impl Iterator<Item = &[u8]> {
+    let body = stock.strip_suffix(b"\n").unwrap_or(stock);
+    body.split(|&b| b == b'\n')
+        .filter(move |_| !stock.is_empty())
+}
+
+/// The key of a `KEY=VALUE` line, or `None` for a comment, a blank line or another line. The key
+/// is ASCII letters, digits and `_`; the rest of the line can hold any byte.
+fn line_key(line: &[u8]) -> Option<&str> {
+    let start = line.iter().position(|&b| b != b' ' && b != b'\t')?;
+    let trimmed = line.get(start..)?;
+    if trimmed.first() == Some(&b'#') {
         return None;
     }
-    let (key, _) = trimmed.split_once('=')?;
-    let key = key.trim_end();
-    (!key.is_empty() && key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')).then_some(key)
+    let eq = trimmed.iter().position(|&b| b == b'=')?;
+    let key = trimmed.get(..eq)?;
+    let end = key
+        .iter()
+        .rposition(|&b| b != b' ' && b != b'\t')
+        .map_or(0, |last| last.saturating_add(1));
+    let key = key.get(..end)?;
+    if key.is_empty() || !key.iter().all(|&b| b.is_ascii_alphanumeric() || b == b'_') {
+        return None;
+    }
+    std::str::from_utf8(key).ok()
+}
+
+/// The value of a `KEY=VALUE` line: the bytes after the first `=`, without a last carriage
+/// return, as text (bytes that are not UTF-8 show as the replacement character).
+fn line_value(line: &[u8]) -> Option<String> {
+    let eq = line.iter().position(|&b| b == b'=')?;
+    let value = line.get(eq.saturating_add(1)..)?;
+    let value = value.strip_suffix(b"\r").unwrap_or(value);
+    Some(String::from_utf8_lossy(value).into_owned())
 }
 
 /// The overlay state as the files show it now.
@@ -797,13 +849,12 @@ fn readback_map(
     edits: &BTreeMap<String, String>,
     on: bool,
 ) -> BTreeMap<String, String> {
-    let text = String::from_utf8_lossy(content);
     let mut map = BTreeMap::new();
-    for line in text.lines() {
+    for line in stock_lines(content) {
         if let Some(key) = line_key(line).filter(|key| edits.contains_key(*key))
-            && let Some((_, value)) = line.split_once('=')
+            && let Some(value) = line_value(line)
         {
-            map.insert(key.to_owned(), value.to_owned());
+            map.insert(key.to_owned(), value);
         }
     }
     map.insert("enabled".to_owned(), on.to_string());
@@ -968,12 +1019,69 @@ mod tests {
         Ok(())
     }
 
+    /// The comment line of the stock `/odm/etc/gps.conf` of the reference phone, with its one
+    /// Windows-1252 byte (0x92, a right single quote), and keys around it.
+    const ODM_GPS_EXCERPT: &[u8] = b"NTP_SERVER=time.xtracloud.net\n\
+        # This setting enables GPS engine to estimate clock\n\
+        # bias and drift when the signal from at least 1\n\
+        # SV is available and the UE\x92s position is known by\n\
+        # other position engines.\n\
+        #POSITION_ASSISTED_CLOCK_ESTIMATOR_ENABLED = 0\n\
+        SUPL_VER=0x10000\n";
+
+    #[test]
+    fn an_oem_file_with_a_windows_1252_byte_in_a_comment_keeps_every_byte()
+    -> Result<(), &'static str> {
+        let out = build_overlay(
+            ODM_GPS_EXCERPT,
+            &edits(&[("NTP_SERVER", ""), ("SUPL_MODE", "0")]),
+        )?;
+        let mut expected = ODM_GPS_EXCERPT.to_vec();
+        let replaced = b"NTP_SERVER=time.xtracloud.net\n";
+        expected.splice(..replaced.len(), b"NTP_SERVER=\n".iter().copied());
+        expected.extend_from_slice(b"SUPL_MODE=0\n");
+        assert_eq!(out, expected);
+        assert!(
+            out.windows(4).any(|w| w == b"UE\x92s"),
+            "the 0x92 byte is copied as it is"
+        );
+        let read = readback_map(
+            &out,
+            &edits(&[("NTP_SERVER", ""), ("SUPL_MODE", "0")]),
+            true,
+        );
+        assert_eq!(read.get("NTP_SERVER").map(String::as_str), Some(""));
+        assert_eq!(read.get("SUPL_MODE").map(String::as_str), Some("0"));
+        Ok(())
+    }
+
+    #[test]
+    fn carriage_returns_and_tabs_are_kept_and_keys_are_matched_as_ascii() -> Result<(), &'static str>
+    {
+        let stock = b"# caf\xe9\r\n\tSUPL_MODE\t= 3\r\nSUPL_ES=1\r\n\xc3\xa9KEY=1\n";
+        let out = build_overlay(stock, &edits(&[("SUPL_MODE", "0")]))?;
+        assert_eq!(
+            out,
+            b"# caf\xe9\r\nSUPL_MODE=0\r\nSUPL_ES=1\r\n\xc3\xa9KEY=1\n".to_vec()
+        );
+        Ok(())
+    }
+
     #[test]
     fn a_stock_file_that_is_not_text_or_too_large_is_refused() {
-        assert_eq!(
-            build_overlay(&[0xFF, 0xFE], &edits(&[("SUPL_MODE", "0")])),
-            Err("not_text")
-        );
+        // A NUL byte or another control byte marks a binary file; high bytes alone do not.
+        for binary in [
+            &b"SUPL_MODE=1\0\n"[..],
+            &b"\x7fELF\x02\x01"[..],
+            &b"A=1\x1b[0m\n"[..],
+        ] {
+            assert_eq!(
+                build_overlay(binary, &edits(&[("SUPL_MODE", "0")])),
+                Err("not_text")
+            );
+        }
+        assert!(build_overlay(&[0xFF, 0xFE], &edits(&[("SUPL_MODE", "0")])).is_ok());
+        assert!(is_text(b"\t\x0b\x0c\r\n\x80\xff text"));
         let big = "#".repeat(MAX_OVERLAY_BYTES);
         assert_eq!(
             build_overlay(big.as_bytes(), &edits(&[("SUPL_MODE", "0")])),

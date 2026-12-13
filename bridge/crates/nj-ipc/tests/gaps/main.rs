@@ -8,7 +8,8 @@ use nj_proto::v1::{
     Command, CommandResult, DeviceActivityChanged, Health, HelloAck, MaskPayload, ModemCrash,
     ModemRestartEntry, ModemRestartRecord, NetTypeChanged, NormalizedEvent, PayloadChunk,
     RejectReceived, SimFileChanged, Subscribe, WriteRequest, WriteResult, command, command_result,
-    device_activity_changed, net_type_changed, normalized_event, reject_received, sim_file_changed,
+    device_activity_changed, hello_ack, net_type_changed, normalized_event, reject_received,
+    sim_file_changed,
 };
 use prost::Message;
 
@@ -36,6 +37,22 @@ fn hello_ack_ring_epoch_uses_field_nine() -> TestResult {
         ..Default::default()
     };
     round_trip(&ack, &[0x48, 0x07])
+}
+
+#[test]
+fn hello_ack_previous_session_end_uses_field_eleven() -> TestResult {
+    let ack = HelloAck {
+        previous_session_end: hello_ack::SessionEnd::ClientStalled as i32,
+        ..Default::default()
+    };
+    round_trip(&ack, &[0x58, 0x02])?;
+    // An older bridge sends no field 11: the app reads "unspecified", never a stall.
+    let older = HelloAck::decode([0x28_u8, 0x05].as_slice())?;
+    assert_eq!(
+        older.previous_session_end(),
+        hello_ack::SessionEnd::Unspecified
+    );
+    Ok(())
 }
 
 #[test]

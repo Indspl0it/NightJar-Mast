@@ -73,6 +73,9 @@ internal class FakeBridge(private val pipeCapacity: Int = 4 shl 20) : BridgeTran
     /** The modem restart record that `HelloAck` carries. Null sends none, like an older bridge. */
     @Volatile var modemRestarts: ModemRestartRecord? = null
 
+    /** How the previous session ended, as `HelloAck` says it. */
+    @Volatile var previousSessionEnd: HelloAck.SessionEnd = HelloAck.SessionEnd.SESSION_END_UNSPECIFIED
+
     /** When set, the fake sends this many complete batches, then half a frame, then closes. */
     @Volatile var killAfterBatches: Int? = null
 
@@ -231,6 +234,7 @@ internal class FakeBridge(private val pipeCapacity: Int = 4 shl 20) : BridgeTran
                             ring_last_seq = range.second,
                             capabilities = listOf("bridge.running"),
                             modem_restarts = modemRestarts,
+                            previous_session_end = previousSessionEnd,
                         ),
                     ),
                 )

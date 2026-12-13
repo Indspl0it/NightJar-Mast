@@ -5,10 +5,10 @@
 //! * The accept thread accepts connections, authenticates each one before any read, and starts
 //!   the session of an accepted peer. Only one session runs at a time. A second authenticated
 //!   connection gets `HelloReject` with `REASON_BUSY` and is closed.
-//! * Each session has three threads. The reader thread cuts the socket bytes into frames. The
+//! * Each session has four threads. The reader thread cuts the socket bytes into frames. The
 //!   worker thread runs the requests on the [`RequestHandler`]. The session thread applies the
-//!   protocol rules, reads events from the ring, sends batches, heartbeats and health, and is
-//!   the only writer to the socket. When the connection closes, the session counts as ended for
+//!   protocol rules, reads events from the ring and makes the batches, heartbeats and health.
+//!   The writer thread is the only writer to the socket (see [Back-pressure](#back-pressure)). When the connection closes, the session counts as ended for
 //!   new connections at once, while its worker may still finish a request. The worker of the
 //!   next session starts its handler calls only after that worker ended.
 //!   When the handler gives a [`crate::Restorer`], a fourth thread runs `RestoreAll`, so a restore
@@ -21,6 +21,23 @@
 //!
 //! All queues between the threads are bounded ([`crate::limits`]).
 //!
+//! # Back-pressure
+//!
+//! An app that reads slowly for a moment (an event burst, a dozing phone) never ends the link and
+//! never holds up the session thread:
+//!
+//! * The session thread gives frames to the writer thread on two lanes. The control lane carries
+//!   the replies and the protocol frames, bounded by [`CONTROL_QUEUE_LEN`]; nothing on it is ever
+//!   dropped. The stream lane carries event, research and health frames and holds one frame.
+//! * The writer thread takes a control frame first whenever one waits, so a reply never waits
+//!   behind stream frames that are not written yet. Each lane keeps its own order.
+//! * The session thread makes a stream frame only when the stream lane is free. Otherwise the
+//!   events wait in the ring, and the writer wakes the session thread when it takes the frame
+//!   from the lane: an event, never a timer. When the ring is full, it drops its oldest events and
+//!   counts them in the dropped total of `Health` and in the next batch. A reply is never dropped.
+//! * The writer blocks in the write until the socket can take bytes. The connection ends only on
+//!   a real socket error or when a write makes no progress for [`WRITE_TIMEOUT`].
+//!
 //! # Shutdown
 //!
 //! [`IpcServer::shutdown`] stops the accept thread, lets the session send every event that is
@@ -31,15 +48,15 @@
 use std::io::{ErrorKind, Read, Write};
 use std::os::unix::net::{SocketAddr, UnixListener, UnixStream};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use crossbeam_channel::{Receiver, Sender, TrySendError, bounded};
+use crossbeam_channel::{Receiver, Sender, TryRecvError, TrySendError, bounded};
 use nj_proto::v1::{
     ExtStatus, Frame, Health, HelloReject, ModemRestartRecord, NormalizedEvent, RawBatch,
-    RestoreAll, RingEvents, RingReplay, StreamKind, command_result, frame, hello_reject,
+    RestoreAll, RingEvents, RingReplay, StreamKind, command_result, frame, hello_ack, hello_reject,
     write_result,
 };
 use nj_ringbuf::ring::Ring;
@@ -52,9 +69,9 @@ use crate::framing::{FrameDecoder, decode_body, encode_frame};
 use crate::handler::{RequestHandler, Restorer, lock_journal};
 use crate::limits::{
     BATCH_BYTE_BUDGET, BATCH_DELIMITER_RESERVE, BATCH_MAX_EVENTS, BUSY_WRITE_TIMEOUT,
-    CAPABILITY_BRIDGE_RUNNING, DEFAULT_DRAIN_TIMEOUT, JOB_QUEUE_LEN, MAX_ENDING_SESSIONS,
-    MAX_RING_READS_PER_POLL, READ_CHUNK_BYTES, READ_POLL, SESSION_QUEUE_LEN, SHA256_BYTES,
-    WORKER_EXIT_WAIT, WRITE_TIMEOUT,
+    CAPABILITY_BRIDGE_RUNNING, CONTROL_QUEUE_LEN, DEFAULT_DRAIN_TIMEOUT, JOB_QUEUE_LEN,
+    MAX_ENDING_SESSIONS, MAX_RING_READS_PER_POLL, READ_CHUNK_BYTES, READ_POLL, SESSION_QUEUE_LEN,
+    SHA256_BYTES, WORKER_EXIT_WAIT, WRITE_TIMEOUT,
 };
 use crate::raw;
 use crate::session::{
@@ -206,6 +223,10 @@ struct Shared {
     last_worker: Mutex<Option<Receiver<()>>>,
     started: Instant,
     next_session_id: AtomicU64,
+    /// How the newest session ended (`hello_ack::SessionEnd`). A session sets it to "closed" when
+    /// it starts; its writer sets it to "client stalled" before it closes a socket that took no
+    /// byte for [`WRITE_TIMEOUT`]. The next session reads it for its `HelloAck`.
+    last_end: AtomicI32,
     /// Ends the wait of the accept thread after an accept error such as "too many open files":
     /// notified when a session ends (its descriptors close), closed at the stop.
     accept_events: nj_core::ChangeHub,
@@ -344,6 +365,7 @@ impl IpcServer {
             accept_events: nj_core::ChangeHub::new(),
             started: Instant::now(),
             next_session_id: AtomicU64::new(session_id_seed()),
+            last_end: AtomicI32::new(hello_ack::SessionEnd::Unspecified as i32),
         });
         let (done_tx, done_rx) = bounded::<()>(1);
         let accept_shared = Arc::clone(&shared);
@@ -700,8 +722,10 @@ enum Input {
 
 fn start_session(shared: &Arc<Shared>, peer: AuthenticatedPeer) -> std::io::Result<ActiveSession> {
     let AuthenticatedPeer { stream, uid } = peer;
+    // A blocked write ends with an error only when no byte went out for this time.
     stream.set_write_timeout(Some(WRITE_TIMEOUT))?;
     let reader_stream = stream.try_clone()?;
+    let writer_stream = stream.try_clone()?;
     // The reader blocks in read. Closing the socket (the end of the session, the force close at
     // the shutdown) ends the read at once, so it has no time limit and no wake-ups.
     let control = stream.try_clone()?;
@@ -716,11 +740,24 @@ fn start_session(shared: &Arc<Shared>, peer: AuthenticatedPeer) -> std::io::Resu
     let (worker_done_tx, worker_done_rx) = bounded::<()>(1);
     let (open_tx, open_rx) = bounded::<()>(1);
     let (done_tx, done_rx) = bounded::<()>(1);
+    let (control_tx, control_rx) = bounded::<Vec<u8>>(CONTROL_QUEUE_LEN);
+    let (stream_tx, stream_rx) = bounded::<Vec<u8>>(1);
+    // One slot is enough: the session thread only needs to know that the stream lane has room.
+    let (writable_tx, writable_rx) = bounded::<()>(1);
+    let (writer_done_tx, writer_done_rx) = bounded::<()>(1);
     // The worker of the previous session may still run a request after its connection closed.
     // This session's worker waits for it to end before its first handler call (see
     // `Shared::last_worker`). Only the accept thread starts sessions, so nothing changes the
     // signal between this read and the update after the worker thread started.
     let previous_worker = lock(&shared.last_worker).clone();
+    // Only the accept thread starts sessions, and the writer of the previous session marks a
+    // stall before it closes the socket, so the mark is in place before the app can connect again.
+    let previous_end = hello_ack::SessionEnd::try_from(
+        shared
+            .last_end
+            .swap(hello_ack::SessionEnd::Closed as i32, Ordering::SeqCst),
+    )
+    .unwrap_or(hello_ack::SessionEnd::Unspecified);
 
     // When a thread does not start, the threads that did start must see the end at once.
     let abort = |err: std::io::Error| {
@@ -728,6 +765,20 @@ fn start_session(shared: &Arc<Shared>, peer: AuthenticatedPeer) -> std::io::Resu
         close_socket(&control);
         err
     };
+    let writer_shared = Arc::clone(shared);
+    thread::Builder::new()
+        .name("nj-ipc-write".to_owned())
+        .spawn(move || {
+            writer_loop(
+                writer_stream,
+                &control_rx,
+                &stream_rx,
+                &writable_tx,
+                &writer_shared.last_end,
+            );
+            drop(writer_done_tx);
+        })
+        .map_err(abort)?;
     {
         let over = Arc::clone(&over);
         let input_tx = input_tx.clone();
@@ -803,7 +854,16 @@ fn start_session(shared: &Arc<Shared>, peer: AuthenticatedPeer) -> std::io::Resu
                 restores,
                 restore_wake: wake_tx,
             };
-            let mut conn = Conn::new(session_shared, stream, params, queues);
+            let lanes = Lanes {
+                control: control_tx,
+                stream: stream_tx,
+            };
+            let writer = WriterSignals {
+                writable: writable_rx,
+                done: writer_done_rx,
+            };
+            let mut conn = Conn::new(session_shared, stream, params, queues, lanes, writer)
+                .with_previous_end(previous_end);
             conn.run(&input_rx);
             conn.finish(&session_over, &worker_done_rx, open_tx);
             // Close the force-close handle too: the socket then has no open fd left.
@@ -833,6 +893,97 @@ fn wait_for_end(signal: &Receiver<()>) {
 /// Returns false when the input cannot be delivered.
 fn deliver(tx: &Sender<Input>, input: Input) -> bool {
     tx.send(input).is_ok()
+}
+
+/// What the writer thread takes next.
+enum Taken {
+    /// A reply or protocol frame.
+    Control(Vec<u8>),
+    /// An event, research or health frame.
+    Stream(Vec<u8>),
+    /// The session thread closed the control lane.
+    ControlClosed,
+    /// The session thread closed the stream lane.
+    StreamClosed,
+}
+
+/// Takes the next frame: a waiting control frame first, else the first frame of either lane. It
+/// blocks while both open lanes are empty. Call it only while at least one lane is open.
+fn take_next(
+    control: &Receiver<Vec<u8>>,
+    stream: &Receiver<Vec<u8>>,
+    control_open: bool,
+    stream_open: bool,
+) -> Taken {
+    if control_open {
+        match control.try_recv() {
+            Ok(bytes) => return Taken::Control(bytes),
+            Err(TryRecvError::Disconnected) => return Taken::ControlClosed,
+            Err(TryRecvError::Empty) => {}
+        }
+    }
+    match (control_open, stream_open) {
+        (true, true) => crossbeam_channel::select! {
+            recv(control) -> bytes => bytes.map_or(Taken::ControlClosed, Taken::Control),
+            recv(stream) -> bytes => bytes.map_or(Taken::StreamClosed, Taken::Stream),
+        },
+        (true, false) => control.recv().map_or(Taken::ControlClosed, Taken::Control),
+        (false, _) => stream.recv().map_or(Taken::StreamClosed, Taken::Stream),
+    }
+}
+
+/// The writer thread: the only writer to the socket. It writes the frames of the two lanes (see
+/// [Back-pressure](self#back-pressure)) and ends when the session thread closed both lanes and
+/// every frame is written, or at the first write error. The write blocks until the socket takes
+/// bytes; it fails only on a socket error or when no byte went out for [`WRITE_TIMEOUT`]. After a
+/// failure it closes the socket, so the reader and the session thread end at once.
+///
+/// A stall marks `last_end` as "client stalled" before the socket closes, so the next session
+/// tells the app why its previous session ended.
+fn writer_loop(
+    mut socket: UnixStream,
+    control: &Receiver<Vec<u8>>,
+    stream: &Receiver<Vec<u8>>,
+    writable: &Sender<()>,
+    last_end: &AtomicI32,
+) {
+    let mut control_open = true;
+    let mut stream_open = true;
+    while control_open || stream_open {
+        let bytes = match take_next(control, stream, control_open, stream_open) {
+            Taken::Control(bytes) => bytes,
+            Taken::Stream(bytes) => {
+                // The lane has room again: the session thread can make the next stream frame
+                // while this one is written. A full slot means a wake already waits.
+                let _ = writable.try_send(());
+                bytes
+            }
+            Taken::ControlClosed => {
+                control_open = false;
+                continue;
+            }
+            Taken::StreamClosed => {
+                stream_open = false;
+                continue;
+            }
+        };
+        if let Err(err) = socket.write_all(&bytes) {
+            if err.kind() == ErrorKind::WouldBlock || err.kind() == ErrorKind::TimedOut {
+                last_end.store(
+                    hello_ack::SessionEnd::ClientStalled as i32,
+                    Ordering::SeqCst,
+                );
+                log::info!(
+                    "ipc: the app connection ended: the app read nothing for {} s",
+                    WRITE_TIMEOUT.as_secs()
+                );
+            } else {
+                log::info!("ipc: the app connection ended on write: {}", err.kind());
+            }
+            close_socket(&socket);
+            return;
+        }
+    }
 }
 
 /// The reader thread: bytes to frames. It ends at the end of the stream, at the first framing
@@ -1328,10 +1479,38 @@ struct Queues {
     restore_wake: Sender<()>,
 }
 
+/// The session thread's ends of the two writer lanes.
+struct Lanes {
+    /// Replies and protocol frames, bounded. A send waits while it is full; nothing is dropped.
+    control: Sender<Vec<u8>>,
+    /// Event, research and health frames: one frame.
+    stream: Sender<Vec<u8>>,
+}
+
+/// What the writer thread tells the session thread.
+struct WriterSignals {
+    /// The writer took the frame of the stream lane. Closed when the writer ended.
+    writable: Receiver<()>,
+    /// Closed when the writer thread ended.
+    done: Receiver<()>,
+}
+
+/// A stream frame that did not fit in the stream lane yet, with the dropped count that it reports.
+struct Held {
+    bytes: Vec<u8>,
+    dropped: u32,
+}
+
 /// The session thread state.
 struct Conn {
     shared: Arc<Shared>,
+    /// Kept to close the socket at the end. The writer thread writes; this thread never does.
     stream: UnixStream,
+    /// `None` after the session ended.
+    lanes: Option<Lanes>,
+    writer: WriterSignals,
+    /// A stream frame that waits for room in the stream lane.
+    held: Option<Held>,
     session: Session,
     /// The paths to the worker. `None` after the session ended.
     queues: Option<Queues>,
@@ -1349,11 +1528,21 @@ struct Conn {
 }
 
 impl Conn {
-    fn new(shared: Arc<Shared>, stream: UnixStream, params: SessionParams, queues: Queues) -> Self {
+    fn new(
+        shared: Arc<Shared>,
+        stream: UnixStream,
+        params: SessionParams,
+        queues: Queues,
+        lanes: Lanes,
+        writer: WriterSignals,
+    ) -> Self {
         let modem_restarts = shared.config.modem_restarts;
         Self {
             shared,
             stream,
+            lanes: Some(lanes),
+            writer,
+            held: None,
             session: Session::new(params).with_modem_restarts(modem_restarts),
             queues: Some(queues),
             batcher: Batcher::new(),
@@ -1363,6 +1552,12 @@ impl Conn {
             raw_cursors: Vec::new(),
             more_pending: false,
         }
+    }
+
+    /// Sets how the previous session ended, for the `HelloAck` of this one.
+    fn with_previous_end(mut self, end: hello_ack::SessionEnd) -> Self {
+        self.session.set_previous_end(end);
+        self
     }
 
     fn elapsed_ns(&self) -> i64 {
@@ -1376,6 +1571,7 @@ impl Conn {
     /// time limit, so an idle session does not wake up in between.
     fn run(&mut self, inputs: &Receiver<Input>) {
         let wake = self.shared.wake_rx.clone();
+        let writable = self.writer.writable.clone();
         // An app connected: the ring map goes to storage now, so events that came while no app
         // was connected survive a crash.
         lock(&self.shared.events).sync();
@@ -1388,6 +1584,7 @@ impl Conn {
                         Err(_) => End::Close,
                     },
                     recv(wake) -> _ => End::Continue,
+                    recv(writable) -> signal => if signal.is_ok() { End::Continue } else { End::Close },
                     default(wait) => End::Continue,
                 },
                 None => crossbeam_channel::select! {
@@ -1396,6 +1593,7 @@ impl Conn {
                         Err(_) => End::Close,
                     },
                     recv(wake) -> _ => End::Continue,
+                    recv(writable) -> signal => if signal.is_ok() { End::Continue } else { End::Close },
                 },
             };
             if end == End::Close {
@@ -1472,23 +1670,111 @@ impl Conn {
         End::Continue
     }
 
-    /// Writes one frame. A write error or timeout ends the connection: the stream position is
-    /// then unknown. Events stay in the ring for the next connection.
+    /// Gives a reply or protocol frame to the writer, on the control lane. It waits while that
+    /// lane is full and never drops the frame. A frame that ends the connection (`Goodbye`,
+    /// `HelloReject`) goes after every waiting stream frame ([`Conn::send_last`]). A writer that
+    /// ended (a write error or stall) ends the connection. Events stay in the ring for the next
+    /// connection.
     fn send(&mut self, frame: &Frame) -> End {
-        let bytes = match encode_frame(frame) {
-            Ok(bytes) => bytes,
-            Err(err) => {
-                log::warn!("ipc: cannot encode a frame: {err}");
-                return End::Close;
-            }
+        let Some(bytes) = encode(frame) else {
+            return End::Close;
         };
-        match self.stream.write_all(&bytes) {
-            Ok(()) => End::Continue,
-            Err(err) => {
-                log::info!("ipc: the app connection ended on write: {}", err.kind());
-                End::Close
-            }
+        if ends_connection(frame) {
+            return self.send_last(bytes);
         }
+        let Some(lanes) = &self.lanes else {
+            return End::Close;
+        };
+        match lanes.control.send(bytes) {
+            Ok(()) => End::Continue,
+            Err(_) => End::Close,
+        }
+    }
+
+    /// Sends the last frame of the connection after the held stream frame and every frame in the
+    /// lanes. The wait ends when the writer takes it or ends.
+    fn send_last(&mut self, bytes: Vec<u8>) -> End {
+        if self.push_held() == End::Close {
+            return End::Close;
+        }
+        let Some(lanes) = &self.lanes else {
+            return End::Close;
+        };
+        match lanes.stream.send(bytes) {
+            Ok(()) => End::Continue,
+            Err(_) => End::Close,
+        }
+    }
+
+    /// Puts the held stream frame into the stream lane, waiting for room.
+    fn push_held(&mut self) -> End {
+        let Some(held) = self.held.take() else {
+            return End::Continue;
+        };
+        let sent = self
+            .lanes
+            .as_ref()
+            .is_some_and(|lanes| lanes.stream.send(held.bytes).is_ok());
+        if sent {
+            End::Continue
+        } else {
+            lock(&self.shared.events).restore_pending_dropped(held.dropped);
+            End::Close
+        }
+    }
+
+    /// Gives a stream frame to the writer without waiting: into the stream lane when it has room,
+    /// else held until the writer takes the frame before it. `dropped` is the drop count that the
+    /// frame reports; it goes back to the ring when the frame cannot be sent.
+    fn send_stream(&mut self, frame: &Frame, dropped: u32) -> End {
+        let Some(bytes) = encode(frame) else {
+            return End::Close;
+        };
+        if self.push_held() == End::Close {
+            return End::Close;
+        }
+        let Some(lanes) = &self.lanes else {
+            return End::Close;
+        };
+        match lanes.stream.try_send(bytes) {
+            Ok(()) => End::Continue,
+            Err(TrySendError::Full(bytes)) => {
+                self.held = Some(Held { bytes, dropped });
+                End::Continue
+            }
+            Err(TrySendError::Disconnected(_)) => End::Close,
+        }
+    }
+
+    /// True when the stream lane is empty and nothing is held, so the next stream frame goes to
+    /// the writer at once. Moves a held frame into the lane when it has room. False while the
+    /// writer has not taken the frame in the lane; the writer then wakes this thread.
+    fn stream_free(&mut self) -> bool {
+        let Some(lanes) = &self.lanes else {
+            return false;
+        };
+        if let Some(held) = self.held.take() {
+            match lanes.stream.try_send(held.bytes) {
+                Ok(()) => {}
+                Err(TrySendError::Full(bytes) | TrySendError::Disconnected(bytes)) => {
+                    self.held = Some(Held {
+                        bytes,
+                        dropped: held.dropped,
+                    });
+                }
+            }
+            return false;
+        }
+        lanes.stream.is_empty()
+    }
+
+    /// Waits until the writer took the frame of the stream lane, up to `deadline`. False only
+    /// when the writer ended: the connection is then over.
+    fn wait_writable(&self, deadline: Instant) -> bool {
+        !matches!(
+            self.writer.writable.recv_deadline(deadline),
+            Err(crossbeam_channel::RecvTimeoutError::Disconnected)
+        )
     }
 
     /// Gives a request to the worker. A full queue gets a busy answer at once, except for
@@ -1583,6 +1869,10 @@ impl Conn {
             };
             let mut cursor = start;
             for _ in 0..MAX_RAW_BATCHES_PER_POLL {
+                // The entries wait in the research ring while the writer is busy.
+                if !self.stream_free() {
+                    break;
+                }
                 let read = ring.read(stream, cursor, raw::MAX_BATCH_RECORDS, raw::MAX_BATCH_BYTES);
                 let moved = read.next_cursor != cursor;
                 cursor = read.next_cursor;
@@ -1591,7 +1881,7 @@ impl Conn {
                         stream: stream as i32,
                         records: read.records,
                     };
-                    if self.send(&body(frame::Body::RawBatch(batch))) == End::Close {
+                    if self.send_stream(&body(frame::Body::RawBatch(batch)), 0) == End::Close {
                         return Err(());
                     }
                 }
@@ -1617,9 +1907,15 @@ impl Conn {
             return Ok(());
         }
         // True while every read of this poll found records: the poll then stopped at its limit.
+        // A poll that stops because the writer is busy is not at its limit: the writer wakes
+        // this thread when it takes the frame, and the events wait in the ring until then.
         let mut at_limit = true;
         for _ in 0..MAX_RING_READS_PER_POLL {
             if self.batcher.needs_flush_before_read() {
+                if !self.stream_free() {
+                    at_limit = false;
+                    break;
+                }
                 self.flush()?;
             }
             // One slot stays free for a gap marker.
@@ -1643,17 +1939,21 @@ impl Conn {
                 self.batcher.push(Some(seq), event);
             }
             self.cursor = read.next_seq;
-            if self.batcher.is_full() {
-                self.flush()?;
-            }
             if read.records_seen == 0 {
                 at_limit = false;
                 break;
             }
+            if self.batcher.is_full() {
+                if !self.stream_free() {
+                    at_limit = false;
+                    break;
+                }
+                self.flush()?;
+            }
         }
         self.more_pending = at_limit;
         let has_drops = lock(&self.shared.events).pending_dropped() > 0;
-        if !self.batcher.is_empty() || has_drops {
+        if (!self.batcher.is_empty() || has_drops) && self.stream_free() {
             self.flush()?;
         }
         Ok(())
@@ -1667,7 +1967,7 @@ impl Conn {
             return Ok(());
         }
         let frame = body(frame::Body::EventBatch(batch));
-        match self.send(&frame) {
+        match self.send_stream(&frame, dropped) {
             End::Continue => Ok(()),
             End::Close => {
                 // The drops were not delivered. Keep them for the next connection.
@@ -1682,6 +1982,11 @@ impl Conn {
     /// from the health board). No timer.
     fn send_health(&mut self, now: Instant) -> Result<(), ()> {
         if !self.plan.is_some_and(|plan| plan.health) {
+            return Ok(());
+        }
+        // While the writer is busy, the values wait: the next turn after the writer took its
+        // frame compares them again.
+        if !self.stream_free() {
             return Ok(());
         }
         let rejects = self.shared.auth_rejects.load(Ordering::Relaxed);
@@ -1725,7 +2030,7 @@ impl Conn {
             return Ok(());
         }
         self.health_sent = Some(key);
-        match self.send(&body(frame::Body::Health(health))) {
+        match self.send_stream(&body(frame::Body::Health(health)), 0) {
             End::Continue => Ok(()),
             End::Close => Err(()),
         }
@@ -1740,21 +2045,28 @@ impl Conn {
             .unwrap_or(start);
         loop {
             let now = Instant::now();
+            if now >= deadline {
+                log::warn!("ipc: drain time limit reached before the app had every event");
+                break;
+            }
+            if !self.stream_free() {
+                // The writer has a frame to write first. It wakes this thread when it takes it.
+                if !self.wait_writable(deadline) {
+                    return;
+                }
+                continue;
+            }
             let before = self.cursor;
             if self.pump().is_err() {
                 return;
             }
             let caught_up = !self.plan.is_some_and(|plan| plan.events)
                 || self.cursor >= lock(&self.shared.events).live_cursor();
-            if caught_up && self.batcher.is_empty() {
+            if caught_up && self.batcher.is_empty() && self.held.is_none() {
                 break;
             }
-            if self.cursor == before && self.batcher.is_empty() {
+            if self.cursor == before && self.batcher.is_empty() && self.held.is_none() {
                 // The ring gives nothing more (for example a corrupt region at the end).
-                break;
-            }
-            if now >= deadline {
-                log::warn!("ipc: drain time limit reached before the app had every event");
                 break;
             }
         }
@@ -1776,6 +2088,17 @@ impl Conn {
         // Research mode ends with the connection.
         raw::global().set_streaming(false);
         raw::global().set_waker(None);
+        // The writer writes what the lanes hold (a last `Goodbye`), then ends. A frame that was
+        // not given to it gives its drop count back to the ring.
+        if let Some(held) = self.held.take() {
+            lock(&self.shared.events).restore_pending_dropped(held.dropped);
+        }
+        self.lanes = None;
+        let now = Instant::now();
+        let flush_deadline = now.checked_add(BUSY_WRITE_TIMEOUT).unwrap_or(now);
+        if !wait_until(&self.writer.done, flush_deadline) {
+            log::info!("ipc: the last frames were not written before the session ended");
+        }
         close_socket(&self.stream);
         // Closing both channels lets the worker run a waiting restore and then stop.
         self.queues = None;
@@ -1788,6 +2111,25 @@ impl Conn {
             log::warn!("ipc: the worker thread is still busy after the session ended");
         }
     }
+}
+
+/// Encodes one frame. `None`, with a log line, when it does not encode.
+fn encode(frame: &Frame) -> Option<Vec<u8>> {
+    match encode_frame(frame) {
+        Ok(bytes) => Some(bytes),
+        Err(err) => {
+            log::warn!("ipc: cannot encode a frame: {err}");
+            None
+        }
+    }
+}
+
+/// True for the frames after which the connection ends.
+fn ends_connection(frame: &Frame) -> bool {
+    matches!(
+        frame.body,
+        Some(frame::Body::Goodbye(_) | frame::Body::HelloReject(_))
+    )
 }
 
 /// The answer to a request that did not fit in the worker queue. Nothing ran.

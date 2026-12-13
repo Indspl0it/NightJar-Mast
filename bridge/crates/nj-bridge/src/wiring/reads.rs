@@ -557,6 +557,10 @@ fn efs_error(err: Efs2ReadError) -> ReadError {
     match err {
         Efs2ReadError::Path(_) => ReadError::Refused("path_not_allowed"),
         Efs2ReadError::NoChannel(_) => ReadError::Unavailable,
+        // A file that is not provisioned answers ENOENT on open. It does not exist: the same
+        // answer as a missing directory entry, never a modem error. The guarded writer reads it
+        // the same way.
+        Efs2ReadError::Efs2(err) if err.is_not_found() => ReadError::NotFound,
         Efs2ReadError::Efs2(err) => match err {
             Efs2Error::NotFound => ReadError::NotFound,
             Efs2Error::Path(_) | Efs2Error::NotReadOnly(_) => {
@@ -955,6 +959,21 @@ pub(crate) mod tests {
         assert_eq!(
             no_channel.answer(),
             (command_result::Status::Error, "modem_unavailable")
+        );
+    }
+
+    #[test]
+    fn a_file_that_is_not_provisioned_is_not_found_and_no_modem_error() {
+        use nj_efs2::wire::Op;
+        // The modem answers ENOENT on the open of an item file that is absent at stock. Before the
+        // fix this was "modem_errno", so the app read the file as unreadable, not as absent.
+        let enoent = efs_error(Efs2ReadError::Efs2(Efs2Error::Errno {
+            op: Op::Open,
+            errno: nj_efs2::wire::ENOENT,
+        }));
+        assert_eq!(
+            enoent.answer(),
+            (command_result::Status::Error, "not_found")
         );
     }
 
