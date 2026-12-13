@@ -63,9 +63,9 @@ empty `nv_allowlist` and lint warnings only. Turn it into a profile:
 2. Set `profile` to the file name without `.json`, and `version` to 1.
 3. Set `ota_rats` when one network type differs from `ota_logs`, such as `"lte": "plaintext"` on a phone that
    encrypts 5G logs only.
-3. Put the exact model names in `match`. The block must not overlap an existing profile.
-4. Resolve each draft warning.
-5. Leave `nv_allowlist` empty for now.
+4. Put the exact model names in `match`. The block must not overlap an existing profile.
+5. Resolve each draft warning.
+6. Leave `nv_allowlist` empty for now.
 
 | Warning | Action |
 |---|---|
