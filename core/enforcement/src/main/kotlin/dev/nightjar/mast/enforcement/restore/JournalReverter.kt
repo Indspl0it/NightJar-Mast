@@ -38,6 +38,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  * written. So a chain "stock to protected, then protected to stock" never writes the protected
  * value again.
  *
+ * The target value is the previous value of the net change. For an action that can read a value
+ * that it cannot write ([RevertTarget]), it is the value that the action puts back instead.
+ *
  * The protocol:
  * 1. Read the setting. When it already has the target value, mark the records reverted. Done.
  * 2. Begin a revert record (`revertOf` = the oldest reverted record, the values of the net change
@@ -208,7 +211,7 @@ class JournalReverter internal constructor(
         trigger: String,
     ): RevertOutcome {
         if (calls.blocksChanges) return RevertOutcome.SkippedForCall
-        val net = OpenChain(closes).netRecord(closes)
+        val net = reachable(OpenChain(closes).netRecord(closes), action)
         val target = Target(net.featureId, net.sim ?: SimSlot.DEVICE)
         // A read that hangs must not stop the revert: an unknown value goes on to the write.
         val before = withTimeoutOrNull(config.observeTimeoutMs) { observe(action, target) }
@@ -223,6 +226,34 @@ class JournalReverter internal constructor(
             ?: return RevertOutcome.Failed("the journal refused the revert record")
         val result = withTimeoutOrNull(config.revertTimeoutMs) { callRevert(action, net) }
         return withContext(NonCancellable) { settle(net, closes, revertTxn, action, target, result) }
+    }
+
+    /**
+     * [net] with the previous value that a revert can put back. An action that can read a value
+     * that it cannot write ([RevertTarget]) names the value that it writes instead. The revert
+     * record, the check before the write and the read-back then use that value, so a revert that
+     * puts the action back in its stock state never reads as failed. A mapping that fails or gives
+     * a value that is not canonical leaves [net] as it is.
+     */
+    private fun reachable(net: JournalRecord, action: ActionPlugin): JournalRecord {
+        val mapper = action as? RevertTarget ?: return net
+        if (net.prevAbsent) return net
+        val previous = net.prevValue ?: return net
+        val target = try {
+            mapper.revertTarget(previous)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log.warn("revert: the revert target of txn ${net.txnId.toText()} failed.", e)
+            return net
+        }
+        if (target == previous) return net
+        return try {
+            net.copy(prevValue = target)
+        } catch (e: IllegalArgumentException) {
+            log.warn("revert: the revert target of txn ${net.txnId.toText()} is not canonical.", e)
+            net
+        }
     }
 
     private suspend fun callRevert(action: ActionPlugin, record: JournalRecord): RevertResult = try {

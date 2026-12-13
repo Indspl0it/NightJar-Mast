@@ -57,7 +57,10 @@ internal object JournalFold {
 
     /** The row that the newest decisive record of one feature and SIM gives, or null. */
     private fun baseRow(key: Key, sorted: List<JournalRecord>, context: JournalContext): AppliedRow? {
+        // A failed revert of a change that a later revert closed is history: the change is back.
+        val reverted = sorted.asSequence().filter { it.state == JournalState.REVERTED }.mapTo(HashSet()) { it.txnId }
         for (record in sorted) {
+            if (record.state == JournalState.FAILED && record.revertOf?.let { it in reverted } == true) continue
             when (record.state) {
                 JournalState.ABORTED -> continue
                 JournalState.BEGUN -> {

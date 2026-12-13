@@ -25,6 +25,7 @@ import dev.nightjar.mast.enforcement.actions.support.ActionMemoryStore
 import dev.nightjar.mast.enforcement.actions.support.savedFlag
 import dev.nightjar.mast.enforcement.mechanisms.module.ModuleOverlayPort
 import dev.nightjar.mast.enforcement.mechanisms.module.OverlayReply
+import dev.nightjar.mast.enforcement.restore.RevertTarget
 import dev.nightjar.mast.enforcement.runtime.HookDependentAction
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
@@ -109,7 +110,7 @@ class SuplAgpsAction(
     private val overlay: ModuleOverlayPort? = null,
     private val niLock: GnssLockPort? = null,
     private val setId: SetIdHoldPort? = null,
-) : ActionPlugin, HookDependentAction {
+) : ActionPlugin, HookDependentAction, RevertTarget {
     override val featureId: String = ID
 
     override val meta: PluginMeta = PluginMeta(
@@ -174,15 +175,17 @@ class SuplAgpsAction(
 
     override suspend fun verify(plan: Plan): VerifyResult = VerifyResult.of(plan, observe(plan.target))
 
+    /**
+     * [PARTIAL] (and any value that is not wanted) is a state that no write makes: a revert to it
+     * releases every part and puts back the stored values, so the phone then reads [FREE].
+     */
+    override fun revertTarget(previous: String): String = if (previous in WANTED) previous else FREE
+
     override suspend fun revert(record: JournalRecord): RevertResult {
         val agps = port ?: return RevertResult.Unsupported
         if (record.state == JournalState.ABORTED) return RevertResult.NothingToRevert("The transaction changed nothing.")
         if (record.state == JournalState.REVERTED) return RevertResult.NothingToRevert("The transaction is already reverted.")
-        val back = when (record.prevValue) {
-            HELD_OFF -> HELD_OFF
-            STRIP_IMSI -> STRIP_IMSI
-            else -> FREE
-        }
+        val back = record.prevValue?.let(::revertTarget) ?: FREE
         return mutex.withLock {
             // A memory that cannot be read holds no stored value, so a release has nothing to put back.
             if (back == FREE && unsaved == null && memory.load() == null) {
@@ -583,10 +586,14 @@ class SuplAgpsAction(
             }
         }
 
-        /** `mode:off` is [HELD_OFF], `mode:strip_imsi` is [STRIP_IMSI], `off` is [FREE]. */
+        /**
+         * `mode:off` is [HELD_OFF], `mode:strip_imsi` is [STRIP_IMSI], `off` is [FREE]. `on`, the
+         * value of the shield switch, is [STRIP_IMSI]: the shield hides the SIM identity from
+         * location servers, which is the strip mode.
+         */
         fun encode(featureValue: String): String? = when (featureValue) {
             "mode:off" -> HELD_OFF
-            "mode:strip_imsi" -> STRIP_IMSI
+            "mode:strip_imsi", "on" -> STRIP_IMSI
             "off" -> FREE
             else -> null
         }

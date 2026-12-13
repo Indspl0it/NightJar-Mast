@@ -66,6 +66,20 @@ class SuplAgpsActionTest {
         assertThat(SuplAgpsAction.encode("mode:other")).isNull()
     }
 
+    @Test
+    fun `the shield value on is the strip mode`() {
+        assertThat(SuplAgpsAction.encode("on")).isEqualTo(SuplAgpsAction.STRIP_IMSI)
+    }
+
+    @Test
+    fun `a revert to a partial hold or an unknown value puts back the free state`() {
+        assertThat(action.revertTarget(SuplAgpsAction.PARTIAL)).isEqualTo(free)
+        assertThat(action.revertTarget("7f")).isEqualTo(free)
+        assertThat(action.revertTarget(free)).isEqualTo(free)
+        assertThat(action.revertTarget(held)).isEqualTo(held)
+        assertThat(action.revertTarget(SuplAgpsAction.STRIP_IMSI)).isEqualTo(SuplAgpsAction.STRIP_IMSI)
+    }
+
     private class FakeLock(var lock: Int? = 1, var dataSlot: Int? = 0) : GnssLockPort {
         val sets = mutableListOf<Pair<Int, Int>>()
         var result: ControlResult = ControlResult.Done(null)

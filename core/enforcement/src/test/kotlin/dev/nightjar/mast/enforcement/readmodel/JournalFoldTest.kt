@@ -69,6 +69,40 @@ class JournalFoldTest {
     }
 
     @Test
+    fun `a failed revert of a change that a later revert closed leaves no live change`() {
+        val applied = journalRecord(1, prev = "02", next = "03", state = JournalState.REVERTED)
+        val failedRevert = journalRecord(
+            2,
+            revertOf = 1,
+            prev = "03",
+            next = "02",
+            state = JournalState.FAILED,
+            readback = "00",
+            abortReason = "revert failed: reverted: actual=00",
+        )
+
+        assertThat(JournalFold.liveRows(listOf(applied, failedRevert), none)).isEmpty()
+    }
+
+    @Test
+    fun `a failed revert of a change that is still open stays failed`() {
+        val applied = journalRecord(1, prev = "02", next = "03")
+        val failedRevert = journalRecord(
+            2,
+            revertOf = 1,
+            prev = "03",
+            next = "02",
+            state = JournalState.FAILED,
+            readback = "00",
+            abortReason = "revert failed: reverted: actual=00",
+        )
+
+        val rows = JournalFold.liveRows(listOf(applied, failedRevert), none)
+
+        assertThat(rows.single().state).isEqualTo(AppliedState.FAILED)
+    }
+
+    @Test
     fun `a new change after a revert is live again`() {
         val applied = journalRecord(1, state = JournalState.REVERTED)
         val revert = journalRecord(2, revertOf = 1, prev = "01", next = "00")
