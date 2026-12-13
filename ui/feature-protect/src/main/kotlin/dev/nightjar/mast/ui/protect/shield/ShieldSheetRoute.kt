@@ -27,6 +27,7 @@ import dev.nightjar.mast.ui.design.component.kit.NjTag
 import dev.nightjar.mast.ui.design.component.sheet.ShieldScope
 import dev.nightjar.mast.ui.design.component.sheet.ShieldSetting
 import dev.nightjar.mast.ui.design.component.sheet.ShieldSettingSheet
+import dev.nightjar.mast.ui.design.component.sheet.ShieldSimState
 import dev.nightjar.mast.ui.design.component.sheet.ShieldValues
 import dev.nightjar.mast.ui.protect.home.vm.ShieldAvailability
 import dev.nightjar.mast.ui.design.theme.NjMastTheme
@@ -146,11 +147,37 @@ fun ReadyShieldSheet(
         return
     }
     val noticeText = state.notice?.let { notice -> noticeText(notice) }
-    val sims = remember(state.applied, state.simNumbers, state.carriers) {
-        simStatesOf(context, state.applied, state.simNumbers, state.carriers)
+    val sims = remember(state.applied, state.simNumbers, state.carriers, state.restartPending) {
+        withPendingRestart(context, simStatesOf(context, state.applied, state.simNumbers, state.carriers), state.restartPending)
+    }
+    val absent = state.availability == ShieldAvailability.NOT_ON_THIS_PHONE
+    val hookNotLinked = state.availability == ShieldAvailability.HOOK_NOT_LINKED
+    // A shield that takes no change shows one line in place of the control, so the sheet has no dead control.
+    val unavailable = when (state.availability) {
+        ShieldAvailability.NOT_ON_THIS_PHONE -> stringResource(R.string.shield_not_on_phone)
+        ShieldAvailability.NEEDS_LSPOSED -> stringResource(R.string.state_lsposed_needs)
+        ShieldAvailability.HOOK_NOT_LINKED -> stringResource(R.string.state_lsposed_hook_not_linked)
+        ShieldAvailability.AVAILABLE, ShieldAvailability.NOT_AVAILABLE_YET -> null
     }
     val notes = listOfNotNull(
-        stringResource(R.string.shield_restart_required).takeIf { state.restartRequired && sims.rows.isEmpty() },
+        // An absent shield says why, from the descriptor line of what the feature cannot do.
+        // A shield that is absent but still has a change applied shows only that change and the off button: the
+        // limit line of the feature is about how the feature works, and it does not work on this phone.
+        context.resolve(state.honestLimit).takeIf { absent && !state.takesOffOnly() },
+        stringResource(R.string.state_lsposed_hook_not_linked_reason).takeIf { hookNotLinked },
+        // A group setting that is partly on names the parts that do not have their value.
+        state.partsNotAtValue.takeIf { it.isNotEmpty() }?.let { parts ->
+            stringResource(
+                R.string.shield_parts_not_at_value,
+                parts.joinToString(", ") { part ->
+                    val name = context.resolve(part.title) ?: part.featureId
+                    partReasonRes(part.reasonKey)?.let { resources.getString(R.string.shield_part_with_reason, name, resources.getString(it)) }
+                        ?: name
+                },
+            )
+        },
+        stringResource(R.string.shield_restart_required)
+            .takeIf { state.restartRequired && sims.rows.isEmpty() && unavailable == null },
         stringResource(R.string.shield_drift_paused).takeIf { state.paused },
         stringResource(R.string.shield_state_unreadable).takeIf { state.stateUnreadable },
         stringResource(R.string.shield_changes_unreadable).takeIf { state.lastChangesUnreadable },
@@ -175,7 +202,13 @@ fun ReadyShieldSheet(
     }
     val levelLine = levelDefaultLineOf(context, state.levelDefaults) { level -> resources.getString(level.nameRes()) }
     val values = ShieldValues(
-        now = stringResource(if (state.on) R.string.protect_value_on else R.string.protect_value_off),
+        now = stringResource(
+            when {
+                state.on && state.partsNotAtValue.isNotEmpty() -> R.string.protect_value_partial
+                state.on -> R.string.protect_value_on
+                else -> R.string.protect_value_off
+            },
+        ),
         nowNote = stringResource(R.string.shield_value_from_level).takeIf { state.choice == ShieldChoice.LEVEL_DEFAULT },
         // The stock value is the one that the journal saved before NightJar changed the setting. It is never guessed.
         stock = when (state.stockKey) {
@@ -200,12 +233,29 @@ fun ReadyShieldSheet(
         scope = scope,
         onScopeChange = { index -> onScope(if (index == 0) null else state.simNumbers.getOrNull(index - 1)) },
         notes = notes,
-        unavailableLine = stringResource(R.string.shield_not_on_phone)
-            .takeIf { state.availability == ShieldAvailability.NOT_ON_THIS_PHONE },
+        unavailableLine = unavailable,
         voiceImpact = voice,
         lastChanges = entries,
         onOpenChangeLog = onOpenChangeLog,
         relatedCheck = state.related?.let { related -> relatedCheckOf(context, related, onOpenCheck) },
+        // An absent shield with a change still applied takes off only: one button puts the saved values back.
+        turnOffLabel = stringResource(R.string.shield_set_to_off).takeIf { state.takesOffOnly() },
+        onTurnOff = { onChoose(ShieldChoice.OFF) }.takeIf { state.takesOffOnly() },
+    )
+}
+
+/**
+ * [states] with the modem restart that a newest change still waits for. A change to On has a live journal row,
+ * which already says "After modem restart". A change back to the stock value has no live row, so the sheet adds
+ * one row for every SIM, with the restart line and its Restart modem button. A sheet with rows, or with no
+ * pending restart, stays as it is.
+ */
+internal fun withPendingRestart(context: Context, states: ShieldSimStates, restartPending: Boolean): ShieldSimStates {
+    if (!restartPending || states.rows.isNotEmpty()) return states
+    val all = context.getString(R.string.protect_all_sims)
+    return ShieldSimStates(
+        rows = listOf(ShieldSimState(title = all, value = context.getString(R.string.shield_sim_after_restart), pending = true)),
+        restartLine = context.getString(R.string.shield_restart_line_many, all),
     )
 }
 
@@ -339,4 +389,14 @@ private fun ShieldHome.openLabel(): Int = when (this) {
     ShieldHome.ATTACK_RULES -> R.string.shield_open_attack_rules
     ShieldHome.WIFI_RULES -> R.string.shield_open_wifi_rules
     ShieldHome.MODEM_RULES -> R.string.shield_open_modem_rules
+}
+
+/** The short reason text of a part [reasonKey], or null when the key is unknown or absent. */
+internal fun partReasonRes(reasonKey: String?): Int? = when (reasonKey) {
+    "policy_shields_reason_availability_unknown" -> R.string.shield_part_reason_availability_unknown
+    "policy_shields_reason_install_level" -> R.string.shield_part_reason_install_level
+    "policy_shields_reason_not_ready" -> R.string.shield_part_reason_not_ready
+    "policy_shields_reason_unknown_feature" -> R.string.shield_part_reason_unknown_feature
+    "failed" -> R.string.shield_part_reason_failed
+    else -> null
 }

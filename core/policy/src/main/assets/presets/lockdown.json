@@ -87,26 +87,18 @@
         "ctl.location.lpp"
       ],
       "minInstallLevel": "L1",
-      "conditions": [
-        {
-          "kind": "proof",
-          "key": "lpp_gating.restore_proven"
-        }
-      ],
-      "conditionMatch": "all",
-      "whenUnmet": {
-        "kind": "off"
-      }
+      "conditions": []
     },
     {
       "key": "supl_xtra_control",
       "value": {
-        "kind": "off"
+        "kind": "mode",
+        "mode": "off"
       },
       "capabilities": [
-        "ctl.location.supl_legacy"
+        "ctl.gps_conf.overlay"
       ],
-      "minInstallLevel": "L1",
+      "minInstallLevel": "L2",
       "conditions": []
     },
     {
@@ -144,10 +136,6 @@
         {
           "kind": "proof",
           "key": "avoid_suspect_cell.mechanism_proven"
-        },
-        {
-          "kind": "proof",
-          "key": "oplus_pseudo_cell.mechanism_proven"
         }
       ],
       "conditionMatch": "any",
@@ -234,6 +222,75 @@
       },
       "capabilities": [
         "ctl.net_type.allowed_types"
+      ],
+      "minInstallLevel": "L1",
+      "conditions": []
+    },
+    {
+      "key": "coarse_location",
+      "value": {
+        "kind": "off"
+      },
+      "capabilities": [],
+      "minInstallLevel": "L1",
+      "conditions": [],
+      "shield": true
+    },
+    {
+      "key": "legacy_positioning_knobs",
+      "value": {
+        "kind": "off"
+      },
+      "capabilities": [
+        "ctl.location.supl_legacy",
+        "ctl.nv.write",
+        "ctl.backup.partitions"
+      ],
+      "minInstallLevel": "L1",
+      "conditions": []
+    },
+    {
+      "key": "reject_backoff",
+      "value": {
+        "kind": "off"
+      },
+      "capabilities": [
+        "ctl.nv.write",
+        "ctl.backup.partitions"
+      ],
+      "minInstallLevel": "L1",
+      "conditions": []
+    },
+    {
+      "key": "esim_change_confirm",
+      "value": {
+        "kind": "on"
+      },
+      "capabilities": [
+        "ctl.esim.confirm"
+      ],
+      "minInstallLevel": "L3",
+      "conditions": []
+    },
+    {
+      "key": "ignore_legacy_redirect",
+      "value": {
+        "kind": "on"
+      },
+      "capabilities": [
+        "oem.redirect.ignore_23g"
+      ],
+      "minInstallLevel": "L3",
+      "conditions": []
+    },
+    {
+      "key": "forwarding_revert",
+      "value": {
+        "kind": "suggest"
+      },
+      "capabilities": [
+        "ctl.ss.forwarding_set",
+        "obs.ss.forwarding_query"
       ],
       "minInstallLevel": "L1",
       "conditions": []

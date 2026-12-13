@@ -263,7 +263,7 @@ class CapabilityCatalogTest {
             "ctl.esim.confirm", "ctl.package.disable", "ctl.settings.bugreport_upload",
             "ctl.pdc.select", "ctl.qmi.write",
             "oem.fakebs.blocked_event", "oem.paging.frequent_no_dds", "oem.redirect.ignore_23g",
-            "oem.pseudocell.mode", "oem.ril.filter_arfcn", "oem.ril.lock_gsm_arfcn", "oem.ril.lock_lte_cell",
+            "oem.ril.filter_arfcn", "oem.ril.lock_gsm_arfcn", "oem.ril.lock_lte_cell",
             "oem.nv.mdt_disable", "oem.ui.fakebs_history",
             "data.qdb.matched", "data.f3_map", "data.country_profile", "data.map_tiles", "data.suci_schemes",
             "data.carrier_signers", "data.cell_history", "data.trusted_wifi",

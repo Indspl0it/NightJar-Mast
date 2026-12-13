@@ -184,6 +184,7 @@ class DiffReconciler @Inject constructor(
     private val isHookDependent: (ActionPlugin) -> Boolean = { false },
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val isOwnCondition: suspend (action: ActionPlugin, target: Target) -> Boolean = { _, _ -> false },
+    private val restartRequired: suspend () -> Set<String> = { emptySet() },
 ) : ReconcileRunner {
     private val actions: List<ActionPlugin> = usable(actions)
     private val servedFeatures: Set<String> = this.actions.mapTo(HashSet()) { it.featureId }
@@ -207,6 +208,9 @@ class DiffReconciler @Inject constructor(
      * row. It emits at each change, so nothing polls.
      */
     val heldFeatures: Flow<Map<String, RefusalCause>> = refusals.held
+
+    /** For each SIM, the capabilities that the features skipped as unavailable in its newest pass wait for. */
+    private val unavailableWaits = ConcurrentHashMap<SimSlot, Set<String>>()
     private val callHeldState = MutableStateFlow<Set<CallHold>>(emptySet())
 
     /**
@@ -264,6 +268,23 @@ class DiffReconciler @Inject constructor(
         reconcile(sim, causes)
     }
 
+    /**
+     * The capabilities that a skipped or held feature waits for: the capabilities of the actions of the features
+     * that a standing refusal holds until a capability change, and of the features that the newest pass of a SIM
+     * skipped as unavailable, with the capability that the policy named. A change of another capability cannot
+     * change the outcome of a pass, so it needs none. It only reads memory.
+     */
+    fun capabilitiesWaitedFor(): Set<String> {
+        val held = refusals.snapshot()
+            .filterValues { TriggerCause.CAPABILITY_CHANGED in it.cause.clearedBy }
+            .keys.mapTo(HashSet()) { it.first }
+        val out = HashSet<String>()
+        for (action in actions) if (action.featureId in held) action.meta.requires.mapTo(out) { it.value }
+        for (waits in unavailableWaits.values) out += waits
+        out.remove("")
+        return out
+    }
+
     /** Runs one reconcile pass for [sim] and returns what it did. It never throws, except for cancellation. */
     suspend fun reconcile(sim: SimSlot, causes: Set<TriggerCause>): RunReport {
         val passStart = userChanges.beginPass()
@@ -281,6 +302,7 @@ class DiffReconciler @Inject constructor(
         val callSkips = HashSet<String>()
         // True when this pass carried a change of the user: a mark of the user ledger is set for a feature of the SIM.
         var userChange = false
+        val waits = HashSet<String>()
         for (action in actions) {
             val id = action.meta.id
             val target = Target(action.featureId, sim)
@@ -294,7 +316,10 @@ class DiffReconciler @Inject constructor(
             val canonical = entry?.let { encode(action, it) }
             val record = journalView.newest[id]
             if (record != null && actual.known) {
-                drift(action, record, target, actual, canonical, causes, exposed)?.let { drifts += it }
+                drift(action, record, target, actual, canonical, causes, exposed)?.let { event ->
+                    drifts += event
+                    holdIfModemRestores(action, target, record, event, canonical)
+                }
             }
             val reason = decide(action, target, actual, entry, canonical, paused, causes, journalView, executed, fresh)
             if (reason != null) skipped[id] = reason
@@ -302,6 +327,8 @@ class DiffReconciler @Inject constructor(
             if (result is ExecutionResult.NotStarted && result.reason == CallContext.NO_CHANGE_DURING_CALL) callSkips += action.featureId
             if (reason == SkipReason.UNAVAILABLE && entry != null) {
                 unavailable[id] = entry.value.removePrefix(UNAVAILABLE_PREFIX)
+                waits += action.meta.requires.map { it.value }
+                waits += entry.value.removePrefix(UNAVAILABLE_PREFIX).substringBefore(':')
             } else if (reason == SkipReason.REFUSED || reason == SkipReason.PREFLIGHT) {
                 refusals.reasonOf(action.featureId, sim)?.let { unavailable[id] = it }
             }
@@ -310,6 +337,7 @@ class DiffReconciler @Inject constructor(
         // can reset it once more: its transaction is exposed to the same reset.
         if (resetPass && executed.isNotEmpty()) exposeNewWrites(sim, journalView, exposed)
         resetExposed[sim] = exposed.toSet()
+        unavailableWaits[sim] = waits
         userChanges.endPass(sim, passStart)
         setCallHeld(sim, callSkips)
         reportHolds()
@@ -388,7 +416,21 @@ class DiffReconciler @Inject constructor(
             return null
         }
         if (canonical == null) {
-            return if (entry.value.startsWith(UNAVAILABLE_PREFIX)) SkipReason.UNAVAILABLE else SkipReason.NOT_ENCODED
+            // A value that asks for no action (off, or only a suggestion to the user) and that the action has no
+            // standing value for, such as a one-shot button action, needs nothing: it is no skip and no noise.
+            if (entry.value in NO_ACTION_VALUES) {
+                refusals.forget(action.featureId, target.sim)
+                userChanges.settle(action.featureId, target.sim)
+                return null
+            }
+            if (entry.value.startsWith(UNAVAILABLE_PREFIX)) {
+                if (closeIfBack(action, target, actual, entry, view, executed)) return null
+                // The policy cannot apply the feature here: a user change of it has its outcome. A later value of
+                // the policy is no change of the user.
+                userChanges.settle(action.featureId, target.sim)
+                return SkipReason.UNAVAILABLE
+            }
+            return SkipReason.NOT_ENCODED
         }
         if (entry.value == OFF_VALUE) {
             return decideOff(action, target, actual, entry, canonical, paused, view, executed)
@@ -406,7 +448,12 @@ class DiffReconciler @Inject constructor(
         }
         if (paused && !userChange) return SkipReason.PAUSED
         // A refusal that no event has cleared is not asked again: the same cause gives the same answer.
-        refusals.blocking(action.featureId, target.sim, canonical, causes)?.let { return it.skip }
+        refusals.blocking(action.featureId, target.sim, canonical, causes)?.let { held ->
+            // The user's change was tried and refused, and the refusal is shown: it has its outcome. A tap of the
+            // user clears the refusal (cause USER), so it never reaches this line.
+            userChanges.settle(action.featureId, target.sim)
+            return held.skip
+        }
         val desired = DesiredState(target, canonical, entry.source)
         // A current value that cannot be read does not stop the change. The runtime reads the value
         // again, plans without an old value, applies, and tells the user that the old value was not
@@ -455,6 +502,9 @@ class DiffReconciler @Inject constructor(
             result is ExecutionResult.Aborted -> {
                 refusals.remember(action.featureId, target.sim, canonical, result.cause, result.reason, SkipReason.REFUSED)
                 fresh[action.meta.id] = result.cause
+                // A standing refusal is the outcome of the user's change. A cause that is not standing runs again on
+                // the next pass, still as the user's change.
+                if (result.cause.standing) userChanges.settle(action.featureId, target.sim)
             }
             result is ExecutionResult.Committed || result is ExecutionResult.CommittedOldValueNotSaved ||
                 result is ExecutionResult.NoChange -> {
@@ -550,6 +600,35 @@ class DiffReconciler @Inject constructor(
             emitDrift(report, emptySet(), recurrences = 0, held = false)
         }
         return null
+    }
+
+    /**
+     * Closes the open change of a feature that is unavailable now when the setting reads the value from before the
+     * change again, for example when the modem put its own value back at its start after an update dropped the
+     * feature for this phone. The journal revert finds the old value in place, marks the change reverted and writes
+     * nothing. The change then leaves the applied rows and Restore everything. An open change whose value is still
+     * in place stays: only the user's Off or Restore everything puts it back. True when the close ran.
+     */
+    @Suppress("LongParameterList", "ReturnCount")
+    private suspend fun closeIfBack(
+        action: ActionPlugin,
+        target: Target,
+        actual: ActualState,
+        entry: DesiredStateEntry,
+        view: JournalView,
+        executed: MutableMap<String, ExecutionResult>,
+    ): Boolean {
+        val id = action.meta.id
+        if (!view.read || id !in view.open || !actual.known) return false
+        val record = view.newest[id] ?: return false
+        if (record.state != JournalState.COMMITTED || record.revertOf != null) return false
+        val previous = record.prevValue
+        if (record.prevAbsent || previous == null || actual.value != previous) return false
+        val desired = DesiredState(target, previous, entry.source)
+        val result = guarded("journal revert") { executor.executeToStock(action, desired, sourceTrigger(entry.source)) }
+        logWrite(action, target.sim, true, actual, previous, JOURNAL_REVERT, result)
+        executed[id] = result
+        return true
     }
 
     private fun ExecutionResult.isDone(): Boolean =
@@ -668,6 +747,46 @@ class DiffReconciler @Inject constructor(
         }
         val count = ledger.recordDrift(target.featureId, target.sim, record.txnId, clock.wallMs())
         return emitDrift(report, causes, count.recurrences, count.held, record)
+    }
+
+    /**
+     * Stops a change that the modem undoes at each start. The feature takes effect only at a modem start, its
+     * committed value drifted at a reset (a modem restart, an app start or a SIM load), and the desired value is
+     * still the committed one: writing it again asks for a modem restart that puts the modem value back again,
+     * a loop. The refusal is reported and not repaired; a tap of the user on the feature tries once more.
+     */
+    private suspend fun holdIfModemRestores(
+        action: ActionPlugin,
+        target: Target,
+        record: JournalRecord,
+        event: DriftEvent,
+        canonical: String?,
+    ) {
+        if (event.notCounted != DriftExemption.RESTART) return
+        if (record.state != JournalState.COMMITTED || canonical == null || canonical != record.newValue) return
+        if (userChanges.isUserChange(action.featureId, target.sim)) return
+        val needsRestart = try {
+            action.featureId in restartRequired()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+            NjLog.w(TAG, "The restart-needed features cannot be read.", e)
+            false
+        }
+        if (!needsRestart) return
+        if (refusals.reasonOf(action.featureId, target.sim) == MODEM_RESTORES_REASON) return
+        refusals.remember(
+            action.featureId,
+            target.sim,
+            canonical,
+            RefusalCause.MODEM_RESTORES_VALUE,
+            MODEM_RESTORES_REASON,
+            SkipReason.REFUSED,
+        )
+        NjLog.i(
+            POLICY_TAG,
+            "hold ${target.featureId} sim=${target.sim.index}: the modem put its own value back at start; no new write",
+        )
     }
 
     /**
@@ -924,6 +1043,9 @@ class DiffReconciler @Inject constructor(
 
         /** Each action call waits at most 10 seconds. */
         const val CALL_TIMEOUT_MS: Long = 10_000L
+
+        /** The reason key of a change that the modem undoes at each start. */
+        const val MODEM_RESTORES_REASON: String = "modem_restores_value"
 
         /** The journal records read per page by the drift check. */
         const val JOURNAL_PAGE: Int = 200

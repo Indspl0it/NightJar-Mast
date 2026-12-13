@@ -7,6 +7,7 @@ import dagger.hilt.components.SingletonComponent
 import dev.nightjar.mast.core.api.feature.FeatureDescriptorSource
 import dev.nightjar.mast.core.api.read.JournalReadModel
 import dev.nightjar.mast.core.api.read.CheckDetailReader
+import dev.nightjar.mast.core.api.read.HealthFeed
 import dev.nightjar.mast.core.api.read.ProtectionStateReader
 import dev.nightjar.mast.core.api.read.RadioLiveFeed
 import dev.nightjar.mast.core.api.read.VerdictFeed
@@ -16,6 +17,7 @@ import dev.nightjar.mast.core.api.service.control.PolicyEngineApi
 import dev.nightjar.mast.core.api.service.control.ReconcilerApi
 import dev.nightjar.mast.core.api.service.control.RestartActions
 import dev.nightjar.mast.ui.protect.shield.ShieldDriftHolds
+import dev.nightjar.mast.ui.protect.shield.ShieldPartsNotAtValue
 import dev.nightjar.mast.ui.protect.shield.ShieldVoiceHolds
 import dev.nightjar.mast.ui.protect.shield.ShieldVoicePath
 
@@ -52,6 +54,10 @@ internal abstract class ProtectSourcesModule {
     @BindsOptionalOf
     abstract fun voiceHolds(): ShieldVoiceHolds
 
+    /** The parts of a group setting that do not have their value, so a sheet can say that it is partly on. */
+    @BindsOptionalOf
+    abstract fun partsNotAtValue(): ShieldPartsNotAtValue
+
     @BindsOptionalOf
     abstract fun applyOutcome(): ProtectApplyOutcomeSource
 
@@ -60,6 +66,10 @@ internal abstract class ProtectSourcesModule {
 
     @BindsOptionalOf
     abstract fun restartActions(): RestartActions
+
+    /** The modem restarts, so a shield sheet knows when a change that waits for a modem restart has taken effect. */
+    @BindsOptionalOf
+    abstract fun healthFeed(): HealthFeed
 
     @BindsOptionalOf
     abstract fun reconciler(): ReconcilerApi

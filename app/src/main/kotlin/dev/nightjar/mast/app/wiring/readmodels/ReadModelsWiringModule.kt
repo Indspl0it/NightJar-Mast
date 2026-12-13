@@ -31,6 +31,9 @@ import dev.nightjar.mast.core.api.store.PolicyStateStore
 import dev.nightjar.mast.core.api.store.SampleStore
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.dal.registry.capability.CapabilityRegistry
+import dev.nightjar.mast.enforcement.actions.nv_hardening.NvFeatureMap
+import dev.nightjar.mast.enforcement.actions.nv_hardening.NvFeatureMapSource
+import dev.nightjar.mast.enforcement.actions.nv_hardening.NvHardeningAction
 import dev.nightjar.mast.recorder.budget.KeepHistoryPrefs
 import dev.nightjar.mast.research.nv.EfsReader
 import dev.nightjar.mast.research.qmi.QmiClient
@@ -205,18 +208,29 @@ object ReadModelsWiringModule {
 
     private const val STATUS_TAG = "NightJarStatus"
 
+    /**
+     * The shield state. A modem setting feature that the modem setting map of the matched device profile does not
+     * name has no file to change on this phone, so its shield is not available there: the screens show "Absent on
+     * this phone" and offer no switch for it.
+     */
     @Provides
     @Singleton
     fun protectionStateReader(
         descriptors: FeatureDescriptorSource,
         registry: CapabilityRegistry,
         policies: PolicyStateStore,
+        nvFeatures: NvFeatureMapSource,
     ): ProtectionStateReader = RegistryProtectionStateReader(
         descriptors = descriptors,
         registry = registry,
         policies = policies,
         clock = wallClock,
+        unsupported = { unsupportedNvFeatures(nvFeatures.current()) },
     )
+
+    /** The modem setting features that [map] does not name. With no map, this phone supports none of them. */
+    internal fun unsupportedNvFeatures(map: NvFeatureMap?): Set<String> =
+        NvHardeningAction.FEATURES.toSet() - map?.featureIds.orEmpty()
 
     @Provides
     @Singleton

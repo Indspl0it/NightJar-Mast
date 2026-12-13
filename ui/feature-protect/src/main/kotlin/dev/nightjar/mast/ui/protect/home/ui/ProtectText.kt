@@ -82,6 +82,7 @@ fun shieldState(item: ShieldItem): ShieldState = when (item.availability) {
         ShieldState.Inactive(stringResource(R.string.protect_shield_not_available_yet))
     ShieldAvailability.NOT_ON_THIS_PHONE -> ShieldState.Inactive(stringResource(R.string.protect_shield_not_on_phone))
     ShieldAvailability.NEEDS_LSPOSED -> ShieldState.Inactive(stringResource(R.string.state_lsposed_needs))
+    ShieldAvailability.HOOK_NOT_LINKED -> ShieldState.Inactive(stringResource(R.string.state_lsposed_hook_not_linked))
 }
 
 /** The design level. */
@@ -115,6 +116,7 @@ fun ShieldHold.textRes(): Int = when (this) {
     ShieldHold.NOT_READY -> R.string.protect_hold_not_ready
     ShieldHold.PAUSED_BY_GUARD -> R.string.protect_hold_paused_by_guard
     ShieldHold.UNSUPPORTED -> R.string.protect_hold_unsupported
+    ShieldHold.MODEM_RESTORES -> R.string.protect_fail_modem_restores
 }
 
 /** The text of the group label of a shield category. */
@@ -133,6 +135,7 @@ fun ShieldValue.labelRes(): Int = when (this) {
     ShieldValue.NEEDS_LSPOSED -> R.string.state_lsposed_needs
     ShieldValue.NOT_ON_PHONE -> R.string.protect_shield_not_on_phone
     ShieldValue.NOT_AVAILABLE -> R.string.protect_value_not_visible
+    ShieldValue.HOOK_NOT_LINKED -> R.string.state_lsposed_hook_not_linked
 }
 
 /** The text of a Wi-Fi calling mode in the rules group. */

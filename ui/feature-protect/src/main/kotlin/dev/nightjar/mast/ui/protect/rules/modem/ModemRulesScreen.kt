@@ -334,6 +334,7 @@ internal fun currentValueText(value: ModemRuleValue): Int = when (value) {
     ModemRuleValue.ON -> R.string.rules_modem_current_on
     ModemRuleValue.OFF -> R.string.rules_modem_current_off
     ModemRuleValue.CUSTOM -> R.string.rules_modem_current_custom
+    ModemRuleValue.PARTIAL -> R.string.rules_modem_current_partial
     ModemRuleValue.UNKNOWN -> R.string.rules_modem_current_unknown
 }
 

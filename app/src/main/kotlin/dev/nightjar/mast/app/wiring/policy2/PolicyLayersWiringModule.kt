@@ -12,6 +12,7 @@ import dagger.multibindings.Multibinds
 import dev.nightjar.mast.app.wiring.startup.AppStartOrder
 import dev.nightjar.mast.app.wiring.startup.AppStartScope
 import dev.nightjar.mast.app.wiring.startup.AppStartTask
+import dev.nightjar.mast.core.api.feature.FeatureDescriptorSource
 import dev.nightjar.mast.core.api.trigger.Trigger
 import dev.nightjar.mast.policy.merge.PolicyClock
 import dev.nightjar.mast.policy.reconcile.schedule.ReconcileTriggerSource
@@ -92,9 +93,13 @@ abstract class PolicyLayersWiringModule {
             store: ShieldOverrideStore,
             runtime: TriggerRuntime,
             incidents: IncidentOverlays,
-        ): PolicyMergeLayer = ShieldTriggerMergeLayer(store) { nowMs ->
-            runtime.overlaysAt(nowMs) + incidents.overlaysAt(nowMs)
-        }
+            descriptors: FeatureDescriptorSource,
+        ): PolicyMergeLayer = ShieldTriggerMergeLayer(
+            store = store,
+            // A feature that is not per SIM has one override for the whole phone.
+            wholePhone = { descriptors.descriptors().filterNot { it.perSim }.mapTo(HashSet()) { it.id } },
+            overlaysAt = { nowMs -> runtime.overlaysAt(nowMs) + incidents.overlaysAt(nowMs) },
+        )
 
         @Provides
         @IntoSet

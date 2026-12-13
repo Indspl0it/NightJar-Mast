@@ -1,6 +1,8 @@
 package dev.nightjar.mast.app.wiring.policy3
 
 import dev.nightjar.mast.enforcement.watchdog.BridgeWatchdog
+import dev.nightjar.mast.core.api.service.detection.CapabilityRegistry as AppCapabilityRegistry
+import kotlinx.coroutines.flow.combine
 import dev.nightjar.mast.enforcement.watchdog.BridgeLinkState
 import dev.nightjar.mast.enforcement.journal.JournalStartupResolver
 import dev.nightjar.mast.enforcement.runtime.HookDependentAction
@@ -227,6 +229,10 @@ abstract class PolicyReconcileWiringModule {
                 dispatcher = dispatcher,
                 // A value that the action changes for its own condition (trusted Wi-Fi) is no reset by the phone.
                 isOwnCondition = { action, target -> (action as? OwnConditionAction)?.ownConditionChanged(target) == true },
+                // A change that takes effect only at a modem start and that the modem undoes there is not written again.
+                restartRequired = {
+                    descriptors.orElse(null)?.descriptors()?.filter { it.restartRequired }?.map { it.id }?.toSet().orEmpty()
+                },
             )
         }
 
@@ -297,6 +303,31 @@ abstract class PolicyReconcileWiringModule {
         @Provides
         @IntoSet
         fun busSource(bus: EventBus): ReconcileTriggerSource = SimSafeBusTriggerSource(BusTriggerSource(bus))
+
+        /**
+         * The install level or a capability changed, for example when the backend probe ends after start: a
+         * change that the policy refused while the availability was not known runs now.
+         */
+        @Provides
+        @IntoSet
+        fun capabilityChangeSource(
+            registry: Provider<AppCapabilityRegistry>,
+            reconciler: Provider<DiffReconciler>,
+        ): ReconcileTriggerSource =
+            CapabilityChangeTriggerSource(
+                state = flow {
+                    val capabilities = registry.get()
+                    // Only the install levels and the status of each capability count. A probe again with the same
+                    // result gives an equal value (its times and reason texts are left out), so it asks for no pass.
+                    emitAll(
+                        combine(capabilities.installLevels, capabilities.availability) { levels, map ->
+                            CapabilityChangeTriggerSource.contentOf(levels, map.mapValues { (_, availability) -> availability.status })
+                        },
+                    )
+                },
+                // A pass runs only for a capability that a skipped or held feature waits for.
+                waitedFor = { reconciler.get().capabilitiesWaitedFor() },
+            )
 
         @Provides
         @IntoSet
@@ -413,4 +444,5 @@ internal fun holdOf(cause: RefusalCause): ShieldHold = when (cause) {
     RefusalCause.UNSUPPORTED, RefusalCause.NOT_PERMITTED -> ShieldHold.UNSUPPORTED
     RefusalCause.NOT_READY, RefusalCause.VALUE_MOVED, RefusalCause.APPLY_FAILED, RefusalCause.CHECK_ERROR ->
         ShieldHold.NOT_READY
+    RefusalCause.MODEM_RESTORES_VALUE -> ShieldHold.MODEM_RESTORES
 }

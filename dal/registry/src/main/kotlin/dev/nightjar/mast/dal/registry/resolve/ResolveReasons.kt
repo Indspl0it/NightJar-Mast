@@ -21,7 +21,7 @@ object ResolveReasons {
 
     /**
      * The keys of the control claims that the app makes (bridge not connected, no profile entry,
-     * no action, not implemented, Android too old, restore not proven). They reach the registry as
+     * no action, not implemented, Android too old). They reach the registry as
      * claim reasons and have their text in this module, so a screen must show them as they are.
      */
     val CONTROL: List<String> = listOf(
@@ -30,7 +30,6 @@ object ResolveReasons {
         "cap_reason_no_action",
         "cap_reason_not_implemented",
         "cap_reason_android_too_old",
-        "cap_reason_restore_not_proven",
     )
 
     /**

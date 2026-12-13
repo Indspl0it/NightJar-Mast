@@ -331,19 +331,71 @@ class SuplAgpsActionTest {
     }
 
     @Test
-    fun `a missing overlay shows as partial and the next hold completes it`() = runTest {
+    fun `a failed overlay puts A-GPS back on and the next hold applies every part`() = runTest {
         val overlay = FakeOverlay(OverlayReply.Failed("write_failed"))
         val withOverlay = SuplAgpsAction(agps, store, overlay)
 
         assertThat(withOverlay.apply(plan(free, held), TxnId(1))).isInstanceOf(ApplyResult.Failed::class.java)
-        assertThat(agps.enabled).isFalse()
-        assertThat(withOverlay.observe(target).value).isEqualTo(SuplAgpsAction.PARTIAL)
+        assertThat(agps.enabled).isTrue()
+        assertThat(agps.sets).containsExactly(false, true).inOrder()
+        assertThat(store.state?.stock).isNull()
+        assertThat(withOverlay.observe(target).value).isEqualTo(free)
 
         overlay.reply = OverlayReply.Done(emptyMap())
         val change = withOverlay.plan(DesiredState(target, held, "user"), withOverlay.observe(target))
         assertThat(change).isInstanceOf(PlanOutcome.Change::class.java)
         val next = (change as PlanOutcome.Change).plan
         assertThat(withOverlay.apply(next, TxnId(2))).isEqualTo(ApplyResult.Applied(held))
+    }
+
+    @Test
+    fun `a refused overlay leaves A-GPS as it was and reports the refusal`() = runTest {
+        val overlay = FakeOverlay(OverlayReply.Refused("not_text"))
+        val withOverlay = SuplAgpsAction(agps, store, overlay)
+
+        val result = withOverlay.apply(plan(free, held), TxnId(1))
+
+        assertThat(result).isInstanceOf(ApplyResult.Refused::class.java)
+        assertThat(agps.enabled).isTrue()
+        assertThat(store.state?.stock).isNull()
+        assertThat(store.state?.mode).isNull()
+        assertThat(withOverlay.observe(target).value).isEqualTo(free)
+    }
+
+    @Test
+    fun `a failed lock after a set overlay puts A-GPS back on and off still clears the overlay`() = runTest {
+        val overlay = FakeOverlay()
+        lock.result = ControlResult.Failed("test")
+        val both = SuplAgpsAction(agps, store, overlay, niLock = lock)
+
+        assertThat(both.apply(plan(free, held), TxnId(1))).isInstanceOf(ApplyResult.Failed::class.java)
+        assertThat(agps.enabled).isTrue()
+        assertThat(store.state?.xtraOverlay).isTrue()
+        assertThat(both.observe(target).value).isEqualTo(SuplAgpsAction.PARTIAL)
+
+        overlay.reply = OverlayReply.Done(emptyMap())
+        assertThat(both.apply(plan(SuplAgpsAction.PARTIAL, free), TxnId(2))).isEqualTo(ApplyResult.Applied(free))
+        assertThat(overlay.calls.last()).isEqualTo("clear:gps_conf")
+        assertThat(agps.enabled).isTrue()
+    }
+
+    @Test
+    fun `A-GPS that cannot be put back keeps the stock value so off turns it on`() = runTest {
+        val overlay = FakeOverlay(OverlayReply.Refused("not_text"))
+        val withOverlay = SuplAgpsAction(agps, store, overlay)
+        val flaky = object : AgpsSettingPort {
+            override suspend fun isEnabled(): Boolean = agps.isEnabled()
+            override suspend fun set(enabled: Boolean): ControlResult =
+                if (enabled) ControlResult.Failed("test") else agps.set(enabled)
+        }
+        val stuck = SuplAgpsAction(flaky, store, overlay)
+
+        assertThat(stuck.apply(plan(free, held), TxnId(1))).isInstanceOf(ApplyResult.Refused::class.java)
+        assertThat(agps.enabled).isFalse()
+        assertThat(store.state?.stock).isTrue()
+
+        assertThat(withOverlay.apply(plan(SuplAgpsAction.PARTIAL, free), TxnId(2))).isEqualTo(ApplyResult.Applied(free))
+        assertThat(agps.enabled).isTrue()
     }
 
     @Test

@@ -13,7 +13,9 @@ import dev.nightjar.mast.policy.model.PresetSet
  * The merge of the desired state of one SIM. For each feature, the first layer that decides wins,
  * in this order:
  * 1. Safety: a feature with a safety hold, a missing install level, or a needed capability that does
- *    not work is unavailable, with the reason.
+ *    not work is unavailable, with the reason. A user override to Off still gives Off: off asks for no
+ *    new change, and it puts back a change that NightJar made before the feature became unavailable
+ *    (for example after an update that dropped the feature for this phone).
  * 2. Active manual lockdown: the Lockdown preset value.
  * 3. User shield override.
  * 4. Trigger overlay: of the active overlays, the one that started last (by ID at the same time).
@@ -57,7 +59,12 @@ object PolicyMerge {
         overlays: List<Overlay>,
     ): ResolvedFeature {
         val key = entry.key
-        safetyReason(entry, inputs)?.let { return ResolvedFeature(key, Resolution.Unavailable(it), MergeLayer.SAFETY) }
+        safetyReason(entry, inputs)?.let { reason ->
+            if (inputs.overrides[key] == FeatureValue.Off && !inputs.lockdownActive) {
+                return ResolvedFeature(key, Resolution.Value(FeatureValue.Off), MergeLayer.OVERRIDE)
+            }
+            return ResolvedFeature(key, Resolution.Unavailable(reason), MergeLayer.SAFETY)
+        }
         if (inputs.lockdownActive) {
             return ResolvedFeature(key, Resolution.Value(presetValue(entry, inputs)), MergeLayer.LOCKDOWN)
         }

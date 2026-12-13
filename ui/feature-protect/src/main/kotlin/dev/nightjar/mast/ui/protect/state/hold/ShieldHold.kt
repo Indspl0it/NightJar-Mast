@@ -29,6 +29,12 @@ enum class ShieldHold {
 
     /** This phone has no path for the change. */
     UNSUPPORTED,
+
+    /**
+     * The change takes effect at a modem start, and the modem put its own value back at its start. NightJar
+     * does not write it again; a tap on the shield tries once more.
+     */
+    MODEM_RESTORES,
 }
 
 /**

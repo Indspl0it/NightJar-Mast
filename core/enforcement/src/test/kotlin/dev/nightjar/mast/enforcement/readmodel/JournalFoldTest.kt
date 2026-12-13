@@ -172,6 +172,58 @@ class JournalFoldTest {
     }
 
     @Test
+    fun `a change that the phone lost and that did not apply again is failed, never applied`() {
+        // The 2G block was applied, the modem restart put another mask back, and the new write did not hold.
+        val applied = journalRecord(1, prev = "0000000000000400", next = "000000000000844b")
+        val retried = journalRecord(
+            2,
+            state = JournalState.ABORTED,
+            prev = "0000000000000400",
+            next = "000000000000844b",
+            abortReason = "apply_uncertain: the value did not change.",
+        )
+
+        val row = JournalFold.liveRows(listOf(applied, retried), none).single()
+
+        // Before the fix the abort was skipped and the row said applied while the phone had the old mask.
+        assertThat(row.state).isEqualTo(AppliedState.FAILED)
+        assertThat(row.txnId).isEqualTo(TxnId(2))
+        assertThat(row.failureReason).isEqualTo("apply_uncertain")
+    }
+
+    @Test
+    fun `a write that the phone did not take yet is no failure of the applied change`() {
+        val applied = journalRecord(1, prev = "0000000000000400", next = "000000000000844b")
+        val notTaken = journalRecord(
+            2,
+            state = JournalState.ABORTED,
+            prev = "0000000000000400",
+            next = "000000000000844b",
+            abortReason = "apply_refused (not_available: phone_not_ready: the phone has not loaded the SIM settings)",
+        )
+
+        // The write waits for the event that says the phone is ready; it wrote nothing.
+        assertThat(JournalFold.liveRows(listOf(applied, notTaken), none).single().state).isEqualTo(AppliedState.APPLIED)
+    }
+
+    @Test
+    fun `a change that the modem puts back at its start is failed, not a wait for a restart`() {
+        val applied = journalRecord(1, feature = "lpp_gating")
+        val context = JournalContext(
+            modemStartedMs = 0L,
+            restartRequired = setOf("lpp_gating"),
+            modemRestored = setOf("lpp_gating"),
+        )
+
+        val row = JournalFold.liveRows(listOf(applied), context).single()
+
+        // Before the fix the row asked for a modem restart, and each restart gave a new write and a new ask.
+        assertThat(row.state).isEqualTo(AppliedState.FAILED)
+        assertThat(row.heldReason).isNull()
+        assertThat(row.failureReason).isEqualTo(JournalFold.MODEM_RESTORES_VALUE)
+    }
+
+    @Test
     fun `an aborted change alone is not a live change`() {
         assertThat(JournalFold.liveRows(listOf(journalRecord(1, state = JournalState.ABORTED)), none)).isEmpty()
     }

@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import nightjar.contract.v1.PipelineHealth
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.time.Duration
@@ -30,7 +31,8 @@ import kotlin.time.Duration.Companion.seconds
  *
  * - Activation: at start, each extension gets `matches` with the view of the matched profile. An
  *   extension for another OEM stays inactive. Without a matched profile no extension activates.
- * - Probes: at start, at each change of the hook state and at each [resume] event (the app comes
+ * - Probes: at start, at each change of the hook state or of the state of one hook (a hooked
+ *   process linked or a hook became unresolved), and at each [resume] event (the app comes
  *   to the foreground, the phone unlocks, the bridge session comes up). No timer probes. The probe gets
  *   the profile view and install level 3 while the LSPosed hook is active or degraded, else level 1.
  *   A probe that fails or takes too long marks the capabilities of that extension as failed or not
@@ -54,6 +56,13 @@ class OemExtensionRunner(
     private val log: (String, Throwable?) -> Unit = { _, _ -> },
     private val resume: ResumeSignal,
     private val probeTimeout: Duration = DEFAULT_PROBE_TIMEOUT,
+    /**
+     * The health of each hook by hook id. A hooked process that links after the phone process (the
+     * OEM radio service, for example) adds its hooks here while the hook state stays the same, and
+     * the capabilities that its hooks serve change with it. So a change of a hook's state or detail
+     * probes again.
+     */
+    private val hookStatuses: Flow<Map<String, PipelineHealth>> = NO_STATUSES,
 ) {
     init {
         require(probeTimeout.isPositive()) { "The probe timeout must be positive: $probeTimeout" }
@@ -81,7 +90,11 @@ class OemExtensionRunner(
         }
         for (extension in extensions) scope.launch { pump(extension) }
         scope.launch {
-            combine(hookState.map { levelFor(it) }.distinctUntilChanged(), resume.generation) { level, _ -> level }
+            combine(
+                hookState.map { levelFor(it) }.distinctUntilChanged(),
+                hookStatuses.map { fitOf(it) }.distinctUntilChanged(),
+                resume.generation,
+            ) { level, _, _ -> level }
                 .collectLatest { level -> probeAll(view, level) }
         }
         return true
@@ -152,5 +165,15 @@ class OemExtensionRunner(
 
         /** The hook state flow when the app has no hook channel: absent. */
         val NO_HOOK: Flow<HookState> = flowOf(HookState.ABSENT)
+
+        /** The hook statuses when the app has no hook channel: none. */
+        val NO_STATUSES: Flow<Map<String, PipelineHealth>> = flowOf(emptyMap())
+
+        /**
+         * The part of the hook statuses that a probe reads: the state and the detail of each hook.
+         * A change of another field (a time stamp) does not probe again.
+         */
+        internal fun fitOf(statuses: Map<String, PipelineHealth>): Map<String, Pair<PipelineHealth.State, String>> =
+            statuses.mapValues { (_, health) -> health.state to health.detail_code }
     }
 }

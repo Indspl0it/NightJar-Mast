@@ -5,7 +5,6 @@ import dev.nightjar.mast.core.api.action.ActualState
 import dev.nightjar.mast.core.api.action.ApplyResult
 import dev.nightjar.mast.core.api.action.DesiredState
 import dev.nightjar.mast.core.api.action.Plan
-import dev.nightjar.mast.enforcement.snapshot.UnsavedPriors
 import dev.nightjar.mast.core.api.action.PlanOutcome
 import dev.nightjar.mast.core.api.action.PreflightResult
 import dev.nightjar.mast.core.api.action.Target
@@ -13,12 +12,14 @@ import dev.nightjar.mast.core.api.action.VerifyResult
 import dev.nightjar.mast.core.api.event.EventBus
 import dev.nightjar.mast.core.api.model.entity.JournalRecord
 import dev.nightjar.mast.core.api.model.policy.JournalState
-import dev.nightjar.mast.core.api.service.control.blocksChanges
 import dev.nightjar.mast.core.api.service.control.CallContext
+import dev.nightjar.mast.core.api.service.control.blocksChanges
 import dev.nightjar.mast.core.api.service.platform.Clock
 import dev.nightjar.mast.core.api.store.JournalStore
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.dal.api.plugin.TxnId
+import dev.nightjar.mast.enforcement.mechanisms.PhoneReadiness
+import dev.nightjar.mast.enforcement.snapshot.UnsavedPriors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.BufferOverflow
@@ -60,6 +61,17 @@ data class EnforcementRequest(
 interface DesiredValueResolver {
     /** The desired state in the canonical form of the mechanism, or null when it is not known now. */
     suspend fun resolve(desired: DesiredState): DesiredState?
+}
+
+/**
+ * An action whose value can be partly on: a group setting such as coarse location mode, which is on with a part
+ * that does not have its value. Only such an action reads as partly on on the screens; any other value that is
+ * neither on nor off is custom.
+ *
+ * @property partialValue The value of the action while it is partly on.
+ */
+interface PartialStateAction {
+    val partialValue: String
 }
 
 /**
@@ -302,13 +314,22 @@ class EnforcementRuntime internal constructor(
         }
         return when (applied) {
             is ApplyResult.Applied -> verify(txn)
-            // The reason goes into the outcome text, so the log says why nothing changed.
+            // The reason goes into the outcome text, so the log says why nothing changed. An apply that a down
+            // bridge link stopped is not ready, never a failed or refused change: it runs again on the next pass.
             is ApplyResult.Refused -> settle(
                 txn,
                 "apply_refused (${applied.reason.name.lowercase()}: ${applied.detail})",
-                RefusalCause.of(applied.reason, txn.action is HookDependentAction),
+                when {
+                    systemDown() || PhoneReadiness.isRefusal(applied.reason, applied.detail) -> RefusalCause.NOT_READY
+                    else -> RefusalCause.of(applied.reason, txn.action is HookDependentAction)
+                },
+                refused = true,
             )
-            is ApplyResult.Failed -> settle(txn, "apply_failed (${applied.error})")
+            is ApplyResult.Failed -> settle(
+                txn,
+                "apply_failed (${applied.error})",
+                if (systemDown()) RefusalCause.NOT_READY else RefusalCause.APPLY_FAILED,
+            )
             ApplyResult.Unsupported -> settle(txn, "apply_unsupported")
             is ApplyResult.Uncertain -> settle(txn, "apply_uncertain")
         }
@@ -350,17 +371,25 @@ class EnforcementRuntime internal constructor(
      * @param applied true when the apply call reported that it ran. With no old value saved, the
      *   runtime cannot tell "nothing changed" from "changed to something else", so a known value
      *   that is not the new value after a call that ran is a failed change, not an abort.
+     * @param refused true when the action refused the apply: it says that it changed nothing. With the
+     *   cause "not ready" (the bridge link is down) and a value that cannot be read, the change is
+     *   aborted, so no record stays open and no failure is reported for a write that never went out.
      */
     private suspend fun settle(
         txn: Txn,
         reason: String,
         cause: RefusalCause = RefusalCause.APPLY_FAILED,
         applied: Boolean = false,
+        refused: Boolean = false,
     ): TransactionOutcome {
         val actual = read("observe", txn) { txn.action.observe(txn.plan.target) }
         return when {
             actual == null || actual.target != txn.plan.target || !actual.known ->
-                TransactionOutcome.Unresolved(txn.id, "$reason: the value cannot be read.")
+                if (refused && cause == RefusalCause.NOT_READY) {
+                    abort(txn, "$reason: the bridge link is down.", cause)
+                } else {
+                    TransactionOutcome.Unresolved(txn.id, "$reason: the value cannot be read.")
+                }
             isNewValue(txn, actual) -> commit(txn, actual.value)
             applied && txn.plan.previousUnknown -> fail(txn, actual, reason)
             txn.plan.expects(actual) -> abort(txn, "$reason: the value did not change.", cause)
@@ -471,7 +500,13 @@ class EnforcementRuntime internal constructor(
 
     /** The cause of a refusal by the preflight of the action itself. */
     private fun causeOf(result: PreflightResult?, action: ActionPlugin): RefusalCause = when (result) {
-        is PreflightResult.Refused -> RefusalCause.of(result.reason, action is HookDependentAction)
+        // A phone that is not ready passes: the next pass tries again, it is no missing capability.
+        is PreflightResult.Refused ->
+            if (PhoneReadiness.isRefusal(result.reason, result.detail)) {
+                RefusalCause.NOT_READY
+            } else {
+                RefusalCause.of(result.reason, action is HookDependentAction)
+            }
         PreflightResult.Unsupported -> RefusalCause.UNSUPPORTED
         PreflightResult.Ready, null -> RefusalCause.CHECK_ERROR
     }
@@ -591,6 +626,16 @@ class EnforcementRuntime internal constructor(
     } catch (e: Exception) {
         warn("journal $step", txn, e)
         null
+    }
+
+    /** True when a bound check says that a part that every change needs is down now (the bridge link). */
+    private fun systemDown(): Boolean = boundChecks.any { check ->
+        try {
+            check.systemDown
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+            log.warn("check ${check.name}: the link state cannot be read.", e)
+            false
+        }
     }
 
     private fun warn(step: String, txn: Txn?, error: Throwable?) {

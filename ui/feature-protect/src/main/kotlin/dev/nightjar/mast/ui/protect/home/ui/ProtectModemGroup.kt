@@ -141,10 +141,12 @@ internal fun modemValueRes(item: ModemRuleItem): Int = when (item.availability) 
     ShieldAvailability.NEEDS_LSPOSED -> R.string.state_lsposed_needs
     ShieldAvailability.NOT_ON_THIS_PHONE -> R.string.protect_shield_not_on_phone
     ShieldAvailability.NOT_AVAILABLE_YET -> R.string.protect_value_not_visible
+    ShieldAvailability.HOOK_NOT_LINKED -> R.string.state_lsposed_hook_not_linked
     ShieldAvailability.AVAILABLE -> when (item.current) {
         ModemRuleValue.ON -> R.string.protect_value_on
         ModemRuleValue.OFF -> R.string.protect_value_off
         ModemRuleValue.CUSTOM -> R.string.protect_value_custom
+        ModemRuleValue.PARTIAL -> R.string.protect_value_partial
         ModemRuleValue.UNKNOWN -> R.string.protect_value_not_visible
     }
 }

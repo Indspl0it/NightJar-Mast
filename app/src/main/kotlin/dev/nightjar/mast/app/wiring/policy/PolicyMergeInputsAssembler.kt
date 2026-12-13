@@ -52,13 +52,12 @@ class PolicyMergeInputsAssembler(
 
     companion object {
         /**
-         * The install levels that one detected level stands for. Root with the bridge (L1) is the
-         * base of the others; L2 and L3 are counted only when detected, never one from the other.
+         * The install levels that one detected level stands for: the detected level and every level under it.
+         * The detection gives L2 only with the boot module active and L3 only with the boot module active and
+         * the phone-process hook loaded, so L3 always holds L2. The capability registry and the shield service
+         * count the same way, so the merge and a shield setting never disagree on a feature's install level.
          */
-        fun levelsOf(detected: InstallLevel?): Set<InstallLevel> = when (detected) {
-            null -> emptySet()
-            InstallLevel.L1 -> setOf(InstallLevel.L1)
-            else -> setOf(InstallLevel.L1, detected)
-        }
+        fun levelsOf(detected: InstallLevel?): Set<InstallLevel> =
+            if (detected == null) emptySet() else InstallLevel.entries.filterTo(LinkedHashSet()) { it <= detected }
     }
 }

@@ -43,6 +43,9 @@ class BridgeLinkCheck internal constructor(
 
     override val name: String = NAME
 
+    /** True while the watchdog says that the bridge is lost or not connected yet. */
+    override val systemDown: Boolean get() = state() !is BridgeLinkState.Connected
+
     override suspend fun check(context: PreflightContext): PreflightResult {
         val current = state()
         if (current is BridgeLinkState.Connected) return PreflightResult.Ready

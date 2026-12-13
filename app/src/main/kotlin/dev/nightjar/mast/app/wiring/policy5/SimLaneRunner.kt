@@ -32,6 +32,10 @@ class SimLaneRunner(
 ) : ReconcileRunner, LockdownRunner {
     private val locks = HashMap<SimSlot, Mutex>()
 
+    // Guarded by locks: the SIMs whose "not planned" line is logged since their last pass. A burst of requests
+    // while a SIM is not settled gives one line, not one line per request.
+    private val notPlannedLogged = HashSet<SimSlot>()
+
     /** A scheduler pass. A SIM that may not plan now is skipped; its next trigger starts a pass. */
     override suspend fun run(sim: SimSlot, causes: Set<TriggerCause>) {
         runGated(sim, causes)
@@ -47,16 +51,24 @@ class SimLaneRunner(
     private suspend fun runGated(sim: SimSlot, causes: Set<TriggerCause>): RunReport? {
         if (causes.isEmpty()) return null
         if (!allowed(sim)) {
-            logLine("slot=${slotText(sim)} causes=${causesText(causes)} not planned: SIM not settled")
+            notPlanned(sim, causes)
             return null
         }
         return lockOf(sim).withLock {
             if (!allowed(sim)) {
-                logLine("slot=${slotText(sim)} causes=${causesText(causes)} not planned: SIM not settled")
+                notPlanned(sim, causes)
                 null
             } else {
+                synchronized(locks) { notPlannedLogged.remove(sim) }
                 reconcile(sim, causes).also { logLine(summary(it, causes)) }
             }
+        }
+    }
+
+    /** Logs the first request that a SIM which is not settled gets; later ones until its next pass log nothing. */
+    private fun notPlanned(sim: SimSlot, causes: Set<TriggerCause>) {
+        if (synchronized(locks) { notPlannedLogged.add(sim) }) {
+            logLine("slot=${slotText(sim)} causes=${causesText(causes)} not planned: SIM not settled")
         }
     }
 

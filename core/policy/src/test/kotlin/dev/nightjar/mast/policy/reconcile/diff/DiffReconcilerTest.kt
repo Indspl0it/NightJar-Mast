@@ -160,11 +160,12 @@ class DiffReconcilerTest {
     }
 
     private fun setup(
-        actions: List<FakeActionPlugin>,
+        actions: List<ActionPlugin>,
         driftStore: DriftStateStore = MemoryDriftStore(),
         paused: suspend () -> Boolean = { false },
         userChanges: UserChangeLedger = UserChangeLedger(),
         dispatcher: CoroutineDispatcher = Dispatchers.Unconfined,
+        restartRequired: Set<String> = emptySet(),
     ): Setup {
         val journal = CountingJournal()
         val runtime = FakeRuntime(journal.inner)
@@ -176,6 +177,7 @@ class DiffReconcilerTest {
             actions.toSet(), policy, journal, encoder, runtime, ledger, health, bus, clock, paused,
             userChanges = userChanges,
             dispatcher = dispatcher,
+            restartRequired = { restartRequired },
         )
         return Setup(reconciler, runtime, journal, policy, health, bus, ledger)
     }
@@ -918,6 +920,19 @@ class DiffReconcilerTest {
     }
 
     @Test
+    fun `a suggestion that the action does not encode is no skip and plans nothing`() = runTest {
+        // A one-shot button action (for example the call forwarding revert) encodes only "on"; its level
+        // value "suggest" asks for no change, so the pass must not list it as not encoded at every run.
+        val button = action("forwarding_revert")
+        button.setValue(Target("forwarding_revert", sim0), "01")
+        val s = setup(listOf(button))
+        s.want("forwarding_revert", "suggest")
+        val report = s.reconciler.reconcile(sim0, causes)
+        assertThat(report.skipped).doesNotContainKey(button.meta.id)
+        assertThat(report.executed).isEmpty()
+    }
+
+    @Test
     fun `an unavailable feature is skipped as unavailable with its reason`() = runTest {
         val block = action("block_2g")
         block.setValue(Target("block_2g", sim0), "00")
@@ -1053,6 +1068,96 @@ class DiffReconcilerTest {
 
         s.reconciler.reconcile(sim0, setOf(TriggerCause.USER))
         assertThat(s.runtime.calls).hasSize(2)
+    }
+
+    @Test
+    fun `a phone that is not ready is tried again on the phone ready pass`() = runTest {
+        val hints = action("block_2g")
+        hints.setValue(Target("block_2g", sim0), "00")
+        val s = setup(listOf(hints))
+        s.want("block_2g", "on")
+
+        // The phone process restarts: the runtime refuses before any journal entry, cause "not ready".
+        s.runtime.result = ExecutionResult.Aborted("action_preflight: not_available: phone_not_ready: test", RefusalCause.NOT_READY)
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.SIM_CHANGED))
+        assertThat(s.runtime.calls).hasSize(1)
+
+        // The phone is ready again: its event runs the change. A "capability missing" cause would wait
+        // for another event, so this pass proves that the cause is not standing.
+        s.runtime.result = null
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.PHONE_READY))
+        assertThat(s.runtime.calls).hasSize(2)
+        assertThat(RefusalCause.NOT_READY.standing).isFalse()
+    }
+
+    @Test
+    fun `a user change that is unavailable or held by a standing refusal settles its mark`() = runTest {
+        val lpp = action("lpp_gating")
+        val supl = action("supl_xtra_control")
+        lpp.setValue(Target("lpp_gating", sim0), "00")
+        supl.setValue(Target("supl_xtra_control", sim0), "00")
+        val userChanges = UserChangeLedger()
+        val s = setup(listOf(lpp, supl), userChanges = userChanges)
+        s.want("lpp_gating", "unavailable:ctl.location.lpp:unavailable")
+        s.want("supl_xtra_control", "on")
+        userChanges.markFeature("lpp_gating", sim0)
+        userChanges.markFeature("supl_xtra_control", sim0)
+        s.runtime.result = ExecutionResult.Aborted("write failed", RefusalCause.APPLY_FAILED)
+
+        val first = s.reconciler.reconcile(sim0, setOf(TriggerCause.DESIRED_STATE_CHANGED))
+        assertThat(first.userChange).isTrue()
+
+        // Before the fix every later pass said user_change=yes although no user acted.
+        val later = s.reconciler.reconcile(sim0, setOf(TriggerCause.CAPABILITY_CHANGED))
+        assertThat(later.userChange).isFalse()
+        assertThat(userChanges.isUserChange("lpp_gating", sim0)).isFalse()
+        assertThat(userChanges.isUserChange("supl_xtra_control", sim0)).isFalse()
+    }
+
+    @Test
+    fun `a refusal that is not standing keeps the user mark for the next pass`() = runTest {
+        val block = action("block_2g")
+        block.setValue(Target("block_2g", sim0), "00")
+        val userChanges = UserChangeLedger()
+        val s = setup(listOf(block), userChanges = userChanges)
+        s.want("block_2g", "on")
+        userChanges.markFeature("block_2g", sim0)
+        s.runtime.result = ExecutionResult.Aborted("bridge_link: not_available", RefusalCause.NOT_READY)
+
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.USER))
+
+        assertThat(userChanges.isUserChange("block_2g", sim0)).isTrue()
+    }
+
+    @Test
+    fun `the waited capabilities are those of unavailable and capability-held features only`() = runTest {
+        val lpp = action("lpp_gating")
+        val inner = action("avoid_suspect_cell")
+        val avoid = object : ActionPlugin by inner {
+            override val meta = inner.meta.copy(requires = setOf(dev.nightjar.mast.dal.api.capability.CapabilityId("ctl.cell.avoid")))
+        }
+        lpp.setValue(Target("lpp_gating", sim0), "00")
+        inner.setValue(Target("avoid_suspect_cell", sim0), "00")
+        val s = setup(listOf(lpp, avoid))
+        s.want("lpp_gating", "unavailable:ctl.location.lpp:unavailable")
+        s.want("avoid_suspect_cell", "on")
+        s.runtime.result = ExecutionResult.Aborted("the text can change", RefusalCause.CAPABILITY_MISSING)
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.USER))
+        assertThat(s.reconciler.capabilitiesWaitedFor()).containsExactly("ctl.location.lpp", "ctl.cell.avoid")
+    }
+
+    @Test
+    fun `a failed write waits for the user and never for a capability`() = runTest {
+        val inner = action("supl_xtra_control")
+        val supl = object : ActionPlugin by inner {
+            override val meta = inner.meta.copy(requires = setOf(dev.nightjar.mast.dal.api.capability.CapabilityId("ctl.gps_conf.overlay")))
+        }
+        inner.setValue(Target("supl_xtra_control", sim0), "00")
+        val s = setup(listOf(supl))
+        s.want("supl_xtra_control", "on")
+        s.runtime.result = ExecutionResult.Aborted("write failed", RefusalCause.APPLY_FAILED)
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.USER))
+        assertThat(s.reconciler.capabilitiesWaitedFor()).isEmpty()
     }
 
     @Test
@@ -1224,6 +1329,100 @@ class DiffReconcilerTest {
         } finally {
             NjLog.sink = saved
         }
+    }
+
+    @Test
+    fun `a restart-needed setting that the modem puts back at its start is not written again until the user asks`() =
+        runTest {
+            val lpp = action("lpp_gating")
+            val target = Target("lpp_gating", sim0)
+            lpp.setValue(target, "02")
+            val s = setup(listOf(lpp), restartRequired = setOf("lpp_gating"))
+            s.want("lpp_gating", "on")
+            s.reconciler.reconcile(sim0, setOf(TriggerCause.DESIRED_STATE_CHANGED))
+            assertThat(lpp.valueOf(target).value).isEqualTo("01")
+            val writes = s.records().size
+
+            // The modem start writes its own value into the file.
+            lpp.setValue(target, "02")
+            val restart = s.reconciler.reconcile(sim0, setOf(TriggerCause.MODEM_RESTART))
+
+            // Before the fix the pass wrote the value again, and the new write asked for one more modem restart.
+            assertThat(restart.drifts.single().notCounted).isEqualTo(DriftExemption.RESTART)
+            assertThat(restart.executed).doesNotContainKey(lpp.meta.id)
+            assertThat(restart.skipped).containsEntry(lpp.meta.id, SkipReason.REFUSED)
+            assertThat(s.records()).hasSize(writes)
+            assertThat(lpp.valueOf(target).value).isEqualTo("02")
+            // Later events do not write it either: the failure is reported, not repaired.
+            val later = s.reconciler.reconcile(sim0, setOf(TriggerCause.PHONE_READY))
+            assertThat(later.executed).doesNotContainKey(lpp.meta.id)
+
+            // A tap of the user tries once more.
+            val user = s.reconciler.reconcile(sim0, setOf(TriggerCause.USER))
+            assertThat(user.executed).containsKey(lpp.meta.id)
+            assertThat(lpp.valueOf(target).value).isEqualTo("01")
+        }
+
+    @Test
+    fun `a setting that takes effect at once is still put back after a modem restart`() = runTest {
+        val block = action("block_2g")
+        val target = Target("block_2g", sim0)
+        block.setValue(target, "00")
+        val s = setup(listOf(block), restartRequired = setOf("lpp_gating"))
+        s.want("block_2g", "on")
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.DESIRED_STATE_CHANGED))
+
+        block.setValue(target, "00")
+        val restart = s.reconciler.reconcile(sim0, setOf(TriggerCause.MODEM_RESTART))
+
+        assertThat(restart.executed).containsKey(block.meta.id)
+        assertThat(block.valueOf(target).value).isEqualTo("01")
+    }
+
+    @Test
+    fun `an applied change of a feature that is unavailable now is closed with no write once it reads its old value`() =
+        runTest {
+            val lpp = action("lpp_gating")
+            val target = Target("lpp_gating", sim0)
+            lpp.setValue(target, "00")
+            val s = setup(listOf(lpp))
+            s.want("lpp_gating", "on")
+            s.reconciler.reconcile(sim0, setOf(TriggerCause.DESIRED_STATE_CHANGED))
+            val writes = s.runtime.calls.size
+            // An update drops the feature for this phone; the change stays applied.
+            s.want("lpp_gating", "unavailable:ctl.location.lpp:unavailable")
+
+            val still = s.reconciler.reconcile(sim0, setOf(TriggerCause.BOOT))
+            assertThat(still.skipped).containsEntry(lpp.meta.id, SkipReason.UNAVAILABLE)
+            assertThat(s.runtime.reverts).isEmpty()
+
+            // The modem start puts the old value back. Before the fix the change stayed open and listed as applied.
+            lpp.setValue(target, "00")
+            val back = s.reconciler.reconcile(sim0, setOf(TriggerCause.MODEM_RESTART))
+
+            assertThat(s.runtime.reverts.map { it.first }).containsExactly(lpp.meta.id)
+            assertThat(back.executed).containsKey(lpp.meta.id)
+            assertThat(s.runtime.calls).hasSize(writes)
+            assertThat(s.records().filter { it.state == JournalState.COMMITTED && it.revertOf == null }).isEmpty()
+            assertThat(lpp.valueOf(target).value).isEqualTo("00")
+        }
+
+    @Test
+    fun `the user's off of a feature that is unavailable now puts its applied change back`() = runTest {
+        val lpp = action("lpp_gating")
+        val target = Target("lpp_gating", sim0)
+        lpp.setValue(target, "00")
+        val s = setup(listOf(lpp))
+        s.want("lpp_gating", "on")
+        s.reconciler.reconcile(sim0, setOf(TriggerCause.DESIRED_STATE_CHANGED))
+
+        // The merge gives the user's Off even while the feature is unavailable.
+        s.want("lpp_gating", "off")
+        val report = s.reconciler.reconcile(sim0, setOf(TriggerCause.USER))
+
+        assertThat(s.runtime.reverts.map { it.first }).containsExactly(lpp.meta.id)
+        assertThat(report.executed[lpp.meta.id]).isEqualTo(ExecutionResult.Committed)
+        assertThat(lpp.valueOf(target).value).isEqualTo("00")
     }
 
     @Test

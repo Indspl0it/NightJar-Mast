@@ -42,6 +42,13 @@ enum class RefusalCause(val standing: Boolean) {
      * again, and the resolver and the link send their own event when they are ready.
      */
     NOT_READY(false),
+
+    /**
+     * The change takes effect only at a modem start, and the modem put its own value back at its start. The
+     * runtime never gives this cause: the reconciler sets it after a modem restart. It stays until the user
+     * changes the feature or the phone is updated.
+     */
+    MODEM_RESTORES_VALUE(true),
     ;
 
     companion object {

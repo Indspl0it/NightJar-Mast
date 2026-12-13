@@ -17,6 +17,7 @@ import dev.nightjar.mast.dal.api.plugin.CORE_API_LEVEL
 import dev.nightjar.mast.dal.api.plugin.PluginMeta
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.dal.api.plugin.TxnId
+import dev.nightjar.mast.enforcement.runtime.PartialStateAction
 import dev.nightjar.mast.policy.reconcile.diff.DesiredEncoder
 import dev.nightjar.mast.ui.protect.rules.modem.ModemRuleValue
 import kotlinx.coroutines.delay
@@ -81,6 +82,126 @@ class ActionModemRuleValuesTest {
         assertThat(values.current("b", perSim = false)).isEqualTo(ModemRuleValue.UNKNOWN)
         assertThat(values.current("c", perSim = false)).isEqualTo(ModemRuleValue.UNKNOWN)
         assertThat(values.current("none", perSim = false)).isEqualTo(ModemRuleValue.UNKNOWN)
+    }
+
+    /** An action that holds its value per SIM slot, as the reconciler writes it: [on] slots read "01", others "00". */
+    private class SlotAction(override val featureId: String, private val on: Set<SimSlot>) : ActionPlugin {
+        override val meta = PluginMeta(featureId, 1, CORE_API_LEVEL..CORE_API_LEVEL, emptySet(), emptySet())
+        override val signallingCost = false
+        val targets = mutableListOf<Target>()
+
+        override suspend fun changeKind(desired: DesiredState): ChangeKind = ChangeKind("test")
+
+        override suspend fun observe(target: Target): ActualState {
+            targets += target
+            return ActualState(target, if (target.sim in on) "01" else "00", absent = false)
+        }
+
+        override suspend fun plan(desired: DesiredState, actual: ActualState): PlanOutcome =
+            PlanOutcome.of(desired, actual, "test")
+
+        override suspend fun preflight(plan: Plan): PreflightResult = error("never called")
+
+        override suspend fun apply(plan: Plan, txn: TxnId): ApplyResult = error("never called")
+
+        override suspend fun verify(plan: Plan): VerifyResult = error("never called")
+
+        override suspend fun revert(record: JournalRecord): RevertResult = error("never called")
+    }
+
+    /** A group setting: "02" is partly on, and turning it on while partly on changes nothing more. */
+    private class GroupAction(override val featureId: String, private val value: String) : ActionPlugin, PartialStateAction {
+        override val partialValue = "02"
+        override val meta = PluginMeta(featureId, 1, CORE_API_LEVEL..CORE_API_LEVEL, emptySet(), emptySet())
+        override val signallingCost = false
+
+        override suspend fun changeKind(desired: DesiredState): ChangeKind = ChangeKind("test")
+
+        override suspend fun observe(target: Target): ActualState = ActualState(target, value, absent = false)
+
+        override suspend fun plan(desired: DesiredState, actual: ActualState): PlanOutcome {
+            val on = actual.value != "00"
+            return if ((desired.value == "01") == on) PlanOutcome.NoChange else PlanOutcome.of(desired, actual, "test")
+        }
+
+        override suspend fun preflight(plan: Plan): PreflightResult = error("never called")
+
+        override suspend fun apply(plan: Plan, txn: TxnId): ApplyResult = error("never called")
+
+        override suspend fun verify(plan: Plan): VerifyResult = error("never called")
+
+        override suspend fun revert(record: JournalRecord): RevertResult = error("never called")
+    }
+
+    @Test
+    fun `a group setting that is on with a part missing reads partly on, and on only when complete`() = runTest {
+        val slots = listOf(SimSlot(0), SimSlot(1))
+        val partial = ActionModemRuleValues({ listOf(GroupAction("coarse_location", "02")) }, encoder, { slots }, timeoutMs = 1_000)
+        assertThat(partial.current("coarse_location", perSim = false)).isEqualTo(ModemRuleValue.PARTIAL)
+        val complete = ActionModemRuleValues({ listOf(GroupAction("coarse_location", "01")) }, encoder, { slots }, timeoutMs = 1_000)
+        assertThat(complete.current("coarse_location", perSim = false)).isEqualTo(ModemRuleValue.ON)
+        val off = ActionModemRuleValues({ listOf(GroupAction("coarse_location", "00")) }, encoder, { slots }, timeoutMs = 1_000)
+        assertThat(off.current("coarse_location", perSim = false)).isEqualTo(ModemRuleValue.OFF)
+    }
+
+    /** An action with nothing to do for on or off now, as the tower avoid action with no untrusted tower: it plans no change. */
+    private class IdleAction(override val featureId: String, private val value: String) : ActionPlugin {
+        override val meta = PluginMeta(featureId, 1, CORE_API_LEVEL..CORE_API_LEVEL, emptySet(), emptySet())
+        override val signallingCost = false
+
+        override suspend fun changeKind(desired: DesiredState): ChangeKind = ChangeKind("test")
+
+        override suspend fun observe(target: Target): ActualState = ActualState(target, value, absent = false)
+
+        override suspend fun plan(desired: DesiredState, actual: ActualState): PlanOutcome = PlanOutcome.NoChange
+
+        override suspend fun preflight(plan: Plan): PreflightResult = error("never called")
+
+        override suspend fun apply(plan: Plan, txn: TxnId): ApplyResult = error("never called")
+
+        override suspend fun verify(plan: Plan): VerifyResult = error("never called")
+
+        override suspend fun revert(record: JournalRecord): RevertResult = error("never called")
+    }
+
+    @Test
+    fun `a value 02 of an action without a partial state is never partly on`() = runTest {
+        val slots = listOf(SimSlot(0), SimSlot(1))
+        // Before the fix the tower avoid row read partly on while its sheet and journal said off.
+        val other = ActionModemRuleValues({ listOf(IdleAction("auto_tower_avoid", "02")) }, encoder, { slots }, timeoutMs = 1_000)
+        assertThat(other.current("auto_tower_avoid", perSim = false)).isEqualTo(ModemRuleValue.CUSTOM)
+        val off = ActionModemRuleValues({ listOf(IdleAction("auto_tower_avoid", "00")) }, encoder, { slots }, timeoutMs = 1_000)
+        assertThat(off.current("auto_tower_avoid", perSim = false)).isEqualTo(ModemRuleValue.OFF)
+        val on = ActionModemRuleValues({ listOf(IdleAction("auto_tower_avoid", "01")) }, encoder, { slots }, timeoutMs = 1_000)
+        assertThat(on.current("auto_tower_avoid", perSim = false)).isEqualTo(ModemRuleValue.ON)
+    }
+
+    @Test
+    fun `a whole-phone feature applied on every bound SIM slot reads on, not the device target`() = runTest {
+        // The reconciler applied the feature on SIM 1 and SIM 2; the device target was never written.
+        val coarse = SlotAction("coarse_location", on = setOf(SimSlot(0), SimSlot(1)))
+        val slots = listOf(SimSlot(0), SimSlot(1), SimSlot.DEVICE)
+        val values = ActionModemRuleValues({ listOf(coarse) }, encoder, { slots }, timeoutMs = 1_000)
+        assertThat(values.current("coarse_location", perSim = false)).isEqualTo(ModemRuleValue.ON)
+        assertThat(coarse.targets.map { it.sim }.toSet()).containsExactly(SimSlot(0), SimSlot(1))
+    }
+
+    @Test
+    fun `a whole-phone feature that differs between SIM slots is custom`() = runTest {
+        val coarse = SlotAction("coarse_location", on = setOf(SimSlot(1)))
+        val values = ActionModemRuleValues({ listOf(coarse) }, encoder, { listOf(SimSlot(0), SimSlot(1)) }, timeoutMs = 1_000)
+        assertThat(values.current("coarse_location", perSim = false)).isEqualTo(ModemRuleValue.CUSTOM)
+    }
+
+    @Test
+    fun `a per-SIM feature reads the first bound slot, and no bound slot reads the device target`() = runTest {
+        val second = SlotAction("block_2g", on = setOf(SimSlot(1)))
+        val values = ActionModemRuleValues({ listOf(second) }, encoder, { listOf(SimSlot(1)) }, timeoutMs = 1_000)
+        assertThat(values.current("block_2g", perSim = true)).isEqualTo(ModemRuleValue.ON)
+        val device = SlotAction("disable_mdt", on = setOf(SimSlot.DEVICE))
+        val unbound = ActionModemRuleValues({ listOf(device) }, encoder, timeoutMs = 1_000)
+        assertThat(unbound.current("disable_mdt", perSim = false)).isEqualTo(ModemRuleValue.ON)
+        assertThat(device.targets.single().sim).isEqualTo(SimSlot.DEVICE)
     }
 
     @Test

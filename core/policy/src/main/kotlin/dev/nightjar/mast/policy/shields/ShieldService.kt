@@ -87,11 +87,15 @@ class ShieldService @Inject constructor(
         if (!PresetEntry.FEATURE_KEY.matches(featureId)) return OverrideResult.Refused(ShieldReasons.UNKNOWN_FEATURE)
         val descriptor = catalog()[featureId] ?: return OverrideResult.Refused(ShieldReasons.UNKNOWN_FEATURE)
         val slot = if (descriptor.perSim) sim else SimSlot.DEVICE
-        if (value != null && value != FeatureValue.Off) {
-            val availability = availabilityOf(descriptor)
-            if (availability !is FeatureAvailability.Available) return OverrideResult.Refused(reasonOf(availability))
+        refusalOf(descriptor, value)?.let { return OverrideResult.Refused(it) }
+        var persisted = store.set(slot, featureId, value)
+        if (!descriptor.perSim) {
+            // A whole-phone feature has one override, on the device slot. A SIM entry of it is a leftover
+            // that no screen shows; it goes, so the store holds the one value that the user set.
+            for (sim in store.overrides.value.keys.filter { !it.isDevice && featureId in store.forSim(it) }) {
+                persisted = store.set(sim, featureId, null) && persisted
+            }
         }
-        val persisted = store.set(slot, featureId, value)
         return OverrideResult.Stored(slot, persisted)
     }
 
@@ -151,6 +155,36 @@ class ShieldService @Inject constructor(
             }
         }
         return out
+    }
+
+    /**
+     * The reason key why [setShield] refuses [value] for [featureId] now, or null when it takes it. It
+     * stores nothing. A group setting asks this before it sets its parts, so a refusal costs no write.
+     */
+    suspend fun refusalOf(featureId: String, value: FeatureValue?): String? {
+        if (!PresetEntry.FEATURE_KEY.matches(featureId)) return ShieldReasons.UNKNOWN_FEATURE
+        val descriptor = catalog()[featureId] ?: return ShieldReasons.UNKNOWN_FEATURE
+        return refusalOf(descriptor, value)
+    }
+
+    /**
+     * True when [featureId] is absent on this phone: the phone's capabilities say that it does not work here.
+     * A missing install level, a design-only feature or an availability that is not known yet is not absent:
+     * each of those can change on this phone.
+     */
+    suspend fun isAbsentOnThisPhone(featureId: String): Boolean {
+        val descriptor = catalog()[featureId] ?: return false
+        if (descriptor.minInstallLevel !in registry.installLevels.value) return false
+        if (descriptor.status == FeatureStatus.DESIGN) return false
+        val availability = registry.resolve(descriptor.requires)
+        return availability is FeatureAvailability.Unavailable && availability.status == AvailabilityStatus.UNAVAILABLE
+    }
+
+    /** The refusal reason key of [value] for [descriptor], or null. Off and no override are always taken. */
+    private fun refusalOf(descriptor: FeatureDescriptor, value: FeatureValue?): String? {
+        if (value == null || value == FeatureValue.Off) return null
+        val availability = availabilityOf(descriptor)
+        return if (availability is FeatureAvailability.Available) null else reasonOf(availability)
     }
 
     /**

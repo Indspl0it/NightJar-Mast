@@ -106,11 +106,6 @@ object NvWriteWiringModule {
 
     @Provides
     @IntoMap
-    @StringKey(NvHardeningAction.REDIRECTION_HARDENING)
-    fun redirectionHardeningEncoding(): MechanismEncoding = MechanismEncoding { NvHardeningAction.encode(it) }
-
-    @Provides
-    @IntoMap
     @StringKey(NvHardeningAction.REJECT_BACKOFF)
     fun rejectBackoffEncoding(): MechanismEncoding = MechanismEncoding { NvHardeningAction.encode(it) }
 

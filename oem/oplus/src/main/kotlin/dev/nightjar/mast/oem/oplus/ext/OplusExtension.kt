@@ -59,8 +59,7 @@ import java.util.concurrent.atomic.AtomicLong
  * 6. RIL capabilities: the profile lists every `ISubsysRadio` method of the capability
  *    ([OplusProfileFacts.subsysMethods]) and, for the redirect skip, its scene number. Else
  *    unavailable ([CapabilityReasons.OEM_ABSENT]): the call does not work on this build, has no
- *    revert, or has no read-back. The pseudo-cell mode has no method on this extension: it is
- *    always unavailable ([CapabilityReasons.OEM_ABSENT]).
+ *    revert, or has no read-back.
  * 7. Otherwise available.
  *
  * Events ([events]), while active: one hook health event each time an OPLUS hook becomes
@@ -209,7 +208,6 @@ class OplusExtension(
             OplusRilCapabilities.FILTER_ARFCN,
             OplusRilCapabilities.LOCK_CELL,
             OplusRilCapabilities.IGNORE_23G,
-            OplusRilCapabilities.PSEUDO_CELL,
         )
 
         private const val DEVICE_SIM = -1
@@ -281,29 +279,22 @@ class OplusExtension(
                 if (!facts.keyLogTypes.names(kind)) return unavailable(CapabilityReasons.OEM_ABSENT, null)
                 if (!hasHookEvents) return unavailable(CapabilityReasons.NEEDS_LSPOSED, InstallLevel.L3)
             } else if (!rilSupported(capability, facts)) {
-                // The pseudo cell mode has no request path on this OEM radio layer. This extension is
-                // the one claimer of the capability, so it also gives the one reason text.
-                val reason = if (capability == OplusRilCapabilities.PSEUDO_CELL) NOT_IMPLEMENTED_REASON else CapabilityReasons.OEM_ABSENT
-                return unavailable(reason, null)
+                return unavailable(CapabilityReasons.OEM_ABSENT, null)
             }
             return Availability(AvailabilityStatus.AVAILABLE, AVAILABLE_REASON, null, AvailabilityConfidence.PROBED)
         }
 
         /**
          * True when the profile lists every method of the RIL [capability] and, for the redirect
-         * skip, its scene number. The pseudo-cell mode has no method here, so it is never supported.
+         * skip, its scene number.
          */
         internal fun rilSupported(capability: CapabilityId, facts: OplusProfileFacts): Boolean {
-            if (capability == OplusRilCapabilities.PSEUDO_CELL) return false
             val methods = SubsysRadioMethod.entries.filter { it.capability == capability }.map { it.methodName }
             if (methods.isEmpty() || !facts.subsysMethods.containsAll(methods)) return false
             return capability != OplusRilCapabilities.IGNORE_23G || OplusScenes.ignoreRedirectScene(facts) != null
         }
 
         private const val AVAILABLE_REASON = "ok"
-
-        /** The reason of a capability that this phone has no request path for. */
-        internal const val NOT_IMPLEMENTED_REASON: String = "cap_reason_not_implemented"
 
         private fun unavailable(reason: String, level: InstallLevel?) =
             Availability(AvailabilityStatus.UNAVAILABLE, reason, level, AvailabilityConfidence.PROBED)

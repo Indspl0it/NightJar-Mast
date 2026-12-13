@@ -31,10 +31,20 @@ internal object JournalFold {
     /** The reason text of the log when the read-back differs and the record has no abort reason. */
     const val READBACK_DIFFERS: String = "readback_differs"
 
+    /** The failure key of a change that the modem undoes at each start. */
+    const val MODEM_RESTORES_VALUE: String = "modem_restores_value"
+
     /** The reason text of the log when a failed record has no abort reason and read back as expected. */
     const val APPLY_FAILED: String = "apply_failed"
 
     private const val ABSENT: String = "absent"
+
+    /**
+     * The starts of the abort reasons of a change whose write ran and did not give the value. A refused apply
+     * (for example a 2G mask that the phone did not take before it loaded the SIM settings) wrote nothing and
+     * waits for the event that makes the phone ready, so it is not in this list.
+     */
+    private val WROTE_AND_LOST: List<String> = listOf("apply_uncertain", "apply_failed")
 
     private data class Key(val featureId: String, val sim: SimSlot?)
 
@@ -59,10 +69,15 @@ internal object JournalFold {
     private fun baseRow(key: Key, sorted: List<JournalRecord>, context: JournalContext): AppliedRow? {
         // A failed revert of a change that a later revert closed is history: the change is back.
         val reverted = sorted.asSequence().filter { it.state == JournalState.REVERTED }.mapTo(HashSet()) { it.txnId }
+        // The newest abort before the decisive record. It read the value that the phone had then.
+        var aborted: JournalRecord? = null
         for (record in sorted) {
             if (record.state == JournalState.FAILED && record.revertOf?.let { it in reverted } == true) continue
             when (record.state) {
-                JournalState.ABORTED -> continue
+                JournalState.ABORTED -> {
+                    if (aborted == null) aborted = record
+                    continue
+                }
                 JournalState.BEGUN -> {
                     if (!context.callActive) continue
                     return row(key, record, AppliedState.HELD, held = HeldReason.CALL_ACTIVE)
@@ -70,6 +85,16 @@ internal object JournalFold {
                 JournalState.REVERTED -> return null
                 JournalState.COMMITTED -> {
                     if (record.revertOf != null) return null
+                    // A later change that was tried again and did not apply read another value than this commit
+                    // wrote: the phone lost the value (for example at a modem restart). The change is not in force,
+                    // so the row says failed, never applied.
+                    aborted?.takeIf { lostValue(it, record) }?.let { abort ->
+                        return row(key, abort, AppliedState.FAILED, failure = failureOf(abort))
+                    }
+                    // The modem puts its own value back at each start: the change can never hold.
+                    if (record.featureId in context.modemRestored) {
+                        return row(key, record, AppliedState.FAILED, failure = MODEM_RESTORES_VALUE)
+                    }
                     val restart = needsRestart(record, context)
                     return if (restart) {
                         row(key, record, AppliedState.HELD, held = HeldReason.NEEDS_MODEM_RESTART)
@@ -81,6 +106,22 @@ internal object JournalFold {
             }
         }
         return null
+    }
+
+    /**
+     * True when [abort], newer than [commit], wrote to the phone (its write ran and did not give the value), read
+     * a known value other than the value that [commit] wrote, and wanted the value of [commit] again. An abort
+     * with an unknown old value proves nothing.
+     */
+    private fun lostValue(abort: JournalRecord, commit: JournalRecord): Boolean {
+        val reason = abort.abortReason ?: return false
+        if (WROTE_AND_LOST.none { reason.startsWith(it) }) return false
+        if (abort.newValue != commit.newValue) return false
+        return when {
+            abort.prevAbsent -> commit.newValue != null
+            abort.prevValue == null -> false
+            else -> abort.prevValue != commit.newValue
+        }
     }
 
     private fun needsRestart(record: JournalRecord, context: JournalContext): Boolean {

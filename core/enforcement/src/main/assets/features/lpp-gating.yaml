@@ -14,7 +14,7 @@ cost:
 revert:
   type: automatic
   text: "@string/lpp_gating_revert"
-restart_required: false
+restart_required: true
 presets:
   watch: "off"
   guard: "off"

@@ -102,6 +102,7 @@ internal fun heldReasonOf(cause: RefusalCause): HeldReason? = when (cause) {
     RefusalCause.APPLY_FAILED,
     RefusalCause.NOT_READY,
     RefusalCause.CHECK_ERROR,
+    RefusalCause.MODEM_RESTORES_VALUE,
     -> null
 }
 
@@ -142,18 +143,21 @@ internal class PolicyJournalContextSource(
             keys.map { HeldChange(it.featureId, it.sim, HeldReason.CALL_ACTIVE, stamps.getValue(it)) }
         }
         val held = combine(hookHeld, callWaits) { hooks, waits -> hooks + waits }
+        val restored = heldFeatures.map { map -> map.filterValues { it == RefusalCause.MODEM_RESTORES_VALUE }.keys }
+            .distinctUntilChanged()
+        val heldAndRestored = combine(held, restored) { list, ids -> list to ids }
         val paused = driftHolds.map { keys ->
             val stamps = update(pausedStamps, keys)
             keys.map { PausedChange(it.featureId, it.sim, stamps.getValue(it)) }
         }
         val restart = flow { emit(restartRequired()) }
         return combine(
-            held,
+            heldAndRestored,
             paused,
             calls.map { it != CallActivity.IDLE }.distinctUntilChanged(),
             modemStartedMs.distinctUntilChanged(),
             restart,
-        ) { heldList, pausedList, callActive, started, needsRestart ->
+        ) { (heldList, restoredIds), pausedList, callActive, started, needsRestart ->
             JournalContext(
                 // A wait for a call is the newest fact, so it comes last for a feature and wins.
                 held = heldList.sortedWith(compareBy({ it.featureId }, { -it.reason.ordinal })),
@@ -161,6 +165,7 @@ internal class PolicyJournalContextSource(
                 callActive = callActive,
                 modemStartedMs = started,
                 restartRequired = needsRestart,
+                modemRestored = restoredIds,
             )
         }.distinctUntilChanged()
     }

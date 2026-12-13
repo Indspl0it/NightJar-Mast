@@ -1,13 +1,9 @@
 # Disable LPP positioning outside emergencies.
 #
-# Mechanism: the GNSS LPP enable modem settings file, set to 00. The revert restores the previous
-# bytes. The action stays unavailable until the research result proves, in the device profile,
-# that the write and the restore both take effect at once and that the restore completes within
-# the emergency suspension budget. Until then the feature only detects.
-#
-# During an emergency the suspension handler restores the previous value before the call needs
-# assisted GNSS, and applies the change again after the restoring state. That restore is the only
-# modem settings file write that the guard allows while its state is not normal.
+# Mechanism: the GNSS LPP enable modem settings file, set to 00, through the bridge writer and the
+# journal. The revert restores the previous bytes. The device data names the files; a phone whose
+# data names none does not offer the feature. The reference profile marks the files
+# on_modem_restart, so the change takes effect at the next modem start.
 id: lpp_gating
 feature_id: lpp_gating
 requires:
@@ -21,7 +17,7 @@ cost:
 revert:
   type: automatic
   text: "@string/lpp_gating_revert"
-applies: live
+applies: on_modem_restart
 risky: true
 writes_efs2: true
 levels:

@@ -35,8 +35,12 @@ fun interface PolicyMergeLayer {
  */
 class ShieldTriggerMergeLayer(
     private val store: ShieldOverrideStore,
+    private val wholePhone: suspend () -> Set<String>,
     private val overlaysAt: (Long) -> List<Overlay>,
 ) : PolicyMergeLayer {
+
+    /** A layer that treats no feature as whole-phone: every SIM override applies as stored. */
+    constructor(store: ShieldOverrideStore, overlaysAt: (Long) -> List<Overlay>) : this(store, { emptySet() }, overlaysAt)
 
     override fun over(base: PolicyMergeInputsSource): PolicyMergeInputsSource =
         PolicyMergeInputsSource { layered(base) }
@@ -44,17 +48,39 @@ class ShieldTriggerMergeLayer(
     private suspend fun layered(base: PolicyMergeInputsSource): List<MergeInputs> {
         val inputs = base.inputs()
         loadOverrides()
+        val phoneWide = wholePhoneFeatures()
         return inputs.map { input ->
             input.copy(
-                overrides = input.overrides + overridesFor(input.sim),
+                overrides = input.overrides + overridesFor(input.sim, phoneWide),
                 overlays = input.overlays + overlays(input.nowMs),
             )
         }
     }
 
-    /** The overrides that apply to [sim]: the device-wide ones, then the SIM's own ones. */
-    fun overridesFor(sim: SimSlot): Map<String, FeatureValue> =
-        if (sim == SimSlot.DEVICE) store.forSim(sim) else store.forSim(SimSlot.DEVICE) + store.forSim(sim)
+    /**
+     * The overrides that apply to [sim]: the device-wide ones, then the SIM's own ones. A feature in
+     * [wholePhone] has one value for the whole phone: its device-wide override is the only one that
+     * applies, and an override of it on a SIM is ignored. The shield sheet and the policy engine store
+     * such a feature on the device slot only, so a SIM entry of it is a leftover (for example from the
+     * stored policy of a SIM card) that the user can no longer see or change, and it must not hide the
+     * device-wide value.
+     */
+    fun overridesFor(sim: SimSlot, wholePhone: Set<String> = emptySet()): Map<String, FeatureValue> =
+        if (sim == SimSlot.DEVICE) {
+            store.forSim(sim)
+        } else {
+            store.forSim(SimSlot.DEVICE) + store.forSim(sim).filterKeys { it !in wholePhone }
+        }
+
+    /** The features with one value for the whole phone. When they cannot be read, none: the SIM entry wins. */
+    private suspend fun wholePhoneFeatures(): Set<String> = try {
+        wholePhone()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+        NjLog.w(TAG, "The whole-phone features cannot be read; SIM overrides apply as stored.", e)
+        emptySet()
+    }
 
     private fun overlays(nowMs: Long): List<Overlay> = try {
         overlaysAt(nowMs)

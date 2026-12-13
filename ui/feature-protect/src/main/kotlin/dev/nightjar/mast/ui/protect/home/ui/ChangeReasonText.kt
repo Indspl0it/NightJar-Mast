@@ -24,12 +24,15 @@ internal fun failureReasonRes(key: String?): Int = when (key?.trim()) {
     "no_subscription", "not_a_sim_slot" -> R.string.protect_fail_no_sim
     "no_band_left", "no_band_table", "no_other_band_known" -> R.string.protect_fail_no_band
     "no_partitions", "no_backup", "no_backup_reason" -> R.string.protect_fail_no_backup
+    "modem_restores_value" -> R.string.protect_fail_modem_restores
     else -> R.string.protect_write_failed
 }
 
 /** The text of a journal failure key: "write failed", or "write failed (<cause>)" for a known key. */
 internal fun failureText(context: Context, key: String?): String {
     val res = failureReasonRes(key)
+    // The write held; the modem put its own value back at start. That is the whole fact, not a write failure.
+    if (res == R.string.protect_fail_modem_restores) return context.getString(res)
     val generic = context.getString(R.string.protect_write_failed)
     return if (res == R.string.protect_write_failed) generic else context.getString(R.string.protect_fail_with_cause, generic, context.getString(res))
 }

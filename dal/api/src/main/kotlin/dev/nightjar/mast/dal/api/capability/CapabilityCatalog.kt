@@ -255,7 +255,6 @@ private object CatalogRows {
         cap("oem.fakebs.blocked_event", L3, EVERY),
         cap("oem.paging.frequent_no_dds", L3, EVERY),
         radioControl("oem.redirect.ignore_23g", L3, EVERY),
-        radioControl("oem.pseudocell.mode", L3, EVERY),
         radioControl("oem.ril.filter_arfcn", L3, EVERY),
         radioControl("oem.ril.lock_gsm_arfcn", L3, EVERY),
         radioControl("oem.ril.lock_lte_cell", L3, EVERY),

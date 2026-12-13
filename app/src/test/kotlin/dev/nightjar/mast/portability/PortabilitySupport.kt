@@ -122,10 +122,12 @@ internal object Providers {
 
 /** Every feature that the app ships: the analyzer features and the enforcement actions. */
 internal object ShippedFeatures {
-    /** The asset folders that hold action descriptors: the enforcement runtime and the OEM module. */
+    /**
+     * The asset folders that hold action descriptors. Only the enforcement runtime ships them now:
+     * the OEM module has no action descriptor. A module that adds one adds its folder here.
+     */
     val ACTION_DIRS: List<String> = listOf(
         "core/enforcement/src/main/assets/actions",
-        "oem/oplus/src/main/assets/actions",
     )
 
     /** The descriptor files of every module, as the merged app assets list them. */

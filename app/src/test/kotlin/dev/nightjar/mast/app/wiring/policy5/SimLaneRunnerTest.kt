@@ -40,6 +40,33 @@ class SimLaneRunnerTest {
     }
 
     @Test
+    fun `requests for a SIM that is not settled log one line until its next pass`() = runTest {
+        val lines = mutableListOf<String>()
+        val saved = dev.nightjar.mast.core.api.security.NjLog.sink
+        dev.nightjar.mast.core.api.security.NjLog.sink =
+            dev.nightjar.mast.core.api.security.NjLog.Sink { _, _, message -> lines += message }
+        try {
+            var settled = false
+            val recorder = Recorder().apply { release.complete(Unit) }
+            val lanes = SimLaneRunner(recorder::pass) { settled }
+            // Before the fix each capability change at start logged its own line.
+            repeat(30) { lanes.run(slot0, setOf(TriggerCause.CAPABILITY_CHANGED)) }
+            assertThat(lines.count { it.contains("not planned") }).isEqualTo(1)
+
+            settled = true
+            lanes.run(slot0, setOf(TriggerCause.CAPABILITY_CHANGED))
+            settled = false
+            lanes.run(slot0, setOf(TriggerCause.SIM_CHANGED))
+            lanes.run(slot0, setOf(TriggerCause.SIM_CHANGED))
+
+            assertThat(recorder.calls).hasSize(1)
+            assertThat(lines.count { it.contains("not planned") }).isEqualTo(2)
+        } finally {
+            dev.nightjar.mast.core.api.security.NjLog.sink = saved
+        }
+    }
+
+    @Test
     fun `a scheduler pass and a Lockdown run of one SIM never overlap`() = runTest {
         val recorder = Recorder()
         val lanes = SimLaneRunner(recorder::pass) { true }

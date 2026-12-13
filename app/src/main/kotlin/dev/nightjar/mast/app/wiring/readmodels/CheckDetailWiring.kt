@@ -268,7 +268,7 @@ class StoreCheckDetailReader(
 object CheckRelatedFeatures {
     private val BY_KIND: Map<CheckKind, List<String>> = mapOf(
         CheckKind.ENCRYPTION to listOf("require_encryption", "block_2g"),
-        CheckKind.NETWORK_TYPE to listOf("block_2g", "block_3g", "redirection_hardening"),
+        CheckKind.NETWORK_TYPE to listOf("block_2g", "block_3g"),
         CheckKind.IDENTITY_REQUESTS to listOf("avoid_suspect_cell", "reject_backoff"),
         CheckKind.LOCATION_REQUESTS to listOf("lpp_gating", "supl_xtra_control", "disable_mdt", "coarse_location"),
         CheckKind.CELL_IDENTITY to listOf("avoid_suspect_cell", "qcom_fake_bts_barring"),

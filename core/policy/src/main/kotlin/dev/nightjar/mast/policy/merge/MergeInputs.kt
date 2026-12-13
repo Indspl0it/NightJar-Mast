@@ -24,7 +24,7 @@ import dev.nightjar.mast.policy.model.Overlay
  * @property requirements The capability requirement of each feature, by feature key, from the feature
  *   descriptors. A feature with an entry here is judged by it alone: the same check that the Protect
  *   screen uses. A feature without an entry is judged by the capabilities of its preset entry.
- * @property proofs The proof flags that are true, for example `lpp_gating.restore_proven`.
+ * @property proofs The proof flags that are true, for example `cs_fallback.present`.
  * @property safetyHolds Features that a safety rule holds back now (no backup, rate limit), with the reason, by feature key.
  * @property nowMs The wall-clock time of the merge, given by the caller. It decides which overlays
  *   are active and is the computed time of the desired state entries.

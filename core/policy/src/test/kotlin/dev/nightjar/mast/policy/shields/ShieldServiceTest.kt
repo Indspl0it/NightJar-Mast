@@ -171,6 +171,16 @@ class ShieldServiceTest {
     }
 
     @Test
+    fun `a missing install level is no absence on this phone, an unavailable capability is`() = runTest {
+        // The coarse mode leaves out an absent member only. A member that waits for an install level stays a part.
+        val needsBoot = setup(listOf(descriptor("supl_xtra_control", level = InstallLevel.L2)), levels = setOf(InstallLevel.L1))
+        assertThat(needsBoot.service.isAbsentOnThisPhone("supl_xtra_control")).isFalse()
+
+        val absent = setup(listOf(descriptor("lpp_gating")), status = AvailabilityStatus.UNAVAILABLE)
+        assertThat(absent.service.isAbsentOnThisPhone("lpp_gating")).isTrue()
+    }
+
+    @Test
     fun `an override equal to the level value is not custom`() = runTest {
         val s = setup(listOf(descriptor("block_2g")))
         s.service.setShield(sim0, "block_2g", FeatureValue.On)
@@ -253,6 +263,18 @@ class ShieldServiceTest {
             .isEqualTo(OverrideResult.Stored(SimSlot.DEVICE, persisted = true))
         assertThat(s.store.forSim(SimSlot.DEVICE)).containsExactly("telemetry_firewall", FeatureValue.On)
         assertThat(s.service.shields(sim0, Level.WATCH, presets).protect.single().override).isEqualTo(FeatureValue.On)
+    }
+
+    @Test
+    fun `setting a whole-phone feature removes its leftover SIM overrides`() = runTest {
+        val s = setup(listOf(descriptor("telemetry_firewall", perSim = false)))
+        s.store.set(sim0, "telemetry_firewall", FeatureValue.Off)
+        s.store.set(sim1, "telemetry_firewall", FeatureValue.Off)
+        assertThat(s.service.setShield(sim0, "telemetry_firewall", FeatureValue.On))
+            .isEqualTo(OverrideResult.Stored(SimSlot.DEVICE, persisted = true))
+        assertThat(s.store.forSim(SimSlot.DEVICE)).containsExactly("telemetry_firewall", FeatureValue.On)
+        assertThat(s.store.forSim(sim0)).doesNotContainKey("telemetry_firewall")
+        assertThat(s.store.forSim(sim1)).doesNotContainKey("telemetry_firewall")
     }
 
     @Test

@@ -6,6 +6,7 @@ import dev.nightjar.mast.core.api.model.policy.DesiredStateEntry
 import dev.nightjar.mast.core.api.read.ProtectionState
 import dev.nightjar.mast.core.api.read.ProtectionStateReader
 import dev.nightjar.mast.core.api.read.ShieldState
+import dev.nightjar.mast.core.api.security.NjLog
 import dev.nightjar.mast.core.api.store.PolicyStateStore
 import dev.nightjar.mast.dal.api.capability.CapabilityId
 import dev.nightjar.mast.dal.api.capability.CapabilityRequirement
@@ -23,6 +24,7 @@ import dev.nightjar.mast.research.qmi.QmiRefusal
 import dev.nightjar.mast.research.qmi.QmiRefusedException
 import dev.nightjar.mast.research.qmi.QmiTlvCodec
 import dev.nightjar.mast.research.qmi.Tlv
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
@@ -42,16 +44,24 @@ import java.nio.ByteOrder
  *
  * - A shield is available when every capability it needs all of is usable and, when it lists
  *   alternatives, at least one of them is usable. A capability with no merged entry is not usable.
+ * - A shield that the device data of this phone does not support ([unsupported]) is not available,
+ *   whatever its capabilities say. Example: a modem setting feature that the modem setting map of
+ *   the device profile does not name has no file to change on this phone.
  * - A shield is on when the policy wants a value other than "off" for it, for the device or any
  *   SIM. With no desired entry it is off.
  * - The counts that NightJar does not track yet (blocked attempts, places, locked modem settings)
  *   are 0, and the week chart is empty.
+ *
+ * @param unsupported The features that the device data of this phone does not support. It is read
+ *   again at each change of the capabilities, the descriptors or the policy, so a source that loads
+ *   late counts at the next event. A read that fails counts as none: nothing is hidden by a guess.
  */
 class RegistryProtectionStateReader(
     private val descriptors: FeatureDescriptorSource,
     private val registry: CapabilityRegistry,
     private val policies: PolicyStateStore,
     private val clock: () -> Long,
+    private val unsupported: suspend () -> Set<String> = { emptySet() },
 ) : ProtectionStateReader {
     override fun state(): Flow<ProtectionState> {
         val features = flow { emit(descriptors.descriptors()) }.catch { emit(emptyList()) }
@@ -65,25 +75,40 @@ class RegistryProtectionStateReader(
         return combine(features, registry.availability, desired, levels) { list, merged, wanted, states ->
             ProtectionState(
                 policies = states.distinctBy { it.sim },
-                shields = shields(list, merged, wanted),
+                shields = shields(list, merged, wanted, unsupportedNow()),
                 updatedMs = clock().coerceAtLeast(0L),
             )
         }.distinctUntilChanged { a, b -> a.copy(updatedMs = 0) == b.copy(updatedMs = 0) }
     }
 
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun unsupportedNow(): Set<String> = try {
+        unsupported()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        NjLog.w(TAG, "The features that this phone does not support cannot be read (${e.javaClass.simpleName}).")
+        emptySet()
+    }
+
     companion object {
         private const val OFF = "off"
+        private const val TAG = "NjProtectState"
 
-        /** One device-wide shield per descriptor. Pure, for tests. */
+        /**
+         * One device-wide shield per descriptor. A feature in [unsupported] is not available. Pure, for
+         * tests.
+         */
         fun shields(
             features: List<FeatureDescriptor>,
             merged: Map<CapabilityId, MergedAvailability>,
             desired: List<DesiredStateEntry>,
+            unsupported: Set<String> = emptySet(),
         ): List<ShieldState> = features.distinctBy { it.id }.filter { it.id.isNotBlank() }.map { feature ->
             ShieldState(
                 featureId = feature.id,
                 enabled = desired.any { it.featureId == feature.id && !it.value.equals(OFF, ignoreCase = true) },
-                available = met(feature.requires, merged),
+                available = feature.id !in unsupported && met(feature.requires, merged),
             )
         }
 

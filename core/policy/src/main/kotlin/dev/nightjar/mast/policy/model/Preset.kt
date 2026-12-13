@@ -64,7 +64,7 @@ sealed interface PresetCondition {
     /** The capability [id] must work. */
     data class Capability(val id: CapabilityId) : PresetCondition
 
-    /** The proof flag [key] (for example `lpp_gating.restore_proven`) must be true. */
+    /** The proof flag [key] (for example `cs_fallback.present`) must be true. */
     data class Proof(val key: String) : PresetCondition {
         init {
             require(PROOF_KEY.matches(key)) { "Not a proof key: \"$key\"" }

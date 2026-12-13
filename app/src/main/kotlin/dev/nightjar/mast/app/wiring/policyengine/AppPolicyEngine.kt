@@ -25,7 +25,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -75,6 +77,8 @@ class LockdownNotSavedException(val reasonKey: String?) : IllegalStateException(
  *   it is stored. The app ends the pause of restore everything with it.
  * @param outcomes The outcome of the last pass that carried a change of the user. A level change
  *   clears it.
+ * @param desiredChanges Emits after each commit of desired entries (the desired-state event), so
+ *   [desired] reads the entries again.
  */
 @Suppress("LongParameterList")
 class AppPolicyEngine(
@@ -91,6 +95,7 @@ class AppPolicyEngine(
     private val userChanges: UserChangeLedger = UserChangeLedger(),
     private val onUserChange: suspend () -> Unit = {},
     private val outcomes: UserPassOutcomes = UserPassOutcomes(),
+    private val desiredChanges: Flow<Unit> = emptyFlow(),
 ) : PolicyEngineApi {
 
     private val lockdownState = MutableStateFlow<List<LockdownSimResult>>(emptyList())
@@ -114,7 +119,10 @@ class AppPolicyEngine(
 
     private val views = ConcurrentHashMap<SimSlot, StateFlow<PolicyState>>()
 
-    override val desired: StateFlow<List<DesiredStateEntry>> = stored
+    // The desired entries are read again at each state change and at each desired-state commit. An override
+    // change commits new desired entries but often the same policy state row, and the state flow drops an
+    // equal value: without the commit event the entries stayed old after an override change.
+    override val desired: StateFlow<List<DesiredStateEntry>> = merge(stored.map { }, desiredChanges)
         .map { readDesiredOrEmpty() }
         .stateIn(scope, SharingStarted.Eagerly, emptyList())
 

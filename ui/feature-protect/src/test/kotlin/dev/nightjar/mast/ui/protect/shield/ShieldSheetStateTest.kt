@@ -3,7 +3,16 @@ package dev.nightjar.mast.ui.protect.shield
 import com.google.common.truth.Truth.assertThat
 import dev.nightjar.mast.core.api.feature.FeatureDescriptorYaml
 import dev.nightjar.mast.core.api.model.policy.Level
+import dev.nightjar.mast.core.api.model.policy.DesiredStateEntry
 import dev.nightjar.mast.core.api.model.policy.PolicyState
+import dev.nightjar.mast.core.api.read.AllowedNow
+import dev.nightjar.mast.core.api.read.ChangeEntry
+import dev.nightjar.mast.core.api.read.ChangeLog
+import dev.nightjar.mast.core.api.read.JournalReadModel
+import dev.nightjar.mast.core.api.read.TimeSpan
+import dev.nightjar.mast.core.api.service.control.PolicyEngineApi
+import dev.nightjar.mast.core.api.read.AppliedRow
+import dev.nightjar.mast.core.api.read.AppliedState
 import dev.nightjar.mast.core.api.read.ProtectionState
 import dev.nightjar.mast.core.api.read.ProtectionStateReader
 import dev.nightjar.mast.core.api.read.ShieldState
@@ -88,14 +97,16 @@ class ShieldSheetStateTest {
     )
 
     @Test
-    fun `a modem hardening feature that writes a persistent value has its home on the modem rules`() {
+    fun `a modem hardening feature that writes a persistent value has its switch in the sheet`() {
         val built = shieldSheetState(
             "nv_hardening",
             listOf(descriptor("nv_hardening", "modem_hardening", restart = true, capability = "ctl.nv.write")),
             state(shields = arrayOf(ShieldState("nv_hardening", enabled = false, available = true))),
             simIndex = null,
         ) as ShieldSheetUiState.Ready
-        assertThat(built.home).isEqualTo(ShieldHome.MODEM_RULES)
+        // The modem settings group on Protect lists the setting and opens this sheet. No other screen has a
+        // switch for it, so the sheet is the one place that changes it.
+        assertThat(built.home).isNull()
         assertThat(built.restartRequired).isTrue()
         assertThat(built.title?.key).isEqualTo("test_title")
         assertThat(built.cost?.key).isEqualTo("test_cost")
@@ -428,5 +439,63 @@ class ShieldSheetStateTest {
         vm.uiState.first { it is ShieldSheetUiState.Ready && it.availability == ShieldAvailability.NOT_ON_THIS_PHONE }
         vm.onToggle()
         assertThat((vm.uiState.value as ShieldSheetUiState.Ready).notice).isNull()
+    }
+
+    @Test
+    fun `an absent shield with a change still applied takes off only`() = runTest {
+        val reader = object : ProtectionStateReader {
+            override fun state(): Flow<ProtectionState> =
+                flowOf(state(shields = arrayOf(ShieldState("hide_sim_id", enabled = false, available = false))))
+        }
+        val vm = ShieldSheetViewModel(reader, null)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+        vm.show("hide_sim_id", null)
+        val absent = vm.uiState.first {
+            it is ShieldSheetUiState.Ready && it.availability == ShieldAvailability.NOT_ON_THIS_PHONE
+        } as ShieldSheetUiState.Ready
+        val applied = AppliedRow(featureId = "hide_sim_id", state = AppliedState.APPLIED, sinceMs = 1_000L, readbackMs = 1_000L)
+
+        // An update dropped the feature for this phone while its change is applied: Off must stay possible.
+        assertThat(absent.takesOffOnly()).isFalse()
+        assertThat(absent.copy(applied = listOf(applied)).takesOffOnly()).isTrue()
+        assertThat(absent.copy(applied = listOf(applied.copy(state = AppliedState.FAILED, failureReason = "apply_failed"))).takesOffOnly()).isFalse()
+        assertThat(absent.copy(applied = listOf(applied)).takesChange()).isFalse()
+    }
+
+    @Test
+    fun `the off-only button sends off, also when off is already stored and the change is still applied`() = runTest {
+        val reader = object : ProtectionStateReader {
+            override fun state(): Flow<ProtectionState> =
+                flowOf(state(shields = arrayOf(ShieldState("hide_sim_id", enabled = false, available = false))))
+        }
+        val applied = AppliedRow(featureId = "hide_sim_id", state = AppliedState.APPLIED, sinceMs = 1_000L, readbackMs = 1_000L)
+        val journal = object : JournalReadModel {
+            override fun appliedNow(): Flow<List<AppliedRow>> = flowOf(listOf(applied))
+            override fun allowedNow(): Flow<AllowedNow> = flowOf(AllowedNow(rows = emptyList()))
+            override fun changeLog(limit: Int): Flow<ChangeLog> = flowOf(ChangeLog(entries = emptyList()))
+            override fun changesIn(span: TimeSpan): Flow<List<ChangeEntry>> = flowOf(emptyList())
+            override fun lastChangesOf(featureId: String, limit: Int): Flow<List<ChangeEntry>> = flowOf(emptyList())
+        }
+        val recording = RecordingPolicyEngine()
+        // The user already chose Off for the whole phone, and the revert has not happened yet.
+        val engine = object : PolicyEngineApi by recording {
+            override val desired = MutableStateFlow(listOf(DesiredStateEntry(SimSlot.DEVICE, "hide_sim_id", "off", "override", 0L)))
+        }
+        val vm = ShieldSheetViewModel(reader, null, engine = engine, journal = journal)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+        vm.show("hide_sim_id", null)
+        val ready = vm.uiState.first {
+            it is ShieldSheetUiState.Ready && it.takesOffOnly() && it.choice == ShieldChoice.OFF
+        } as ShieldSheetUiState.Ready
+        assertThat(ready.takesChange()).isFalse()
+
+        // Before the fix the stored Off made the tap a no-op, so the button was a dead control.
+        vm.onChoose(ShieldChoice.OFF)
+        vm.uiState.first { it is ShieldSheetUiState.Ready && !it.saving }
+        // On and the level default take no change in this state.
+        vm.onChoose(ShieldChoice.ON)
+        vm.onChoose(ShieldChoice.LEVEL_DEFAULT)
+
+        assertThat(recording.overrides).containsExactly(Triple(SimSlot.DEVICE, "hide_sim_id", "off"))
     }
 }

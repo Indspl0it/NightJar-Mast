@@ -30,6 +30,12 @@ enum class ShieldAvailability {
 
     /** The shield needs the LSPosed plug-in, and the plug-in is not active. */
     NEEDS_LSPOSED,
+
+    /**
+     * The LSPosed plug-in is present, but the hooks in the system processes have not linked to the app. It stays
+     * so while a system process that the shield needs is missing from the LSPosed scope of the app.
+     */
+    HOOK_NOT_LINKED,
 }
 
 /** A one-line notice on the Protect screen. The screen shows it once and then clears it. */
@@ -111,6 +117,9 @@ enum class ShieldValue {
 
     /** No source reports the shield. Neutral, not a fault. */
     NOT_AVAILABLE,
+
+    /** The LSPosed plug-in is present, but its hooks have not linked to the app. */
+    HOOK_NOT_LINKED,
 }
 
 /** One row of "Applied now": a change that is live, held, failed or paused. */
@@ -250,6 +259,7 @@ fun withValues(items: List<ShieldItem>, overrides: Map<String, String>): List<Sh
         item.availability == ShieldAvailability.NEEDS_LSPOSED -> ShieldValue.NEEDS_LSPOSED
         item.availability == ShieldAvailability.NOT_ON_THIS_PHONE -> ShieldValue.NOT_ON_PHONE
         item.availability == ShieldAvailability.NOT_AVAILABLE_YET -> ShieldValue.NOT_AVAILABLE
+        item.availability == ShieldAvailability.HOOK_NOT_LINKED -> ShieldValue.HOOK_NOT_LINKED
         overrides[item.featureId] == VALUE_ON_TEXT -> ShieldValue.ON
         overrides[item.featureId] == VALUE_OFF_TEXT -> ShieldValue.OFF
         else -> ShieldValue.LEVEL_DEFAULT

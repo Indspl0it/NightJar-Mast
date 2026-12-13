@@ -3,8 +3,6 @@ package dev.nightjar.mast.portability
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import dev.nightjar.mast.enforcement.descriptor.ActionDescriptorLoader
-import dev.nightjar.mast.oem.oplus.pseudocell.OplusPseudoCellAction
-import dev.nightjar.mast.oem.oplus.pseudocell.OplusPseudoCellModule
 import org.junit.Test
 import java.io.File
 
@@ -27,11 +25,10 @@ class ShippedActionDescriptorsTest {
 
     @Test
     fun `the descriptor count and the action ids stay the same after the move`() {
-        // 26 descriptors stay in the enforcement runtime and 1 lives in the OEM module. The fake base
+        // Every descriptor lives in the enforcement runtime or the OEM module folder. The fake base
         // station list is a read feature with no action descriptor.
         assertThat(result.descriptors).hasSize(EXPECTED_DESCRIPTORS)
         assertThat(result.descriptors.map { it.id }.toSet()).hasSize(EXPECTED_DESCRIPTORS)
-        assertThat(result.descriptors.map { it.id }).contains("oplus_pseudo_cell")
         assertThat(result.descriptors.map { it.id }).doesNotContain("oplus_fake_bs_list")
     }
 
@@ -44,16 +41,7 @@ class ShippedActionDescriptorsTest {
         assertThat(featureDir.listFiles().orEmpty().map { it.name }.filter { it.startsWith("oplus") }).isEmpty()
     }
 
-    @Test
-    fun `the pseudo cell plug-in of the OEM module matches its descriptor`() {
-        val plugin = OplusPseudoCellModule.oplusPseudoCell()
-        val descriptor = checkNotNull(result.descriptor(OplusPseudoCellAction.FEATURE_ID))
-
-        assertThat(plugin.meta.id).isEqualTo(descriptor.id)
-        assertThat(plugin.featureId).isEqualTo(descriptor.featureId)
-    }
-
     private companion object {
-        const val EXPECTED_DESCRIPTORS = 27
+        const val EXPECTED_DESCRIPTORS = 25
     }
 }

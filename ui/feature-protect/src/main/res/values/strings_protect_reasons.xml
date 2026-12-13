@@ -14,6 +14,8 @@
     <string name="protect_fail_no_sim">no SIM in this slot</string>
     <string name="protect_fail_no_band">no other band known</string>
     <string name="protect_fail_no_backup">no modem backup</string>
+    <!-- The whole row text: the write held, then the modem put its own value back at its start. -->
+    <string name="protect_fail_modem_restores">Modem restores its value at start</string>
 
     <!-- What a held change waited for, in the change log. -->
     <string name="protect_log_held">held</string>

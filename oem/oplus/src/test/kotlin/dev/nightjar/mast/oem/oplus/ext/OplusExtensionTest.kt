@@ -127,9 +127,7 @@ class OplusExtensionTest {
         assertThat(ext.matches(view(OPLUS_PROFILE))).isTrue()
         val probe = ext.probe(ctx())
 
-        assertThat(probe.filterKeys { it != OplusRilCapabilities.PSEUDO_CELL }.values.map { it.status }.toSet())
-            .containsExactly(AvailabilityStatus.AVAILABLE)
-        assertThat(probe.getValue(OplusRilCapabilities.PSEUDO_CELL).reasonKey).isEqualTo(OplusExtension.NOT_IMPLEMENTED_REASON)
+        assertThat(probe.values.map { it.status }.toSet()).containsExactly(AvailabilityStatus.AVAILABLE)
         assertThat(ext.uiContributionIds())
             .containsExactly(OplusHealthSummary.CONTRIBUTION_ID, OplusFakeBsContribution.CONTRIBUTION_ID)
         assertThat(OplusHealthSummary.from(probe)).isEqualTo(OplusHealthSummary(ExtraState.ON, ExtraState.ON))
@@ -171,9 +169,7 @@ class OplusExtensionTest {
         assertThat(probe.getValue(OplusRilCapabilities.FILTER_ARFCN).status).isEqualTo(AvailabilityStatus.AVAILABLE)
         assertThat(probe.getValue(OplusRilCapabilities.LOCK_CELL).status).isEqualTo(AvailabilityStatus.AVAILABLE)
         assertThat(probe.getValue(OplusRilCapabilities.IGNORE_23G).status).isEqualTo(AvailabilityStatus.AVAILABLE)
-        // The pseudo-cell mode has no subsys method: it stays unavailable whatever the hook says.
-        assertThat(probe.getValue(OplusRilCapabilities.PSEUDO_CELL).reasonKey).isEqualTo(OplusExtension.NOT_IMPLEMENTED_REASON)
-        listOf(OplusRilCapabilities.FILTER_ARFCN, OplusRilCapabilities.LOCK_CELL, OplusRilCapabilities.IGNORE_23G, OplusRilCapabilities.PSEUDO_CELL)
+        listOf(OplusRilCapabilities.FILTER_ARFCN, OplusRilCapabilities.LOCK_CELL, OplusRilCapabilities.IGNORE_23G)
             .forEach { assertThat(OplusExtension.hookOf(it)).isEqualTo(OplusExtension.SUBSYS_RADIO_HOOK) }
         assertThat(OplusExtension.hookOf(OplusExtension.FAKE_BS_BLOCKED)).isEqualTo(OplusExtension.KEYLOG_HOOK)
         assertThat(OplusExtension.hookOf(OplusExtension.FREQUENT_PAGING)).isEqualTo(OplusExtension.KEYLOG_HOOK)
@@ -298,7 +294,6 @@ class OplusExtensionTest {
         for (id in listOf(OplusRilCapabilities.FILTER_ARFCN, OplusRilCapabilities.LOCK_CELL)) {
             assertThat(probe.getValue(id).reasonKey).isEqualTo(CapabilityReasons.OEM_ABSENT)
         }
-        assertThat(probe.getValue(OplusRilCapabilities.PSEUDO_CELL).reasonKey).isEqualTo(OplusExtension.NOT_IMPLEMENTED_REASON)
         assertThat(OplusHealthSummary.from(probe)).isEqualTo(OplusHealthSummary(ExtraState.ON, ExtraState.ON))
     }
 

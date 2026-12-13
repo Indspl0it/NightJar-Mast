@@ -110,7 +110,9 @@ private val NOTE_END_PADDING = 10.dp
  * - a primary Done button when [onDone] is not null.
  *
  * A setting that is not on this phone gives [unavailableLine]: the sheet then shows that line in place of the
- * values, the per-SIM rows and the controls, so the sheet never offers a setting that cannot apply.
+ * values, the per-SIM rows and the controls, so the sheet never offers a setting that cannot apply. When a
+ * change of such a setting is still applied ([onTurnOff] is not null), the sheet shows that line, the per-SIM
+ * rows and one filled [turnOffLabel] button in place of the setting group: the only change it can take is off.
  *
  * A change applies at once. Nothing here asks for a confirmation. Blank texts hide their parts.
  * [lastChanges] shows at most [MAX_LAST_CHANGES] entries.
@@ -139,6 +141,8 @@ fun ShieldSettingSheet(
     lastChanges: List<ChangeLogEntry> = emptyList(),
     relatedCheck: RelatedCheck? = null,
     onOpenChangeLog: (() -> Unit)? = null,
+    turnOffLabel: String? = null,
+    onTurnOff: (() -> Unit)? = null,
 ) {
     val title = shieldTitle(descriptor)
     val colors = NjMastTheme.colors
@@ -148,6 +152,17 @@ fun ShieldSettingSheet(
         NjSheetTitle(title = title, effect = effect.trim().takeIf { it.isNotEmpty() })
         if (unavailableLine != null) {
             NjGroupedList(items = listOf(unavailableLine), inSheet = true) { line -> NjRow(title = line) }
+            if (onTurnOff != null && !turnOffLabel.isNullOrBlank()) {
+                if (simStates.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        NjSectionLabel(title = stringResource(R.string.design_protect_shield_per_sim))
+                        NjGroupedList(items = simStates, inSheet = true) { state ->
+                            NjRow(title = state.title, sub = state.detail?.takeIf { it.isNotBlank() }, end = state.value)
+                        }
+                    }
+                }
+                NjButton(text = turnOffLabel, onClick = onTurnOff, modifier = Modifier.fillMaxWidth())
+            }
         } else {
             if (values != null) ValueCards(values)
             if (simStates.isNotEmpty()) {

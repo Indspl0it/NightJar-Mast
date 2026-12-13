@@ -49,7 +49,6 @@ class PresetParserTest {
         assertThat(towers.conditionMatch).isEqualTo(ConditionMatch.ANY)
         assertThat(towers.conditions).containsExactly(
             PresetCondition.Proof("avoid_suspect_cell.mechanism_proven"),
-            PresetCondition.Proof("oplus_pseudo_cell.mechanism_proven"),
         )
         assertThat(towers.whenUnmet).isEqualTo(FeatureValue.Off)
         val volte = set.lockdown.entry("volte_vowifi_kill")!!
@@ -89,7 +88,7 @@ class PresetParserTest {
 
     @Test
     fun conditionalCellsNeedMatchAndUnmetValueAndPlainCellsHaveNone() {
-        val proof = """[{"kind":"proof","key":"lpp_gating.restore_proven"}]"""
+        val proof = """[{"kind":"proof","key":"cs_fallback.present"}]"""
 
         assertThat(reason(presetJson(entryJson(conditions = proof)))).contains("conditionMatch")
         assertThat(reason(presetJson(entryJson(conditions = proof, extra = ""","conditionMatch":"all"""")))).contains("whenUnmet")

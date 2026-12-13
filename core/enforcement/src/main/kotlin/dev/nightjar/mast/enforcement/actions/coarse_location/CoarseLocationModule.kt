@@ -10,6 +10,7 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import dev.nightjar.mast.core.api.action.ActionPlugin
 import dev.nightjar.mast.core.api.service.control.PolicyEngineApi
+import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.enforcement.actions.support.ActionFiles
 import dev.nightjar.mast.enforcement.actions.support.JsonActionMemoryStore
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +28,10 @@ abstract class CoarseLocationModule {
     @BindsOptionalOf
     abstract fun policyEngine(): PolicyEngineApi
 
+    /** The policy check of a member override. Without it the mode tries every member and learns from the result. */
+    @BindsOptionalOf
+    abstract fun memberOverrideCheck(): MemberOverrideCheck
+
     companion object {
         @Provides
         @IntoSet
@@ -35,6 +40,7 @@ abstract class CoarseLocationModule {
             @ApplicationContext context: Context,
             policy: Provider<Optional<PolicyEngineApi>>,
             actions: Provider<Set<@JvmSuppressWildcards ActionPlugin>>,
+            checks: Provider<Optional<MemberOverrideCheck>>,
         ): ActionPlugin = CoarseLocationAction(
             policy = { policy.get().orElse(null) },
             members = { actions.get() },
@@ -45,6 +51,13 @@ abstract class CoarseLocationModule {
                 io = Dispatchers.IO,
                 tag = "NjCoarseLocationMemory",
             ),
+            check = object : MemberOverrideCheck {
+                override suspend fun refusal(sim: SimSlot, featureId: String, value: String): String? =
+                    checks.get().orElse(null)?.refusal(sim, featureId, value)
+
+                override suspend fun absent(sim: SimSlot, featureId: String): Boolean =
+                    checks.get().orElse(null)?.absent(sim, featureId) == true
+            },
         )
     }
 }

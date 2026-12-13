@@ -508,7 +508,7 @@
   "oem": {
     "oplus": {
       "keylog_types": { "fake_bs_blocked": 70, "frequent_paging": 141 },
-      "background_exemption": { "oguard_optimize_value": 1, "oguard_background_value": 2 },
+      "background_exemption": { "oguard_optimize_value": 1, "oguard_background_value": 2, "oguard_stock_optimize_value": 0, "oguard_stock_background_value": 0 },
       "row_revert_oplus_freezer": ["uri=content://com.oplus.oguard.provider/app_info", "key=pkg_name", "columns=optimize_value,background_value"],
       "log_upload_packages": ["com.oplus.statistics.rom", "com.google.android.feedback"],
       "log_upload_settings": ["system/oplus_customize_cta_user_experience=0", "global/bug_report=0"],
@@ -522,7 +522,8 @@
       "oplus_keylog": ["handler=com.oplus.internal.telephony.OplusKeyLogHandler#processUnsolOemKeyLogErrMsgQcom", "loader_source=com.android.internal.telephony.OplusTelephonyFactory#sInstance", "loader_source=com.android.internal.telephony.OplusTelephonyFactory#getInstance"],
       "oplus_subsys_radio": ["process=com.oplus.subsys", "radio_factory=com.oplus.radio.RadioFactory#getRadio"],
       "aosp_iradio_indication": ["not_sent=cellularIdentifierDisclosed", "not_sent=securityAlgorithmsUpdated"],
-      "aosp_ril_tunnel_caller": ["tunnel_entry=com.qualcomm.qcrilmsgtunnel.QcrilMsgTunnelIfaceManager#sendOemRilRequestRaw", "tunnel_entry=com.qualcomm.qcrilmsgtunnel.QcrilMsgTunnelIfaceManager#sendOemRilRequestRawAsync"]
+      "aosp_ril_tunnel_caller": ["tunnel_entry=com.qualcomm.qcrilmsgtunnel.QcrilMsgTunnelIfaceManager#sendOemRilRequestRaw", "tunnel_entry=com.qualcomm.qcrilmsgtunnel.QcrilMsgTunnelIfaceManager#sendOemRilRequestRawAsync"],
+      "oplus_hans_exempt": ["freezer=hans"]
     }
   },
   "quirks": [],

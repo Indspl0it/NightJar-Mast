@@ -63,6 +63,8 @@ fun problemOf(hold: dev.nightjar.mast.ui.protect.state.hold.ShieldHold): ModemRu
     dev.nightjar.mast.ui.protect.state.hold.ShieldHold.NOT_READY -> ModemRuleProblem.NOT_AVAILABLE
     dev.nightjar.mast.ui.protect.state.hold.ShieldHold.PAUSED_BY_GUARD -> ModemRuleProblem.CHANGED_BACK
     dev.nightjar.mast.ui.protect.state.hold.ShieldHold.UNSUPPORTED -> ModemRuleProblem.UNSUPPORTED
+    // The modem undoes the value at each start: the phone changes it back.
+    dev.nightjar.mast.ui.protect.state.hold.ShieldHold.MODEM_RESTORES -> ModemRuleProblem.CHANGED_BACK
 }
 
 /**
@@ -177,9 +179,9 @@ fun modemBackup(manifests: List<BackupManifest>): ModemBackup {
 /**
  * Features with their one control on another screen (the attack rules, the Wi-Fi rules or the
  * shield sheet from Protect). The modem rules screen does not list them, so each control sits in
- * one place only. A hardening row that writes a persistent modem value is changed on this screen
- * (it needs the backup first); every other row here shows its value and opens the shield sheet,
- * which is the one place that changes it.
+ * one place only. Every row here shows its value and opens the shield sheet, which is the one place
+ * that changes it. A row that writes a persistent modem value is no exception: the backup stays
+ * optional.
  */
 private val OTHER_HOME: Set<String> = setOf(
     "radio_kill_switch",

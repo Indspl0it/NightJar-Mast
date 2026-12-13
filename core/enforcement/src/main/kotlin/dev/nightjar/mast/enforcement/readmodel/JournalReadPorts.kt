@@ -57,6 +57,8 @@ data class PausedChange(
  *   NightJar does not know. Unknown never holds a change: it is neutral.
  * @property restartRequired The IDs of the features whose change takes effect only after a modem
  *   restart.
+ * @property modemRestored The IDs of the features whose value the modem put back at its start. Their change
+ *   can never hold, so it is a failure, not a wait for a restart.
  */
 data class JournalContext(
     val held: List<HeldChange> = emptyList(),
@@ -64,6 +66,7 @@ data class JournalContext(
     val callActive: Boolean = false,
     val modemStartedMs: Long? = null,
     val restartRequired: Set<String> = emptySet(),
+    val modemRestored: Set<String> = emptySet(),
 )
 
 /**

@@ -79,6 +79,6 @@ class ShippedPluginCoverageTest {
     }
 
     private companion object {
-        const val EXPECTED_PLUGINS = 26
+        const val EXPECTED_PLUGINS = 24
     }
 }

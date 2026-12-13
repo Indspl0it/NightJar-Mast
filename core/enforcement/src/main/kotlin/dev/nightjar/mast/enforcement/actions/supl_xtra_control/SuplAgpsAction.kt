@@ -235,10 +235,32 @@ class SuplAgpsAction(
                 return Outcome.No(result)
             }
         }
-        holdOverlay(held, txn)?.let { return it }
-        holdNiLock()?.let { return it }
+        holdOverlay(held, txn)?.let { return undoAgps(agps, turnedOff = current, before = state, outcome = it) }
+        holdNiLock()?.let { return undoAgps(agps, turnedOff = current, before = state, outcome = it) }
         holdSetId(txn, required = false)?.let { return it }
         return readBack(agps)
+    }
+
+    /**
+     * A part after the A-GPS switch refused or failed, so the change is reported as failed: the
+     * A-GPS setting that this call turned off goes back on in the same call, and the memory forgets
+     * the stock value and the mode again ([before]). The parts that did apply (for example the
+     * overlay before a failed lock) stay recorded, so Off or Restore everything puts them back.
+     * Nothing is tried again. When the setting cannot be put back, the memory keeps the stock value,
+     * so Off still turns A-GPS back on. An answer that is not known ([Outcome.Unread]) changes
+     * nothing here: the part may have applied.
+     */
+    private suspend fun undoAgps(
+        agps: AgpsSettingPort,
+        turnedOff: Boolean,
+        before: AgpsMemory,
+        outcome: Outcome,
+    ): Outcome {
+        if (outcome !is Outcome.No || !turnedOff) return outcome
+        if (set(agps, true) is ControlResult.Done) {
+            save { it.copy(stock = before.stock, mode = before.mode) }
+        }
+        return outcome
     }
 
     /** Sets the XTRA overlay when it is not set. Null when done or not possible. */

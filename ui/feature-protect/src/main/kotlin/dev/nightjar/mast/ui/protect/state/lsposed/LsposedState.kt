@@ -37,19 +37,37 @@ class HookStatusReader internal constructor(channel: HookPolicyChannel?) {
         ?: flowOf(null)
 }
 
-/** True when a feature that needs [level] cannot work because the LSPosed plug-in is not active. */
-fun needsLsposed(level: InstallLevel, hook: HookState?): Boolean = level == InstallLevel.L3 && hook != HookState.ACTIVE
+/**
+ * True when a feature that needs [level] cannot work because the LSPosed plug-in is absent: the hook reports
+ * [HookState.ABSENT], or no hook state is known. A loading or degraded plug-in does not count as absent.
+ */
+fun needsLsposed(level: InstallLevel, hook: HookState?): Boolean =
+    level == InstallLevel.L3 && (hook == null || hook == HookState.ABSENT)
 
 /**
- * Marks the shield rows whose descriptor needs the LSPosed plug-in (install level 3) while the
- * plug-in is not active. Such a row is inactive with "Needs LSPosed" and its switch is off. A
- * loading or degraded plug-in, or an unknown state, counts as not active.
+ * The availability of a feature that needs [level], given the LSPosed plug-in state [hook] and the
+ * availability that the protection state [reported]. A feature below install level 3 keeps [reported].
+ * An absent or unknown plug-in gives "Needs LSPosed", also over "Absent on this phone". A plug-in that is
+ * present but whose hooks have not linked to the app ([HookState.LOADING]) gives "Hook not linked". An active or
+ * degraded plug-in keeps [reported].
+ */
+fun lsposedAvailability(level: InstallLevel, hook: HookState?, reported: ShieldAvailability): ShieldAvailability = when {
+    level != InstallLevel.L3 -> reported
+    hook == null || hook == HookState.ABSENT -> ShieldAvailability.NEEDS_LSPOSED
+    hook == HookState.LOADING -> ShieldAvailability.HOOK_NOT_LINKED
+    else -> reported
+}
+
+/**
+ * Applies [lsposedAvailability] to the shield rows whose descriptor needs the LSPosed plug-in (install
+ * level 3). A row whose availability changes is shown with the new availability and its switch off.
  */
 fun applyLsposed(items: List<ShieldItem>, descriptors: List<FeatureDescriptor>, hook: HookState?): List<ShieldItem> {
-    val needs = descriptors.filter { needsLsposed(it.minInstallLevel, hook) }.map { it.id }.toSet()
-    if (needs.isEmpty()) return items
+    val levels = descriptors.associate { it.id to it.minInstallLevel }
     return items.map { item ->
-        if (item.featureId in needs) item.copy(availability = ShieldAvailability.NEEDS_LSPOSED, on = false) else item
+        val level = levels[item.featureId] ?: return@map item
+        val availability = lsposedAvailability(level, hook, item.availability)
+        if (availability == item.availability) item else item.copy(availability = availability, on = false)
     }
 }
 

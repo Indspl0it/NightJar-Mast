@@ -36,9 +36,7 @@ class PolicyMergeTest {
     }.toSet()
 
     private val allProofs = setOf(
-        "lpp_gating.restore_proven",
         "avoid_suspect_cell.mechanism_proven",
-        "oplus_pseudo_cell.mechanism_proven",
         "cs_fallback.present",
     )
 
@@ -75,16 +73,30 @@ class PolicyMergeTest {
     }
 
     @Test
+    fun lockdownBlocksNetworkLocationRequestsWithNoProofFlag() {
+        val lockdown = PolicyMerge.merge(presets, inputs(Level.LOCKDOWN))
+        assertThat(wires(lockdown)["lpp_gating"]).isEqualTo("on")
+        assertThat(presets.forLevel(Level.LOCKDOWN).entry("lpp_gating")?.conditions).isEmpty()
+        assertThat(
+            Level.entries.flatMap { level -> presets.forLevel(level).entries }
+                .flatMap { it.conditions }
+                .filterIsInstance<PresetCondition.Proof>()
+                .map { it.key }
+                .filter { it.startsWith("lpp_gating.") },
+        ).isEmpty()
+    }
+
+    @Test
     fun conditionalCellsTurnOnOnlyWithTheirProofOrCapability() {
         val proven = wires(PolicyMerge.merge(presets, inputs(Level.LOCKDOWN, proofs = allProofs)))
-        assertThat(proven["lpp_gating"]).isEqualTo("on")
         assertThat(proven["unknown_towers"]).isEqualTo("on")
         assertThat(proven["volte_vowifi_kill"]).isEqualTo("mode:vowifi_off_volte_off")
 
-        // "Any" match: one of the two proofs is enough for unknown towers.
-        val oneProof = wires(PolicyMerge.merge(presets, inputs(Level.LOCKDOWN, proofs = setOf("oplus_pseudo_cell.mechanism_proven"))))
-        assertThat(oneProof["unknown_towers"]).isEqualTo("on")
-        assertThat(oneProof["lpp_gating"]).isEqualTo("off")
+        // Unknown towers need the proof of the tower avoid mechanism. Another proof is not enough.
+        val avoidProof = wires(PolicyMerge.merge(presets, inputs(Level.LOCKDOWN, proofs = setOf("avoid_suspect_cell.mechanism_proven"))))
+        assertThat(avoidProof["unknown_towers"]).isEqualTo("on")
+        val otherProof = wires(PolicyMerge.merge(presets, inputs(Level.LOCKDOWN, proofs = setOf("cs_fallback.present"))))
+        assertThat(otherProof["unknown_towers"]).isEqualTo("off")
 
         // "All" match: the CS fallback proof without the VoLTE capability is not enough.
         val noVolte = inputs(Level.LOCKDOWN, proofs = allProofs).let {
@@ -168,6 +180,23 @@ class PolicyMergeTest {
         val out = PolicyMerge.merge(presets, all).single { it.key == "block_3g" }
 
         assertThat(out.resolution).isEqualTo(Resolution.Unavailable("ctl.net_type.disable_3g:needs_install"))
+    }
+
+    @Test
+    fun aUserOffOfAnUnavailableFeatureIsOffSoAnEarlierChangeGoesBack() {
+        // An update dropped the feature for this phone while a change of it is applied. Before the fix the user's
+        // Off resolved to unavailable, the reconciler skipped it, and the applied change stayed.
+        val base = inputs().let { it.copy(availability = it.availability + (CapabilityId("ctl.net_type.disable_3g") to AvailabilityStatus.UNAVAILABLE)) }
+
+        val off = PolicyMerge.merge(presets, base.copy(overrides = mapOf("block_3g" to FeatureValue.Off))).single { it.key == "block_3g" }
+        val on = PolicyMerge.merge(presets, base.copy(overrides = mapOf("block_3g" to FeatureValue.On))).single { it.key == "block_3g" }
+        val lockdown = PolicyMerge.merge(presets, base.copy(lockdownActive = true, overrides = mapOf("block_3g" to FeatureValue.Off)))
+            .single { it.key == "block_3g" }
+
+        assertThat(off.resolution).isEqualTo(Resolution.Value(FeatureValue.Off))
+        assertThat(off.layer).isEqualTo(MergeLayer.OVERRIDE)
+        assertThat(on.resolution).isEqualTo(Resolution.Unavailable("ctl.net_type.disable_3g:unavailable"))
+        assertThat(lockdown.resolution).isInstanceOf(Resolution.Unavailable::class.java)
     }
 
     @Test
@@ -279,6 +308,12 @@ class PolicyMergeTest {
             "call_forwarding_watchdog" to "interval_hours:6",
             "network_hint_policy" to "on",
             "disable_log_upload" to "off",
+            "coarse_location" to "off",
+            "legacy_positioning_knobs" to "off",
+            "reject_backoff" to "off",
+            "esim_change_confirm" to "on",
+            "ignore_legacy_redirect" to "off",
+            "forwarding_revert" to "suggest",
         )
 
         val WATCH_COLUMN = mapOf(
@@ -300,6 +335,12 @@ class PolicyMergeTest {
             "call_forwarding_watchdog" to "interval_hours:24",
             "network_hint_policy" to "off",
             "disable_log_upload" to "off",
+            "coarse_location" to "off",
+            "legacy_positioning_knobs" to "off",
+            "reject_backoff" to "off",
+            "esim_change_confirm" to "off",
+            "ignore_legacy_redirect" to "off",
+            "forwarding_revert" to "suggest",
         )
 
         /** The Lockdown column with no proof flag: the conditional cells use their unmet value. */
@@ -311,8 +352,8 @@ class PolicyMergeTest {
             "transparency_events" to "on",
             "qcom_fake_bts_barring" to "on",
             "disable_mdt" to "on",
-            "lpp_gating" to "off",
-            "supl_xtra_control" to "off",
+            "lpp_gating" to "on",
+            "supl_xtra_control" to "mode:off",
             "sa_n1_mode" to "on",
             "avoid_suspect_cell" to "off",
             "unknown_towers" to "off",
@@ -322,6 +363,12 @@ class PolicyMergeTest {
             "call_forwarding_watchdog" to "interval_hours:1",
             "network_hint_policy" to "on",
             "disable_log_upload" to "on",
+            "coarse_location" to "off",
+            "legacy_positioning_knobs" to "off",
+            "reject_backoff" to "off",
+            "esim_change_confirm" to "on",
+            "ignore_legacy_redirect" to "on",
+            "forwarding_revert" to "suggest",
         )
     }
 }

@@ -22,6 +22,14 @@ interface PreflightCheck {
 
     /** Returns [PreflightResult.Ready] when the change can start, otherwise the reason why not. */
     suspend fun check(context: PreflightContext): PreflightResult
+
+    /**
+     * True while a part that every change needs is down now, such as the bridge link. An apply that fails or is
+     * refused in that time did not reach the phone because of that part: the runtime gives the cause "not
+     * ready", so the change runs again on the next pass and is never held as a failed write. It only reads a
+     * state that is in memory: it never waits.
+     */
+    val systemDown: Boolean get() = false
 }
 
 /**

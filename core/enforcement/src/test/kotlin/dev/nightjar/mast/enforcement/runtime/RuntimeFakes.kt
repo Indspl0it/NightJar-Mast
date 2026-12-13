@@ -195,8 +195,11 @@ internal class FakeCheck(
     override val name: String,
     var result: PreflightResult = PreflightResult.Ready,
     var onCheck: (suspend (PreflightContext) -> Unit)? = null,
+    var down: Boolean = false,
 ) : PreflightCheck {
     val seen = mutableListOf<PreflightContext>()
+
+    override val systemDown: Boolean get() = down
 
     override suspend fun check(context: PreflightContext): PreflightResult {
         seen += context

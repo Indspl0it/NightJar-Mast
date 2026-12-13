@@ -14,6 +14,12 @@ import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.dal.api.provider.extra.HookState
 import dev.nightjar.mast.ui.protect.home.vm.ProtectViewModel
 import dev.nightjar.mast.ui.protect.home.vm.ShieldAvailability
+import dev.nightjar.mast.ui.protect.home.vm.ShieldItem
+import dev.nightjar.mast.ui.protect.home.vm.ShieldValue
+import dev.nightjar.mast.ui.protect.home.vm.withValues
+import dev.nightjar.mast.ui.protect.shield.ShieldSheetUiState
+import dev.nightjar.mast.ui.protect.shield.shieldSheetState
+import dev.nightjar.mast.ui.protect.shield.takesChange
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -78,13 +84,90 @@ class LsposedStateTest {
     private val descriptors = listOf(descriptor("block_2g", "L1", 10), descriptor("hide_sim_id", "L3", 20))
 
     @Test
-    fun `only install level 3 without an active plug-in needs LSPosed`() {
+    fun `only install level 3 with an absent or unknown plug-in needs LSPosed`() {
         assertThat(needsLsposed(InstallLevel.L3, null)).isTrue()
         assertThat(needsLsposed(InstallLevel.L3, HookState.ABSENT)).isTrue()
-        assertThat(needsLsposed(InstallLevel.L3, HookState.LOADING)).isTrue()
-        assertThat(needsLsposed(InstallLevel.L3, HookState.DEGRADED)).isTrue()
+        assertThat(needsLsposed(InstallLevel.L3, HookState.LOADING)).isFalse()
+        assertThat(needsLsposed(InstallLevel.L3, HookState.DEGRADED)).isFalse()
         assertThat(needsLsposed(InstallLevel.L3, HookState.ACTIVE)).isFalse()
         assertThat(needsLsposed(InstallLevel.L1, null)).isFalse()
+    }
+
+    @Test
+    fun `an absent plug-in gives Needs LSPosed, also over absent on this phone`() {
+        assertThat(lsposedAvailability(InstallLevel.L3, HookState.ABSENT, ShieldAvailability.AVAILABLE))
+            .isEqualTo(ShieldAvailability.NEEDS_LSPOSED)
+        assertThat(lsposedAvailability(InstallLevel.L3, HookState.ABSENT, ShieldAvailability.NOT_ON_THIS_PHONE))
+            .isEqualTo(ShieldAvailability.NEEDS_LSPOSED)
+        assertThat(lsposedAvailability(InstallLevel.L3, null, ShieldAvailability.AVAILABLE))
+            .isEqualTo(ShieldAvailability.NEEDS_LSPOSED)
+    }
+
+    @Test
+    fun `a plug-in whose hooks have not linked gives Hook not linked, distinct from no reported state`() {
+        for (reported in ShieldAvailability.entries) {
+            assertThat(lsposedAvailability(InstallLevel.L3, HookState.LOADING, reported))
+                .isEqualTo(ShieldAvailability.HOOK_NOT_LINKED)
+        }
+        assertThat(ShieldAvailability.HOOK_NOT_LINKED).isNotEqualTo(ShieldAvailability.NOT_AVAILABLE_YET)
+    }
+
+    @Test
+    fun `the Protect row of a shield whose hooks have not linked reads Hook not linked`() {
+        val item = ShieldItem(
+            featureId = "hide_sim_id",
+            key = null,
+            title = null,
+            summary = null,
+            icon = "shield",
+            on = true,
+            availability = ShieldAvailability.AVAILABLE,
+            blockedThisWeek = 0,
+        )
+        val row = applyLsposed(listOf(item), descriptors, HookState.LOADING).single()
+        assertThat(row.availability).isEqualTo(ShieldAvailability.HOOK_NOT_LINKED)
+        assertThat(row.on).isFalse()
+        assertThat(withValues(listOf(row), mapOf("hide_sim_id" to "on")).single().value)
+            .isEqualTo(ShieldValue.HOOK_NOT_LINKED)
+    }
+
+    @Test
+    fun `an active or degraded plug-in keeps the reported availability`() {
+        for (hook in listOf(HookState.ACTIVE, HookState.DEGRADED)) {
+            for (reported in ShieldAvailability.entries) {
+                assertThat(lsposedAvailability(InstallLevel.L3, hook, reported)).isEqualTo(reported)
+            }
+        }
+    }
+
+    @Test
+    fun `the shield sheet takes no change while the plug-in is absent or loads`() {
+        val state = ProtectionState(
+            policies = emptyList(),
+            shields = listOf(ShieldState("hide_sim_id", enabled = true, available = true)),
+            updatedMs = 1L,
+        )
+        fun sheet(hook: HookState?) = shieldSheetState("hide_sim_id", descriptors, state, null, hook) as ShieldSheetUiState.Ready
+        assertThat(sheet(HookState.ABSENT).availability).isEqualTo(ShieldAvailability.NEEDS_LSPOSED)
+        assertThat(sheet(HookState.ABSENT).on).isFalse()
+        assertThat(sheet(HookState.ABSENT).takesChange()).isFalse()
+        assertThat(sheet(HookState.LOADING).availability).isEqualTo(ShieldAvailability.HOOK_NOT_LINKED)
+        assertThat(sheet(HookState.LOADING).on).isFalse()
+        assertThat(sheet(HookState.LOADING).takesChange()).isFalse()
+        assertThat(sheet(HookState.ACTIVE).availability).isEqualTo(ShieldAvailability.AVAILABLE)
+        assertThat(sheet(HookState.ACTIVE).takesChange()).isTrue()
+        // A shield with no reported state yet still takes a change: the policy engine stores it.
+        val unreported = shieldSheetState("hide_sim_id", descriptors, null, null, HookState.ACTIVE) as ShieldSheetUiState.Ready
+        assertThat(unreported.availability).isEqualTo(ShieldAvailability.NOT_AVAILABLE_YET)
+        assertThat(unreported.takesChange()).isTrue()
+    }
+
+    @Test
+    fun `a feature below install level 3 is unchanged`() {
+        for (hook in listOf(null, HookState.ABSENT, HookState.LOADING, HookState.DEGRADED, HookState.ACTIVE)) {
+            assertThat(lsposedAvailability(InstallLevel.L1, hook, ShieldAvailability.AVAILABLE))
+                .isEqualTo(ShieldAvailability.AVAILABLE)
+        }
     }
 
     @Test

@@ -111,7 +111,8 @@ class ReconcileWiringTest {
         val action = TestAction(logUpload, value = "00")
         val unknownMechanism = TestAction("block_2g", value = "00")
         val rig = rig(listOf(action, unknownMechanism))
-        want(rig, logUpload, "suggest")
+        // "suggest" asks for no change, so it is no skip; "max" is a value that the action cannot encode.
+        want(rig, logUpload, "max")
         want(rig, "block_2g", "on")
 
         val report = rig.reconciler.reconcile(sim0, setOf(TriggerCause.DESIRED_STATE_CHANGED))

@@ -84,7 +84,11 @@ class PolicyEngineWiringTest {
     fun installLevelsCountOnlyWhatWasDetected() {
         assertThat(PolicyMergeInputsAssembler.levelsOf(null)).isEmpty()
         assertThat(PolicyMergeInputsAssembler.levelsOf(InstallLevel.L1)).containsExactly(InstallLevel.L1)
-        assertThat(PolicyMergeInputsAssembler.levelsOf(InstallLevel.L3)).containsExactly(InstallLevel.L1, InstallLevel.L3)
+        // L3 is detected only with the boot module active, so it holds L2. Before the fix a feature that needs L2
+        // (the SUPL setting) was unavailable at L3 in the merge, while the shield service took it.
+        assertThat(PolicyMergeInputsAssembler.levelsOf(InstallLevel.L2)).containsExactly(InstallLevel.L1, InstallLevel.L2)
+        assertThat(PolicyMergeInputsAssembler.levelsOf(InstallLevel.L3))
+            .containsExactly(InstallLevel.L1, InstallLevel.L2, InstallLevel.L3)
     }
 
     @Test

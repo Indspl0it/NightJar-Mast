@@ -95,6 +95,24 @@ class ShieldTriggerMergeLayerTest {
     }
 
     @Test
+    fun aLeftoverSimOverrideOfAWholePhoneFeatureNeverHidesTheDeviceValue() = runTest {
+        // The mode sets the whole-phone feature on the device slot; an old SIM entry of it stays in the
+        // store. Before the fix the SIM entry won, so the mode value never reached the desired state.
+        val store = ShieldOverrideStore(MemoryPersistence())
+        store.set(sim0, key, FeatureValue.Off)
+        store.set(sim1, key, FeatureValue.Off)
+        store.set(SimSlot.DEVICE, key, FeatureValue.On)
+        val layer = ShieldTriggerMergeLayer(store, { setOf(key) }) { overlays }
+
+        assertThat(layer.overridesFor(sim0, setOf(key))).containsExactly(key, FeatureValue.On)
+        assertThat(layer.overridesFor(sim1, setOf(key))).containsExactly(key, FeatureValue.On)
+        assertThat(desired(layer.over(base), sim0)).isEqualTo(Resolution.Value(FeatureValue.On))
+        assertThat(desired(layer.over(base), sim1)).isEqualTo(Resolution.Value(FeatureValue.On))
+        // A per-SIM feature keeps the SIM entry.
+        assertThat(layer.overridesFor(sim1, emptySet())).containsExactly(key, FeatureValue.Off)
+    }
+
+    @Test
     fun storedOverridesAreReadBeforeTheFirstMerge() = runTest {
         val store = ShieldOverrideStore(MemoryPersistence(mapOf(sim1 to mapOf(key to FeatureValue.On))))
         assertThat(desired(layer(store), sim1)).isEqualTo(Resolution.Value(FeatureValue.On))

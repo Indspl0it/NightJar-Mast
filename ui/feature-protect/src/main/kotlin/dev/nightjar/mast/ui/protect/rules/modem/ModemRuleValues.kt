@@ -11,6 +11,12 @@ enum class ModemRuleValue {
     /** The setting has a value that is neither the "on" nor the "off" value. */
     CUSTOM,
 
+    /**
+     * The setting is on, but a part of it does not have its value yet (for example a member of a group
+     * setting that is not available or not applied). Turning it on again changes nothing more.
+     */
+    PARTIAL,
+
     /** The value cannot be read now. */
     UNKNOWN,
 }

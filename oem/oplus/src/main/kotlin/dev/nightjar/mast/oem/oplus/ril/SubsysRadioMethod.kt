@@ -65,9 +65,6 @@ object OplusRilCapabilities {
 
     /** The modem setting that ignores network redirections to 2G and 3G (driven by a scene). */
     val IGNORE_23G: CapabilityId = CapabilityId("oem.redirect.ignore_23g")
-
-    /** The pseudo-cell mode and fake base station weight. No method on this extension serves it. */
-    val PSEUDO_CELL: CapabilityId = CapabilityId("oem.pseudocell.mode")
 }
 
 /** The modem scene numbers of the device profile (`oem.oplus.subsys_scenes`). */

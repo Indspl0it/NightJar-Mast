@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="state_lsposed_needs">Needs LSPosed</string>
+    <string name="state_lsposed_hook_not_linked">Hook not linked</string>
+    <string name="state_lsposed_hook_not_linked_reason">The hooks in the system processes are not linked to NightJar. In LSPosed, add System Framework, Phone and the OEM radio process (if the device profile has one) to the scope of NightJar.</string>
 </resources>

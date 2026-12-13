@@ -18,6 +18,8 @@
     <string name="shield_level_default_line">Level default: %1$s.</string>
     <string name="shield_level_default_part">%1$s at %2$s</string>
     <string name="shield_not_on_phone">Absent on this phone</string>
+    <!-- The one button of a shield that is absent on this phone while its change is still applied. -->
+    <string name="shield_set_to_off">Set to off</string>
     <string name="shield_value_from_level">from level</string>
     <string name="shield_applied_and">%1$s and %2$s</string>
     <string name="shield_applied_unreadable">Applied state: not readable</string>
@@ -30,6 +32,14 @@
     <string name="shield_not_available">This change is not available now. NightJar changed nothing.</string>
     <string name="shield_failed">NightJar could not save the change. Nothing changed.</string>
     <string name="shield_restart_required">Needs modem restart</string>
+    <string name="shield_parts_not_at_value">Partly on. These parts do not have their value: %1$s.</string>
+    <!-- One part and why the group setting could not set it, for example "SUPL control (availability not known yet)". -->
+    <string name="shield_part_with_reason">%1$s (%2$s)</string>
+    <string name="shield_part_reason_availability_unknown">availability not known yet</string>
+    <string name="shield_part_reason_install_level">needs a deeper install</string>
+    <string name="shield_part_reason_not_ready">feature not ready</string>
+    <string name="shield_part_reason_unknown_feature">unknown feature</string>
+    <string name="shield_part_reason_failed">write failed</string>
     <string name="shield_open_attack_rules">Attack rules</string>
     <string name="shield_open_wifi_rules">Wi-Fi calling rules</string>
     <string name="shield_open_modem_rules">Modem settings</string>

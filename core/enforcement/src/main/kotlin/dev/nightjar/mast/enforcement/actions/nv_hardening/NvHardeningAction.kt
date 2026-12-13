@@ -97,10 +97,10 @@ class NvHardeningAction internal constructor(
 
     override suspend fun observe(target: Target): ActualState {
         val nv = store ?: return ActualState.unknown(target)
-        val items = items() ?: return ActualState.unknown(target)
-        val values = readAll(nv, items) ?: return ActualState.unknown(target)
+        val files = files() ?: return ActualState.unknown(target)
+        val values = readAll(nv, files.items) ?: return ActualState.unknown(target)
         val state = load() ?: NvHardeningState()
-        return ActualState(target, valueOf(items, values, heldFor(state, items)), absent = false)
+        return ActualState(target, files.valueOf(values, heldFor(state, files.items)), absent = false)
     }
 
     override suspend fun plan(desired: DesiredState, actual: ActualState): PlanOutcome {
@@ -108,7 +108,7 @@ class NvHardeningAction internal constructor(
         if (!actual.known || actual.absent) return PlanOutcome.Unknown
         if (desired.value == actual.value) return PlanOutcome.NoChange
         if (desired.value == OFF) {
-            val items = items() ?: return PlanOutcome.Unknown
+            val items = files()?.items ?: return PlanOutcome.Unknown
             val state = load() ?: NvHardeningState()
             // NightJar changed nothing: the current values are the phone's own.
             if (heldFor(state, items).isEmpty()) return PlanOutcome.NoChange
@@ -128,7 +128,9 @@ class NvHardeningAction internal constructor(
     @Suppress("ReturnCount")
     override suspend fun preflight(plan: Plan): PreflightResult {
         if (store == null) return PreflightResult.Unsupported
-        if (items() == null) return PreflightResult.Unsupported
+        val files = files() ?: return PreflightResult.Unsupported
+        // A feature that the map no longer names can only go back to its saved values.
+        if (!files.mapped && plan.newValue != OFF) return PreflightResult.Unsupported
         if (plan.newValue != ON && plan.newValue != OFF) {
             return PreflightResult.Refused(RefuseReason.NOT_AVAILABLE, "the value ${plan.newValue} is not known")
         }
@@ -138,7 +140,9 @@ class NvHardeningAction internal constructor(
     @Suppress("ReturnCount")
     override suspend fun apply(plan: Plan, txn: TxnId): ApplyResult = mutex.withLock {
         val nv = store ?: return@withLock ApplyResult.Unsupported
-        val items = items() ?: return@withLock ApplyResult.Unsupported
+        val files = files() ?: return@withLock ApplyResult.Unsupported
+        if (!files.mapped && plan.newValue != OFF) return@withLock ApplyResult.Unsupported
+        val items = files.items
         val state = load() ?: NvHardeningState()
         // A file that cannot be read does not stop the change: it is written without an expected
         // old value, its old value is not saved, and the result says so.
@@ -146,7 +150,7 @@ class NvHardeningAction internal constructor(
         val held = heldFor(state, items)
         val oldUnknown = plan.previousUnknown || unreadable.isNotEmpty()
         if (!oldUnknown) {
-            val value = valueOf(items, values, held)
+            val value = files.valueOf(values, held)
             if (value != plan.previousValue) {
                 return@withLock ApplyResult.Refused(RefuseReason.PREV_MISMATCH, "expected ${plan.previousValue}, found $value")
             }
@@ -205,7 +209,8 @@ class NvHardeningAction internal constructor(
     @Suppress("ReturnCount")
     override suspend fun revert(record: JournalRecord): RevertResult = mutex.withLock {
         val nv = store ?: return@withLock RevertResult.Unsupported
-        val items = items() ?: return@withLock RevertResult.Unsupported
+        val files = files() ?: return@withLock RevertResult.Unsupported
+        val items = files.items
         // A memory that cannot be read holds no saved values, so nothing is known to revert.
         val state = load()
             ?: return@withLock RevertResult.NothingToRevert("The action memory cannot be read, so no saved values are known.")
@@ -214,7 +219,7 @@ class NvHardeningAction internal constructor(
         val current = if (values == null) {
             ActualState.unknown(target)
         } else {
-            ActualState(target, valueOf(items, values, heldFor(state, items)), absent = false)
+            ActualState(target, files.valueOf(values, heldFor(state, items)), absent = false)
         }
         revertPrecheck(record, current)?.let { return@withLock it }
         // No values are kept for this transaction: nothing is known to put back.
@@ -264,6 +269,32 @@ class NvHardeningAction internal constructor(
 
     private suspend fun items(): List<NvFeatureItem>? =
         safe { features?.current() }?.items(featureId)?.takeIf { it.isNotEmpty() }
+
+    /**
+     * The files of the feature. [mapped] is false when the profile map no longer names the feature (for
+     * example after an update that dropped it for this phone) but the memory still holds values from before a
+     * NightJar change. Then [items] are those files, and the feature can only go back to the saved values: off,
+     * a revert and Restore everything work, on does not.
+     */
+    private class Files(val items: List<NvFeatureItem>, val mapped: Boolean) {
+        /** The feature value: from the map, or for saved files on when one file is not at its saved value. */
+        fun valueOf(values: Map<String, String?>, held: Map<String, String?>): String = when {
+            mapped -> NvHardeningAction.valueOf(items, values, held)
+            held.all { (path, before) -> values.containsKey(path) && values[path] == before } -> OFF
+            else -> ON
+        }
+    }
+
+    /** The files from the map, else the files with saved values, else null (the feature is absent). */
+    private suspend fun files(): Files? {
+        items()?.let { return Files(it, mapped = true) }
+        val state = load() ?: return null
+        // The held files, and the files of the newest change, so the read-back after the last revert still
+        // has the files to read.
+        val paths = (state.held.keys + state.snapshots.lastOrNull()?.values?.keys.orEmpty()).toSortedSet()
+        if (paths.isEmpty()) return null
+        return Files(paths.map { NvFeatureItem(it, onValue = "") }, mapped = false)
+    }
 
     private suspend fun load(): NvHardeningState? = safe { memory.load(featureId) }
 
@@ -328,7 +359,6 @@ class NvHardeningAction internal constructor(
         const val DISABLE_MDT: String = "disable_mdt"
         const val LPP_GATING: String = "lpp_gating"
         const val LEGACY_POSITIONING_KNOBS: String = "legacy_positioning_knobs"
-        const val REDIRECTION_HARDENING: String = "redirection_hardening"
 
         /** The standard T3247 back-off after a reject without integrity protection. */
         const val REJECT_BACKOFF: String = "reject_backoff"
@@ -345,7 +375,6 @@ class NvHardeningAction internal constructor(
             DISABLE_MDT,
             LPP_GATING,
             LEGACY_POSITIONING_KNOBS,
-            REDIRECTION_HARDENING,
             REJECT_BACKOFF,
         )
 

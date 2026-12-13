@@ -1,5 +1,6 @@
 package dev.nightjar.mast.ui.protect.shield
 
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -10,11 +11,18 @@ import dev.nightjar.mast.core.api.feature.StringRef
 import dev.nightjar.mast.core.api.model.policy.DesiredStateEntry
 import dev.nightjar.mast.core.api.model.policy.Level
 import dev.nightjar.mast.core.api.read.AppliedRow
+import dev.nightjar.mast.core.api.read.AppliedState
 import dev.nightjar.mast.core.api.read.ChangeEntry
+import dev.nightjar.mast.core.api.read.ChangeOutcome
 import dev.nightjar.mast.core.api.read.CheckDetail
 import dev.nightjar.mast.core.api.read.CheckDetailReader
 import dev.nightjar.mast.core.api.read.CheckKind
 import dev.nightjar.mast.core.api.read.CheckState
+import dev.nightjar.mast.core.api.read.HealthFeed
+import dev.nightjar.mast.dal.api.provider.extra.HookState
+import dev.nightjar.mast.ui.protect.state.lsposed.HookStatusReader
+import dev.nightjar.mast.ui.protect.state.lsposed.lsposedAvailability
+import dev.nightjar.mast.core.api.read.HealthStatus
 import dev.nightjar.mast.core.api.read.JournalReadModel
 import dev.nightjar.mast.core.api.read.StatusSummary
 import dev.nightjar.mast.core.api.read.VerdictFeed
@@ -125,6 +133,12 @@ sealed interface ShieldSheetUiState {
      * @property lastChanges The last changes of this shield, newest first.
      * @property related The check family that watches what this shield guards, or null when no family
      *   lists a detector of the shield or no check reader is bound.
+     * @property honestLimit The descriptor line of what the feature cannot see or do, when a descriptor gives it.
+     *   A shield that is absent on this phone shows it as the reason.
+     * @property restartPending True when the shield needs a modem restart and its newest change was read back after
+     *   the modem last came up, so the modem does not run the change yet. It turns false at the next modem restart.
+     * @property partsNotAtValue The parts of a group setting that do not have their value now, while the setting is
+     *   on. Not empty means the setting is partly on.
      */
     data class Ready(
         val featureId: String,
@@ -161,6 +175,9 @@ sealed interface ShieldSheetUiState {
         val carriers: Map<Int, String> = emptyMap(),
         val lastChangesUnreadable: Boolean = false,
         val stateUnreadable: Boolean = false,
+        val honestLimit: StringRef? = null,
+        val restartPending: Boolean = false,
+        val partsNotAtValue: List<ShieldPart> = emptyList(),
     ) : ShieldSheetUiState
 }
 
@@ -200,13 +217,15 @@ fun relatedStateOf(kind: CheckKind, summary: StatusSummary?): RelatedCheckState 
 /**
  * Builds the sheet state for [featureId]. [descriptors] is null while it loads. A feature that is
  * neither a descriptor nor a built-in shield is unknown. A shield with no reported state is "not
- * available yet" and off.
+ * available yet" and off. A feature that needs the LSPosed plug-in takes its availability from the plug-in
+ * state [hook] (see [lsposedAvailability]).
  */
 fun shieldSheetState(
     featureId: String,
     descriptors: List<FeatureDescriptor>?,
     state: ProtectionState?,
     simIndex: Int?,
+    hook: HookState? = HookState.ACTIVE,
 ): ShieldSheetUiState {
     if (descriptors == null) return ShieldSheetUiState.Loading
     val descriptor = descriptors.firstOrNull { it.id == featureId }
@@ -216,11 +235,13 @@ fun shieldSheetState(
         shields.firstOrNull { it.featureId == featureId && it.sim?.index == simIndex }
             ?: shields.firstOrNull { it.featureId == featureId && it.sim == null }
     }
-    val availability = when {
+    val reportedAvailability = when {
         reported == null -> ShieldAvailability.NOT_AVAILABLE_YET
         !reported.available -> ShieldAvailability.NOT_ON_THIS_PHONE
         else -> ShieldAvailability.AVAILABLE
     }
+    val availability = descriptor?.let { lsposedAvailability(it.minInstallLevel, hook, reportedAvailability) }
+        ?: reportedAvailability
     return ShieldSheetUiState.Ready(
         featureId = featureId,
         key = key,
@@ -233,8 +254,9 @@ fun shieldSheetState(
         blockedThisWeek = reported?.blockedThisWeek,
         showLadder = key == ShieldKey.BLOCK_2G,
         restartRequired = descriptor?.restartRequired == true,
-        home = shieldHomeOf(featureId, descriptor),
+        home = shieldHomeOf(featureId),
         category = descriptor?.let { categoryOf(it.category) } ?: ShieldCategoryKey.NETWORK,
+        honestLimit = descriptor?.honestLimit,
     )
 }
 
@@ -293,6 +315,10 @@ class ShieldSheetViewModel internal constructor(
     private val restarts: RestartActions? = null,
     control: EnforcementControl? = null,
     radio: RadioLiveFeed? = null,
+    health: HealthFeed? = null,
+    private val bootMs: () -> Long = { 0L },
+    private val hookStatus: HookStatusReader? = null,
+    private val parts: ShieldPartsNotAtValue? = null,
 ) : ViewModel() {
 
     @Inject
@@ -309,6 +335,9 @@ class ShieldSheetViewModel internal constructor(
         restarts: Optional<RestartActions>,
         control: Optional<EnforcementControl>,
         radio: Optional<RadioLiveFeed>,
+        health: Optional<HealthFeed>,
+        hookStatus: HookStatusReader,
+        parts: Optional<ShieldPartsNotAtValue>,
     ) : this(
         reader.orElse(null),
         descriptorSource.orElse(null),
@@ -322,6 +351,10 @@ class ShieldSheetViewModel internal constructor(
         restarts.orElse(null),
         control.orElse(null),
         radio.orElse(null),
+        health.orElse(null),
+        { System.currentTimeMillis() - SystemClock.elapsedRealtime() },
+        hookStatus,
+        parts.orElse(null),
     )
 
     private val target = MutableStateFlow<Target?>(null)
@@ -571,14 +604,67 @@ class ShieldSheetViewModel internal constructor(
             .onStart { emit(emptyMap()) }
     } ?: flowOf(emptyMap())
 
-    private class Lookups(val stockKey: String?, val carriers: Map<Int, String>)
+    /**
+     * When the modem last came up: the end of its newest restart, or the phone start when no restart is on
+     * record. Null without a health source, or while it does not answer: the sheet then claims no pending
+     * restart. It changes at each modem restart event; nothing polls.
+     */
+    private val modemStartedMs: Flow<Long?> = health?.health()
+        ?.map<HealthStatus, Long?> { status ->
+            maxOf(bootMs(), status.restarts.maxOfOrNull { it.atMs + it.durationMs } ?: 0L)
+        }
+        ?.distinctUntilChanged()
+        ?.onStart { emit(null) }
+        ?.catch { error ->
+            if (error is CancellationException) throw error
+            NjLog.w(TAG, "modem restarts not readable: ${error.javaClass.simpleName}")
+            emit(null)
+        }
+        ?: flowOf(null)
 
-    private val lookups: Flow<Lookups> = combine(stockKey, carriers) { s, c -> Lookups(s, c) }
+    /**
+     * The parts of the sheet's group setting that do not have their value now. It reads again at each journal
+     * change (a part applies in its own transaction), and never on a timer. Empty without a parts source, or
+     * while it cannot be read.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val partIds: Flow<List<ShieldPartGap>> = parts?.let { source ->
+        target.map { it?.featureId }
+            .distinctUntilChanged()
+            .flatMapLatest { featureId ->
+                if (featureId == null) {
+                    flowOf(emptyList())
+                } else {
+                    val changes: Flow<Unit> = journal?.appliedNow()?.map { }?.catch { emit(Unit) } ?: flowOf(Unit)
+                    changes.onStart { emit(Unit) }
+                        .mapLatest { source.of(featureId) }
+                        .catch { error ->
+                            if (error is CancellationException) throw error
+                            NjLog.w(TAG, "group parts not readable: ${error.javaClass.simpleName}")
+                            emit(emptyList())
+                        }
+                }
+            }
+            .distinctUntilChanged()
+            .onStart { emit(emptyList()) }
+    } ?: flowOf(emptyList())
+
+    private class Lookups(
+        val stockKey: String?,
+        val carriers: Map<Int, String>,
+        val modemStartedMs: Long?,
+        val partIds: List<ShieldPartGap>,
+    )
+
+    private val lookups: Flow<Lookups> =
+        combine(stockKey, carriers, modemStartedMs, partIds) { s, c, m, p -> Lookups(s, c, m, p) }
 
     private val journalSide: Flow<JournalSide> = combine(
         combine(desired, lastChanges, related, appliedRows, stateFailed) { d, c, r, a, f -> JournalSide(d, c, r, a, f) },
         lookups,
-    ) { side, look -> side.copy(stockKey = look.stockKey, carriers = look.carriers) }
+    ) { side, look ->
+        side.copy(stockKey = look.stockKey, carriers = look.carriers, modemStartedMs = look.modemStartedMs, partIds = look.partIds)
+    }
 
     private data class JournalSide(
         val desired: List<DesiredStateEntry>,
@@ -588,16 +674,26 @@ class ShieldSheetViewModel internal constructor(
         val stateFailed: Boolean,
         val stockKey: String? = null,
         val carriers: Map<Int, String> = emptyMap(),
+        val modemStartedMs: Long? = null,
+        val partIds: List<ShieldPartGap> = emptyList(),
     )
 
-    private class Extras(val held: Set<HeldFeature>, val voiceWarning: Boolean, val voiceHold: ShieldVoiceHold?)
+    private class Extras(
+        val held: Set<HeldFeature>,
+        val voiceWarning: Boolean,
+        val voiceHold: ShieldVoiceHold?,
+        val hook: HookState?,
+    )
+
+    /** The LSPosed plug-in state. Without a hook status source the sheet counts the plug-in as active. */
+    private val hookState: Flow<HookState?> = hookStatus?.state ?: flowOf(HookState.ACTIVE)
 
     private val statesAndHolds: Flow<Pair<ProtectionState?, Extras>> =
-        combine(states, held, voiceWarning, voiceHold) { s, h, v, w -> s to Extras(h, v, w) }
+        combine(states, held, voiceWarning, voiceHold, hookState) { s, h, v, w, k -> s to Extras(h, v, w, k) }
 
     /** The single sheet state. */
     val uiState: StateFlow<ShieldSheetUiState> =
-        combine(target, descriptors, statesAndHolds, local, journalSide) { t, d, sh, l, (desiredNow, changes, rel, applied, stateFail, stock, carrierNames) ->
+        combine(target, descriptors, statesAndHolds, local, journalSide) { t, d, sh, l, (desiredNow, changes, rel, applied, stateFail, stock, carrierNames, started, partsOff) ->
             if (t == null) return@combine ShieldSheetUiState.Loading
             val (s, extras) = sh
             val h = extras.held
@@ -605,7 +701,7 @@ class ShieldSheetViewModel internal constructor(
             // One SIM, no SIM, or a SIM that is not in the phone: the sheet is for the whole phone.
             val simIndex = ProtectSimCount.target(t.simIndex, sims)?.index
             val level = s?.let(::effectiveLevel)
-            when (val built = shieldSheetState(t.featureId, d, s, simIndex)) {
+            when (val built = shieldSheetState(t.featureId, d, s, simIndex, extras.hook)) {
                 is ShieldSheetUiState.Ready -> built.copy(
                     choice = l.savingChoice ?: shieldChoiceOf(desiredNow, t.featureId, simIndex),
                     level = level,
@@ -618,10 +714,13 @@ class ShieldSheetViewModel internal constructor(
                     scopeSim = simIndex?.plus(1),
                     lastChanges = changes.orEmpty(),
                     lastChangesUnreadable = changes == null,
+                    restartPending = built.restartRequired && restartPendingOf(changes.orEmpty(), started),
+                    partsNotAtValue = if (built.on) partsOf(partsOff, d.orEmpty()) else emptyList(),
                     related = rel,
                     applied = applied.orEmpty(),
                     appliedUnreadable = applied == null,
-                    stockKey = stock,
+                    // The journal stock wins; a group setting without an open change has its own stock word.
+                    stockKey = stock ?: parts?.stockKeyOf(t.featureId),
                     carriers = carrierNames,
                     stateUnreadable = stateFail,
                     on = l.savingValue ?: built.on,
@@ -686,14 +785,16 @@ class ShieldSheetViewModel internal constructor(
     /** The user moved the switch. The opposite value goes to the policy engine as an override. */
     fun onToggle() {
         val ready = uiState.value as? ShieldSheetUiState.Ready ?: return
-        if (ready.availability == ShieldAvailability.NOT_ON_THIS_PHONE || ready.home != null) return
+        val leftover = ready.takesOffOnly()
+        if (!ready.takesChange() && !leftover) return
         if (ready.saving) return
         val policy = engine
         if (policy == null) {
             local.update { it.copy(notice = ShieldNotice.NOT_AVAILABLE_YET) }
             return
         }
-        val next = !ready.on
+        // An absent shield with a change still applied can only go off.
+        val next = if (leftover) false else !ready.on
         val sim = ProtectSimCount.target(target.value?.simIndex, sims) ?: SimSlot.DEVICE
         local.update { it.copy(savingValue = next, notice = null) }
         viewModelScope.launch {
@@ -717,8 +818,10 @@ class ShieldSheetViewModel internal constructor(
      */
     fun onChoose(choice: ShieldChoice) {
         val ready = uiState.value as? ShieldSheetUiState.Ready ?: return
-        if (ready.availability == ShieldAvailability.NOT_ON_THIS_PHONE || ready.home != null) return
-        if (ready.saving || ready.choice == choice) return
+        val offOnly = ready.takesOffOnly()
+        if (!ready.takesChange() && !(offOnly && choice == ShieldChoice.OFF)) return
+        // Turn off of an absent shield is sent again while its change is still applied: the button stays live.
+        if (ready.saving || (ready.choice == choice && !offOnly)) return
         val policy = engine
         if (policy == null) {
             local.update { it.copy(notice = ShieldNotice.NOT_AVAILABLE_YET) }
@@ -780,6 +883,50 @@ class ShieldSheetViewModel internal constructor(
         const val VALUE_OFF = "off"
         const val TAG = "NjPolicy"
     }
+}
+
+/**
+ * One part of a group setting: its feature ID, its title (null when no descriptor names it) and the reason key
+ * why the group setting could not set it (null when none is known).
+ */
+data class ShieldPart(val featureId: String, val title: StringRef?, val reasonKey: String? = null)
+
+/** The parts [gaps] with the titles of their descriptors, in the order of [gaps]. */
+internal fun partsOf(gaps: List<ShieldPartGap>, descriptors: List<FeatureDescriptor>): List<ShieldPart> =
+    gaps.map { gap -> ShieldPart(gap.featureId, descriptors.firstOrNull { it.id == gap.featureId }?.title, gap.reasonKey) }
+
+/**
+ * True when the shield is absent on this phone but a NightJar change of it is still applied, for example after
+ * an update that dropped the feature for this phone. The sheet then takes Off only, which puts the saved values
+ * back through the journal; On and the level default change nothing.
+ */
+internal fun ShieldSheetUiState.Ready.takesOffOnly(): Boolean =
+    availability == ShieldAvailability.NOT_ON_THIS_PHONE &&
+        home == null &&
+        applied.any { it.state != AppliedState.FAILED }
+
+/**
+ * True when the sheet takes a change of the user. It takes none for a shield that is absent on this phone,
+ * that needs the LSPosed plug-in while the plug-in is absent or its hooks have not linked, or that has its one
+ * control on a rules screen. A shield with no reported state yet still takes a change: the policy engine stores it.
+ */
+internal fun ShieldSheetUiState.Ready.takesChange(): Boolean =
+    availability != ShieldAvailability.NOT_ON_THIS_PHONE &&
+        availability != ShieldAvailability.NEEDS_LSPOSED &&
+        availability != ShieldAvailability.HOOK_NOT_LINKED &&
+        home == null
+
+/**
+ * True when the newest change in [changes] (newest first) was read back after the modem last came up
+ * ([modemStartedMs]), so a setting that takes effect at the next modem start does not run yet. It counts a change
+ * to On and a change back to the stock value alike. False when the modem start is not known: the sheet then
+ * claims nothing.
+ */
+internal fun restartPendingOf(changes: List<ChangeEntry>, modemStartedMs: Long?): Boolean {
+    val started = modemStartedMs ?: return false
+    val newest = changes.firstOrNull { it.outcome == ChangeOutcome.READ_BACK } ?: return false
+    val readback = newest.readbackMs ?: return false
+    return readback > started
 }
 
 /**

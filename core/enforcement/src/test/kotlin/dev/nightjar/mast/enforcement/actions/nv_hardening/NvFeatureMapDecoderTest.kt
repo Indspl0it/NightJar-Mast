@@ -59,17 +59,12 @@ class NvFeatureMapDecoderTest {
             NvFeatureItem("$cap/mdt_r10_feature_disable", "01"),
             NvFeatureItem("$cap/mdt_r10_feature_disable_Subscription01", "01"),
         )
-        assertThat(map.items(NvHardeningAction.LPP_GATING)).containsExactly(
-            NvFeatureItem("$sm/gnss_lpp_enable", "00"),
-            NvFeatureItem("$sm/gnss_lpp_enable_Subscription01", "00"),
-        )
-        // The stock mask 0x217 with only the bit that allows LPPe outside an emergency cleared.
-        assertThat(map.items(NvHardeningAction.LEGACY_POSITIONING_KNOBS)).containsExactly(
-            NvFeatureItem("$sm/gnss_lppe_cp_config", "07020000"),
-            NvFeatureItem("$sm/gnss_lppe_cp_config_Subscription01", "07020000"),
-            NvFeatureItem("$sm/gnss_lppe_up_config", "07020000"),
-            NvFeatureItem("$sm/gnss_lppe_up_config_Subscription01", "07020000"),
-        )
+        // The modem of this build puts its own LPP and LPPe values back at each start, so a value that takes
+        // effect only at a modem start can never hold: the map leaves both features out, and they read absent.
+        assertThat(map.featureIds).containsNoneOf(NvHardeningAction.LPP_GATING, NvHardeningAction.LEGACY_POSITIONING_KNOBS)
+        assertThat(map.items(NvHardeningAction.LPP_GATING)).isEmpty()
+        assertThat(map.items(NvHardeningAction.LEGACY_POSITIONING_KNOBS)).isEmpty()
+        assertThat(map.featureIds.toList().none { id -> map.items(id).any { it.path.startsWith(sm) } }).isTrue()
 
         val profile = Json.parseToJsonElement(
             profileAsset("devices/oneplus13-cph2649.json").readText(),

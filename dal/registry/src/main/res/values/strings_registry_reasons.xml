@@ -27,6 +27,5 @@
   <string name="cap_reason_no_action">NightJar cannot change this setting yet.</string>
   <string name="cap_reason_not_implemented">This phone has no path to send this setting to the modem. This feature cannot work on this phone.</string>
   <string name="cap_reason_android_too_old">This feature needs a newer Android version.</string>
-  <string name="cap_reason_restore_not_proven">NightJar has not proven that it can restore this setting fast enough. The feature is not available yet.</string>
   <string name="cap_reason_invalid_feature">The definition of this feature has an error. NightJar does not use it.</string>
 </resources>

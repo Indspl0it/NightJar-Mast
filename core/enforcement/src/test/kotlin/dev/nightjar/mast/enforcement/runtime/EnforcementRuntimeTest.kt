@@ -620,6 +620,53 @@ class EnforcementRuntimeTest {
     }
 
     @Test
+    fun `an apply that fails while the bridge link is down is not ready and is never held as a failed write`() = runTest {
+        // The link went down between the checks and the apply, as in a bridge swap at start.
+        val link = FakeCheck("bridge_link")
+        val rig = Rig(checks = setOf(link))
+        val action = FakeAction(FakeDevice()).apply {
+            applyMode = ApplyMode.FAIL
+            onApply = { _, _ -> link.down = true }
+        }
+
+        val outcome = rig.runtime.execute(action.request())
+
+        // Before the fix the cause was a failed write, held until the user acted.
+        assertThat((outcome as TransactionOutcome.Aborted).cause).isEqualTo(RefusalCause.NOT_READY)
+        assertThat(rig.only().state).isEqualTo(JournalState.ABORTED)
+    }
+
+    @Test
+    fun `an apply refused while the bridge link is down ends aborted also when the value cannot be read`() = runTest {
+        val link = FakeCheck("bridge_link")
+        val rig = Rig(checks = setOf(link))
+        val device = FakeDevice()
+        val action = FakeAction(device).apply {
+            applyMode = ApplyMode.REFUSE
+            onApply = { _, _ ->
+                link.down = true
+                device.readable = false
+            }
+        }
+
+        val outcome = rig.runtime.execute(action.request())
+
+        // Before the fix the record stayed open and the pass reported a failed change.
+        assertThat((outcome as TransactionOutcome.Aborted).cause).isEqualTo(RefusalCause.NOT_READY)
+        assertThat(rig.only().state).isEqualTo(JournalState.ABORTED)
+    }
+
+    @Test
+    fun `a failed apply with the bridge link up is still a failed write`() = runTest {
+        val rig = Rig(checks = setOf(FakeCheck("bridge_link")))
+        val action = FakeAction(FakeDevice()).apply { applyMode = ApplyMode.FAIL }
+
+        val outcome = rig.runtime.execute(action.request())
+
+        assertThat((outcome as TransactionOutcome.Aborted).cause).isEqualTo(RefusalCause.APPLY_FAILED)
+    }
+
+    @Test
     fun `a refused apply has the cause of its refuse reason`() = runTest {
         val rig = Rig()
         val action = FakeAction(FakeDevice()).apply { applyMode = ApplyMode.REFUSE }

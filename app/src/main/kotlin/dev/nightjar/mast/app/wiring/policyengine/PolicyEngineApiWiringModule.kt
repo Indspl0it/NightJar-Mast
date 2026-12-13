@@ -24,6 +24,11 @@ import dev.nightjar.mast.policy.shields.ShieldService
 import javax.inject.Provider
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
+import dev.nightjar.mast.core.api.event.EventBus
+import dev.nightjar.mast.core.api.event.EventFilter
+import dev.nightjar.mast.core.api.event.EventType
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 
 /**
  * Binds the production [PolicyEngineApi] for the screens: the level control (Protect and the
@@ -54,6 +59,7 @@ object PolicyEngineApiWiringModule {
         pause: Provider<PolicyEnforcementPause>,
         invoker: Provider<RootBinderInvoker>,
         outcomes: UserPassOutcomes,
+        bus: EventBus,
     ): PolicyEngineApi = AppPolicyEngine(
         slots = slots.sortedBy { it.index },
         states = store.observe(),
@@ -78,7 +84,13 @@ object PolicyEngineApiWiringModule {
             invoker.get().startPossible()
         },
         outcomes = outcomes,
+        // Each commit of desired entries publishes this event, also when the policy state row stays the same.
+        desiredChanges = bus.events(DESIRED_FILTER)
+            .filter { it.generic_event?.type == PolicyStateRepository.EVENT_TYPE }
+            .map { },
     )
+
+    private val DESIRED_FILTER = EventFilter(types = setOf(EventType.GENERIC))
 
     /** Stores the override. Returns null when it is stored, or the reason key when it is refused. */
     internal suspend fun writeOverride(

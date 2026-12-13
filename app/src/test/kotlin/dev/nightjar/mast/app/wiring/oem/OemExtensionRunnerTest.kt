@@ -104,6 +104,46 @@ class OemExtensionRunnerTest {
     }
 
     @Test
+    fun aHookedProcessThatLinksLaterProbesAgainWhileTheHookStateStaysTheSame() = runTest {
+        val ext = TestExtension("oem_test", matchesProfile = true)
+        val statuses = MutableStateFlow(mapOf("phone_hook" to hookHealth("phone_hook", PipelineHealth.State.STATE_OK)))
+        val runner = runner(
+            listOf(ext),
+            CapabilityRegistry(),
+            RecordingBus(),
+            MutableStateFlow(HookState.ACTIVE),
+            profile = { view },
+            statuses = statuses,
+        )
+        runner.start()
+        runCurrent()
+        assertThat(ext.probes).hasSize(1)
+
+        // The OEM radio service links after the phone process: its hook appears.
+        statuses.value = statuses.value + ("oem_hook" to hookHealth("oem_hook", PipelineHealth.State.STATE_OK))
+        runCurrent()
+        assertThat(ext.probes).hasSize(2)
+
+        // A change of a field that the probe does not read probes nothing.
+        statuses.value = statuses.value.mapValues { (_, health) -> health.copy(since_elapsed_ns = 42L) }
+        runCurrent()
+        assertThat(ext.probes).hasSize(2)
+
+        // The hook becomes unresolved: probe again.
+        statuses.value = statuses.value + ("oem_hook" to hookHealth("oem_hook", PipelineHealth.State.STATE_DOWN, "unresolved"))
+        runCurrent()
+        assertThat(ext.probes).hasSize(3)
+        assertThat(ext.probes.map { it.installLevel }.toSet()).containsExactly(InstallLevel.L3)
+    }
+
+    private fun hookHealth(id: String, state: PipelineHealth.State, detail: String = "") = PipelineHealth(
+        component = PipelineHealth.Component.COMPONENT_HOOK,
+        component_id = id,
+        state = state,
+        detail_code = detail,
+    )
+
+    @Test
     fun aFailingEventFlowIsCollectedAgainAtTheNextResumeEventNotOnATimer() = runTest {
         var collections = 0
         val flaky = flow<NormalizedEvent> {
@@ -133,6 +173,7 @@ class OemExtensionRunnerTest {
         hook: Flow<HookState>,
         profile: () -> DeviceProfileView?,
         resume: ResumeSignal = ResumeSignal(),
+        statuses: Flow<Map<String, PipelineHealth>> = OemExtensionRunner.NO_STATUSES,
     ) = OemExtensionRunner(
         extensions = extensions,
         registry = registry,
@@ -141,6 +182,7 @@ class OemExtensionRunnerTest {
         hookState = hook,
         scope = backgroundScope,
         resume = resume,
+        hookStatuses = statuses,
     )
 
     private fun inputsOf(registry: CapabilityRegistry): MergeInputs {

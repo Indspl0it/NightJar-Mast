@@ -54,6 +54,7 @@ class RuntimePlanExecutor(
             RuntimeCause.APPLY_FAILED -> RefusalCause.APPLY_FAILED
             RuntimeCause.CHECK_ERROR -> RefusalCause.CHECK_ERROR
             RuntimeCause.NOT_READY -> RefusalCause.NOT_READY
+            RuntimeCause.MODEM_RESTORES_VALUE -> RefusalCause.MODEM_RESTORES_VALUE
         }
 
         /** The reconciler result of one runtime outcome. */

@@ -21,7 +21,7 @@ import dev.nightjar.mast.ui.protect.home.vm.ShieldAvailability
 import dev.nightjar.mast.ui.protect.state.hold.ShieldHold
 import dev.nightjar.mast.ui.protect.state.hold.ShieldHoldReader
 import dev.nightjar.mast.ui.protect.state.lsposed.HookStatusReader
-import dev.nightjar.mast.ui.protect.state.lsposed.needsLsposed
+import dev.nightjar.mast.ui.protect.state.lsposed.lsposedAvailability
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -254,6 +254,7 @@ class ModemRulesViewModel internal constructor(
         val item = state.hardening.firstOrNull { it.featureId == featureId } ?: return
         if (item.availability == ShieldAvailability.NOT_ON_THIS_PHONE) return
         if (item.availability == ShieldAvailability.NEEDS_LSPOSED) return
+        if (item.availability == ShieldAvailability.HOOK_NOT_LINKED) return
         save(item)
     }
 
@@ -362,13 +363,13 @@ class ModemRulesViewModel internal constructor(
         val holds: Map<String, ShieldHold>,
     )
 
-    /** Marks the rows that need the LSPosed plug-in while it is not active. */
+    /** Gives the rows that need the LSPosed plug-in the availability of the plug-in state. */
     private fun lsposed(items: List<ModemRuleItem>, list: List<FeatureDescriptor>?, extra: Extras): List<ModemRuleItem> {
-        val needs = list.orEmpty().filter { needsLsposed(it.minInstallLevel, extra.hook) }
-            .map { it.id }.toSet()
-        if (needs.isEmpty()) return items
+        val levels = list.orEmpty().associate { it.id to it.minInstallLevel }
         return items.map {
-            if (it.featureId in needs) it.copy(availability = ShieldAvailability.NEEDS_LSPOSED, on = false) else it
+            val level = levels[it.featureId] ?: return@map it
+            val availability = lsposedAvailability(level, extra.hook, it.availability)
+            if (availability == it.availability) it else it.copy(availability = availability, on = false)
         }
     }
 
@@ -379,7 +380,7 @@ class ModemRulesViewModel internal constructor(
         // The switch follows the value on the phone when it is known, so the switch and the row text
         // never disagree. Else it shows the policy value.
         val shown = when (actual) {
-            ModemRuleValue.ON -> true
+            ModemRuleValue.ON, ModemRuleValue.PARTIAL -> true
             ModemRuleValue.OFF -> false
             else -> on
         }

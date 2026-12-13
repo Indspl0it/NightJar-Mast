@@ -36,6 +36,7 @@ import dev.nightjar.mast.oem.oplus.ext.OplusProfileSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filter
+import nightjar.contract.v1.PipelineHealth
 import nightjar.contract.v1.Source
 import java.util.Optional
 import javax.inject.Provider
@@ -140,6 +141,8 @@ object OplusSourcesModule {
         bus = bus,
         profile = { matched.view },
         hookState = hooks.map<Flow<HookState>> { it.state }.orElse(OemExtensionRunner.NO_HOOK),
+        hookStatuses = hooks.map<Flow<Map<String, PipelineHealth>>> { it.hookStatuses }
+            .orElse(OemExtensionRunner.NO_STATUSES),
         scope = scope,
         resume = resume,
         log = { message, error -> NjLog.i(TAG, message, error) },

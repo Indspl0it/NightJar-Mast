@@ -125,12 +125,6 @@ object ControlReasons {
     /** No installed action uses the capability, so NightJar cannot change the setting yet. */
     const val NO_ACTION: String = "cap_reason_no_action"
 
-    /**
-     * The device profile does not prove that the setting takes effect at once (`applies: live`) for
-     * every file of the feature, and the feature ships only with a proven live restore.
-     */
-    const val RESTORE_NOT_PROVEN: String = "cap_reason_restore_not_proven"
-
     /** This phone has no path for the requests of the feature, so NightJar cannot implement it here. */
     const val NOT_IMPLEMENTED: String = "cap_reason_not_implemented"
 

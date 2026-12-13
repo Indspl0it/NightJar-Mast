@@ -153,6 +153,52 @@ class NvHardeningActionTest {
     }
 
     @Test
+    fun aChangeOfAFeatureThatAnUpdateDroppedFromTheMapStillGoesBackFromTheSavedValues() = runTest {
+        val rig = Rig()
+        val action = action()
+        rig.runtime.execute(request(action, ON))
+        val record = rig.only()
+        // The update drops the feature from the map of this phone. Before the fix nothing could put the files back.
+        map = NvFeatureMap("lab-qualcomm-test", emptyMap())
+
+        assertThat(action.observe(target).value).isEqualTo(ON)
+        assertThat(action.preflight(plan(OFF, ON))).isEqualTo(PreflightResult.Unsupported)
+        val result = action.revert(record)
+
+        assertThat(result).isInstanceOf(RevertResult.Reverted::class.java)
+        // The file that was absent before the change is deleted, the other one gets its old value.
+        assertThat(nv.files.containsKey(detect)).isFalse()
+        assertThat(nv.files[barring]).isEqualTo(byteArrayOf(0))
+        assertThat(action.observe(target).value).isEqualTo(OFF)
+    }
+
+    @Test
+    fun offOfAFeatureThatAnUpdateDroppedFromTheMapIsAJournalledChange() = runTest {
+        val rig = Rig()
+        val action = action()
+        rig.runtime.execute(request(action, ON))
+        map = NvFeatureMap("lab-qualcomm-test", emptyMap())
+
+        val off = rig.runtime.execute(request(action, OFF))
+        // On is never written again for a feature that the map does not name.
+        val on = rig.runtime.execute(request(action, ON))
+
+        assertThat(off).isInstanceOf(TransactionOutcome.Committed::class.java)
+        assertThat(nv.files.containsKey(detect)).isFalse()
+        assertThat(nv.files[barring]).isEqualTo(byteArrayOf(0))
+        assertThat(on).isNotInstanceOf(TransactionOutcome.Committed::class.java)
+        assertThat(nv.files[barring]).isEqualTo(byteArrayOf(0))
+    }
+
+    @Test
+    fun aFeatureThatTheMapDoesNotNameAndThatNightJarNeverChangedStaysAbsent() = runTest {
+        map = NvFeatureMap("lab-qualcomm-test", emptyMap())
+
+        assertThat(action().observe(target).known).isFalse()
+        assertThat(action().preflight(plan(OFF, ON))).isEqualTo(PreflightResult.Unsupported)
+    }
+
+    @Test
     fun aFileThatAlreadyHasItsOnValueIsNotWritten() = runTest {
         nv.files[detect] = byteArrayOf(1)
         Rig().runtime.execute(request(action(), ON))

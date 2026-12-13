@@ -14,6 +14,7 @@
     <string name="rules_modem_current_on">On now on this phone</string>
     <string name="rules_modem_current_off">Off now (stock value)</string>
     <string name="rules_modem_current_custom">Another value is set now</string>
+    <string name="rules_modem_current_partial">Partly on now</string>
     <string name="rules_modem_restart">Needs modem restart</string>
     <string name="rules_modem_more">More shields</string>
     <string name="rules_modem_more_none">This phone has no more shields.</string>

@@ -61,6 +61,13 @@ enum class RefusalCause(val clearedBy: Set<TriggerCause>) {
 
     /** A check failed, did not answer, or threw. The next pass tries again. */
     CHECK_ERROR(emptySet()),
+
+    /**
+     * The modem put its own value back at its start, and the change takes effect only at a modem start:
+     * a write can never hold. The failure is reported, not repaired: only the user (a tap on On) or a
+     * phone update tries again.
+     */
+    MODEM_RESTORES_VALUE(setOf(TriggerCause.USER, TriggerCause.OTA)),
     ;
 
     /** True when the cause stays until an event clears it. */
@@ -126,6 +133,9 @@ class RefusalMemo {
         }
         state.update { it + (key to Entry(desired, cause, reason, skip)) }
     }
+
+    /** Every remembered refusal now, by feature and SIM. */
+    fun snapshot(): Map<Pair<String, SimSlot>, Entry> = state.value
 
     /** The text of the remembered refusal of [feature] on [sim], or null. */
     fun reasonOf(feature: String, sim: SimSlot): String? = state.value[feature to sim]?.reason
