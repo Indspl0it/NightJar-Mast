@@ -103,6 +103,12 @@ class MonitoringScreenshotTest {
     fun notOnThisPhone() = golden("monitoring_not_here") { screen(MonitoringFixtures.NOT_ON_THIS_PHONE) }
 
     @Test
+    fun oemFreezerLimit() = golden("monitoring_oem_freezer_limit", 2200) { screen(MonitoringFixtures.OEM_FREEZER) }
+
+    @Test
+    fun oemFreezerPaused() = golden("monitoring_oem_freezer_paused", 2200) { screen(MonitoringFixtures.OEM_FREEZER_PAUSED) }
+
+    @Test
     fun noRestartList() = golden("monitoring_no_restart_list") {
         screen(MonitoringFixtures.LIVE.copy(restartsThisWeek = null, batteryPercentPerDay = null, storageBytes = null))
     }

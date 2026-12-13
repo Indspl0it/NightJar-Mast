@@ -249,6 +249,39 @@ class HealthViewModelTest {
     }
 
     @Test
+    fun `the OEM app freezer limit follows its source and is neutral`() = runTest {
+        val limit = MutableStateFlow(true)
+        val model = HealthViewModel(null, clock, oemFreezerLimit = limit).also { model ->
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
+        }
+
+        // A phone with the freezer and no installed hook.
+        assertThat(model.uiState.value.oemFreezerLimit).isTrue()
+        assertThat(model.uiState.value.problems).isEmpty()
+        // The hook is installed.
+        limit.value = false
+        assertThat(model.uiState.value.oemFreezerLimit).isFalse()
+        // A phone whose profile names no freezer has no source: no line.
+        assertThat(model(null).uiState.value.oemFreezerLimit).isFalse()
+    }
+
+    @Test
+    fun `the freezer pauses are 0 without pauses and follow the count after one`() = runTest {
+        val pauses = MutableStateFlow(0L)
+        val model = HealthViewModel(null, clock, oemFreezerLimit = flowOf(true), oemFreezerPauses = pauses).also { model ->
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
+        }
+
+        // No pause yet: the limit line has no count line.
+        assertThat(model.uiState.value.oemFreezerPauses).isEqualTo(0L)
+        pauses.value = 2L
+        assertThat(model.uiState.value.oemFreezerPauses).isEqualTo(2L)
+        assertThat(model.uiState.value.problems).isEmpty()
+        // No source: 0.
+        assertThat(model(null).uiState.value.oemFreezerPauses).isEqualTo(0L)
+    }
+
+    @Test
     fun `a model with no refusal source shows none`() = runTest {
         assertThat(model(null).uiState.value.modemRefusals).isEmpty()
     }

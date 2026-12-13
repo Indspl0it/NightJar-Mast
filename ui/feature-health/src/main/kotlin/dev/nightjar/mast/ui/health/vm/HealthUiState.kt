@@ -126,6 +126,11 @@ data class PartUi(val part: MonitoringPart, val state: SourceState)
  *   encrypted in the modem logs of this phone.
  * @property databaseKeyInSoftware True when the Keystore says that the database key is kept in
  *   software on this phone. The screen then says so in the limit line.
+ * @property oemFreezerLimit True when the device profile says that an OEM app freezer can pause NightJar with the
+ *   screen off, and the hook that keeps NightJar out of it is not installed. The screen then states the limit with
+ *   the action that opens the app settings. It is neutral: never a problem, never a reason for "Limited".
+ * @property oemFreezerPauses How often the OEM app freezer paused NightJar since the app started: the bridge ended a
+ *   session because the app read nothing. The limit line names it when it is above 0.
  * @property lsposedFeatureKeys The string keys of the features that the LSPosed plug-in adds, or null
  *   while the list loads.
  * @property canRestartMonitoring True when the app can restart the bridge.
@@ -156,6 +161,8 @@ data class HealthUiState(
     val modemRefusals: List<String> = emptyList(),
     val modemLogsEncrypted: Boolean = false,
     val databaseKeyInSoftware: Boolean = false,
+    val oemFreezerLimit: Boolean = false,
+    val oemFreezerPauses: Long = 0L,
     val lsposedFeatureKeys: List<String>? = null,
     val canRestartMonitoring: Boolean = false,
     val canRestartModem: Boolean = false,

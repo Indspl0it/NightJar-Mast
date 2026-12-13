@@ -1,5 +1,10 @@
 package dev.nightjar.mast.ui.health.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -30,6 +35,7 @@ import dev.nightjar.mast.core.api.nav.Route
 import dev.nightjar.mast.core.api.read.MonitoringPart
 import dev.nightjar.mast.core.api.read.ProblemAction
 import dev.nightjar.mast.core.api.read.SourceState
+import dev.nightjar.mast.core.api.security.NjLog
 import dev.nightjar.mast.core.api.ui.StateSlotKey
 import dev.nightjar.mast.core.api.ui.StateSlotProvider
 import dev.nightjar.mast.core.api.ui.UiContribution
@@ -43,6 +49,7 @@ import dev.nightjar.mast.ui.design.component.kit.NjDisclosure
 import dev.nightjar.mast.ui.design.component.kit.NjEmptyLine
 import dev.nightjar.mast.ui.design.component.kit.NjGroupedList
 import dev.nightjar.mast.ui.design.component.kit.NjHeaderCard
+import dev.nightjar.mast.ui.design.component.kit.NjLimitLine
 import dev.nightjar.mast.ui.design.component.kit.NjRow
 import dev.nightjar.mast.ui.design.component.kit.NjRowLead
 import dev.nightjar.mast.ui.design.component.kit.NjSectionLabel
@@ -89,6 +96,7 @@ class MonitoringActions(
     val onRestartMonitoring: () -> Unit = {},
     val onRestartModem: () -> Unit = {},
     val onInstallBootModule: () -> Unit = {},
+    val onOpenAppSettings: () -> Unit = {},
 )
 
 /**
@@ -106,7 +114,8 @@ fun HealthRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val entries = remember(slots.contributions) { contributionEntries(slots.contributions) }
-    val actions = remember(viewModel, navigate, onBack) {
+    val context = LocalContext.current
+    val actions = remember(viewModel, navigate, onBack, context) {
         MonitoringActions(
             onBack = onBack,
             onNavigate = navigate,
@@ -116,6 +125,7 @@ fun HealthRoute(
             onRestartMonitoring = viewModel::onRestartMonitoring,
             onRestartModem = viewModel::onRestartModem,
             onInstallBootModule = viewModel::onInstallBootModule,
+            onOpenAppSettings = { openAppSettings(context) },
         )
     }
     BackHandler(enabled = state.page != MonitoringPage.MAIN, onBack = viewModel::onClosePage)
@@ -163,9 +173,30 @@ private fun MonitoringContent(
             ModemGroup(state, actions, contributions)
             CostGroup(state)
             NotOnThisPhone(state)
+            OemFreezerLimit(state, actions)
         }
     }
 }
+
+/**
+ * Opens the Android app details page of NightJar, where the user sets its battery use. A phone without that page
+ * opens the Settings app. A phone without either logs it and nothing opens.
+ */
+internal fun openAppSettings(context: Context) {
+    val details = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    try {
+        context.startActivity(details)
+    } catch (_: ActivityNotFoundException) {
+        try {
+            context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: ActivityNotFoundException) {
+            NjLog.w(SCREEN_TAG, "The app settings page cannot be opened on this phone.")
+        }
+    }
+}
+
+private const val SCREEN_TAG = "NightJarHealth"
 
 /** Design slot entries for the contributions, each drawn with the slot state of the screen. */
 private fun contributionEntries(contributions: List<UiContribution>): List<UiContributionEntry> =
@@ -558,6 +589,33 @@ private fun CostGroup(state: HealthUiState) {
 }
 
 // ---- Not on this phone, limits -----------------------------------------------------------------
+
+/**
+ * The state note of an OEM app freezer that can pause monitoring with the screen off, with the action that opens the
+ * app settings. It is neutral: no problem card, no severity mark, and the headline stays as it is.
+ */
+@Composable
+private fun OemFreezerLimit(state: HealthUiState, actions: MonitoringActions) {
+    if (!state.oemFreezerLimit) return
+    val limit = stringResource(R.string.limit_oem_freezer)
+    // A second short line names the pauses since app start, only when there was one.
+    val pauses = state.oemFreezerPauses.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+    val text = if (pauses > 0) {
+        limit + "\n" + pluralStringResource(R.plurals.limit_oem_freezer_pauses, pauses, pauses)
+    } else {
+        limit
+    }
+    Column {
+        NjLimitLine(text = text)
+        NjButton(
+            text = stringResource(R.string.limit_oem_freezer_action),
+            onClick = actions.onOpenAppSettings,
+            style = NjButtonStyle.Tonal,
+            icon = "open_in_new",
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
 
 /** One line of the "Not on this phone" group. */
 internal sealed interface NotHereItem {

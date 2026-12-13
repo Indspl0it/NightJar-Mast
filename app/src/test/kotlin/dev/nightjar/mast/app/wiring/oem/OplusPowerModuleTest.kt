@@ -37,6 +37,30 @@ class OplusPowerModuleTest {
     }
 
     @Test
+    fun theStepReassertsWithTheSavedPriorFirstThenWithTheProfileStock() {
+        val withStock = OemValue.Ids(
+            mapOf(
+                "oguard_optimize_value" to 1L,
+                "oguard_background_value" to 2L,
+                "oguard_stock_optimize_value" to 0L,
+                "oguard_stock_background_value" to 0L,
+            ),
+        )
+        val step = ProfileBackgroundExemptionStep {
+            OplusPowerModule.exemptionOf("oplus", mapOf("oplus" to mapOf("background_exemption" to withStock)))
+        }
+        // No prior in this process yet: the profile stock pair goes first.
+        assertThat(step.script("dev.nightjar.mast")).contains("--bind optimize_value:i:0 --bind background_value:i:0")
+
+        // A run replaced 3_1: later re-asserts write that saved prior first, and a later prior does not replace it.
+        step.replacedValue("dev.nightjar.mast", mapOf("oplus_freezer_prior" to "3_1"))
+        step.replacedValue("dev.nightjar.mast", mapOf("oplus_freezer_prior" to "5_5"))
+        val script = step.script("dev.nightjar.mast")!!
+        assertThat(script).contains("--bind optimize_value:i:3 --bind background_value:i:1")
+        assertThat(script).doesNotContain("--bind optimize_value:i:5")
+    }
+
+    @Test
     fun theStepGivesTheReplacedValueForTheMirror() {
         val step = ProfileBackgroundExemptionStep { null }
 

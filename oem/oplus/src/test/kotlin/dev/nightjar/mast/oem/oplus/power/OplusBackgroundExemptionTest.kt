@@ -44,6 +44,50 @@ class OplusBackgroundExemptionTest {
     }
 
     @Test
+    fun `a row with the wanted values is re-asserted with the stock values first`() {
+        val script = exemption.script(PACKAGE, stock = 0 to 0)
+
+        val keptCase = script.substringAfter("*\"optimize_value=1, background_value=2\"*)").substringBefore(";;\n")
+        val stockWrite = keptCase.indexOf("--bind optimize_value:i:0 --bind background_value:i:0")
+        val wantedWrite = keptCase.indexOf("--bind optimize_value:i:1 --bind background_value:i:2")
+        assertThat(stockWrite).isAtLeast(0)
+        assertThat(wantedWrite).isGreaterThan(stockWrite)
+        assertThat(keptCase.indexOf("oplus_freezer=reasserted")).isGreaterThan(wantedWrite)
+        assertThat(keptCase).contains("oplus_freezer=failed")
+        // A re-assert never prints a prior: the value that an uninstall puts back stays the first one.
+        assertThat(keptCase).doesNotContain("oplus_freezer_prior=")
+        assertThat(keptCase).doesNotContain("oplus_freezer=kept")
+        assertThat(script).doesNotContain("content insert")
+    }
+
+    @Test
+    fun `without a stock pair or with a stock pair equal to the wanted values the row is only kept`() {
+        assertThat(exemption.script(PACKAGE, stock = null)).contains("echo oplus_freezer=kept")
+        assertThat(exemption.script(PACKAGE, stock = 1 to 2)).contains("echo oplus_freezer=kept")
+        assertThat(exemption.script(PACKAGE, stock = 1 to 2)).doesNotContain("reasserted")
+    }
+
+    @Test
+    fun `the stock pair comes from the profile when both keys are present`() {
+        val read = OplusBackgroundExemption.fromProfile(
+            mapOf(
+                "oguard_optimize_value" to 1L,
+                "oguard_background_value" to 2L,
+                "oguard_stock_optimize_value" to 0L,
+                "oguard_stock_background_value" to 0L,
+            ),
+        )
+        assertThat(read?.profileStock()).isEqualTo(0 to 0)
+        assertThat(read?.script(PACKAGE)).contains("oplus_freezer=reasserted")
+
+        val half = OplusBackgroundExemption.fromProfile(
+            mapOf("oguard_optimize_value" to 1L, "oguard_background_value" to 2L, "oguard_stock_optimize_value" to 0L),
+        )
+        assertThat(half?.profileStock()).isNull()
+        assertThat(half?.script(PACKAGE)).contains("oplus_freezer=kept")
+    }
+
+    @Test
     fun `an invalid package name is refused`() {
         assertFailsWith<IllegalArgumentException> { exemption.script("x.y'; reboot") }
         assertFailsWith<IllegalArgumentException> { exemption.script("nodots") }
@@ -53,6 +97,8 @@ class OplusBackgroundExemptionTest {
     fun `negative values are refused`() {
         assertFailsWith<IllegalArgumentException> { OplusBackgroundExemption(-1, 2) }
         assertFailsWith<IllegalArgumentException> { OplusBackgroundExemption(1, -2) }
+        assertFailsWith<IllegalArgumentException> { OplusBackgroundExemption(1, 2, -1, 0) }
+        assertFailsWith<IllegalArgumentException> { OplusBackgroundExemption(1, 2, 0, null) }
     }
 
     @Test
@@ -61,6 +107,8 @@ class OplusBackgroundExemptionTest {
             .isEqualTo(OplusBackgroundExemption.Outcome.KEPT)
         assertThat(OplusBackgroundExemption.outcomeOf("oplus_freezer=set"))
             .isEqualTo(OplusBackgroundExemption.Outcome.SET)
+        assertThat(OplusBackgroundExemption.outcomeOf("oplus_freezer=reasserted"))
+            .isEqualTo(OplusBackgroundExemption.Outcome.REASSERTED)
         assertThat(OplusBackgroundExemption.outcomeOf("oplus_freezer=failed"))
             .isEqualTo(OplusBackgroundExemption.Outcome.FAILED)
         assertThat(OplusBackgroundExemption.outcomeOf("oplus_freezer=no_row"))

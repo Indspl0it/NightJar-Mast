@@ -10,6 +10,9 @@
         "aosp_ril_tunnel_caller": [
             "OnePlus"
         ],
+        "oplus_hans_exempt": [
+            "OnePlus"
+        ],
         "oplus_keylog": [
             "OnePlus"
         ],

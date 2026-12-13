@@ -147,5 +147,11 @@ internal object MonitoringFixtures {
         ),
     )
 
+    /** A live phone whose OEM app freezer can pause monitoring with the screen off: no hook keeps NightJar out of it. */
+    val OEM_FREEZER = LIVE.copy(oemFreezerLimit = true)
+
+    /** The same phone after the freezer paused NightJar three times since app start. */
+    val OEM_FREEZER_PAUSED = OEM_FREEZER.copy(oemFreezerPauses = 3)
+
     val BOOT_INSTALL_AVAILABLE = BootInstallUi(available = true)
 }

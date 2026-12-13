@@ -76,6 +76,8 @@ class HealthViewModel internal constructor(
     private val actions: ModemDownActions? = null,
     private val fakeBaseStationSource: FakeBaseStationSource? = null,
     capabilitySources: Flow<List<CapabilitySourceUi>> = flowOf(emptyList()),
+    oemFreezerLimit: Flow<Boolean> = flowOf(false),
+    oemFreezerPauses: Flow<Long> = flowOf(0L),
 ) : ViewModel() {
 
     @Inject
@@ -93,6 +95,8 @@ class HealthViewModel internal constructor(
         actions: ModemDownActions,
         fakeBaseStations: Optional<FakeBaseStationSource>,
         registry: Optional<CapabilityRegistry>,
+        freezerSource: Optional<OemFreezerLimitSource>,
+        pauseSource: Optional<OemFreezerPauseSource>,
     ) : this(
         feed.orElse(null),
         Clock.systemDefaultZone(),
@@ -108,6 +112,8 @@ class HealthViewModel internal constructor(
         actions,
         fakeBaseStations.orElse(null),
         registry.map { capabilitySourcesOf(it) }.orElse(flowOf(emptyList())),
+        freezerSource.map { it.pausesMonitoring() }.orElse(flowOf(false)),
+        pauseSource.map { it.pausesSinceStart() }.orElse(flowOf(0L)),
     )
 
     private val page = MutableStateFlow(MonitoringPage.MAIN)
@@ -129,6 +135,24 @@ class HealthViewModel internal constructor(
             if (error is CancellationException) throw error
             logFailedRead("modem log limit", error)
             emit(false)
+        }
+
+    /** The OEM app freezer limit. A failed read reads as no limit, which is neutral. */
+    private val freezerLimit: Flow<Boolean> = oemFreezerLimit
+        .onStart { emit(false) }
+        .catch { error ->
+            if (error is CancellationException) throw error
+            logFailedRead("OEM app freezer limit", error)
+            emit(false)
+        }
+
+    /** The pauses by the OEM app freezer since app start. A failed read reads as 0: no count line. */
+    private val freezerPauses: Flow<Long> = oemFreezerPauses
+        .onStart { emit(0L) }
+        .catch { error ->
+            if (error is CancellationException) throw error
+            logFailedRead("OEM app freezer pauses", error)
+            emit(0L)
         }
 
     private val keyInSoftware: Flow<Boolean> = databaseKeyInSoftware
@@ -298,6 +322,10 @@ class HealthViewModel internal constructor(
                 state.copy(fakeBaseStations = use)
             }.combine(capabilityRows) { state, rows ->
                 state.copy(capabilitySources = rows)
+            }.combine(freezerLimit) { state, limit ->
+                state.copy(oemFreezerLimit = limit)
+            }.combine(freezerPauses) { state, pauses ->
+                state.copy(oemFreezerPauses = pauses.coerceAtLeast(0L))
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), initialState())
 
     /** Shows the list of modem restarts. */
@@ -439,6 +467,12 @@ internal abstract class HealthSourcesModule {
     abstract fun databaseKeyLevelSource(): DatabaseKeyLevelSource
 
     @BindsOptionalOf
+    abstract fun oemFreezerLimitSource(): OemFreezerLimitSource
+
+    @BindsOptionalOf
+    abstract fun oemFreezerPauseSource(): OemFreezerPauseSource
+
+    @BindsOptionalOf
     abstract fun batteryUseSource(): BatteryUseSource
 
     @BindsOptionalOf
@@ -504,6 +538,26 @@ fun interface FakeBaseStationSource {
 fun interface ModemLogLimitSource {
     /** True while the device profile says that message contents are encrypted in the modem logs. */
     fun messagesEncrypted(): Flow<Boolean>
+}
+
+/**
+ * Says whether an OEM app freezer can pause monitoring with the screen off: the device profile says that the phone
+ * has one, and the hook that keeps NightJar out of it is not installed. The app binds it to the profile and the hook
+ * health. Without a source, or on a phone whose profile names no such freezer, the screen shows no such limit.
+ */
+fun interface OemFreezerLimitSource {
+    /** True while the OEM app freezer can pause monitoring with the screen off. It emits at each change. */
+    fun pausesMonitoring(): Flow<Boolean>
+}
+
+/**
+ * Counts how often the OEM app freezer paused NightJar since the app started: each bridge session that ended because
+ * the app read nothing. The app binds it to the bridge client. Without a source the count is 0 and the screen names
+ * no pauses.
+ */
+fun interface OemFreezerPauseSource {
+    /** The pauses since app start. It starts at 0, never goes down, and emits at each change. */
+    fun pausesSinceStart(): Flow<Long>
 }
 
 /**

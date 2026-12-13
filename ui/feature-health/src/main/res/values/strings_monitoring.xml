@@ -127,4 +127,12 @@
     <string name="monitoring_oem_features">OEM features</string>
     <string name="oem_state_active">Active</string>
     <string name="oem_state_off">Off</string>
+
+    <!-- Limit line: an OEM app freezer can pause NightJar with the screen off -->
+    <string name="limit_oem_freezer">OEM app freezer can pause monitoring with the screen off.</string>
+    <string name="limit_oem_freezer_action">Open app settings</string>
+    <plurals name="limit_oem_freezer_pauses">
+        <item quantity="one">Paused %d time since app start.</item>
+        <item quantity="other">Paused %d times since app start.</item>
+    </plurals>
 </resources>

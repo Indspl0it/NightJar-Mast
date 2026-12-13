@@ -45,18 +45,31 @@ object OplusPowerModule {
 /**
  * A [BackgroundExemptionStep] on the exemption that [exemption] reads from the device profile.
  * The profile is read at the first [script] call, off the main thread.
+ *
+ * A row that already holds the wanted values is re-asserted (see [OplusBackgroundExemption]): the
+ * script writes a stock pair first. That pair is the value that a run of this process replaced
+ * (the saved prior), else the stock pair of the profile. The re-assert prints no prior, so the
+ * value that an uninstall puts back stays the first one.
  */
 class ProfileBackgroundExemptionStep(
     private val exemption: () -> OplusBackgroundExemption?,
 ) : BackgroundExemptionStep {
     override val name: String = "oplus_freezer"
 
-    override fun script(packageName: String): String? = exemption()?.script(packageName)
+    /** The values that a run of this process replaced, or null. */
+    @Volatile
+    private var savedPrior: Pair<Int, Int>? = null
 
-    override fun replacedValue(packageName: String, results: Map<String, String>): ReplacedValue? =
-        OplusBackgroundExemption.priorOf(results)?.let { (optimize, background) ->
-            ReplacedValue(OPLUS_TARGET_KIND, "${optimize}_$background")
-        }
+    override fun script(packageName: String): String? {
+        val found = exemption() ?: return null
+        return found.script(packageName, savedPrior ?: found.profileStock())
+    }
+
+    override fun replacedValue(packageName: String, results: Map<String, String>): ReplacedValue? {
+        val prior = OplusBackgroundExemption.priorOf(results) ?: return null
+        if (savedPrior == null) savedPrior = prior
+        return ReplacedValue(OPLUS_TARGET_KIND, "${prior.first}_${prior.second}")
+    }
 
     companion object {
         /** The kind of the bridge mirror target of the OPLUS freezer row. */
