@@ -105,25 +105,26 @@ absent length gives no finding.
 ### Tower with no neighbours
 
 **Watches:** the neighbour blocks in the plain system information of the serving tower. These are SIB4 and SIB5 on
-LTE, and SI2, SI2bis and SI2ter on 2G.
+LTE, and SI2, SI2bis and SI2ter on 2G, for towers of the same network type. SIB6, SIB7 and SIB24 on LTE, and SI2quater
+on 2G, list towers of other network types.
 
 **Background:** a real tower lists its neighbours so that the phone can move to them. A lone fake tower often lists
-none, or uses an area code that fits no tower near it.
+none.
 
-**Trigger:** one of two reasons on an LTE or 2G serving tower. Each serving tower is reported once.
-
-- The neighbour blocks of the tower list no neighbour. A block of the same tower that lists a neighbour ends the check.
-- The area code of the serving tower differs from every area code that its system information lists for nearby towers.
+**Trigger:** the neighbour blocks of an LTE or 2G serving tower list no neighbour of any network type. On LTE, the
+schedule in SIB1 shows which blocks the tower sends, and the check reads each scheduled block first. On 2G, the check
+reads the full SI2 chain first. A block of the same tower that lists a neighbour ends the check. Each serving tower is
+reported once.
 
 The check waits 2 minutes after a Mast change. It waits 1 minute after a service loss, a radio or airplane mode change,
-a SIM change or a monitoring gap. On a 2G or 3G serving tower, a Mast network type lock holds the check back. The check
-is quiet during an emergency call.
+a SIM change or a monitoring gap. The check is quiet during an emergency call.
 
 **Normal causes:** **Home or office small cell**, **Rural area with one tower**.
 
 **Severity:** weak, Info row only. Lowered one step in the attach window.
 
 **Needs:** root, location permission, decoded system information. A phone without it shows the check as unavailable.
+The system information of 5G is encrypted on the OnePlus 13, so the check reads LTE and 2G towers only.
 
 ### New tower at a familiar place
 

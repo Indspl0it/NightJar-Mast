@@ -58,7 +58,7 @@ reports that they didn't run.
 
 | Gradle property | Effect |
 |---|---|
-| `nightjar.versionName`, `nightjar.versionCode` | The version of the app and the boot module, in `gradle.properties`. The version name is `0.5.1`. |
+| `nightjar.versionName`, `nightjar.versionCode` | The version of the app and the boot module, in `gradle.properties`. The version name is `0.5.2`. |
 | `nightjar.bridge.abis` | The bridge ABIs in the APK. The default is `arm64-v8a`. |
 | `nightjar.debugDbEncryption` | `true` encrypts the database of a debug build. The default is a plain SQLite file. |
 

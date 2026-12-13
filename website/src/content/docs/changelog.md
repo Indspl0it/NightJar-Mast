@@ -3,6 +3,25 @@ title: Changelog
 description: The changes in each NightJar Mast release.
 ---
 
+## v0.5.2
+
+### Added
+
+- The bridge reads the neighbour lists that LTE and 2G towers broadcast, on phones that log these messages in plain
+  form. The checks "Tower with no neighbours" and the legacy priority check get data from them. On 5G the messages
+  stay encrypted.
+- A device profile states for each network type if the modem logs are plain or encrypted.
+
+### Changed
+
+- "Tower with no neighbours" counts neighbours of other network types. A tower is reported only when it lists no
+  neighbour of any type. The area code reason is removed.
+
+### Fixed
+
+- A tower row far down the map list opens its card in view.
+- A time range that ends on a later day names the day at both ends.
+
 ## v0.5.1
 
 ### Changed

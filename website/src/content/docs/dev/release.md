@@ -23,8 +23,8 @@ flowchart LR
 `gradle.properties` holds one version for the app and the boot module:
 
 ```properties
-nightjar.versionName=0.5.1
-nightjar.versionCode=2
+nightjar.versionName=0.5.2
+nightjar.versionCode=3
 ```
 
 Raise `nightjar.versionCode` for every release. The tag `vX.Y.Z` must equal `nightjar.versionName`.
