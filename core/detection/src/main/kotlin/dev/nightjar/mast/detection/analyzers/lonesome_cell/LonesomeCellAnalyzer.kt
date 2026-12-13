@@ -341,7 +341,7 @@ class LonesomeCellAnalyzer @Inject constructor() : Analyzer, HistoryAnalyzer {
             sources = emptyList(),
             changelog = listOf(
                 ChangelogEntry(1, "2026-11-22", "First version."),
-            ChangelogEntry(2, "2026-11-26", "Validation and shadow mode removed; detection logic unchanged."),
+                ChangelogEntry(2, "2026-11-26", "Validation and shadow mode removed; detection logic unchanged."),
                 ChangelogEntry(3, "2026-11-27", "No finding in the first minute after a break of the radio link; neighbours of another network are not compared."),
                 ChangelogEntry(4, "2026-11-30", "Only a network-type lock on a 2G or 3G serving cell hides the neighbour checks, so Block 2G on a newer cell no longer silences the detector; the SIB check keeps its own reported cells."),
                 ChangelogEntry(5, "2026-12-05", "The no neighbours reason is removed. The remaining checks run on LTE and 2G serving cells only, never on 5G. The SIB check uses the neighbour blocks of each network type (SIB4 and SIB5 on LTE, SI2 on 2G) and a cell with a listed neighbour is not reported. Reported cells are kept as a bounded list."),

@@ -1,4 +1,5 @@
 # An LTE tower broadcasts an empty SIB4 and an empty SIB5, but its SIB6 lists UTRA carriers and its
 # SIB7 lists GERAN carriers. It lists neighbours of another network type, so it is not alone: no
 # finding.
+# The bridge sends the blocks that list neighbours before the empty SIB4 and SIB5 records.
 findings: []
