@@ -12,6 +12,7 @@ import dev.nightjar.mast.core.api.read.MonitoringProblem
 import dev.nightjar.mast.core.api.read.MonitoringState
 import dev.nightjar.mast.core.api.read.ProblemCause
 import dev.nightjar.mast.core.api.read.RadioLive
+import dev.nightjar.mast.core.api.read.SignalSteps
 import dev.nightjar.mast.core.api.read.SourceState
 import dev.nightjar.mast.core.api.read.StatusSummary
 import dev.nightjar.mast.core.api.read.TimelineDay
@@ -275,18 +276,25 @@ object StatusRules {
 
     /**
      * The latest reading of one SIM. The bars cover the last hour in [BAR_COUNT] steps of [BAR_MS]: the
-     * mean signal of the step, and the network type of its last sample. A step with no sample is an
-     * empty bar. The state of an unknown serving cell is null, so the row shows no state word.
+     * mean signal of the step, and the network type of its last sample. A sample holds until the next
+     * one (the phone reports the signal only when it changes, and not while the screen is off), so a
+     * step with no sample holds the sample that was current at its start. Only a step in or after a
+     * gap of [steps] (no service, monitoring off) is an empty bar. The state of an unknown serving
+     * cell is null, so the row shows no state word.
      */
-    fun radioOf(live: RadioLive?, samples: List<CellSample>, nowMs: Long): SimRadio {
-        val sorted = samples.sortedBy { it.tsMs }
+    fun radioOf(live: RadioLive?, samples: List<CellSample>, nowMs: Long): SimRadio =
+        radioOf(live, SignalSteps(samples), nowMs)
+
+    fun radioOf(live: RadioLive?, steps: SignalSteps, nowMs: Long): SimRadio {
+        val sorted = steps.samples.sortedBy { it.tsMs }
         val first = nowMs - BAR_COUNT * BAR_MS
-        val bars = if (sorted.isEmpty()) {
+        val bars = if (steps.isEmpty) {
             emptyList()
         } else {
             (0 until BAR_COUNT).map { index ->
                 val from = first + index * BAR_MS
                 val inStep = sorted.filter { it.tsMs >= from && it.tsMs < from + BAR_MS }
+                    .ifEmpty { listOfNotNull(steps.heldAt(from)) }
                 val values = inStep.mapNotNull { it.rsrp?.takeIf { value -> value.isFinite() } }
                 SimBar(
                     dbm = values.takeIf { it.isNotEmpty() }?.average()?.let { Math.round(it).toInt() },

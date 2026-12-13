@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import dev.nightjar.mast.core.api.model.entity.CellSample
 import dev.nightjar.mast.core.api.read.CheckDetailReader
 import dev.nightjar.mast.core.api.read.CheckKind
 import dev.nightjar.mast.core.api.read.DetectorState
@@ -15,6 +14,7 @@ import dev.nightjar.mast.core.api.read.JournalReadModel
 import dev.nightjar.mast.core.api.read.ProtectionStateReader
 import dev.nightjar.mast.core.api.read.RadioLive
 import dev.nightjar.mast.core.api.read.RadioLiveFeed
+import dev.nightjar.mast.core.api.read.SignalSteps
 import dev.nightjar.mast.core.api.read.StatusSummary
 import dev.nightjar.mast.core.api.read.TimeSpan
 import dev.nightjar.mast.core.api.read.TimelineDay
@@ -176,8 +176,8 @@ class StatusViewModel internal constructor(
         val span = TimeSpan(maxOf(0L, now - HOUR_MS), maxOf(0L, now))
         val flows = sims.map { sim ->
             val live: Flow<RadioLive?> = feed.live(sim).map<RadioLive, RadioLive?> { it }.safeWithStart(null)
-            val history: Flow<List<CellSample>> = feed.signalHistory(sim, span).safeWithStart(emptyList())
-            combine(live, history) { l, samples -> sim to StatusRules.radioOf(l, samples, clock()) }
+            val history: Flow<SignalSteps> = feed.signalSteps(sim, span).safeWithStart(SignalSteps())
+            combine(live, history) { l, steps -> sim to StatusRules.radioOf(l, steps, clock()) }
         }
         return combine(flows) { pairs -> pairs.toMap() }
     }

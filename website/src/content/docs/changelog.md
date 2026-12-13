@@ -21,6 +21,8 @@ description: The changes in each NightJar Mast release.
 
 - A tower row far down the map list opens its card in view.
 - A time range that ends on a later day names the day at both ends.
+- The signal charts hold the last reading while the phone reports no change, such as with the screen off. Only a
+  time with no service or no monitoring is shown as empty.
 - The root bridge starts in less than one second with a full event store. The app no longer shows it as stopped
   after an app update.
 - "Hide SIM ID from location servers" no longer fails with a read-back error on the data SIM.

@@ -15,6 +15,7 @@ import dev.nightjar.mast.core.api.read.HealthFeed
 import dev.nightjar.mast.core.api.read.HealthStatus
 import dev.nightjar.mast.core.api.read.RadioLive
 import dev.nightjar.mast.core.api.read.RadioLiveFeed
+import dev.nightjar.mast.core.api.read.SignalSteps
 import dev.nightjar.mast.core.api.read.SimServices
 import dev.nightjar.mast.core.api.read.TimeSpan
 import dev.nightjar.mast.core.api.read.TimelineDay
@@ -91,7 +92,7 @@ data class ServingCell(
 
 /**
  * The last 60 minutes of signal, one value per minute. Each list has [MINUTES] entries. A minute with
- * no sample is null. [cellChanges] holds the minute indexes where the serving cell changed.
+ * no service or no monitoring is null. [cellChanges] holds the minute indexes where the serving cell changed.
  */
 data class SignalMinutes(
     val startMs: Long,
@@ -224,10 +225,10 @@ class RadioViewModel internal constructor(
             if (e is CancellationException) throw e
             emit(FAILED)
         }
-        val history: Flow<List<CellSample>> = source.signalHistory(slot, window).catch { e ->
+        val history: Flow<SignalSteps> = source.signalSteps(slot, window).catch { e ->
             if (e is CancellationException) throw e
-            emit(emptyList())
-        }.onStart { emit(emptyList()) }
+            emit(SignalSteps())
+        }.onStart { emit(SignalSteps()) }
         val capability = neighbourCapability.catch { e ->
             if (e is CancellationException) throw e
             emit(false)
@@ -251,17 +252,20 @@ class RadioViewModel internal constructor(
             }
             ?.onStart { emit(null) }
             ?: flowOf(null)
-        val built = combine(live, history, capability, day, services) { value, samples, capable, today, sims ->
+        val built = combine(live, history, capability, day, services) { value, steps, capable, today, sims ->
             when {
                 value === FAILED -> Built(RadioUiState.NoData(number), 0L)
-                value !is RadioLive || (value.serving == null && samples.isEmpty()) ->
+                value !is RadioLive || (value.serving == null && steps.isEmpty) ->
                     Built(RadioUiState.NoSim(number), 0L)
                 else -> {
                     // A cell report with a neighbour count shows that the phone gives neighbour cells, also when it lists 0.
                     val proven = neighboursProven || capable || value.neighbours.isNotEmpty() || value.neighbourCount != null
                     val at = clock()
                     Built(
-                        RadioUiState.Live(RadioRules.model(value, samples, slid(window), proven, today, zoneId, at).copy(services = sims)),
+                        RadioUiState.Live(
+                            RadioRules.model(value, steps.samples, slid(window), proven, today, zoneId, at, steps.before, steps.gaps)
+                                .copy(services = sims),
+                        ),
                         value.updatedMs,
                     )
                 }
@@ -345,6 +349,8 @@ object RadioRules {
         day: TimelineDay? = null,
         zone: ZoneId = ZoneId.of("UTC"),
         nowMs: Long = window.endMs,
+        before: CellSample? = null,
+        gaps: List<TimeSpan> = emptyList(),
     ): RadioModel {
         val serving = live.serving
         val netType = StatusRules.chartType(serving?.netType)
@@ -363,7 +369,7 @@ object RadioRules {
                 quality = quality(serving?.rsrp),
             ),
             serving = servingCell(key, serving),
-            history = minutes(samples, window),
+            history = minutes(samples, window, before, gaps),
             rsrp = serving?.rsrp?.takeIf { it.isFinite() },
             rsrq = serving?.rsrq?.takeIf { it.isFinite() },
             sinr = serving?.sinr?.takeIf { it.isFinite() },
@@ -413,21 +419,36 @@ object RadioRules {
      * One value per minute for the 60 minutes of [window]. A minute holds the mean of its samples and the
      * network type of its last sample. A cell change is marked at the minute of the first sample of the new
      * cell.
+     *
+     * A sample holds until the next one: the phone reports the signal only when it changes, and not while
+     * the screen is off. Thus a minute with no sample holds the sample that was current at its start
+     * ([before] for the first minutes). Only a minute in or after a gap of [gaps] (no service, monitoring
+     * off) has no value.
      */
-    internal fun minutes(samples: List<CellSample>, window: TimeSpan): SignalMinutes {
+    internal fun minutes(
+        samples: List<CellSample>,
+        window: TimeSpan,
+        before: CellSample? = null,
+        gaps: List<TimeSpan> = emptyList(),
+    ): SignalMinutes {
         val count = SignalMinutes.MINUTES
         val start = window.endMs - count * MINUTE_MS
-        val buckets = List(count) { mutableListOf<CellSample>() }
+        // Of the time before the hour only [before] holds into it.
+        val steps = SignalSteps(samples.filter { it.tsMs >= start }, before, gaps)
+        val read = List(count) { mutableListOf<CellSample>() }
         for (sample in samples) {
             val index = ((sample.tsMs - start) / MINUTE_MS).toInt()
-            if (index in 0 until count && sample.tsMs >= start) buckets[index] += sample
+            if (index in 0 until count && sample.tsMs >= start) read[index] += sample
+        }
+        val buckets: List<List<CellSample>> = read.mapIndexed { index, bucket ->
+            if (bucket.isNotEmpty()) bucket else listOfNotNull(steps.heldAt(start + index * MINUTE_MS))
         }
         fun mean(pick: (CellSample) -> Double?): List<Int?> = buckets.map { bucket ->
             val values = bucket.mapNotNull { pick(it)?.takeIf { value -> value.isFinite() } }
             values.takeIf { it.isNotEmpty() }?.average()?.let { Math.round(it).toInt() }
         }
         val changes = ArrayList<Int>()
-        var lastKey: String? = null
+        var lastKey: String? = steps.heldAt(start - 1)?.cellKey
         buckets.forEachIndexed { index, bucket ->
             for (sample in bucket) {
                 val key = sample.cellKey ?: continue

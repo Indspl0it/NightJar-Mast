@@ -15,6 +15,7 @@ import dev.nightjar.mast.core.api.read.CheckSummary
 import dev.nightjar.mast.core.api.read.MonitoringState
 import dev.nightjar.mast.core.api.read.RadioLive
 import dev.nightjar.mast.core.api.read.RadioLiveFeed
+import dev.nightjar.mast.core.api.read.SignalSteps
 import dev.nightjar.mast.core.api.read.SimStatus
 import dev.nightjar.mast.core.api.read.SourceState
 import dev.nightjar.mast.core.api.read.StatusSummary
@@ -95,6 +96,12 @@ class LiveRadioState(
 }
 
 /**
+ * The stored gaps of [sim] that overlap `[fromMs, toMs]`: the times with no service and the times
+ * in which NightJar did not monitor. A gap that is still open ends at `toMs`.
+ */
+typealias SimGaps = suspend (sim: SimSlot, fromMs: Long, toMs: Long) -> List<TimeSpan>
+
+/**
  * [RadioLiveFeed] on the live radio state (from the event bus) and the stored samples.
  *
  * - [live] emits the state of the SIM at each change and when a collector starts. The stale mark
@@ -103,6 +110,9 @@ class LiveRadioState(
  * - [signalHistory] reads the stored samples of the span, again when the sample tables change (the
  *   store tells the app) and at each [refreshOn] event. A read that fails emits nothing, so it never
  *   reads as "no signal". No timer runs.
+ * - [signalSteps] adds the sample that holds at the start of the window (one row) and the stored
+ *   gaps of the SIM from that sample on. It reads again when a gap is written too. A read of these
+ *   that fails gives the samples alone.
  */
 class BusRadioLiveFeed(
     private val state: LiveRadioState,
@@ -111,6 +121,7 @@ class BusRadioLiveFeed(
     private val changes: TableChanges,
     private val refreshOn: Flow<Unit> = emptyFlow(),
     private val staleAfterMs: Long = DEFAULT_STALE_MS,
+    private val gaps: SimGaps = { _, _, _ -> emptyList() },
 ) : RadioLiveFeed {
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun live(sim: SimSlot): Flow<RadioLive> =
@@ -121,7 +132,29 @@ class BusRadioLiveFeed(
             state.read { fold -> fold.live(sim, now, staleAfterMs) }?.let { emit(it) }
         }.distinctUntilChanged()
 
-    override fun signalHistory(sim: SimSlot, span: TimeSpan): Flow<List<CellSample>> = flow {
+    override fun signalHistory(sim: SimSlot, span: TimeSpan): Flow<List<CellSample>> =
+        reads(sim, span, ReadTables.RADIO_SAMPLES).map { it.samples }.distinctUntilChanged()
+
+    override fun signalSteps(sim: SimSlot, span: TimeSpan): Flow<SignalSteps> =
+        reads(sim, span, ReadTables.RADIO_STEPS).map { read ->
+            val before = quietly { samples.lastSampleBefore(sim, read.fromMs, CARRY_IN_MS) }
+            // A gap that ended before the window still ends the hold of an older sample.
+            val since = before?.tsMs ?: read.fromMs
+            SignalSteps(read.samples, before, quietly { gaps(sim, since, read.toMs) }.orEmpty())
+        }.distinctUntilChanged()
+
+    private suspend fun <T> quietly(block: suspend () -> T): T? = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+        null
+    }
+
+    /** One read of the window: its limits and its samples. */
+    private data class HistoryRead(val fromMs: Long, val toMs: Long, val samples: List<CellSample>)
+
+    private fun reads(sim: SimSlot, span: TimeSpan, tables: Set<String>): Flow<HistoryRead> = flow {
         // A span that ends now is a window that moves with the clock. Without this, a screen that
         // stays open never reads a sample that is stored after it opened.
         val length = span.endMs - span.startMs
@@ -132,7 +165,7 @@ class BusRadioLiveFeed(
         // FULL_READ_MS and when the clock moves back.
         var window = ArrayList<CellSample>()
         var fullReadAt = Long.MIN_VALUE
-        val triggers = merge(changes.observe(ReadTables.RADIO_SAMPLES), refreshOn).conflate()
+        val triggers = merge(changes.observe(tables), refreshOn).conflate()
         triggers.collect {
             val now = clock()
             val to = if (follows) maxOf(span.endMs, now) else span.endMs
@@ -152,10 +185,10 @@ class BusRadioLiveFeed(
                 if (incremental) window.filterTo(next) { it.tsMs < readFrom && it.tsMs >= from } else fullReadAt = now
                 next += read
                 window = if (next.size > MAX_SAMPLES) ArrayList(next.subList(next.size - MAX_SAMPLES, next.size)) else next
-                emit(window.toList())
+                emit(HistoryRead(from, to, window.toList()))
             }
         }
-    }.distinctUntilChanged()
+    }
 
     companion object {
         const val DEFAULT_STALE_MS: Long = 120_000L
@@ -169,6 +202,9 @@ class BusRadioLiveFeed(
 
         /** The whole window is read again after this long. */
         const val FULL_READ_MS: Long = 5 * 60_000L
+
+        /** How far before the window the sample that holds at its start can be. */
+        const val CARRY_IN_MS: Long = 24L * 60 * 60_000L
     }
 }
 

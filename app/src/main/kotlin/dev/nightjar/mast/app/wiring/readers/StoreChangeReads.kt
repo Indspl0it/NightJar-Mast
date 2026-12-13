@@ -62,6 +62,8 @@ internal object ReadTables {
     /** The tables that force a full re-read of the 24-hour chart. Records are added in memory. */
     val RATE_DAY: Set<String> = setOf("monitoring_gaps")
     val RADIO_SAMPLES: Set<String> = setOf("cell_samples", "cell_sample_rollups")
+    /** The signal chart: the samples and the gaps that end a held sample. */
+    val RADIO_STEPS: Set<String> = RADIO_SAMPLES + setOf("monitoring_gaps")
     val BASELINES: Set<String> = setOf("baselines", "sims")
 }
 

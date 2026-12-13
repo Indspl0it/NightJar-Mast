@@ -21,6 +21,7 @@ import dev.nightjar.mast.core.api.read.BaselineReader
 import dev.nightjar.mast.core.api.read.CheckKind
 import dev.nightjar.mast.core.api.read.ProtectionStateReader
 import dev.nightjar.mast.core.api.read.RadioLiveFeed
+import dev.nightjar.mast.core.api.read.TimeSpan
 import dev.nightjar.mast.core.api.read.VerdictFeed
 import dev.nightjar.mast.core.api.security.NjLog
 import dev.nightjar.mast.core.api.service.platform.PreferenceStore
@@ -28,10 +29,14 @@ import dev.nightjar.mast.core.api.store.EventStore
 import dev.nightjar.mast.core.api.store.IncidentStore
 import dev.nightjar.mast.core.api.store.PolicyStateStore
 import dev.nightjar.mast.core.api.store.SampleStore
+import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.dal.registry.capability.CapabilityRegistry
 import dev.nightjar.mast.recorder.budget.KeepHistoryPrefs
 import dev.nightjar.mast.research.nv.EfsReader
 import dev.nightjar.mast.research.qmi.QmiClient
+import dev.nightjar.mast.store.api.EventDao
+import dev.nightjar.mast.store.api.ModemHealthDao
+import dev.nightjar.mast.store.api.MonitoringGapRow
 import dev.nightjar.mast.store.radio.TableChanges
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -91,13 +96,36 @@ object ReadModelsWiringModule {
         samples: SampleStore,
         changes: TableChanges,
         resume: ResumeSignal,
+        health: Provider<ModemHealthDao>,
+        events: Provider<EventDao>,
     ): RadioLiveFeed = BusRadioLiveFeed(
         state = state,
         samples = samples,
         clock = wallClock,
         changes = changes,
         refreshOn = resume.generation.drop(1).map { },
+        gaps = simGapsOf(
+            rows = { fromMs, toMs -> health.get().gaps(fromMs, toMs) },
+            simIdFor = { sim, atMs -> events.get().simIdForSlot(sim, atMs) },
+        ),
     )
+
+    /**
+     * The gaps of one SIM from the stored rows: the rows of the SIM and the rows of the whole
+     * phone. The SIM row is looked up at both ends of the range, so a SIM swap reads both SIMs of
+     * the slot. A gap that is still open ends at the end of the range.
+     */
+    internal fun simGapsOf(
+        rows: suspend (Long, Long) -> List<MonitoringGapRow>,
+        simIdFor: suspend (SimSlot, Long) -> Long?,
+    ): SimGaps = { sim, fromMs, toMs ->
+        val ids = setOfNotNull(simIdFor(sim, fromMs), simIdFor(sim, toMs))
+        rows(fromMs, toMs).filter { it.simId == null || it.simId in ids }.mapNotNull { gap ->
+            val start = gap.startMs.coerceAtLeast(0L)
+            val end = gap.endMs ?: toMs
+            if (end > start) TimeSpan(start, end) else null
+        }
+    }
 
     @Provides
     @Singleton

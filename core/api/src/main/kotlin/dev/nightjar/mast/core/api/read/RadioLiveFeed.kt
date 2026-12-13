@@ -4,6 +4,7 @@ import dev.nightjar.mast.core.api.model.detection.requireKnown
 import dev.nightjar.mast.core.api.model.entity.CellSample
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import nightjar.contract.v1.NetType
 
 /**
@@ -29,6 +30,64 @@ public interface RadioLiveFeed {
      * @since apiLevel 1
      */
     public fun signalHistory(sim: SimSlot, span: TimeSpan): Flow<List<CellSample>>
+
+    /**
+     * Emits the samples of [signalHistory] with the data that a chart of the signal needs: the
+     * sample that holds at the start of [span], and the times with no service or no monitoring.
+     * The phone reports the signal only when it changes, and Android stops the reports while the
+     * screen is off. Thus a time with no sample is a time with no change, not a time with no data.
+     *
+     * The default holds the samples of [signalHistory] only.
+     *
+     * @throws IllegalArgumentException when [sim] is [SimSlot.DEVICE] (see [ReadLimits.oneSim]).
+     * @since apiLevel 1
+     */
+    public fun signalSteps(sim: SimSlot, span: TimeSpan): Flow<SignalSteps> =
+        signalHistory(sim, span).map { SignalSteps(samples = it) }
+}
+
+/**
+ * The serving cell samples of one SIM as steps: a sample holds until the next sample.
+ *
+ * @property samples The samples of the span, in time order.
+ * @property before The newest sample before the span, or null. It holds at the start of the span.
+ * @property gaps The times in which the SIM had no service or NightJar did not monitor. No sample
+ *   holds across a gap.
+ * @since apiLevel 1
+ */
+public data class SignalSteps(
+    public val samples: List<CellSample> = emptyList(),
+    public val before: CellSample? = null,
+    public val gaps: List<TimeSpan> = emptyList(),
+) {
+    private val ordered: List<CellSample> = (listOfNotNull(before) + samples).sortedBy { it.tsMs }
+
+    /** True when there is no sample at all. */
+    public val isEmpty: Boolean get() = ordered.isEmpty()
+
+    /**
+     * The sample that holds at [tsMs]: the newest sample at or before that time. Null when there is
+     * no such sample, or when a gap began after that sample and at or before [tsMs].
+     *
+     * @since apiLevel 1
+     */
+    public fun heldAt(tsMs: Long): CellSample? {
+        var low = 0
+        var high = ordered.size - 1
+        var found: CellSample? = null
+        while (low <= high) {
+            val mid = (low + high) ushr 1
+            val sample = ordered[mid]
+            if (sample.tsMs <= tsMs) {
+                found = sample
+                low = mid + 1
+            } else {
+                high = mid - 1
+            }
+        }
+        val held = found ?: return null
+        return held.takeIf { gaps.none { gap -> gap.endMs > held.tsMs && gap.startMs <= tsMs } }
+    }
 }
 
 /**

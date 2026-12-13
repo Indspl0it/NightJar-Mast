@@ -7,10 +7,12 @@ import dev.nightjar.mast.core.api.event.EventBus
 import dev.nightjar.mast.core.api.event.EventFilter
 import dev.nightjar.mast.core.api.model.entity.CellSample
 import dev.nightjar.mast.core.api.read.RadioLive
+import dev.nightjar.mast.core.api.read.SignalSteps
 import dev.nightjar.mast.core.api.read.TimeSpan
 import dev.nightjar.mast.core.api.store.SampleRollup
 import dev.nightjar.mast.core.api.store.SampleStore
 import dev.nightjar.mast.dal.api.plugin.SimSlot
+import dev.nightjar.mast.store.api.MonitoringGapRow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -190,6 +192,77 @@ class LiveRadioFeedTest {
         assertThat(last.map { it.tsMs }).isInStrictOrder()
         assertThat(last.last().tsMs).isAtLeast(now + 50_000L)
         assertThat(last.first().tsMs).isAtLeast(testScheduler.currentTime - 3_600_000L - 10_001L)
+    }
+
+    @Test
+    fun theSignalStepsHoldTheSampleBeforeTheHourAndTheGapsOfTheSim() = runTest {
+        val clock = { testScheduler.currentTime }
+        val store = FakeSamples()
+        advanceTimeBy(4 * 3_600_000L)
+        val now = testScheduler.currentTime
+        val from = now - 3_600_000L
+        // The screen was off: the last report is 90 minutes old. One report came 10 minutes ago.
+        store.add(sample(sim0, now - 90 * 60_000L))
+        store.add(sample(sim0, now - 10 * 60_000L))
+        val asked = mutableListOf<Pair<Long, Long>>()
+        val gap = TimeSpan(now - 30 * 60_000L, now - 20 * 60_000L)
+        val feed = BusRadioLiveFeed(
+            LiveRadioState(TestBus(), backgroundScope, clock), store, clock, changes,
+            gaps = { _, fromMs, toMs -> asked += fromMs to toMs; listOf(gap) },
+        )
+        val seen = mutableListOf<SignalSteps>()
+        backgroundScope.launch { feed.signalSteps(sim0, TimeSpan(from, now)).collect { seen += it } }
+        runCurrent()
+
+        val steps = seen.last()
+        assertThat(steps.samples.map { it.tsMs }).containsExactly(now - 10 * 60_000L)
+        assertThat(steps.before?.tsMs).isEqualTo(now - 90 * 60_000L)
+        assertThat(steps.gaps).containsExactly(gap)
+        // The gaps are read from the sample before the hour, so an older gap ends its hold too.
+        assertThat(asked.last().first).isEqualTo(now - 90 * 60_000L)
+        assertThat(steps.heldAt(from)?.tsMs).isEqualTo(now - 90 * 60_000L)
+        assertThat(steps.heldAt(now - 25 * 60_000L)).isNull()
+
+        // A new gap row alone reads the steps again. No timer reads.
+        val reads = asked.size
+        advanceTimeBy(60_000L)
+        assertThat(asked).hasSize(reads)
+        changes.changed("monitoring_gaps")
+        runCurrent()
+        assertThat(asked.size).isGreaterThan(reads)
+    }
+
+    @Test
+    fun aFailedReadOfTheGapsGivesTheSamplesAlone() = runTest {
+        val clock = { testScheduler.currentTime }
+        val store = FakeSamples()
+        advanceTimeBy(3_600_000L)
+        val now = testScheduler.currentTime
+        store.add(sample(sim0, now - 60_000L))
+        val feed = BusRadioLiveFeed(
+            LiveRadioState(TestBus(), backgroundScope, clock), store, clock, changes,
+            gaps = { _, _, _ -> error("the store is closed") },
+        )
+        val seen = mutableListOf<SignalSteps>()
+        backgroundScope.launch { feed.signalSteps(sim0, TimeSpan(now - 3_600_000L, now)).collect { seen += it } }
+        runCurrent()
+        assertThat(seen.last().samples).hasSize(1)
+        assertThat(seen.last().gaps).isEmpty()
+    }
+
+    @Test
+    fun theGapsOfASimAreItsOwnRowsAndTheRowsOfThePhone() = runTest {
+        val rows = listOf(
+            MonitoringGapRow(id = 1, startMs = 1_000, endMs = 2_000, cause = "no_service", simId = 7),
+            MonitoringGapRow(id = 2, startMs = 3_000, endMs = 4_000, cause = "no_service", simId = 8),
+            MonitoringGapRow(id = 3, startMs = 5_000, endMs = null, cause = "bridge_down", simId = null),
+            MonitoringGapRow(id = 4, startMs = 6_000, endMs = 6_000, cause = "no_service", simId = 7),
+        )
+        val gaps = ReadModelsWiringModule.simGapsOf(rows = { _, _ -> rows }, simIdFor = { _, _ -> 7L })
+        assertThat(gaps(sim0, 0L, 9_000L)).containsExactly(TimeSpan(1_000, 2_000), TimeSpan(5_000, 9_000)).inOrder()
+        // A SIM with no row still has the gaps of the phone.
+        val unknown = ReadModelsWiringModule.simGapsOf(rows = { _, _ -> rows }, simIdFor = { _, _ -> null })
+        assertThat(unknown(sim0, 0L, 9_000L)).containsExactly(TimeSpan(5_000, 9_000))
     }
 
     private val changes = TestTableChanges()

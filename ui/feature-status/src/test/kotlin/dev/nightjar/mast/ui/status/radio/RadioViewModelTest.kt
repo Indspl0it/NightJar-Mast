@@ -1,6 +1,7 @@
 package dev.nightjar.mast.ui.status.radio
 
 import app.cash.turbine.test
+import dev.nightjar.mast.core.api.model.CellKeys
 import dev.nightjar.mast.core.api.model.entity.CellSample
 import dev.nightjar.mast.core.api.read.ComponentCarrier
 import dev.nightjar.mast.core.api.read.Coverage
@@ -133,10 +134,50 @@ class RadioViewModelTest {
         val minutes = RadioRules.minutes(history, window)
         assertEquals(60, minutes.rsrp.size)
         assertEquals(-95, minutes.rsrp[0], "the mean of the samples of the minute")
-        assertNull(minutes.rsrp[1], "a minute with no sample has no value")
+        assertEquals(-100, minutes.rsrp[1], "a minute with no report holds the last report")
+        assertEquals(ChartNetworkType.FiveG, minutes.networks[4])
         assertEquals(ChartNetworkType.TwoG, minutes.networks[5])
+        assertEquals(ChartNetworkType.TwoG, minutes.networks[59], "the last report holds to the end of the hour")
         assertTrue(minutes.hasData)
         assertTrue(minutes.cellChanges.isEmpty())
+    }
+
+    @Test
+    fun aQuietScreenOffTimeHoldsTheLastReportAndOnlyAGapIsEmpty() {
+        val start = window.endMs - 60 * MINUTE_MS
+        val a = serving(NetType.NET_TYPE_LTE).copy(tsMs = start + 2 * MINUTE_MS + 5_000, rsrp = -90.0, cellKey = CELL_A)
+        val b = a.copy(tsMs = start + 40 * MINUTE_MS + 5_000, rsrp = -110.0, cellKey = CELL_B)
+        // The SIM had no service from minute 20 to minute 30.
+        val gap = TimeSpan(start + 20 * MINUTE_MS + 1_000, start + 30 * MINUTE_MS)
+        val minutes = RadioRules.minutes(listOf(a, b), window, before = null, gaps = listOf(gap))
+        assertNull(minutes.rsrp[0], "no report before the first one")
+        assertNull(minutes.rsrp[1])
+        assertEquals(-90, minutes.rsrp[2])
+        assertEquals(-90, minutes.rsrp[19], "no report for 17 minutes: the value holds")
+        assertEquals(-90, minutes.rsrp[20], "the value held at the start of the minute of the gap")
+        assertNull(minutes.rsrp[21], "no service")
+        assertNull(minutes.rsrp[39], "after the gap nothing holds until the next report")
+        assertEquals(-110, minutes.rsrp[40])
+        assertEquals(-110, minutes.rsrp[59])
+        assertEquals(listOf(40), minutes.cellChanges)
+    }
+
+    @Test
+    fun theReportBeforeTheHourHoldsIntoIt() {
+        val start = window.endMs - 60 * MINUTE_MS
+        val before = serving(NetType.NET_TYPE_LTE).copy(tsMs = start - 30 * MINUTE_MS, rsrp = -101.0, cellKey = CELL_A)
+        val next = before.copy(tsMs = start + 10 * MINUTE_MS, rsrp = -95.0, cellKey = CELL_B)
+        val minutes = RadioRules.minutes(listOf(next), window, before = before)
+        assertEquals(-101, minutes.rsrp[0])
+        assertEquals(-101, minutes.rsrp[9])
+        assertEquals(-95, minutes.rsrp[10])
+        assertEquals(listOf(10), minutes.cellChanges, "the change from the tower before the hour is marked")
+        // A gap between that report and the hour ends its hold.
+        val gap = TimeSpan(start - 20 * MINUTE_MS, start - 10 * MINUTE_MS)
+        val cut = RadioRules.minutes(listOf(next), window, before = before, gaps = listOf(gap))
+        assertNull(cut.rsrp[0])
+        assertNull(cut.rsrp[9])
+        assertEquals(-95, cut.rsrp[10])
     }
 
     @Test
@@ -352,5 +393,7 @@ class RadioViewModelTest {
     private companion object {
         const val HOUR_MS = 60L * 60 * 1000
         const val MINUTE_MS = 60_000L
+        val CELL_A: String = CellKeys.global("lte", "001", "01", 100L, 1_001L)
+        val CELL_B: String = CellKeys.global("lte", "001", "01", 100L, 1_002L)
     }
 }
