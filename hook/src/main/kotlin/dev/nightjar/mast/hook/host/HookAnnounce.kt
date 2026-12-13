@@ -10,7 +10,8 @@ import dev.nightjar.mast.hook.payload.ipc.SinkRelayRules
  * The hooked processes have no timer. They link to the app on events, and this is the event that
  * re-links them after the app restarted or was killed: the app sends one broadcast to the system
  * server. The system server checks that the sender is the app, links to it again, and grants the
- * app's sink to every hooked process that asked, also those that cannot see the app themselves.
+ * app's sink to every hooked process: those that asked and every installed hooked system package,
+ * also those that cannot see the app themselves. Each grant links that process again.
  */
 object HookAnnounce {
     /**

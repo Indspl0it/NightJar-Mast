@@ -10,6 +10,7 @@ import dev.nightjar.mast.core.api.security.NjLog
 import dev.nightjar.mast.dal.api.plugin.ControlResult
 import dev.nightjar.mast.dal.api.plugin.RefuseReason
 import dev.nightjar.mast.enforcement.actions.forwarding_revert.ForwardingPort
+import dev.nightjar.mast.enforcement.mechanisms.PhoneReadiness
 import dev.nightjar.mast.enforcement.mechanisms.rootbinder.RootBinderInvoker
 import dev.nightjar.mast.enforcement.mechanisms.rootbinder.RootBinderRequest
 import dev.nightjar.mast.enforcement.mechanisms.rootbinder.RootBinderResult
@@ -120,7 +121,9 @@ class FrameworkForwardingPort(
         RootBinderResult.Done -> ControlResult.Done(null)
         is RootBinderResult.LongValue, is RootBinderResult.Specs, is RootBinderResult.Text -> ControlResult.Failed("unexpected answer")
         is RootBinderResult.Unavailable ->
-            if (result.mayHaveRun) {
+            if (PhoneReadiness.isNotReady(result) && !result.mayHaveRun) {
+                ControlResult.Refused(RefuseReason.NOT_AVAILABLE, PhoneReadiness.DETAIL)
+            } else if (result.mayHaveRun) {
                 ControlResult.Failed("the MMI call may have run: ${result.reason}")
             } else {
                 ControlResult.Refused(RefuseReason.NOT_AVAILABLE, result.reason)

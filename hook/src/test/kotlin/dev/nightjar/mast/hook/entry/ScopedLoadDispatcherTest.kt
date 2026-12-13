@@ -31,6 +31,50 @@ class ScopedLoadDispatcherTest {
     }
 
     @Test
+    fun theAppsOwnPackageMarksTheAppAndStartsNoPlugin() {
+        val marked = mutableListOf<ClassLoader>()
+        val dispatcher = ScopedLoadDispatcher(
+            launcher = { scope, pkg, loader -> launches += Launch(scope, pkg, loader) },
+            log = { logs += it },
+            onSelf = { marked += it },
+        )
+
+        val started = dispatcher.onLoad(ScopedLoadDispatcher.MODULE_PACKAGE, ScopedLoadDispatcher.MODULE_PACKAGE, classLoader)
+
+        assertThat(started).isFalse()
+        assertThat(launches).isEmpty()
+        assertThat(marked).containsExactly(classLoader)
+    }
+
+    @Test
+    fun aFailingSelfMarkNeverEscapes() {
+        val dispatcher = ScopedLoadDispatcher(
+            launcher = { scope, pkg, loader -> launches += Launch(scope, pkg, loader) },
+            log = { logs += it },
+            onSelf = { error("no field") },
+        )
+
+        assertThat(dispatcher.onLoad(ScopedLoadDispatcher.MODULE_PACKAGE, ScopedLoadDispatcher.MODULE_PACKAGE, classLoader)).isFalse()
+        assertThat(dispatcher.onLoad(ScopedLoadDispatcher.MODULE_PACKAGE, ScopedLoadDispatcher.MODULE_PACKAGE, null)).isFalse()
+        assertThat(launches).isEmpty()
+    }
+
+    @Test
+    fun otherPackagesNeverMarkTheApp() {
+        val marked = mutableListOf<ClassLoader>()
+        val dispatcher = ScopedLoadDispatcher(
+            launcher = { scope, pkg, loader -> launches += Launch(scope, pkg, loader) },
+            log = { logs += it },
+            onSelf = { marked += it },
+        )
+
+        dispatcher.onLoad("com.android.phone", "com.android.phone", classLoader)
+        dispatcher.onLoad("com.example.app", "com.example.app", classLoader)
+
+        assertThat(marked).isEmpty()
+    }
+
+    @Test
     fun processOutsideTheScopeNeverReachesTheLauncher() {
         val started = dispatcher().onLoad("com.example.app", "com.example.app", classLoader)
 

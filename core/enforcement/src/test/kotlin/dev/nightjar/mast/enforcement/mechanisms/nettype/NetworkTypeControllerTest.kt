@@ -10,8 +10,12 @@ import dev.nightjar.mast.core.api.action.Target
 import dev.nightjar.mast.core.api.model.policy.JournalState
 import dev.nightjar.mast.dal.api.plugin.RefuseReason
 import dev.nightjar.mast.dal.api.plugin.SimSlot
+import dev.nightjar.mast.dal.api.plugin.TxnId
+import dev.nightjar.mast.enforcement.mechanisms.PhoneReadiness
+import dev.nightjar.mast.enforcement.mechanisms.rootbinder.RootBinderReasons
 import dev.nightjar.mast.enforcement.runtime.EnforcementRequest
 import dev.nightjar.mast.enforcement.runtime.EnforcementRuntime
+import dev.nightjar.mast.enforcement.runtime.RefusalCause
 import dev.nightjar.mast.enforcement.runtime.TransactionOutcome
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -246,6 +250,43 @@ class NetworkTypeControllerTest {
 
         // There is no mask to build the new mask from, so the change fails and is reported once.
         assertThat(outcome).isNotInstanceOf(TransactionOutcome.Committed::class.java)
+        assertThat(net.port.writes).isEmpty()
+    }
+
+    @Test
+    fun `a phone that is not ready refuses the change before any journal entry also with a stored baseline`() = runTest {
+        net.rig.runtime.execute(block2g.block(NetworkTypeBits.TWO_G))
+        net.port.writes.clear()
+        val records = net.rig.journal.persisted.size
+        for (reason in listOf(RootBinderReasons.SERVICE_NOT_READY, PhoneReadiness.NOT_LOADED)) {
+            net.port.unavailableReason = reason
+
+            assertThat(block3g.preflight(planFor(block3g, NetworkTypeBits.THREE_G))).isEqualTo(PhoneReadiness.refusal())
+            val outcome = net.rig.runtime.execute(block3g.block(NetworkTypeBits.THREE_G))
+
+            // The old code built the mask from the stored baseline, or failed with "cannot be read".
+            // A refusal before the begin record is an abort with no journal row, and its cause is
+            // "not ready": the next pass (the phone-ready event) tries again, never "capability missing".
+            assertThat(outcome).isInstanceOf(TransactionOutcome.Aborted::class.java)
+            assertThat((outcome as TransactionOutcome.Aborted).cause).isEqualTo(RefusalCause.NOT_READY)
+            assertThat(net.port.writes).isEmpty()
+            assertThat(net.rig.journal.persisted).hasSize(records)
+        }
+        // The phone is ready again: the same change runs.
+        net.port.unavailableReason = null
+        assertThat(net.rig.runtime.execute(block3g.block(NetworkTypeBits.THREE_G))).isInstanceOf(TransactionOutcome.Committed::class.java)
+    }
+
+    @Test
+    fun `an apply or revert while the phone is not ready is refused and writes nothing`() = runTest {
+        val plan = planFor(block2g, NetworkTypeBits.TWO_G)
+        net.port.unavailableReason = RootBinderReasons.SERVICE_NOT_READY
+        assertThat(block2g.apply(plan, TxnId(1L))).isEqualTo(PhoneReadiness.applyRefusal())
+        net.port.unavailableReason = null
+        net.rig.runtime.execute(block2g.block(NetworkTypeBits.TWO_G))
+        net.port.writes.clear()
+        net.port.unavailableReason = RootBinderReasons.SERVICE_NOT_READY
+        assertThat(block2g.revert(net.recordOf(block2g))).isEqualTo(PhoneReadiness.revertRefusal())
         assertThat(net.port.writes).isEmpty()
     }
 

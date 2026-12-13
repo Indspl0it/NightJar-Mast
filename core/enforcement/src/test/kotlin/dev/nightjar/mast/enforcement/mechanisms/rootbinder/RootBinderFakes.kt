@@ -42,7 +42,19 @@ internal class FakeTelephonyCalls : TelephonyCalls {
     override fun setAllowedNetworkTypes(subId: Int, reason: NetworkTypeReason, mask: Long): Boolean {
         check("setAllowedNetworkTypesForReason")
         masks[subId to reason] = mask
+        if ((subId to reason) in saved) saved[subId to reason] = mask
         return true
+    }
+
+    /** The masks of the subscription database. Missing means that the database holds none. */
+    val saved: MutableMap<Pair<Int, NetworkTypeReason>, Long> = mutableMapOf()
+
+    /** When true, the subscription database cannot be read. */
+    var savedThrows: Boolean = false
+
+    override fun savedAllowedNetworkTypes(subId: Int, reason: NetworkTypeReason): Long? {
+        if (savedThrows) throw ApiThrewException("java.lang.SecurityException")
+        return saved[subId to reason]
     }
 
     override fun getToggle(toggle: RootToggle, subId: Int?): Boolean {

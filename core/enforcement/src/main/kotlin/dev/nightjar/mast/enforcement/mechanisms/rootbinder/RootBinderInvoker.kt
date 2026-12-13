@@ -345,7 +345,7 @@ class RootBinderInvoker internal constructor(
         val detail = response.detail.orEmpty()
         return when (response.status) {
             RootBinderWire.STATUS_OK -> okResult(request, response)
-            RootBinderWire.STATUS_API_THROWS -> {
+            RootBinderWire.STATUS_API_THROWS -> if (isServiceDown(detail)) serviceDown(request, detail) else {
                 // The modem says "not supported" with this exception, so the capability shows that reason.
                 val reason = if (detail.endsWith(UNSUPPORTED_OPERATION)) {
                     RootBinderReasons.MODEM_UNSUPPORTED
@@ -412,6 +412,26 @@ class RootBinderInvoker internal constructor(
         unavailableFlow.update { it - request.apiName }
         return result
     }
+
+    /**
+     * The result of a call that found the system service not running (its process restarts): a
+     * state that passes. The method is not marked as not working, and the caller reports "not
+     * ready". A call to a binder that died may have reached the old process; a service that was
+     * not registered got no call.
+     */
+    private fun serviceDown(request: RootBinderRequest, detail: String): RootBinderResult {
+        log.warn("Root helper: ${request.apiName}: the system service is not running ($detail).")
+        return RootBinderResult.Unavailable(
+            RootBinderReasons.SERVICE_NOT_READY,
+            mayHaveRun = detail != RootBinderWire.DETAIL_SERVICE_NOT_READY,
+            detail = detail,
+        )
+    }
+
+    /** True when [detail] says that the system service was not running: not registered, or its process died. */
+    private fun isServiceDown(detail: String): Boolean =
+        detail == RootBinderWire.DETAIL_SERVICE_NOT_READY || detail == RootBinderWire.DEAD_OBJECT ||
+            detail == RootBinderWire.DETAIL_NOT_LOADED
 
     private fun mark(request: RootBinderRequest, reason: String) {
         unavailableFlow.update { it + (request.apiName to reason) }

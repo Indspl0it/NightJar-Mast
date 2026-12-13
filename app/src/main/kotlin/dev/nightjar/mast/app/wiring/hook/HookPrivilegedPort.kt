@@ -4,12 +4,15 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import dev.nightjar.mast.enforcement.actions.block_2g.Enable2gReasonPort
 import dev.nightjar.mast.enforcement.mechanisms.hookpath.HookAllow2gPort
+import dev.nightjar.mast.enforcement.mechanisms.hookpath.HookMaskRead
 import dev.nightjar.mast.enforcement.mechanisms.hookpath.HookOutcome
 import dev.nightjar.mast.enforcement.mechanisms.hookpath.HookTogglePort
 import dev.nightjar.mast.enforcement.mechanisms.rootbinder.RootToggle
 import dev.nightjar.mast.hook.host.HookCommandResult
 import dev.nightjar.mast.hook.host.HookHost
+import dev.nightjar.mast.hook.plugins.aosp.iradio.control.PrivilegedCalls
 import dev.nightjar.mast.hook.plugins.aosp.iradio.control.PrivilegedCommands
 import javax.inject.Singleton
 
@@ -30,6 +33,8 @@ import javax.inject.Singleton
  * - OK: [HookOutcome.Applied] (the hook read the value back).
  * - Unsupported, busy, not registered, not sent, too many waiting: [HookOutcome.NotHandled]. Nothing ran.
  * - Invalid: [HookOutcome.Refused]. The root binder is not tried: a refusal must stand.
+ * - Failed with the mask unchanged (the phone did not take the write): [HookOutcome.Refused] with
+ *   [Enable2gReasonPort.NOT_TAKEN]. The root binder would get the same answer, so it is not tried.
  * - Failed (read-back mismatch), timeout or lost connection: [HookOutcome.Uncertain]. The caller reads back.
  *
  * A change never waits for a call.
@@ -57,9 +62,18 @@ class HookPrivilegedPort(
         return send(PrivilegedCommands.KIND_SET_ALLOWED_2G, byteArrayOf(slot.toByte(), flag(allowed)), revert)
     }
 
+    override suspend fun read(slot: Int): HookMaskRead {
+        if (slot !in 0..MAX_SLOT) return HookMaskRead.Failed("bad_slot")
+        val sessionId = phoneSession() ?: return HookMaskRead.NotHandled(REASON_NO_HOOK)
+        val result = port.runCommand(sessionId, PrivilegedCommands.KIND_READ_ALLOWED_2G, byteArrayOf(slot.toByte()), timeoutMs, false)
+        return maskReadOf(result)
+    }
+
+    private fun phoneSession(): Long? =
+        port.processes.value.firstOrNull { it.processName == HookHubLink.PHONE_PROCESS }?.sessionId
+
     private suspend fun send(kind: Int, payload: ByteArray, revert: Boolean): HookOutcome {
-        val sessionId = port.processes.value.firstOrNull { it.processName == HookHubLink.PHONE_PROCESS }?.sessionId
-            ?: return HookOutcome.NotHandled(REASON_NO_HOOK)
+        val sessionId = phoneSession() ?: return HookOutcome.NotHandled(REASON_NO_HOOK)
         return outcomeOf(port.runCommand(sessionId, kind, payload, timeoutMs, revert))
     }
 
@@ -82,13 +96,60 @@ class HookPrivilegedPort(
             HookCommandResult.NOT_SENT -> HookOutcome.NotHandled("not_sent")
             HookCommandResult.TOO_MANY_PENDING -> HookOutcome.NotHandled("too_many_pending")
             HookCommandResult.INVALID -> HookOutcome.Refused("invalid")
-            HookCommandResult.FAILED -> HookOutcome.Uncertain(firstText(result, "failed"))
+            HookCommandResult.FAILED -> failedOutcome(firstText(result, "failed"))
             HookCommandResult.TIMEOUT -> HookOutcome.Uncertain("timeout")
             HookCommandResult.CONNECTION_LOST -> HookOutcome.Uncertain("connection_lost")
             else -> HookOutcome.Uncertain("unknown_status")
         }
 
+        /**
+         * A failure whose read-back still gave the prior value did not change the phone: the phone
+         * process kept its mask. It is a refusal with [Enable2gReasonPort.NOT_TAKEN], so the root
+         * binder does not send the same write again. Any other failure may have changed the value.
+         */
+        private fun failedOutcome(reason: String): HookOutcome =
+            if (reason == PrivilegedCalls.NOT_TAKEN) HookOutcome.Refused(Enable2gReasonPort.NOT_TAKEN) else HookOutcome.Uncertain(reason)
+
         private val WORD = Regex("[a-z_]{1,64}")
+
+        /**
+         * The read answer [result]: OK carries text(subscription ID), text(mask), text(loaded). An
+         * answer that does not parse, a timeout or a lost link is [HookMaskRead.NotHandled], so the
+         * root binder reads instead.
+         */
+        fun maskReadOf(result: HookCommandResult): HookMaskRead = when (result.status) {
+            HookCommandResult.OK -> {
+                val parts = texts(result.result)
+                val subId = parts?.getOrNull(0)?.toIntOrNull()
+                val mask = parts?.getOrNull(1)?.toLongOrNull()?.takeIf { it >= 0L }
+                val loaded = when (parts?.getOrNull(2)) {
+                    "1" -> true
+                    "0" -> false
+                    else -> null
+                }
+                if (subId == null || mask == null) HookMaskRead.NotHandled("bad_answer") else HookMaskRead.Read(mask, subId, loaded)
+            }
+            HookCommandResult.FAILED -> HookMaskRead.Failed(firstText(result, "failed"))
+            else -> HookMaskRead.NotHandled(firstText(result, "not_handled"))
+        }
+
+        /** Every text of [bytes] (each a 2-byte length, then UTF-8), or null when the bytes do not parse. */
+        private fun texts(bytes: ByteArray): List<String>? {
+            val out = ArrayList<String>()
+            var at = 0
+            while (at < bytes.size) {
+                if (bytes.size - at < 2 || out.size >= MAX_TEXTS) return null
+                val size = (bytes[at].toInt() and 0xFF shl 8) or (bytes[at + 1].toInt() and 0xFF)
+                at += 2
+                if (size > bytes.size - at || size > MAX_TEXT_BYTES) return null
+                out += String(bytes, at, size, Charsets.UTF_8)
+                at += size
+            }
+            return out
+        }
+
+        private const val MAX_TEXTS = 8
+        private const val MAX_TEXT_BYTES = 64
 
         /** The first text of the answer (2-byte length, then UTF-8), when it is a short fixed word; else [fallback]. */
         private fun firstText(result: HookCommandResult, fallback: String): String {

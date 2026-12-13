@@ -18,6 +18,13 @@ interface TelephonyCalls {
 
     fun setAllowedNetworkTypes(subId: Int, reason: NetworkTypeReason, mask: Long): Boolean
 
+    /**
+     * The mask for [reason] that the subscription database holds for [subId] (the value the phone
+     * loads at SIM start), or null when the database holds none for that reason or this build does
+     * not show it.
+     */
+    fun savedAllowedNetworkTypes(subId: Int, reason: NetworkTypeReason): Long? = null
+
     fun getToggle(toggle: RootToggle, subId: Int?): Boolean
 
     /** Writes the setting. Returns the boolean result of the method, or null for a void method. */
@@ -133,10 +140,13 @@ class RootBinderServer(
         is RootBinderRequest.GetAllowedNetworkTypes -> {
             val subId = calls.subscriptionOf(request.slot) ?: return noSubscription(id)
             val mask = calls.getAllowedNetworkTypes(subId, request.reason)
-            if (mask < 0L) {
-                WireResponse(id, RootBinderWire.STATUS_API_THROWS, detail = "NegativeMask")
-            } else {
-                WireResponse(id, RootBinderWire.STATUS_OK, longValue = mask)
+            when {
+                mask < 0L -> WireResponse(id, RootBinderWire.STATUS_API_THROWS, detail = "NegativeMask")
+                // The phone gives its default mask until it has loaded the saved value of the SIM.
+                // A mask that differs from the saved one is not the SIM's value yet: "not ready".
+                savedMaskDiffers(subId, request.reason, mask) ->
+                    WireResponse(id, RootBinderWire.STATUS_API_THROWS, detail = RootBinderWire.DETAIL_NOT_LOADED)
+                else -> WireResponse(id, RootBinderWire.STATUS_OK, longValue = mask)
             }
         }
         is RootBinderRequest.SetAllowedNetworkTypes -> {
@@ -214,6 +224,23 @@ class RootBinderServer(
     }
 
     private fun noSubscription(id: Long) = WireResponse(id, RootBinderWire.STATUS_NO_SUBSCRIPTION)
+
+    /**
+     * True when the subscription database holds a mask for [reason] of [subId] that is not [mask].
+     * A database that cannot be read gives false: the read stays as the phone gave it.
+     */
+    private fun savedMaskDiffers(subId: Int, reason: NetworkTypeReason, mask: Long): Boolean {
+        val saved = try {
+            calls.savedAllowedNetworkTypes(subId, reason)
+        } catch (e: ApiMissingException) {
+            null
+        } catch (e: ApiThrewException) {
+            null
+        } catch (@Suppress("TooGenericExceptionCaught") e: RuntimeException) {
+            null
+        }
+        return saved != null && saved != mask
+    }
 
     private inline fun <T> safely(block: () -> T): T? = try {
         block()

@@ -279,6 +279,44 @@ class RootBinderInvokerTest {
     }
 
     @Test
+    fun `a phone service that is not running is not ready and the method is never listed as broken`() = runTest {
+        val invoker = invoker()
+        // The phone process restarts: first no service is registered, then the old binder is dead.
+        launcher.calls.throwType = RootBinderWire.DETAIL_SERVICE_NOT_READY
+
+        assertThat(invoker.call(readUser)).isEqualTo(
+            RootBinderResult.Unavailable(
+                RootBinderReasons.SERVICE_NOT_READY,
+                mayHaveRun = false,
+                detail = RootBinderWire.DETAIL_SERVICE_NOT_READY,
+            ),
+        )
+        launcher.calls.throwType = RootBinderWire.DEAD_OBJECT
+        assertThat(invoker.call(readUser)).isEqualTo(
+            RootBinderResult.Unavailable(
+                RootBinderReasons.SERVICE_NOT_READY,
+                mayHaveRun = true,
+                detail = RootBinderWire.DEAD_OBJECT,
+            ),
+        )
+        // A mask that is not the saved mask of the SIM: the phone has not loaded it yet.
+        launcher.calls.throwType = null
+        launcher.calls.saved[11 to NetworkTypeReason.USER] = 1L
+        launcher.calls.saved[12 to NetworkTypeReason.USER] = 1L
+        val early = invoker.call(readUser)
+        assertThat(early).isInstanceOf(RootBinderResult.Unavailable::class.java)
+        assertThat((early as RootBinderResult.Unavailable).reason).isEqualTo(RootBinderReasons.SERVICE_NOT_READY)
+        assertThat(early.detail).isEqualTo(RootBinderWire.DETAIL_NOT_LOADED)
+        launcher.calls.saved.clear()
+        // The old code listed the method as api_throws, so the action took the path of a phone
+        // without the method.
+        assertThat(invoker.unavailable.value).isEmpty()
+
+        launcher.calls.throwType = null
+        assertThat(invoker.call(readUser)).isInstanceOf(RootBinderResult.LongValue::class.java)
+    }
+
+    @Test
     fun `a throw is api_throws and the method is listed as unavailable until it works`() = runTest {
         val invoker = invoker()
         launcher.calls.throwType = "java.lang.SecurityException"

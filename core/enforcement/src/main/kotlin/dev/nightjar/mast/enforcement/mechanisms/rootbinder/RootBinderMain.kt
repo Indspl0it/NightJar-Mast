@@ -94,10 +94,18 @@ object RootBinderMain {
  * public SDK; only the names in [RootToggle] and the fixed names below are ever looked up.
  */
 internal class ReflectionTelephonyCalls : TelephonyCalls {
-    private val telephony: Any by lazy { service(PHONE_SERVICE, TELEPHONY_INTERFACE) }
-    private val subscriptions: Any by lazy { service(SUB_SERVICE, SUB_INTERFACE) }
-    private val carrierConfig: Any by lazy { service(CARRIER_CONFIG_SERVICE, CARRIER_CONFIG_INTERFACE) }
-    private val telecom: Any by lazy { service(TELECOM_SERVICE, TELECOM_INTERFACE) }
+    // The helper serves many requests, and the phone process can restart in between (a crash, a
+    // restart from the app). Each use checks that the binder of the service is still alive and
+    // looks the service up again when it is not, so a restarted phone service is used at once and
+    // a dead one is never called again.
+    private val telephonyService = LiveService(PHONE_SERVICE, TELEPHONY_INTERFACE)
+    private val subscriptionService = LiveService(SUB_SERVICE, SUB_INTERFACE)
+    private val carrierConfigService = LiveService(CARRIER_CONFIG_SERVICE, CARRIER_CONFIG_INTERFACE)
+    private val telecomService = LiveService(TELECOM_SERVICE, TELECOM_INTERFACE)
+    private val telephony: Any get() = telephonyService.get()
+    private val subscriptions: Any get() = subscriptionService.get()
+    private val carrierConfig: Any get() = carrierConfigService.get()
+    private val telecom: Any get() = telecomService.get()
 
     override fun isInEmergencyCall(): Boolean {
         val result = invoke(telecom, listOf(RootBinderRequest.EMERGENCY_CALL_GETTER), emptyArray())
@@ -136,6 +144,24 @@ internal class ReflectionTelephonyCalls : TelephonyCalls {
             mask,
         )
         return result as? Boolean ?: throw ApiThrewException("UnexpectedResult")
+    }
+
+    /**
+     * Reads the column `allowed_network_types_for_reasons` of the subscription database, a list such
+     * as `user=...,enable_2g=...`, and returns the value of [reason].
+     */
+    override fun savedAllowedNetworkTypes(subId: Int, reason: NetworkTypeReason): Long? {
+        val name = DB_REASON_NAMES[reason] ?: return null
+        val text = invoke(
+            subscriptions,
+            listOf("getSubscriptionProperty"),
+            arrayOf(Int::class.java, String::class.java, String::class.java, String::class.java),
+            subId,
+            ALLOWED_TYPES_COLUMN,
+            ROOT_CALLING_PACKAGE,
+            null,
+        ) as? String ?: return null
+        return SavedAllowedTypes.maskOf(text, name)
     }
 
     override fun getToggle(toggle: RootToggle, subId: Int?): Boolean {
@@ -402,20 +428,40 @@ internal class ReflectionTelephonyCalls : TelephonyCalls {
         null
     }
 
-    private fun service(name: String, interfaceName: String): Any {
-        val binder = try {
+    /**
+     * One system service, looked up when first used and again whenever its binder died. A service
+     * that is not registered now (its process is starting again) gives
+     * [RootBinderWire.DETAIL_SERVICE_NOT_READY], a state that passes, never "missing".
+     */
+    private class LiveService(private val name: String, private val interfaceName: String) {
+        private var binder: IBinder? = null
+        private var proxy: Any? = null
+
+        @Synchronized
+        fun get(): Any {
+            val known = proxy
+            if (known != null && binder?.isBinderAlive == true) return known
+            proxy = null
+            binder = null
+            val fresh = lookUp()
+            val stub = try {
+                Class.forName(interfaceName + STUB_SUFFIX)
+                    .getMethod("asInterface", IBinder::class.java)
+                    .invoke(null, fresh)
+            } catch (e: ReflectiveOperationException) {
+                throw ApiMissingException("$interfaceName.asInterface")
+            } ?: throw ApiMissingException("$interfaceName.asInterface")
+            binder = fresh
+            proxy = stub
+            return stub
+        }
+
+        private fun lookUp(): IBinder = try {
             val manager = Class.forName(SERVICE_MANAGER)
             manager.getMethod("getService", String::class.java).invoke(null, name) as? IBinder
         } catch (e: ReflectiveOperationException) {
             throw ApiMissingException("$SERVICE_MANAGER.getService")
-        } ?: throw ApiMissingException("service $name")
-        return try {
-            Class.forName(interfaceName + STUB_SUFFIX)
-                .getMethod("asInterface", IBinder::class.java)
-                .invoke(null, binder)
-        } catch (e: ReflectiveOperationException) {
-            throw ApiMissingException("$interfaceName.asInterface")
-        } ?: throw ApiMissingException("$interfaceName.asInterface")
+        } ?: throw ApiThrewException(RootBinderWire.DETAIL_SERVICE_NOT_READY)
     }
 
     private companion object {
@@ -423,6 +469,15 @@ internal class ReflectionTelephonyCalls : TelephonyCalls {
 
         /** The calling package for calls of the uid-0 helper. */
         const val ROOT_CALLING_PACKAGE: String = "android"
+
+        /** `SubscriptionManager.ALLOWED_NETWORK_TYPES`: the database column of the saved masks. */
+        private const val ALLOWED_TYPES_COLUMN: String = "allowed_network_types_for_reasons"
+
+        /** The names of the reasons in that column (Android's `Phone` writes them). */
+        private val DB_REASON_NAMES: Map<NetworkTypeReason, String> = mapOf(
+            NetworkTypeReason.USER to "user",
+            NetworkTypeReason.ENABLE_2G to "enable_2g",
+        )
 
         const val PHONE_SERVICE: String = "phone"
         const val SUB_SERVICE: String = "isub"
@@ -440,5 +495,24 @@ internal class ReflectionTelephonyCalls : TelephonyCalls {
         /** The longest wait for the callback of the phone service. The invoker waits 3 s for the answer. */
         const val CALLBACK_WAIT_MS: Long = 2_000L
         val STUB_SUFFIX: String = "${'$'}Stub"
+    }
+}
+
+/** Reads the saved allowed network types list of the subscription database. */
+internal object SavedAllowedTypes {
+    private const val MAX_TEXT = 512
+
+    /**
+     * The value of [name] in the saved list [text] (`name=value` pairs split by commas), or null
+     * when the list has no such pair, its value is not a mask, or the text is too long.
+     */
+    fun maskOf(text: String, name: String): Long? {
+        if (text.length > MAX_TEXT) return null
+        for (pair in text.split(',')) {
+            val at = pair.indexOf('=')
+            if (at <= 0 || pair.substring(0, at).trim() != name) continue
+            return pair.substring(at + 1).trim().toLongOrNull()?.takeIf { it >= 0L }
+        }
+        return null
     }
 }

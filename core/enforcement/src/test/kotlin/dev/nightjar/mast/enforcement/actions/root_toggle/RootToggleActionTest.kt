@@ -15,6 +15,7 @@ import dev.nightjar.mast.dal.api.plugin.RefuseReason
 import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.dal.api.plugin.TxnId
 import dev.nightjar.mast.enforcement.actions.block_2g.Enable2gReasonPort
+import dev.nightjar.mast.enforcement.mechanisms.PhoneReadiness
 import dev.nightjar.mast.enforcement.mechanisms.nettype.FakeMaskPort
 import dev.nightjar.mast.enforcement.mechanisms.nettype.MaskReading
 import dev.nightjar.mast.enforcement.mechanisms.nettype.MaskWriting
@@ -35,7 +36,12 @@ class RootToggleActionTest {
         val writes: MutableList<Triple<RootToggle, Int?, Boolean>> = mutableListOf()
         var refuse: Boolean = false
 
-        override suspend fun read(toggle: RootToggle, slot: Int?): Boolean? = values[toggle to slot]
+        /** True while the phone process restarts. */
+        var notReady: Boolean = false
+
+        override suspend fun read(toggle: RootToggle, slot: Int?): Boolean? = if (notReady) null else values[toggle to slot]
+
+        override suspend fun phoneNotReady(toggle: RootToggle, slot: Int?): Boolean = notReady
 
         override suspend fun write(toggle: RootToggle, slot: Int?, enabled: Boolean): ToggleWrite {
             if (refuse) return ToggleWrite.NotWritten("test refusal")
@@ -115,6 +121,19 @@ class RootToggleActionTest {
         assertThat(RootToggleAction.encode(RootToggleFeatures.VOLTE_VOWIFI, "mode:vowifi_off_volte_if_fallback")).isEqualTo("02")
         assertThat(RootToggleAction.encode(RootToggleFeatures.VOLTE_VOWIFI, "mode:vowifi_known_only")).isEqualTo("03")
         assertThat(encryption.meta.requires).containsExactly(RootToggleFeatures.CIPHER_REQUIRE)
+    }
+
+    @Test
+    fun `a phone that is not ready refuses the change in preflight and nothing is written`() = runTest {
+        port.values[cipher] = true
+        port.notReady = true
+
+        // The old preflight gave Ready, and the apply then failed on the phone.
+        assertThat(encryption.preflight(planFor(encryption, "on"))).isEqualTo(PhoneReadiness.refusal())
+        assertThat(port.writes).isEmpty()
+
+        port.notReady = false
+        assertThat(encryption.preflight(planFor(encryption, "on"))).isEqualTo(PreflightResult.Ready)
     }
 
     @Test

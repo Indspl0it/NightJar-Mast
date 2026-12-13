@@ -63,6 +63,12 @@ class HookHubLink(
     private val wallMs: () -> Long = System::currentTimeMillis,
     /** Where the push worker runs its binder call and file write. The app passes the IO dispatcher. */
     private val io: CoroutineContext = EmptyCoroutineContext,
+    /**
+     * True when a hook framework loaded the module into this app process. Then no linked process
+     * means "the hooks link soon" ([HookState.LOADING]), not "no framework" ([HookState.ABSENT]).
+     * The app passes [dev.nightjar.mast.hook.host.HookFramework.loadedInThisProcess].
+     */
+    private val frameworkLoaded: () -> Boolean = { false },
 ) : HookPolicyChannel {
     /** One prompt that waits for its answer. */
     private class Pending(val sessionId: Long, val confirmId: Long, val expiresAtNanos: Long)
@@ -129,8 +135,15 @@ class HookHubLink(
             .stateIn(scope, SharingStarted.Eagerly, emptyMap())
 
     override val state: StateFlow<HookState> =
-        combine(hub.processes, hookStatuses) { processes, statuses -> stateOf(processes, statuses) }
-            .stateIn(scope, SharingStarted.Eagerly, HookState.ABSENT)
+        combine(hub.processes, hookStatuses) { processes, statuses -> stateOf(processes, statuses, frameworkFlag()) }
+            .stateIn(scope, SharingStarted.Eagerly, stateOf(emptyList(), emptyMap(), frameworkFlag()))
+
+    /** The framework flag. A read that throws counts as no framework. */
+    private fun frameworkFlag(): Boolean = try {
+        frameworkLoaded()
+    } catch (_: RuntimeException) {
+        false
+    }
 
     /**
      * Starts the prompt receiver and pushes the restored policy again. A second call does nothing.
@@ -657,16 +670,23 @@ class HookHubLink(
 
         /**
          * The state of the hook module.
-         * - ABSENT: no hooked process is registered.
-         * - LOADING: processes are registered, but the phone process is not, or it has not listed a hook yet.
+         * - ABSENT: no hooked process is registered, and the framework did not load the module into
+         *   the app process ([frameworkLoaded] false): no framework, or the module is not enabled.
+         * - LOADING: processes are registered, but the phone process is not, or it has not listed a
+         *   hook yet. Also no process registered yet while the framework loaded the module into the
+         *   app process: the hooked processes link on their own events after the app start.
          * - DEGRADED: the phone process runs, and a hook is down, degraded or switched off by itself.
          *   A hook that the user switched off does not count: that is a choice. A hook whose target
          *   does not exist on this firmware (unresolved) does not count either: that is a limit of
          *   this phone, not a fault. The hook's own status still says it is not ready.
          * - ACTIVE: the phone process runs and its hooks work.
          */
-        fun stateOf(processes: List<HookProcessInfo>, statuses: Map<String, PipelineHealth>): HookState {
-            if (processes.isEmpty()) return HookState.ABSENT
+        fun stateOf(
+            processes: List<HookProcessInfo>,
+            statuses: Map<String, PipelineHealth>,
+            frameworkLoaded: Boolean = false,
+        ): HookState {
+            if (processes.isEmpty()) return if (frameworkLoaded) HookState.LOADING else HookState.ABSENT
             if (processes.none { it.processName == PHONE_PROCESS }) return HookState.LOADING
             val broken = statuses.values.any {
                 it.state == PipelineHealth.State.STATE_DEGRADED ||

@@ -14,6 +14,7 @@ import dev.nightjar.mast.core.api.action.VerifyResult
 import dev.nightjar.mast.core.api.model.entity.JournalRecord
 import dev.nightjar.mast.dal.api.plugin.RefuseReason
 import dev.nightjar.mast.dal.api.plugin.TxnId
+import dev.nightjar.mast.enforcement.mechanisms.PhoneReadiness
 import dev.nightjar.mast.enforcement.runtime.AndroidEnforcementLog
 import dev.nightjar.mast.enforcement.runtime.EnforcementLog
 import dev.nightjar.mast.enforcement.runtime.revertPrecheck
@@ -190,7 +191,13 @@ class NetworkTypeController internal constructor(
             // A stored state or a mask that cannot be read does not stop the change: it applies and
             // the old value is not saved. With neither a mask nor a stored baseline there is nothing
             // to build the new mask from, and the apply reports that.
-            val inputs = inputsLocked(feature, slot) ?: return@withLock Checked(PreflightResult.Ready, blocksTwoG = false)
+            // A phone that is not ready (its process restarts, or it has not loaded the SIM's
+            // settings) refuses the change before any journal entry; the ready event runs it later.
+            val inputs = when (val got = inputsLocked(feature, slot)) {
+                is Got.Ok -> got.inputs
+                Got.NotReady -> return@withLock Checked(PhoneReadiness.refusal(), blocksTwoG = false)
+                Got.Missing -> return@withLock Checked(PreflightResult.Ready, blocksTwoG = false)
+            }
             if (prevBits != null && inputs.blocked != null && inputs.blocked != prevBits) {
                 return@withLock Checked(PreflightResult.Refused(RefuseReason.PREV_MISMATCH, "The blocked bits changed."), false)
             }
@@ -237,8 +244,11 @@ class NetworkTypeController internal constructor(
         }
         var allowsTwoG = false
         val result = lockOf(slot).withLock {
-            val inputs = inputsLocked(feature, slot)
-                ?: return@withLock ApplyResult.Failed("The mask cannot be read and no earlier mask is stored.")
+            val inputs = when (val got = inputsLocked(feature, slot)) {
+                is Got.Ok -> got.inputs
+                Got.NotReady -> return@withLock PhoneReadiness.applyRefusal()
+                Got.Missing -> return@withLock ApplyResult.Failed("The mask cannot be read and no earlier mask is stored.")
+            }
             if (prevBits != null && inputs.blocked != null && inputs.blocked != prevBits) {
                 return@withLock ApplyResult.Refused(RefuseReason.PREV_MISMATCH, "The blocked bits changed.")
             }
@@ -285,8 +295,11 @@ class NetworkTypeController internal constructor(
         var allowsTwoG = false
         val result = lockOf(slot).withLock {
             // A stored state or a mask that cannot be read does not stop the revert.
-            val inputs = inputsLocked(feature, slot)
-                ?: return@withLock RevertResult.Failed("The mask cannot be read and no earlier mask is stored.")
+            val inputs = when (val got = inputsLocked(feature, slot)) {
+                is Got.Ok -> got.inputs
+                Got.NotReady -> return@withLock PhoneReadiness.revertRefusal()
+                Got.Missing -> return@withLock RevertResult.Failed("The mask cannot be read and no earlier mask is stored.")
+            }
             val current = inputs.blocked?.let { ActualState(target, NetworkTypeBits.toHex(it)) } ?: ActualState.unknown(target)
             revertPrecheck(record, current)?.let { return@withLock it }
             when (val change = changeLocked(inputs.slotState, slot, feature.featureId, inputs.mask, prevBits)) {
@@ -458,18 +471,32 @@ class NetworkTypeController internal constructor(
         val oldValueUnknown: Boolean get() = blocked == null
     }
 
+    /** The inputs of a change, or why there are none. */
+    private sealed interface Got {
+        class Ok(val inputs: Inputs) : Got
+
+        /** The phone is not ready: a stored baseline must not stand in for the SIM's value now. */
+        data object NotReady : Got
+
+        /** Neither a readable mask nor a stored baseline. */
+        data object Missing : Got
+    }
+
     /**
-     * The inputs of a change on [slot], or null when there is neither a readable mask nor a stored
-     * baseline to build the new mask from. The caller holds the lock of [slot]. A stored state that
-     * is not valid counts as empty: the change still applies, and the old value is not saved.
+     * The inputs of a change on [slot]. [Got.NotReady] when the phone is not ready, and
+     * [Got.Missing] when there is neither a readable mask nor a stored baseline to build the new
+     * mask from. The caller holds the lock of [slot]. A stored state that is not valid counts as
+     * empty: the change still applies, and the old value is not saved.
      */
-    private suspend fun inputsLocked(feature: NetworkTypeFeature, slot: Int): Inputs? {
+    private suspend fun inputsLocked(feature: NetworkTypeFeature, slot: Int): Got {
         val loaded = loadState()
         val slotState = (loaded ?: NetworkTypeState()).slot(slot)
-        val read = readMask(slot)
-        val mask = read ?: slotState.baseline ?: return null
+        val reading = readReading(slot)
+        if (PhoneReadiness.isNotReady(reading)) return Got.NotReady
+        val read = (reading as? MaskReading.Mask)?.bits
+        val mask = read ?: slotState.baseline ?: return Got.Missing
         val blocked = if (loaded == null || read == null) null else blockedNow(slotState, feature, mask)
-        return Inputs(slotState, mask, blocked)
+        return Got.Ok(Inputs(slotState, mask, blocked))
     }
 
     /** The stored state, read under the store lock. Null when it cannot be read or is not valid. */
@@ -520,7 +547,10 @@ class NetworkTypeController internal constructor(
         return saved
     }
 
-    private suspend fun readMask(slot: Int): Long? {
+    private suspend fun readMask(slot: Int): Long? = (readReading(slot) as? MaskReading.Mask)?.bits
+
+    /** The reading of the user-reason mask of [slot], or null when it did not answer or failed. Logs each problem. */
+    private suspend fun readReading(slot: Int): MaskReading? {
         val reading = try {
             withTimeoutOrNull(readTimeout) { port.readUserMask(slot) }
         } catch (e: CancellationException) {
@@ -531,17 +561,12 @@ class NetworkTypeController internal constructor(
             log.warn("The mask read failed.", e)
             return null
         }
-        return when (reading) {
-            null -> {
-                log.warn("The mask read did not answer in time.")
-                null
-            }
-            is MaskReading.Mask -> reading.bits
-            is MaskReading.Unavailable -> {
-                log.warn("The mask cannot be read: ${reading.reason}")
-                null
-            }
+        when (reading) {
+            null -> log.warn("The mask read did not answer in time.")
+            is MaskReading.Mask -> Unit
+            is MaskReading.Unavailable -> log.warn("The mask cannot be read: ${reading.reason}")
         }
+        return reading
     }
 
     private suspend fun writeMask(slot: Int, mask: Long): MaskWriting = withContext(NonCancellable) {

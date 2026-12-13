@@ -11,7 +11,11 @@ import java.lang.reflect.InvocationTargetException
  * the privileged permissions. The security calls are system APIs, so every call goes through
  * reflection, and a missing method counts as unsupported.
  */
-internal class AndroidPrivilegedTelephony(private val manager: TelephonyManager) : PrivilegedTelephony {
+internal class AndroidPrivilegedTelephony(
+    private val manager: TelephonyManager,
+    /** The class loader of the phone process, which holds the telephony classes (PhoneFactory). */
+    private val loader: ClassLoader? = null,
+) : PrivilegedTelephony {
     override fun allowedNetworkTypes(slot: Int, reason: Int): Long =
         call(forSlot(slot), "getAllowedNetworkTypesForReason", arrayOf(Int::class.javaPrimitiveType!!), reason) as? Long
             ?: throw TelephonyCallException(unsupported = false, "no_value")
@@ -24,6 +28,52 @@ internal class AndroidPrivilegedTelephony(private val manager: TelephonyManager)
             reason,
             bitmask,
         )
+    }
+
+    override fun subscriptionOf(slot: Int): Int = activeSubId(slot)
+
+    override fun phoneObjectMask(slot: Int, reason: Int): Long? {
+        val phone = phoneOf(slot) ?: return null
+        return try {
+            phone.javaClass.getMethod("getAllowedNetworkTypes", Int::class.javaPrimitiveType!!).invoke(phone, reason) as? Long
+        } catch (_: ReflectiveOperationException) {
+            null
+        }
+    }
+
+    override fun allowedTypesLoaded(slot: Int): Boolean? {
+        val phone = phoneOf(slot) ?: return null
+        var type: Class<*>? = phone.javaClass
+        while (type != null) {
+            val field = try {
+                type.getDeclaredField(LOADED_FIELD)
+            } catch (_: NoSuchFieldException) {
+                null
+            }
+            if (field != null) {
+                return try {
+                    field.isAccessible = true
+                    field.getBoolean(phone)
+                } catch (_: ReflectiveOperationException) {
+                    null
+                } catch (_: RuntimeException) {
+                    null
+                }
+            }
+            type = type.superclass
+        }
+        return null
+    }
+
+    /** The phone object of [slot] (the phone ID is the slot index), or null when it cannot be found. */
+    private fun phoneOf(slot: Int): Any? = try {
+        Class.forName(PHONE_FACTORY, false, loader ?: javaClass.classLoader)
+            .getMethod("getPhone", Int::class.javaPrimitiveType!!)
+            .invoke(null, slot)
+    } catch (_: ReflectiveOperationException) {
+        null
+    } catch (_: LinkageError) {
+        null
     }
 
     override fun nullCipherAllowed(): Boolean = readBoolean("isNullCipherAndIntegrityPreferenceEnabled")
@@ -47,14 +97,22 @@ internal class AndroidPrivilegedTelephony(private val manager: TelephonyManager)
         call(manager, name, arrayOf(Boolean::class.javaPrimitiveType!!), value)
     }
 
-    private fun forSlot(slot: Int): TelephonyManager {
+    /** The TelephonyManager of the active subscription of [slot], looked up at each call. */
+    private fun forSlot(slot: Int): TelephonyManager = manager.createForSubscriptionId(activeSubId(slot))
+
+    /**
+     * The active subscription ID of [slot] now. The ID is not the slot index (a phone with SIMs in
+     * slots 0 and 1 can have IDs 1 and 4), and it changes when a SIM or eSIM profile changes, so it
+     * is never kept.
+     */
+    private fun activeSubId(slot: Int): Int {
         val subId = try {
             SubscriptionManager.getSubscriptionId(slot)
         } catch (e: Exception) {
             throw TelephonyCallException(unsupported = false, "no_subscription")
         }
         if (!SubscriptionManager.isValidSubscriptionId(subId)) throw TelephonyCallException(unsupported = false, "no_subscription")
-        return manager.createForSubscriptionId(subId)
+        return subId
     }
 
     private fun call(target: TelephonyManager, name: String, types: Array<Class<*>>, vararg args: Any): Any? {
@@ -76,11 +134,16 @@ internal class AndroidPrivilegedTelephony(private val manager: TelephonyManager)
     }
 
     companion object {
+        private const val PHONE_FACTORY = "com.android.internal.telephony.PhoneFactory"
+
+        /** Android's flag of a phone object that has loaded the SIM's allowed network types from its database. */
+        private const val LOADED_FIELD = "mIsAllowedNetworkTypesLoadedFromDb"
+
         /** The port of this process, or null when no context or TelephonyManager is found. */
         fun inThisProcess(): PrivilegedTelephony? {
             val context = HostContext.find() ?: return null
             val manager = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager ?: return null
-            return AndroidPrivilegedTelephony(manager)
+            return AndroidPrivilegedTelephony(manager, context.classLoader)
         }
     }
 }

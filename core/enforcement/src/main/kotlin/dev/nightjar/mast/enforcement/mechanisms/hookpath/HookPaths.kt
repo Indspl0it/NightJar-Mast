@@ -7,6 +7,7 @@ import dagger.hilt.components.SingletonComponent
 import dev.nightjar.mast.enforcement.actions.block_2g.Enable2gReasonPort
 import dev.nightjar.mast.enforcement.actions.root_toggle.RootTogglePort
 import dev.nightjar.mast.enforcement.actions.root_toggle.ToggleWrite
+import dev.nightjar.mast.enforcement.mechanisms.PhoneReadiness
 import dev.nightjar.mast.enforcement.mechanisms.nettype.MaskReading
 import dev.nightjar.mast.enforcement.mechanisms.nettype.MaskWriting
 import dev.nightjar.mast.enforcement.mechanisms.nettype.NetworkTypeBits
@@ -26,7 +27,10 @@ sealed interface HookOutcome {
      */
     data class NotHandled(val reason: String) : HookOutcome
 
-    /** The hook refused the call (the arguments are not valid). The next path must not run. */
+    /**
+     * The hook refused the call (the arguments are not valid), or the phone did not take it and kept
+     * its value ([Enable2gReasonPort.NOT_TAKEN]). Nothing changed. The next path must not run.
+     */
     data class Refused(val reason: String) : HookOutcome
 
     /** The call may have run (no answer in time, the connection ended, or the read-back did not match). The caller reads the value back. */
@@ -42,6 +46,22 @@ interface HookTogglePort {
     suspend fun write(toggle: RootToggle, slot: Int?, enabled: Boolean): HookOutcome
 }
 
+/** The answer of a read of the "enable 2G" mask through the hook of the phone process. */
+sealed interface HookMaskRead {
+    /**
+     * The mask that the phone object of the slot holds. [loaded] is false while the phone object has
+     * not loaded the SIM's allowed network types from its database (the mask is then a default),
+     * null when the build does not show it. [subId] is the active subscription ID of the slot.
+     */
+    data class Read(val mask: Long, val subId: Int, val loaded: Boolean?) : HookMaskRead
+
+    /** Nothing ran (no hook, no command, busy). The caller uses the next path. */
+    data class NotHandled(val reason: String) : HookMaskRead
+
+    /** The hook ran the read and it failed, for example no active subscription in the slot. */
+    data class Failed(val reason: String) : HookMaskRead
+}
+
 /** The "allow 2G" call of one SIM through the hook of the phone process. */
 interface HookAllow2gPort {
     /**
@@ -49,6 +69,9 @@ interface HookAllow2gPort {
      * value back.
      */
     suspend fun setAllowed(slot: Int, allowed: Boolean, revert: Boolean): HookOutcome
+
+    /** Reads the "enable 2G" mask of [slot] in the phone process. The default has no read command. */
+    suspend fun read(slot: Int): HookMaskRead = HookMaskRead.NotHandled("no_read_command")
 }
 
 /**
@@ -61,6 +84,8 @@ class HookFirstTogglePort(
     private val rootBinder: RootTogglePort,
 ) : RootTogglePort {
     override suspend fun read(toggle: RootToggle, slot: Int?): Boolean? = rootBinder.read(toggle, slot)
+
+    override suspend fun phoneNotReady(toggle: RootToggle, slot: Int?): Boolean = rootBinder.phoneNotReady(toggle, slot)
 
     override suspend fun write(toggle: RootToggle, slot: Int?, enabled: Boolean): ToggleWrite {
         val first = hook ?: return rootBinder.write(toggle, slot, enabled)
@@ -75,22 +100,39 @@ class HookFirstTogglePort(
 
 /**
  * [Enable2gReasonPort] with the hook first. The hook call is "allow 2G" or "disallow 2G", so it
- * serves a write that only sets or clears all the 2G bits of the current mask. Any other mask, and
- * every read, uses the root binder.
+ * serves a write that only sets or clears all the bits of [HOOK_2G] in the current mask. Any other
+ * mask, and every read, uses the root binder.
+ *
+ * The hook sets or clears Android's 2G bitmask, which has no iDEN bit. A mask that also changes the
+ * iDEN bit therefore goes to the root binder: the hook would leave that bit as it was.
  */
 class HookFirstEnable2gPort(
     private val hook: HookAllow2gPort?,
     private val rootBinder: Enable2gReasonPort,
 ) : Enable2gReasonPort {
-    override suspend fun read(slot: Int): MaskReading = rootBinder.read(slot)
+    /**
+     * Reads the mask of [slot] in the phone process first: from the phone object of the slot, so no
+     * subscription ID mapping can pick another SIM, and with the loaded state of that phone object.
+     * A phone object that has not loaded the SIM's saved types gives a default mask, so that read is
+     * "not ready" ([NOT_LOADED]), never a value. Without a hook read, the root binder reads.
+     */
+    override suspend fun read(slot: Int): MaskReading {
+        val first = hook ?: return rootBinder.read(slot)
+        return when (val read = first.read(slot)) {
+            is HookMaskRead.Read ->
+                if (read.loaded == false) MaskReading.Unavailable(NOT_LOADED) else MaskReading.Mask(read.mask)
+            is HookMaskRead.NotHandled -> rootBinder.read(slot)
+            is HookMaskRead.Failed -> rootBinder.read(slot)
+        }
+    }
 
     override suspend fun write(slot: Int, mask: Long): MaskWriting {
         val first = hook ?: return rootBinder.write(slot, mask)
-        val current = (rootBinder.read(slot) as? MaskReading.Mask)?.bits ?: return rootBinder.write(slot, mask)
+        val current = (read(slot) as? MaskReading.Mask)?.bits ?: return rootBinder.write(slot, mask)
         if (mask == current) return MaskWriting.Done
         val allowed = when {
-            mask == (current or NetworkTypeBits.TWO_G) -> true
-            mask == (current and NetworkTypeBits.TWO_G.inv()) -> false
+            mask == (current or HOOK_2G) -> true
+            mask == (current and HOOK_2G.inv()) -> false
             else -> return rootBinder.write(slot, mask)
         }
         // Allowing 2G again takes a restriction away: that is the revert direction.
@@ -100,6 +142,17 @@ class HookFirstEnable2gPort(
             is HookOutcome.Refused -> MaskWriting.NotWritten(outcome.reason)
             is HookOutcome.Uncertain -> MaskWriting.Uncertain(outcome.reason)
         }
+    }
+
+    companion object {
+        /**
+         * The reason of a read while the phone object has not loaded the SIM's allowed network
+         * types from its database: its mask is a default, not the SIM's value.
+         */
+        const val NOT_LOADED: String = PhoneReadiness.NOT_LOADED
+
+        /** The bits that the hook call sets or clears: Android's 2G bitmask, the 2G types without iDEN. */
+        val HOOK_2G: Long = NetworkTypeBits.TWO_G and NetworkTypeBits.IDEN.inv()
     }
 }
 

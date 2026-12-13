@@ -18,6 +18,7 @@ import dev.nightjar.mast.dal.api.plugin.PluginMeta
 import dev.nightjar.mast.dal.api.plugin.RefuseReason
 import dev.nightjar.mast.dal.api.plugin.TxnId
 import dev.nightjar.mast.enforcement.actions.network_type.NetworkTypeBlockAction
+import dev.nightjar.mast.enforcement.mechanisms.PhoneReadiness
 import dev.nightjar.mast.enforcement.mechanisms.nettype.MaskReading
 import dev.nightjar.mast.enforcement.mechanisms.nettype.MaskWriting
 import dev.nightjar.mast.enforcement.mechanisms.nettype.NetworkTypeBits
@@ -77,8 +78,20 @@ class Block2gAction(
     }
 
     override suspend fun preflight(plan: Plan): PreflightResult {
+        if (plan.mechanism == MECHANISM) phoneDown(plan.target.sim.index)?.let { return it }
         voiceVerdict(plan)?.let { return it }
         return if (plan.mechanism == MECHANISM) PreflightResult.Ready else fallback.preflight(plan)
+    }
+
+    /**
+     * "Not ready" while the phone service does not run (its process restarts), so no transaction
+     * starts and no failed change is shown. The reconciler runs the change again on the event that
+     * says the phone is ready. Null while the service answers.
+     */
+    private suspend fun phoneDown(slot: Int): PreflightResult.Refused? {
+        val port = reason ?: return null
+        if (slot < 0 || !Enable2gReasonPort.isNotReady(port.read(slot))) return null
+        return PreflightResult.Refused(RefuseReason.NOT_AVAILABLE, PHONE_SERVICE_DOWN)
     }
 
     /** The refusal of the voice guard for a plan that blocks more 2G on a SIM, or null when the plan may go on. */
@@ -133,6 +146,8 @@ class Block2gAction(
                 Outcome.Done -> RevertResult.Reverted(NetworkTypeBits.toHex(back))
                 is Outcome.NotWritten -> RevertResult.Failed(result.reason)
                 is Outcome.Uncertain -> RevertResult.Uncertain(result.detail)
+                Outcome.NotTaken -> RevertResult.Refused(RefuseReason.NOT_AVAILABLE, PHONE_NOT_READY)
+                Outcome.PhoneDown -> RevertResult.Refused(RefuseReason.NOT_AVAILABLE, PHONE_SERVICE_DOWN)
             }
         }
     }
@@ -141,25 +156,45 @@ class Block2gAction(
         data object Done : Outcome
         data class NotWritten(val reason: String) : Outcome
         data class Uncertain(val detail: String) : Outcome
+
+        /** The phone service kept its mask: it has not loaded the allowed network types of the SIM. */
+        data object NotTaken : Outcome
+
+        /** The phone service did not run when the mask was read (its process restarts). Nothing was written. */
+        data object PhoneDown : Outcome
     }
 
+    // A write that the phone did not take is "not available now", not a failed write: the
+    // reconciler tries it again on the event that says the phone is ready (the SIM registered
+    // again, its carrier configuration loaded, a modem restart, a SIM change), never on a timer.
     private fun Outcome.toApply(): ApplyResult = when (this) {
         Outcome.Done -> ApplyResult.Applied(null)
         is Outcome.NotWritten -> ApplyResult.Failed(reason)
         is Outcome.Uncertain -> ApplyResult.Uncertain(detail)
+        Outcome.NotTaken -> ApplyResult.Refused(RefuseReason.NOT_AVAILABLE, PHONE_NOT_READY)
+        Outcome.PhoneDown -> ApplyResult.Refused(RefuseReason.NOT_AVAILABLE, PHONE_SERVICE_DOWN)
     }
 
     /** Sets the 2G bits of the reason mask of [slot] so that exactly [blocked] is blocked, and reads it back. */
     private suspend fun set(port: Enable2gReasonPort, slot: Int, blocked: Long): Outcome {
         val current = when (val read = port.read(slot)) {
             is MaskReading.Mask -> read.bits
-            is MaskReading.Unavailable -> return Outcome.NotWritten("reason_read_failed: ${read.reason}")
+            // A phone process that restarts is "not ready", never a failed change: the event that
+            // says the phone is ready again lets the reconciler run the change.
+            is MaskReading.Unavailable ->
+                return if (Enable2gReasonPort.isNotReady(read)) {
+                    NjLog.i(TAG, "2G mask on slot $slot: the phone is not ready (${read.reason}), nothing changes now.")
+                    Outcome.PhoneDown
+                } else {
+                    Outcome.NotWritten("reason_read_failed: ${read.reason}")
+                }
         }
         val next = maskFor(current, blocked)
         if (next != current) {
             when (val written = port.write(slot, next)) {
                 MaskWriting.Done -> Unit
-                is MaskWriting.NotWritten -> {
+                // The phone service kept its mask, or says so: the read below decides.
+                is MaskWriting.NotWritten -> if (written.reason != Enable2gReasonPort.NOT_TAKEN) {
                     NjLog.w(TAG, "2G mask write on slot $slot was refused: ${written.reason}.")
                     return Outcome.NotWritten(written.reason)
                 }
@@ -170,10 +205,19 @@ class Block2gAction(
             }
         }
         return when (val back = port.read(slot)) {
-            is MaskReading.Mask ->
-                if (back.bits == next) {
-                    Outcome.Done
-                } else {
+            is MaskReading.Mask -> when (back.bits) {
+                next -> Outcome.Done
+                current -> {
+                    // Android drops the write while it has not loaded the SIM's allowed network
+                    // types (it answers a missing resource). It loads the saved value itself then.
+                    NjLog.i(
+                        TAG,
+                        "2G mask write on slot $slot was not taken: the phone kept ${NetworkTypeBits.toHex(current)} " +
+                            "and has not loaded the SIM settings yet.",
+                    )
+                    Outcome.NotTaken
+                }
+                else -> {
                     // The phone service took the write but the read gives another mask: the log keeps both.
                     NjLog.w(
                         TAG,
@@ -182,6 +226,7 @@ class Block2gAction(
                     )
                     Outcome.Uncertain(READ_BACK_MISMATCH)
                 }
+            }
             is MaskReading.Unavailable -> {
                 NjLog.w(TAG, "2G mask on slot $slot: the read back failed: ${back.reason}.")
                 Outcome.Uncertain("read_back_failed: ${back.reason}")
@@ -200,6 +245,15 @@ class Block2gAction(
         private const val NOT_A_VALUE = "not a valid value"
         private const val NOTHING_CHANGED = "The transaction changed nothing."
         private const val READ_BACK_MISMATCH = "read_back_mismatch"
+
+        /** The refusal detail of a write that the phone did not take. */
+        const val PHONE_NOT_READY: String = "phone_not_ready: the phone has not loaded the SIM settings"
+
+        /**
+         * The refusal detail of a change while the mask cannot be trusted: the phone service did not
+         * run (its process restarts), or it has not loaded the SIM's saved allowed network types.
+         */
+        const val PHONE_SERVICE_DOWN: String = PhoneReadiness.DETAIL
 
         /**
          * The reason mask that blocks exactly [blocked] of the 2G bits of [current] and keeps every

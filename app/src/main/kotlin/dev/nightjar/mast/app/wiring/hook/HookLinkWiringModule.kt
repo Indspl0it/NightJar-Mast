@@ -17,6 +17,7 @@ import dev.nightjar.mast.core.api.event.EventFilter
 import dev.nightjar.mast.core.api.event.EventType
 import dev.nightjar.mast.dal.api.provider.extra.HookPolicyChannel
 import dev.nightjar.mast.hook.host.HookAnnounce
+import dev.nightjar.mast.hook.host.HookFramework
 import dev.nightjar.mast.hook.host.HookHost
 import dev.nightjar.mast.policy.reconcile.schedule.ReconcileTriggerSource
 import dev.nightjar.mast.core.api.service.dispatch.IoDispatcher
@@ -53,7 +54,15 @@ object HookLinkWiringModule {
         // The accepted policy survives app restarts, as the snapshot in the hooked processes does.
         val store = FileHookPolicyStore(File(context.noBackupFilesDir, POLICY_FILE))
         // The binder push to the hooked processes and the file write run on the IO dispatcher.
-        return HookHubLink(HubHookPort(HookHost.hub), scope, SystemClock::elapsedRealtimeNanos, store, io = io)
+        // The framework flag turns "no process linked yet" after an app start into LOADING, not ABSENT.
+        return HookHubLink(
+            HubHookPort(HookHost.hub),
+            scope,
+            SystemClock::elapsedRealtimeNanos,
+            store,
+            io = io,
+            frameworkLoaded = HookFramework::loadedInThisProcess,
+        )
     }
 
     @Provides

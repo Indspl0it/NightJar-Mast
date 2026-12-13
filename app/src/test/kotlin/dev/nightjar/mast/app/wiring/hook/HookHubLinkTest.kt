@@ -149,6 +149,39 @@ class HookHubLinkTest {
         assertThat(link.state.value).isEqualTo(HookState.ABSENT)
     }
 
+    @Test
+    fun aFrameworkThatLoadedTheModuleInTheAppReadsLoadingUntilTheFirstProcessLinks() = runTest(UnconfinedTestDispatcher()) {
+        val link = HookHubLink(hub, backgroundScope, { now }, frameworkLoaded = { true }).also { it.start() }
+        // App start: nothing linked yet, but the framework runs. Never "absent".
+        assertThat(link.state.value).isEqualTo(HookState.LOADING)
+
+        hub.mutableProcesses.value = listOf(process("system_server", "aosp_supl_set_id"))
+        assertThat(link.state.value).isEqualTo(HookState.LOADING)
+
+        hub.mutableProcesses.value = listOf(process("system_server", "aosp_supl_set_id"), phone())
+        assertThat(link.state.value).isEqualTo(HookState.ACTIVE)
+
+        // The app process was replaced again: every link is gone, the framework still runs.
+        hub.mutableProcesses.value = emptyList()
+        assertThat(link.state.value).isEqualTo(HookState.LOADING)
+    }
+
+    @Test
+    fun withoutTheFrameworkFlagNoLinkedProcessReadsAbsent() = runTest(UnconfinedTestDispatcher()) {
+        val link = HookHubLink(hub, backgroundScope, { now }, frameworkLoaded = { false }).also { it.start() }
+        assertThat(link.state.value).isEqualTo(HookState.ABSENT)
+
+        val throwing = HookHubLink(hub, backgroundScope, { now }, frameworkLoaded = { error("unreadable") }).also { it.start() }
+        assertThat(throwing.state.value).isEqualTo(HookState.ABSENT)
+    }
+
+    @Test
+    fun theStateRuleOfAnEmptyProcessListFollowsTheFrameworkFlag() {
+        assertThat(HookHubLink.stateOf(emptyList(), emptyMap(), frameworkLoaded = true)).isEqualTo(HookState.LOADING)
+        assertThat(HookHubLink.stateOf(emptyList(), emptyMap(), frameworkLoaded = false)).isEqualTo(HookState.ABSENT)
+        assertThat(HookHubLink.stateOf(emptyList(), emptyMap())).isEqualTo(HookState.ABSENT)
+    }
+
     private class RecordingSink : HookPromptSink {
         val shown = mutableListOf<HookPrompt>()
         val dismissed = mutableListOf<Long>()

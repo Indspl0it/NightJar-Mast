@@ -44,6 +44,7 @@ class OplusSubsysPluginTest {
     private var applier: ((PolicySnapshot) -> Unit)? = null
     private val calls = mutableListOf<Pair<String, String>>()
     private val present = mutableSetOf<String>()
+    private val attached = mutableListOf<String>()
 
     private val plugin = OplusSubsysPlugin(
         registry = registry,
@@ -53,6 +54,7 @@ class OplusSubsysPluginTest {
         },
         hasFactory = { _, name -> name in present },
         registerPolicy = { applier = it },
+        attach = { id -> attached += id; true },
     )
 
     private fun send(names: String?) {
@@ -72,6 +74,14 @@ class OplusSubsysPluginTest {
     }
 
     private fun install() = plugin.install(javaClass.classLoader!!, sink)
+
+    @Test
+    fun theInstallPutsTheHookInTheChannelManifestSoTheAppSeesIt() {
+        install()
+
+        // Without this the app lists no subsys hook and reads the OEM radio capabilities as unresolved.
+        assertThat(attached).containsExactly(OplusSubsysPlugin.ID)
+    }
 
     @Test
     fun theCommandIsNotRegisteredBeforeTheProfileNamesArrive() {

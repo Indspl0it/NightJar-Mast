@@ -23,6 +23,52 @@ class RootBinderServerTest {
     }
 
     @Test
+    fun `maps each slot to its active subscription ID that differs from the slot index`() {
+        calls.subscriptions.clear()
+        calls.subscriptions += mapOf(0 to 1, 1 to 4)
+        val blocked = 0b11011111101111111111L and 0x844bL.inv()
+        calls.masks[4 to NetworkTypeReason.ENABLE_2G] = blocked
+        calls.masks[1 to NetworkTypeReason.ENABLE_2G] = 0x400L
+
+        assertThat(answer(RootBinderRequest.GetAllowedNetworkTypes(1, NetworkTypeReason.ENABLE_2G)).longValue).isEqualTo(blocked)
+        assertThat(answer(RootBinderRequest.GetAllowedNetworkTypes(0, NetworkTypeReason.ENABLE_2G)).longValue).isEqualTo(0x400L)
+        calls.subscriptions.remove(1)
+        assertThat(answer(RootBinderRequest.GetAllowedNetworkTypes(1, NetworkTypeReason.ENABLE_2G)).status)
+            .isEqualTo(RootBinderWire.STATUS_NO_SUBSCRIPTION)
+    }
+
+    @Test
+    fun `a mask that is not the saved mask of the sim is not loaded yet and gives not ready`() {
+        calls.subscriptions.clear()
+        calls.subscriptions += mapOf(0 to 1, 1 to 4)
+        val blocked = 0x97BB4L
+        calls.saved[4 to NetworkTypeReason.ENABLE_2G] = blocked
+        calls.masks[4 to NetworkTypeReason.ENABLE_2G] = 0x400L.inv() and 0xFFFFFL
+
+        val early = answer(RootBinderRequest.GetAllowedNetworkTypes(1, NetworkTypeReason.ENABLE_2G))
+        assertThat(early).isEqualTo(WireResponse(5L, RootBinderWire.STATUS_API_THROWS, detail = RootBinderWire.DETAIL_NOT_LOADED))
+
+        calls.masks[4 to NetworkTypeReason.ENABLE_2G] = blocked
+        assertThat(answer(RootBinderRequest.GetAllowedNetworkTypes(1, NetworkTypeReason.ENABLE_2G)))
+            .isEqualTo(WireResponse(5L, RootBinderWire.STATUS_OK, longValue = blocked))
+
+        // A database that cannot be read leaves the read as the phone gave it.
+        calls.savedThrows = true
+        calls.masks[4 to NetworkTypeReason.ENABLE_2G] = 0x400L
+        assertThat(answer(RootBinderRequest.GetAllowedNetworkTypes(1, NetworkTypeReason.ENABLE_2G)).longValue).isEqualTo(0x400L)
+    }
+
+    @Test
+    fun `the saved list gives the value of one reason by its name`() {
+        assertThat(SavedAllowedTypes.maskOf("user=1048575,power=1048575,carrier=1048575,enable_2g=621492", "enable_2g"))
+            .isEqualTo(621492L)
+        assertThat(SavedAllowedTypes.maskOf("user=1048575", "enable_2g")).isNull()
+        assertThat(SavedAllowedTypes.maskOf("enable_2g=-1", "enable_2g")).isNull()
+        assertThat(SavedAllowedTypes.maskOf("=5,enable_2g", "enable_2g")).isNull()
+        assertThat(SavedAllowedTypes.maskOf("x".repeat(600), "x")).isNull()
+    }
+
+    @Test
     fun `writes the allowed network types and returns the result of the phone service`() {
         val mask = 0b11011111101111111111L
 

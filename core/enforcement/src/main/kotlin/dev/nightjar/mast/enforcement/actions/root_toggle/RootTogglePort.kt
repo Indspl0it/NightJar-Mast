@@ -1,5 +1,6 @@
 package dev.nightjar.mast.enforcement.actions.root_toggle
 
+import dev.nightjar.mast.enforcement.mechanisms.PhoneReadiness
 import dev.nightjar.mast.enforcement.mechanisms.rootbinder.RootBinderInvoker
 import dev.nightjar.mast.enforcement.mechanisms.rootbinder.RootBinderRequest
 import dev.nightjar.mast.enforcement.mechanisms.rootbinder.RootBinderResult
@@ -25,6 +26,12 @@ interface RootTogglePort {
 
     /** Writes [enabled] to [toggle] ([slot] for a per-subscription setting). It never throws. */
     suspend fun write(toggle: RootToggle, slot: Int?, enabled: Boolean): ToggleWrite
+
+    /**
+     * True when a read of [toggle] now finds the phone not ready ([PhoneReadiness]): its process
+     * restarts. A port that cannot tell gives false.
+     */
+    suspend fun phoneNotReady(toggle: RootToggle, slot: Int?): Boolean = false
 }
 
 /** [RootTogglePort] on the root binder invoker. The app starts no shell command for it. */
@@ -41,6 +48,15 @@ class RootBinderTogglePort @Inject constructor(
             is RootBinderResult.BoolValue -> result.value
             is RootBinderResult.Unavailable, is RootBinderResult.LongValue, is RootBinderResult.Specs, is RootBinderResult.Text, RootBinderResult.Done -> null
         }
+    }
+
+    override suspend fun phoneNotReady(toggle: RootToggle, slot: Int?): Boolean {
+        val request = try {
+            RootBinderRequest.GetToggle(toggle, slot)
+        } catch (e: IllegalArgumentException) {
+            return false
+        }
+        return PhoneReadiness.isNotReady(invoker.call(request))
     }
 
     override suspend fun write(toggle: RootToggle, slot: Int?, enabled: Boolean): ToggleWrite {

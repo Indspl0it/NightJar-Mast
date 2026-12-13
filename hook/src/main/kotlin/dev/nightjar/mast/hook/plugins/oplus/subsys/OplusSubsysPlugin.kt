@@ -7,6 +7,7 @@ import dev.nightjar.mast.hook.core.HookTargetData
 import dev.nightjar.mast.hook.core.NjHook
 import dev.nightjar.mast.hook.entry.HookScope
 import dev.nightjar.mast.hook.entry.HookScopeData
+import dev.nightjar.mast.hook.payload.ipc.HookChannels
 import dev.nightjar.mast.hook.payload.ipc.HookCommandRegistry
 import dev.nightjar.mast.hook.payload.ipc.HookCommands
 import dev.nightjar.mast.hook.payload.ipc.PolicySnapshots
@@ -35,6 +36,12 @@ class OplusSubsysPlugin internal constructor(
     private val hasFactory: (ClassLoader, String) -> Boolean = { loader, name -> hasRadioFactory(loader, name) },
     private val registerPolicy: ((PolicySnapshot) -> Unit) -> Unit = { applier -> PolicySnapshots.register(applier) },
     private val armedFor: (DeviceInfo) -> Boolean = { device -> HookScopeData.current.armsHook(ID, device) },
+    /**
+     * Puts this plug-in in the channel manifest of the process. The app lists the hooks of a process
+     * from that manifest: without it the app never sees this hook and reads every capability that it
+     * serves as unresolved, although the command works.
+     */
+    private val attach: (String) -> Boolean = { id -> HookChannels.attach(id) },
 ) : HookPlugin {
     constructor() : this(HookCommands.registry, { loader, factory, method -> ReflectiveSubsysRadioCaller(loader, factory, method) })
 
@@ -59,6 +66,8 @@ class OplusSubsysPlugin internal constructor(
     override fun matches(device: DeviceInfo, apiLevel: Int): Boolean = armedFor(device)
 
     override fun install(classLoader: ClassLoader, sink: HookSink) {
+        // The app lists this hook, and its health, only when it is in the channel manifest.
+        attach(ID)
         // The applier only copies the names and queues the lookup: it runs on a binder thread.
         registerPolicy { snapshot ->
             data.apply(snapshot)

@@ -21,6 +21,7 @@ import dev.nightjar.mast.dal.api.plugin.SimSlot
 import dev.nightjar.mast.dal.api.plugin.TxnId
 import dev.nightjar.mast.enforcement.actions.block_2g.Enable2gReasonPort
 import dev.nightjar.mast.enforcement.actions.support.savedFlag
+import dev.nightjar.mast.enforcement.mechanisms.PhoneReadiness
 import dev.nightjar.mast.enforcement.mechanisms.nettype.MaskReading
 import dev.nightjar.mast.enforcement.mechanisms.nettype.NetworkTypeBits
 import dev.nightjar.mast.enforcement.mechanisms.nettype.NetworkTypeController
@@ -252,9 +253,24 @@ class RootToggleAction(
         val place = placeOf(plan.target.sim) ?: return PreflightResult.Unsupported
         val next = configOf(plan.newValue)
             ?: return PreflightResult.Refused(RefuseReason.NOT_AVAILABLE, "The value ${plan.newValue} is not known.")
+        // A phone process that restarts refuses the change before any journal entry: the event that
+        // says the phone is ready again lets the reconciler run it.
+        if (phoneNotReady(place)) return PhoneReadiness.refusal()
         voiceRefusal(place, next)?.let { return it }
         // A setting that cannot be read does not stop the change: it applies and the old value is not saved.
         return PreflightResult.Ready
+    }
+
+    /** True when a read of one setting of this action finds the phone not ready. */
+    private suspend fun phoneNotReady(place: Place): Boolean {
+        val toggle = toggles.first()
+        return try {
+            port.phoneNotReady(toggle, place.slotFor(toggle))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
     }
 
     /**

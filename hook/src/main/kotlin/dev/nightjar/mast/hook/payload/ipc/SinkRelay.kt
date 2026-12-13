@@ -49,15 +49,24 @@ internal class SinkRelayHost(
 
             override fun isAlive(sink: IBinder): Boolean = sink.isBinderAlive
 
-            override fun isHookedPackage(pkg: String): Boolean {
-                if (pkg !in HookScope.allPackages) return false
+            override fun isHookedPackage(pkg: String): Boolean =
+                pkg in HookScope.allPackages && systemInfoOf(pkg) != null
+
+            override fun hookedUids(): Collection<Int> =
+                HookScope.allPackages
+                    .filter { it != SinkRelayRules.SYSTEM_PACKAGE }
+                    .mapNotNull { systemInfoOf(it)?.uid }
+                    .distinct()
+
+            /** The application info of [pkg] when it is an installed system package, else null. */
+            private fun systemInfoOf(pkg: String): ApplicationInfo? {
                 val info = try {
                     context?.packageManager?.getApplicationInfo(pkg, 0)
                 } catch (_: Throwable) {
                     null
-                } ?: return false
+                } ?: return null
                 val system = ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP
-                return info.flags and system != 0
+                return info.takeIf { it.flags and system != 0 }
             }
 
             override fun grant(uid: Int, pkg: String, sink: IBinder, appUid: Int) {

@@ -14,10 +14,18 @@ class SinkRelayBrokerTest {
         val packages = mutableMapOf<Int, Array<String>>()
         val dead = mutableSetOf<String>()
         val hooked = mutableSetOf("com.android.phone", "com.android.euicc", "com.google.android.euicc")
-        val grants = mutableListOf<Grant>()
+        val grants = java.util.Collections.synchronizedList(mutableListOf<Grant>())
         var failGrantFor: Int? = null
+        var standing: Collection<Int> = emptyList()
+        var standingFails = false
+        var onGrant: (Int) -> Unit = {}
 
         override fun appUid(): Int? = appUid
+
+        override fun hookedUids(): Collection<Int> {
+            if (standingFails) error("lookup failed")
+            return standing
+        }
 
         override fun packagesOf(uid: Int): Array<String>? = packages[uid]
 
@@ -27,6 +35,7 @@ class SinkRelayBrokerTest {
 
         override fun grant(uid: Int, pkg: String, sink: String, appUid: Int) {
             if (uid == failGrantFor) error("send failed")
+            onGrant(uid)
             grants += Grant(uid, pkg, sink, appUid)
         }
     }
@@ -194,6 +203,102 @@ class SinkRelayBrokerTest {
     fun theSameProcessAsksManyTimesAndIsRememberedOnce() {
         repeat(5) { broker.onRequest(HIDDEN_UID) }
         assertEquals(1, broker.interestedCount)
+    }
+
+    @Test
+    fun aHookedPackageBehindManyPackagesOfASharedUidStillGetsTheSink() {
+        // The system UID and the phone UID share many packages. The hooked one can come late.
+        val others = (1..40).map { "com.vendor.service$it" }
+        ports.packages[1000] = (listOf("android") + others + "com.oplus.subsys").toTypedArray()
+        ports.hooked += setOf("android", "com.oplus.subsys")
+        broker.onSinkUp("sink-1")
+
+        broker.onRequest(1000)
+
+        assertEquals(listOf("com.oplus.subsys"), ports.grants.map { it.pkg })
+        assertEquals(1, broker.interestedCount)
+    }
+
+    @Test
+    fun aHookedProcessThatNeverAskedGetsTheSinkAtEachAppStart() {
+        // The request of the phone process was lost (it asked before the receivers existed).
+        ports.standing = listOf(PHONE_UID)
+
+        broker.onSinkUp("sink-1")
+        assertEquals(listOf("com.android.phone"), ports.grants.map { it.pkg })
+        assertTrue(ports.grants.all { it.uid == PHONE_UID && it.sink == "sink-1" })
+
+        // The app was updated: the link of the system server goes down and up again.
+        ports.grants.clear()
+        broker.onSinkDown()
+        ports.dead += "sink-1"
+        broker.onSinkUp("sink-2")
+
+        assertEquals(listOf("com.android.phone"), ports.grants.map { it.pkg })
+        assertTrue(ports.grants.all { it.sink == "sink-2" })
+    }
+
+    @Test
+    fun aProcessThatAskedAndIsAlsoAHookedPackageGetsOneGrantPerPackage() {
+        ports.standing = listOf(PHONE_UID, HIDDEN_UID)
+        broker.onRequest(PHONE_UID)
+
+        broker.onSinkUp("sink-1")
+
+        assertEquals(
+            listOf("com.android.phone", "com.android.euicc", "com.google.android.euicc"),
+            ports.grants.map { it.pkg },
+        )
+    }
+
+    @Test
+    fun aHookedPackageLookupThatThrowsStillGrantsTheProcessesThatAsked() {
+        ports.standingFails = true
+        broker.onRequest(PHONE_UID)
+
+        broker.onSinkUp("sink-1")
+
+        assertEquals(listOf(PHONE_UID), ports.grants.map { it.uid })
+    }
+
+    @Test
+    fun aStandingUidWithoutAHookedSystemPackageGetsNothing() {
+        ports.standing = listOf(IMPOSTOR_UID, UNKNOWN_UID, -1)
+
+        broker.onSinkUp("sink-1")
+
+        assertTrue(ports.grants.isEmpty())
+    }
+
+    @Test
+    fun aGrantInProgressNeverBlocksARequestFromAnotherThread() {
+        ports.standing = listOf(PHONE_UID)
+        val granting = java.util.concurrent.CountDownLatch(1)
+        val requestDone = java.util.concurrent.CountDownLatch(1)
+        ports.onGrant = { uid ->
+            if (uid == PHONE_UID) {
+                granting.countDown()
+                // The grant waits until the other thread finished its request. A grant under the
+                // broker lock would keep the request out, and this wait would end without it.
+                requestDone.await(5, java.util.concurrent.TimeUnit.SECONDS)
+            }
+        }
+        val up = Thread { broker.onSinkUp("sink-1") }
+        up.start()
+        assertTrue(granting.await(5, java.util.concurrent.TimeUnit.SECONDS))
+
+        val asker = Thread {
+            broker.onRequest(HIDDEN_UID)
+            requestDone.countDown()
+        }
+        asker.start()
+        asker.join(5_000)
+        up.join(5_000)
+
+        assertEquals(0L, requestDone.count, "the request finished while a grant was in progress")
+        // Only the process that asked is remembered. The hooked package needs no request.
+        assertEquals(1, broker.interestedCount)
+        assertEquals(setOf(PHONE_UID, HIDDEN_UID), ports.grants.map { it.uid }.toSet())
     }
 
     private companion object {

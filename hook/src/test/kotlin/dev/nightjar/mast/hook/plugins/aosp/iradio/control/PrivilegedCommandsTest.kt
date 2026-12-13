@@ -14,6 +14,13 @@ class PrivilegedCommandsTest {
         var mask = 0xFFFFFL
         var nullCipher = true
         val writes = mutableListOf<String>()
+        var subIds: Map<Int, Int> = mapOf(0 to 1, 1 to 4)
+        var loaded: Boolean? = null
+
+        override fun subscriptionOf(slot: Int): Int =
+            subIds[slot] ?: throw TelephonyCallException(unsupported = false, "no_subscription")
+
+        override fun allowedTypesLoaded(slot: Int): Boolean? = loaded
 
         override fun allowedNetworkTypes(slot: Int, reason: Int): Long = mask
         override fun setAllowedNetworkTypes(slot: Int, reason: Int, bitmask: Long) {
@@ -69,7 +76,24 @@ class PrivilegedCommandsTest {
             PrivilegedCommands.KIND_IDENTIFIER_TRANSPARENCY,
             PrivilegedCommands.KIND_SECURITY_ALGORITHMS_UPDATED,
             PrivilegedCommands.KIND_N1_MODE,
+            PrivilegedCommands.KIND_READ_ALLOWED_2G,
         )
+    }
+
+    @Test
+    fun theMaskReadAnswersWithTheSubscriptionIdTheMaskAndTheLoadedState() {
+        port.subIds = mapOf(0 to 1, 1 to 4)
+        port.loaded = false
+        val (status, result) = send(PrivilegedCommands.KIND_READ_ALLOWED_2G, 1)
+        assertThat(status).isEqualTo(HookCommandStatus.OK)
+        assertThat(texts(result)).containsExactly("4", 0xFFFFFL.toString(), "0").inOrder()
+        assertThat(port.writes).isEmpty()
+
+        port.subIds = emptyMap()
+        val failed = send(PrivilegedCommands.KIND_READ_ALLOWED_2G, 1)
+        assertThat(failed.first).isEqualTo(HookCommandStatus.FAILED)
+        assertThat(texts(failed.second)).containsExactly("no_subscription", "").inOrder()
+        assertThat(send(PrivilegedCommands.KIND_READ_ALLOWED_2G, 1, 0).first).isEqualTo(HookCommandStatus.INVALID)
     }
 
     @Test

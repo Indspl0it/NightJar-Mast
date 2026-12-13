@@ -1,5 +1,6 @@
 package dev.nightjar.mast.enforcement.actions.block_2g
 
+import dev.nightjar.mast.enforcement.mechanisms.PhoneReadiness
 import dev.nightjar.mast.enforcement.mechanisms.nettype.MaskReading
 import dev.nightjar.mast.enforcement.mechanisms.nettype.MaskWriting
 import dev.nightjar.mast.enforcement.mechanisms.nettype.NetworkTypeBits
@@ -22,6 +23,20 @@ interface Enable2gReasonPort {
     suspend fun write(slot: Int, mask: Long): MaskWriting
 
     companion object {
+        /**
+         * The [MaskWriting.NotWritten] reason of a write that the phone service did not take: it kept
+         * its mask. Android does this while it has not loaded the allowed network types of the SIM,
+         * for example in the first seconds after a modem restart.
+         */
+        const val NOT_TAKEN: String = "not_taken"
+
+        /**
+         * True when [reading] cannot be trusted yet: the phone service did not run (its process
+         * restarts), or the phone has not loaded the SIM's saved allowed network types (its mask is
+         * a default). The reason exists; the phone is only not ready.
+         */
+        fun isNotReady(reading: MaskReading): Boolean = PhoneReadiness.isNotReady(reading)
+
         /** True when [reading] says that the phone has no such reason (an old Android or a missing method). */
         fun isMissing(reading: MaskReading): Boolean =
             reading is MaskReading.Unavailable &&
@@ -55,8 +70,10 @@ class RootBinderEnable2gPort @Inject constructor(
         }
         val request = RootBinderRequest.SetAllowedNetworkTypes(slot, NetworkTypeReason.ENABLE_2G, mask)
         return when (val result = invoker.call(request)) {
+            // The phone service answers false when it did not take the mask (also when it has not
+            // loaded the SIM yet). The caller reads the value again before it settles the change.
             is RootBinderResult.BoolValue ->
-                if (result.value) MaskWriting.Done else MaskWriting.NotWritten("The phone service refused the mask.")
+                if (result.value) MaskWriting.Done else MaskWriting.NotWritten(Enable2gReasonPort.NOT_TAKEN)
             is RootBinderResult.Unavailable ->
                 if (result.mayHaveRun) MaskWriting.Uncertain(result.reason) else MaskWriting.NotWritten(result.reason)
             is RootBinderResult.LongValue, is RootBinderResult.Specs, is RootBinderResult.Text, RootBinderResult.Done -> MaskWriting.Uncertain("Unexpected result.")

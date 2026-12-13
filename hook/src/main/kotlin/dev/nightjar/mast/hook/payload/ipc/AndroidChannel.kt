@@ -152,6 +152,12 @@ internal object HookChannels {
                 }
             },
             onConnected = { endpoint ->
+                // One line per app session, so the log shows each link again after an app restart.
+                try {
+                    XposedBridge.log("NightJar hook: process ${HostContext.processName()} registered with the app.")
+                } catch (_: Throwable) {
+                    // Logging is best effort.
+                }
                 // The system server shares its link with the processes that cannot see the app.
                 (endpoint as? AidlSinkEndpoint)?.let { relayHost?.publish(it.sinkBinder) }
                 notifySession()

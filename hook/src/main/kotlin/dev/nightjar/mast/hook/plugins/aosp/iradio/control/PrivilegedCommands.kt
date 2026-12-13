@@ -17,6 +17,8 @@ import java.io.ByteArrayOutputStream
  *
  * Payloads:
  * - [KIND_SET_ALLOWED_2G]: 2 bytes, slot (0..7) then allowed (0 or 1).
+ * - [KIND_READ_ALLOWED_2G]: 1 byte, slot (0..7). It reads only; it has no revert. Answer OK:
+ *   text(subscription ID), text(mask), text(loaded: "1", "0", or empty when not known).
  * - [KIND_REQUIRE_CIPHER], [KIND_IDENTIFIER_TRANSPARENCY], [KIND_SECURITY_ALGORITHMS_UPDATED],
  *   [KIND_N1_MODE]: 1 byte, 0 or 1.
  * - A revert sends the same payload with the kind plus HookCommandKinds.REVERT_FLAG.
@@ -35,6 +37,7 @@ object PrivilegedCommands {
     const val KIND_IDENTIFIER_TRANSPARENCY: Int = 1103
     const val KIND_SECURITY_ALGORITHMS_UPDATED: Int = 1104
     const val KIND_N1_MODE: Int = 1105
+    const val KIND_READ_ALLOWED_2G: Int = 1106
 
     private const val MAX_TEXT = 0xFFFF
 
@@ -49,6 +52,7 @@ object PrivilegedCommands {
             KIND_IDENTIFIER_TRANSPARENCY to toggle(calls) { c, on -> c.setIdentifierTransparency(on) },
             KIND_SECURITY_ALGORITHMS_UPDATED to toggle(calls) { c, on -> c.setSecurityAlgorithmsUpdated(on) },
             KIND_N1_MODE to toggle(calls) { c, on -> c.setN1Mode(on) },
+            KIND_READ_ALLOWED_2G to readAllowed2G(calls),
         )
         for ((kind, handler) in handlers) {
             registry.register(kind, revert = handler, handler = handler)
@@ -63,6 +67,29 @@ object PrivilegedCommands {
             HookCommandReply.invalid()
         } else {
             reply(calls().setAllowed2G(slot, allowed))
+        }
+    }
+
+    private fun readAllowed2G(calls: () -> PrivilegedCalls) = HookCommandHandler { payload ->
+        val slot = payload.getOrNull(0)?.toInt()
+        if (payload.size != 1 || slot == null) {
+            HookCommandReply.invalid()
+        } else {
+            when (val result = calls().readAllowed2G(slot)) {
+                is Allowed2gReadResult.Read -> HookCommandReply.ok(
+                    texts(
+                        result.value.subId.toString(),
+                        result.value.mask.toString(),
+                        when (result.value.loaded) {
+                            true -> "1"
+                            false -> "0"
+                            null -> ""
+                        },
+                    ),
+                )
+                is Allowed2gReadResult.Unsupported -> HookCommandReply(HookCommandStatus.UNSUPPORTED, texts(result.reason))
+                is Allowed2gReadResult.Failed -> HookCommandReply(HookCommandStatus.FAILED, texts(result.reason, ""))
+            }
         }
     }
 

@@ -54,7 +54,11 @@ internal class FakeMaskPort(vararg initial: Pair<Int, Long>) : AllowedNetworkTyp
     /** The number of next reads that fail, whatever the slot. */
     var failNextReads: Int = 0
 
+    /** When set, each read gives this reason, for example a phone process that restarts. */
+    var unavailableReason: String? = null
+
     override suspend fun readUserMask(slot: Int): MaskReading {
+        unavailableReason?.let { return MaskReading.Unavailable(it) }
         if (readFails) return MaskReading.Unavailable("test read failure")
         if (failNextReads > 0) {
             failNextReads -= 1

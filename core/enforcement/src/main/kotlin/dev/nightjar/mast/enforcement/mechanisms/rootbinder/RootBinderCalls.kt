@@ -370,6 +370,13 @@ object RootBinderReasons {
      */
     const val MODEM_UNSUPPORTED: String = "modem_unsupported"
 
+    /**
+     * The system service was not running at the call: its process restarts, for example after the
+     * phone process crashed or was restarted. A state that passes: the method still works, and the
+     * caller reports "not ready" until the event that says that the phone is ready again.
+     */
+    const val SERVICE_NOT_READY: String = "service_not_ready"
+
     /** The binder method does not exist on this Android version. */
     const val API_MISSING: String = "api_missing"
 

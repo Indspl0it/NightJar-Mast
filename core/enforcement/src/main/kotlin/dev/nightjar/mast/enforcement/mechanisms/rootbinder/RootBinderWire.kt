@@ -129,6 +129,21 @@ internal object RootBinderWire {
     const val STATUS_NOT_ROOT: Int = 5
     const val STATUS_INVALID: Int = 6
 
+    /**
+     * The detail of [STATUS_API_THROWS] when the system service is not registered now: its
+     * process is starting again, for example after the phone process restarted. Nothing ran.
+     */
+    const val DETAIL_SERVICE_NOT_READY: String = "ServiceNotReady"
+
+    /**
+     * The detail of [STATUS_API_THROWS] when the phone gives an allowed network types mask that is
+     * not the one in the subscription database: it has not loaded the SIM's saved value yet.
+     */
+    const val DETAIL_NOT_LOADED: String = "AllowedTypesNotLoaded"
+
+    /** The exception class of a binder call to a process that died during or before the call. */
+    const val DEAD_OBJECT: String = "android.os.DeadObjectException"
+
     /** The longest message in bytes. A real message is far shorter. */
     const val MAX_FRAME: Int = 256
 

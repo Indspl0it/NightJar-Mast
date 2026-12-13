@@ -3,6 +3,7 @@ package dev.nightjar.mast.hook.entry
 import de.robv.android.xposed.IXposedHookLoadPackage
 import de.robv.android.xposed.XposedBridge
 import de.robv.android.xposed.callbacks.XC_LoadPackage
+import dev.nightjar.mast.hook.host.HookFramework
 
 /**
  * LSPosed entry point, named in `assets/xposed_init`. LSPosed creates it with the no-argument
@@ -14,7 +15,13 @@ class ModuleEntry internal constructor(
     private val dispatcher: ScopedLoadDispatcher,
 ) : IXposedHookLoadPackage {
 
-    constructor() : this(ScopedLoadDispatcher(IndexLauncher(::logToXposed), ::logToXposed))
+    constructor() : this(
+        ScopedLoadDispatcher(
+            IndexLauncher(::logToXposed),
+            ::logToXposed,
+            onSelf = { appClassLoader -> HookFramework.markIn(appClassLoader) },
+        ),
+    )
 
     override fun handleLoadPackage(lpparam: XC_LoadPackage.LoadPackageParam) {
         dispatcher.onLoad(lpparam.packageName, lpparam.processName, lpparam.classLoader)
