@@ -15,6 +15,9 @@ object MaskPresets {
     /** GSM RR signalling messages. */
     const val GSM_RR_SIGNALLING: Int = 0x512F
 
+    /** GSM RR signalling messages of a phone with two SIMs: the modem logs them with this code for each SIM. */
+    const val GSM_RR_SIGNALLING_DUAL_SIM: Int = 0x5B2F
+
     /** WCDMA RRC signalling messages. */
     const val WCDMA_RRC_SIGNALLING: Int = 0x412F
 
@@ -34,7 +37,8 @@ object MaskPresets {
 
     fun rrc(): DiagMask = DiagMask(
         name = "RRC",
-        logCodes = listOf(LTE_RRC_OTA, NR5G_RRC_OTA, GSM_RR_SIGNALLING, WCDMA_RRC_SIGNALLING).map(LogCodeRange::single),
+        logCodes = listOf(LTE_RRC_OTA, NR5G_RRC_OTA, GSM_RR_SIGNALLING, GSM_RR_SIGNALLING_DUAL_SIM, WCDMA_RRC_SIGNALLING)
+            .map(LogCodeRange::single),
     ).normalized()
 
     /** The messages that show a security change: NAS and RRC together. */

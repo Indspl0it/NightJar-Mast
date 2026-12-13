@@ -148,10 +148,10 @@ pub fn oem_radio_hals(hals: &[HalEntry]) -> Vec<String> {
     set.into_iter().collect()
 }
 
-/// Plaintext OTA log codes: LTE RRC, LTE NAS EMM in and out, NR RRC, NR NAS in and out, GSM RR,
-/// UMTS NAS, WCDMA RRC.
-pub const OTA_CODES: [u16; 9] = [
-    0xB0C0, 0xB0EC, 0xB0ED, 0xB821, 0xB80A, 0xB80B, 0x512F, 0x713A, 0x412F,
+/// Plaintext OTA log codes: LTE RRC, LTE NAS EMM in and out, NR RRC, NR NAS in and out, GSM RR
+/// (both layouts), UMTS NAS, WCDMA RRC.
+pub const OTA_CODES: [u16; 10] = [
+    0xB0C0, 0xB0EC, 0xB0ED, 0xB821, 0xB80A, 0xB80B, 0x512F, 0x5B2F, 0x713A, 0x412F,
 ];
 
 /// What one DIAG frame says about OTA logging.

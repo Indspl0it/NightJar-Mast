@@ -11,7 +11,7 @@ mod json;
 use json::Value;
 use nj_ota::OtaError;
 use nj_ota::decode::{self, Content, Decoded, RrcChannel};
-use nj_ota::gsm_rr::RrBody;
+use nj_ota::gsm_rr::{FrequencyList, RrBody, SystemInfo};
 use nj_ota::lte_rrc::{GeranBand, GeranCarriers, LteChannel, LteRrc, RedirectTarget, ReleaseCause};
 use nj_ota::nas::{NasBody, NasFamily};
 use nj_ota::nr_rrc::{NrChannel, NrRedirect, NrRrc};
@@ -58,6 +58,10 @@ fn channel_of(log_code: u16, name: Option<&str>) -> Result<Option<RrcChannel>, S
 
 fn int(value: impl Into<i64>) -> Value {
     Value::Int(value.into())
+}
+
+fn to_i64(value: usize) -> i64 {
+    i64::try_from(value).unwrap_or(i64::MAX)
 }
 
 fn text(value: &str) -> Value {
@@ -156,6 +160,31 @@ fn lte_labels(body: &LteRrc, out: &mut Vec<(&'static str, Value)>) {
                     })
                     .collect();
                 out.push(("sib7_geran_priorities", Value::Arr(list)));
+            }
+            out.push(("sib2", Value::Bool(si.sib2)));
+            if let Some(sib3) = &si.sib3 {
+                out.push(("sib3_serving_priority", int(sib3.serving_priority)));
+            }
+            if let Some(sib4) = &si.sib4 {
+                out.push(("sib4_neighbour_cells", int(to_i64(sib4.neighbour_cells))));
+                out.push(("sib4_excluded_cells", int(to_i64(sib4.excluded_cells))));
+            }
+            if let Some(sib5) = &si.sib5 {
+                let list = sib5
+                    .carriers
+                    .iter()
+                    .map(|c| {
+                        obj(vec![
+                            ("carrier_freq", int(c.carrier_freq)),
+                            ("priority", c.priority.map_or(Value::Null, int)),
+                            ("neighbour_cells", int(to_i64(c.neighbour_cells))),
+                        ])
+                    })
+                    .collect();
+                out.push(("sib5_carriers", Value::Arr(list)));
+            }
+            if let Some(sib24) = &si.sib24 {
+                out.push(("sib24_carriers", int(to_i64(sib24.carriers))));
             }
             out.push(("complete", Value::Bool(si.complete)));
         }
@@ -307,18 +336,39 @@ fn labels(decoded: &Decoded) -> Value {
                 NasBody::AuthenticationReject | NasBody::Other => {}
             }
         }
-        Content::GsmRr(message) => {
-            if let RrBody::CipheringModeCommand {
+        Content::GsmRr(message) => match &message.body {
+            RrBody::CipheringModeCommand {
                 start_ciphering,
                 algorithm,
                 ..
-            } = message.body
-            {
-                out.push(("start_ciphering", Value::Bool(start_ciphering)));
+            } => {
+                out.push(("start_ciphering", Value::Bool(*start_ciphering)));
                 let name = algorithm.map_or(Value::Null, |n| Value::Str(format!("a5/{n}")));
                 out.push(("algorithm", name));
             }
-        }
+            RrBody::SystemInfo(info) => {
+                let list = |l: &FrequencyList, out: &mut Vec<(&'static str, Value)>| {
+                    out.push(("arfcn_count", int(to_i64(l.arfcns))));
+                    out.push(("part_of_ba", Value::Bool(l.part_of_ba)));
+                    out.push(("ba_indication", Value::Bool(l.ba_indication)));
+                };
+                match info {
+                    SystemInfo::Si2(l) | SystemInfo::Si2bis(l) | SystemInfo::Si2ter(l) => {
+                        list(l, &mut out);
+                    }
+                    SystemInfo::Si2quater => {}
+                    SystemInfo::Si3(si3) => {
+                        out.push(("cell_id", int(si3.cell_id)));
+                        out.push(("lac", int(si3.lac)));
+                        let plmn = si3.plmn.text();
+                        out.push(("plmn", plmn.map_or(Value::Null, Value::Str)));
+                        out.push(("si2ter_indicator", Value::Bool(si3.si2ter_indicator)));
+                        out.push(("si2quater_indicator", Value::Bool(si3.si2quater_indicator)));
+                    }
+                }
+            }
+            RrBody::Other => {}
+        },
     }
     obj(out)
 }
@@ -367,7 +417,7 @@ fn vectors() -> Result<Vec<Vector>, String> {
 fn every_corpus_vector_gives_its_labels() -> Result<(), String> {
     let vectors = vectors()?;
     assert!(
-        vectors.len() >= 27,
+        vectors.len() >= 50,
         "the corpus lost vectors: {}",
         vectors.len()
     );
@@ -452,7 +502,7 @@ const CHANNELS: [Option<RrcChannel>; 9] = [
     Some(RrcChannel::Lte(LteChannel::BcchBch)),
 ];
 
-const CODES: [u16; 9] = [
+const CODES: [u16; 10] = [
     decode::LTE_RRC,
     decode::LTE_NAS_IN,
     decode::LTE_NAS_OUT,
@@ -460,6 +510,7 @@ const CODES: [u16; 9] = [
     decode::NR_NAS_IN,
     decode::NR_NAS_OUT,
     decode::GSM_RR,
+    decode::GSM_RR_V,
     decode::UMTS_NAS,
     0x1234,
 ];
@@ -470,7 +521,7 @@ proptest! {
     #[test]
     fn random_bytes_never_panic(
         pdu in proptest::collection::vec(any::<u8>(), 0..96),
-        code_index in 0usize..9,
+        code_index in 0usize..10,
         channel_index in 0usize..9,
     ) {
         let log_code = CODES.get(code_index).copied().unwrap_or(0);
@@ -480,7 +531,7 @@ proptest! {
 
     #[test]
     fn random_bit_flips_in_corpus_pdus_never_panic(
-        index in 0usize..64,
+        index in 0usize..256,
         flips in proptest::collection::vec((0usize..96, 0u8..8), 1..6),
     ) {
         let vectors = vectors().map_err(TestCaseError::fail)?;

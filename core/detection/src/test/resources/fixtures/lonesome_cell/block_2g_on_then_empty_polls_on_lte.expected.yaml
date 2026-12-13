@@ -1,10 +1,9 @@
-# Block 2G is committed and stays on. Then the SIB4 of an LTE cell lists neighbour area codes that
-# all differ from the area code of the cell. Block 2G hides only 2G neighbours, and an LTE cell
-# keeps its LTE neighbours, so the protection does not silence the detector: one area_code_differs
-# finding.
+# Block 2G is committed and stays on. Then an LTE tower broadcasts an empty SIB4 and an empty SIB5.
+# A lasting lock does not change what a tower broadcasts, so it hides nothing: one
+# sib_no_neighbours finding.
 findings:
   - analyzer: lonesome_cell
-    version: 8
-    reason: area_code_differs
+    version: 9
+    reason: sib_no_neighbours
     severity: INFO
-    evidence_seqs: [5]
+    evidence_seqs: [5, 6]

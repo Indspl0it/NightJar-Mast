@@ -197,8 +197,20 @@
       }
     },
     "ota_logs": {
+      "description": "Whether over-the-air logs are encrypted. It is the value for every network type that ota_rats does not name.",
       "type": "string",
       "enum": ["encrypted", "plaintext", "unknown"]
+    },
+    "ota_rats": {
+      "description": "Optional. The over-the-air log state of single network types, for a phone that logs one network type in plain text and another encrypted. A network type that is not named here takes the value of ota_logs.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lte": { "type": "string", "enum": ["encrypted", "plaintext", "unknown"] },
+        "gsm": { "type": "string", "enum": ["encrypted", "plaintext", "unknown"] },
+        "umts": { "type": "string", "enum": ["encrypted", "plaintext", "unknown"] },
+        "nr": { "type": "string", "enum": ["encrypted", "plaintext", "unknown"] }
+      }
     },
     "mask_sets": {
       "description": "DIAG log mask sets. Each set lists subsystem ids (SSIDs) to enable.",

@@ -3,10 +3,13 @@
 //! Decoded messages:
 //!
 //! - BCCH-DL-SCH: `SystemInformationBlockType1` (PLMN, tracking area code, cell identity,
-//!   barred state, scheduled SIBs) and `SystemInformation` with SIB6 (UTRA priorities) and SIB7
-//!   (GERAN priorities). A `SystemInformation` that holds another root SIB before them stops
-//!   there, because that SIB cannot be passed without its own decoder; the result then says
-//!   that it is incomplete.
+//!   barred state, scheduled SIBs) and `SystemInformation` with SIB3 (serving frequency
+//!   priority), SIB4 (intra-frequency neighbour cells), SIB5 (inter-frequency carriers with their
+//!   priorities), SIB6 (UTRA priorities), SIB7 (GERAN priorities) and SIB24 (NR carrier count).
+//!   SIB2 is passed and not kept, so that the blocks after it in the same message are read. A
+//!   `SystemInformation` that holds another root SIB (SIB8 to SIB11) stops there, because that
+//!   SIB cannot be passed without its own decoder; the result then says that it is incomplete.
+//!   The blocks before the stop are kept.
 //! - DL-DCCH: `RRCConnectionRelease` (cause, redirect, idle-mode priorities, T320),
 //!   `RRCConnectionReconfiguration` (`includeLocationInfo` of the report configurations),
 //!   `UECapabilityEnquiry`, `SecurityModeCommand` and `UEInformationRequest`.
@@ -82,7 +85,7 @@ pub fn channel_for(version: u8, pdu_type: u8) -> Option<LteChannel> {
             (8, UlCcch),
             (9, UlDcch),
         ],
-        19 | 26 | 27 => [
+        19 | 26 | 27 | 30 => [
             (1, BcchBch),
             (3, BcchDlSch),
             (6, Mcch),
@@ -195,13 +198,65 @@ pub struct Sib7 {
     pub geran: Vec<GeranPriority>,
 }
 
+/// System information block type 3 (serving frequency reselection).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Sib3 {
+    /// The reselection priority of the serving frequency, 0 to 7.
+    pub serving_priority: u8,
+}
+
+/// System information block type 4 (intra-frequency neighbours).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Sib4 {
+    /// The number of neighbour cells in `intraFreqNeighCellList`. Zero when the list is absent.
+    pub neighbour_cells: usize,
+    /// The number of cells in the exclusion list. They are no neighbours.
+    pub excluded_cells: usize,
+}
+
+/// One inter-frequency carrier of SIB5.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct InterFreqCarrier {
+    /// The EARFCN.
+    pub carrier_freq: u32,
+    /// The priority, 0 to 7. `None` when the network sent none.
+    pub priority: Option<u8>,
+    /// The number of cells in the neighbour cell list of this carrier.
+    pub neighbour_cells: usize,
+}
+
+/// System information block type 5 (inter-frequency neighbours). The list holds one to eight
+/// carriers by format, so a SIB5 is never empty.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Sib5 {
+    /// The carriers.
+    pub carriers: Vec<InterFreqCarrier>,
+}
+
+/// System information block type 24 (NR neighbours).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Sib24 {
+    /// The number of NR carriers. Zero when the list is absent.
+    pub carriers: usize,
+}
+
 /// A `SystemInformation` message.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SystemInformation {
+    /// True when the message holds SIB2. Its content is passed and not read.
+    pub sib2: bool,
+    /// SIB3, when the message holds it.
+    pub sib3: Option<Sib3>,
+    /// SIB4, when the message holds it.
+    pub sib4: Option<Sib4>,
+    /// SIB5, when the message holds it.
+    pub sib5: Option<Sib5>,
     /// SIB6, when the message holds it.
     pub sib6: Option<Sib6>,
     /// SIB7, when the message holds it.
     pub sib7: Option<Sib7>,
+    /// SIB24, when the message holds it.
+    pub sib24: Option<Sib24>,
     /// The numbers of the other SIBs in the message, in order.
     pub other_sibs: Vec<u8>,
     /// False when the decoder stopped before the end of the SIB list.
@@ -643,25 +698,321 @@ fn system_information(r: &mut BitReader<'_>) -> Result<SystemInformation, OtaErr
     let [_non_critical] = r.presence::<1>()?;
     let count = r.size(1, 32)?;
     for _ in 0..count {
-        match r.choice_ext(10)? {
-            Alternative::Root(4) => si.sib6 = Some(sib6(r)?),
-            Alternative::Root(5) => si.sib7 = Some(sib7(r)?),
-            Alternative::Root(index) => {
-                // SIB2 to SIB11 other than SIB6 and SIB7: no decoder, so the list stops here.
+        match r.choice_ext_open(10)? {
+            (Alternative::Root(0), _) => {
+                sib2(r)?;
+                si.sib2 = true;
+            }
+            (Alternative::Root(1), _) => si.sib3 = Some(sib3(r)?),
+            (Alternative::Root(2), _) => si.sib4 = Some(sib4(r)?),
+            (Alternative::Root(3), _) => si.sib5 = Some(sib5(r)?),
+            (Alternative::Root(4), _) => si.sib6 = Some(sib6(r)?),
+            (Alternative::Root(5), _) => si.sib7 = Some(sib7(r)?),
+            (Alternative::Root(index), _) => {
+                // SIB8 to SIB11: no decoder, so the list stops here.
                 si.other_sibs.push(small(index.saturating_add(2)));
                 return Ok(si);
             }
-            Alternative::Extension(index) => {
-                // sib12 and later were open types and are passed. An extension past the table
-                // is listed as 0.
+            (Alternative::Extension(index), value) => {
+                // sib12 and later are open types: the reader has passed them. An extension past
+                // the table is listed as 0.
                 let at = usize::try_from(index).unwrap_or(usize::MAX);
-                si.other_sibs
-                    .push(SI_EXTENSION_SIBS.get(at).copied().unwrap_or(0));
+                let number = SI_EXTENSION_SIBS.get(at).copied().unwrap_or(0);
+                match (number, value) {
+                    (24, Some(mut inner)) => si.sib24 = Some(sib24(&mut inner)?),
+                    _ => si.other_sibs.push(number),
+                }
             }
         }
     }
     si.complete = true;
     Ok(si)
+}
+
+/// `AC-BarringConfig`: factor, time and the five special access class bits.
+fn ac_barring_config(r: &mut BitReader<'_>) -> Result<(), OtaError> {
+    r.enumerated(16)?; // ac-BarringFactor
+    r.enumerated(8)?; // ac-BarringTime
+    r.skip(5)?; // ac-BarringForSpecialAC
+    Ok(())
+}
+
+/// `RACH-ConfigCommon`.
+fn rach_config_common(r: &mut BitReader<'_>) -> Result<(), OtaError> {
+    let extended = r.bit()?;
+    // preambleInfo
+    let [group_a] = r.presence::<1>()?;
+    r.enumerated(16)?; // numberOfRA-Preambles
+    if group_a {
+        let group_extended = r.bit()?;
+        r.enumerated(15)?; // sizeOfRA-PreamblesGroupA
+        r.enumerated(4)?; // messageSizeGroupA
+        r.enumerated(8)?; // messagePowerOffsetGroupB
+        r.skip_extensions(group_extended)?;
+    }
+    // powerRampingParameters
+    r.enumerated(4)?; // powerRampingStep
+    r.enumerated(16)?; // preambleInitialReceivedTargetPower
+    // ra-SupervisionInfo
+    r.enumerated(11)?; // preambleTransMax
+    r.enumerated(8)?; // ra-ResponseWindowSize
+    r.enumerated(8)?; // mac-ContentionResolutionTimer
+    r.int(1, 8)?; // maxHARQ-Msg3Tx
+    r.skip_extensions(extended)
+}
+
+/// `RadioResourceConfigCommonSIB`. Every field is read so that the next block of the message starts
+/// at the right bit. None of the values is kept.
+fn radio_resource_config_common(r: &mut BitReader<'_>) -> Result<(), OtaError> {
+    let extended = r.bit()?;
+    rach_config_common(r)?;
+    r.enumerated(4)?; // bcch-Config: modificationPeriodCoeff
+    r.enumerated(4)?; // pcch-Config: defaultPagingCycle
+    r.enumerated(8)?; // pcch-Config: nB
+    // prach-Config
+    r.uint(837)?; // rootSequenceIndex
+    r.uint(63)?; // prach-ConfigIndex
+    r.bit()?; // highSpeedFlag
+    r.uint(15)?; // zeroCorrelationZoneConfig
+    r.uint(94)?; // prach-FreqOffset
+    // pdsch-ConfigCommon
+    r.int(-60, 50)?; // referenceSignalPower
+    r.uint(3)?; // p-b
+    // pusch-ConfigCommon
+    r.int(1, 4)?; // n-SB
+    r.enumerated(2)?; // hoppingMode
+    r.uint(98)?; // pusch-HoppingOffset
+    r.bit()?; // enable64QAM
+    r.bit()?; // groupHoppingEnabled
+    r.uint(29)?; // groupAssignmentPUSCH
+    r.bit()?; // sequenceHoppingEnabled
+    r.uint(7)?; // cyclicShift
+    // pucch-ConfigCommon
+    r.enumerated(3)?; // deltaPUCCH-Shift
+    r.uint(98)?; // nRB-CQI
+    r.uint(7)?; // nCS-AN
+    r.uint(2047)?; // n1PUCCH-AN
+    // soundingRS-UL-ConfigCommon
+    if r.choice(2)? == 1 {
+        let [max_up_pts] = r.presence::<1>()?;
+        r.enumerated(8)?; // srs-BandwidthConfig
+        r.enumerated(16)?; // srs-SubframeConfig
+        r.bit()?; // ackNackSRS-SimultaneousTransmission
+        if max_up_pts {
+            r.enumerated(1)?; // srs-MaxUpPts
+        }
+    }
+    // uplinkPowerControlCommon
+    r.int(-126, 24)?; // p0-NominalPUSCH
+    r.enumerated(8)?; // alpha
+    r.int(-127, -96)?; // p0-NominalPUCCH
+    r.enumerated(3)?; // deltaF-PUCCH-Format1
+    r.enumerated(3)?; // deltaF-PUCCH-Format1b
+    r.enumerated(4)?; // deltaF-PUCCH-Format2
+    r.enumerated(3)?; // deltaF-PUCCH-Format2a
+    r.enumerated(3)?; // deltaF-PUCCH-Format2b
+    r.int(-1, 6)?; // deltaPreambleMsg3
+    r.enumerated(2)?; // ul-CyclicPrefixLength
+    r.skip_extensions(extended)
+}
+
+/// `SystemInformationBlockType2`, passed and not kept. A message that groups SIB2 with other
+/// blocks needs it read in full, because the blocks after it start at the bit where it ends.
+fn sib2(r: &mut BitReader<'_>) -> Result<(), OtaError> {
+    let extended = r.bit()?;
+    let [barring, mbsfn] = r.presence::<2>()?;
+    if barring {
+        let [signalling, data] = r.presence::<2>()?;
+        r.bit()?; // ac-BarringForEmergency
+        if signalling {
+            ac_barring_config(r)?;
+        }
+        if data {
+            ac_barring_config(r)?;
+        }
+    }
+    radio_resource_config_common(r)?;
+    // ue-TimersAndConstants
+    let timers_extended = r.bit()?;
+    r.enumerated(8)?; // t300
+    r.enumerated(8)?; // t301
+    r.enumerated(7)?; // t310
+    r.enumerated(8)?; // n310
+    r.enumerated(7)?; // t311
+    r.enumerated(8)?; // n311
+    r.skip_extensions(timers_extended)?;
+    // freqInfo
+    let [ul_carrier, ul_bandwidth] = r.presence::<2>()?;
+    if ul_carrier {
+        r.uint(65535)?; // ul-CarrierFreq
+    }
+    if ul_bandwidth {
+        r.enumerated(6)?; // ul-Bandwidth
+    }
+    r.int(1, 32)?; // additionalSpectrumEmission
+    if mbsfn {
+        let count = r.size(1, 8)?;
+        for _ in 0..count {
+            r.enumerated(6)?; // radioframeAllocationPeriod
+            r.uint(7)?; // radioframeAllocationOffset
+            // subframeAllocation: oneFrame (6 bits) or fourFrames (24 bits)
+            let width = if r.choice(2)? == 0 { 6 } else { 24 };
+            r.skip(width)?;
+        }
+    }
+    r.enumerated(8)?; // timeAlignmentTimerCommon
+    r.skip_extensions(extended)
+}
+
+/// `SystemInformationBlockType3`: the priority of the serving frequency. The rest of the block
+/// is read so that the next block of the message starts at the right bit.
+fn sib3(r: &mut BitReader<'_>) -> Result<Sib3, OtaError> {
+    let extended = r.bit()?;
+    // cellReselectionInfoCommon
+    let [speed_state] = r.presence::<1>()?;
+    r.enumerated(16)?; // q-Hyst
+    if speed_state {
+        r.enumerated(8)?; // t-Evaluation
+        r.enumerated(8)?; // t-HystNormal
+        r.int(1, 16)?; // n-CellChangeMedium
+        r.int(1, 16)?; // n-CellChangeHigh
+        speed_state_scale_factors(r)?; // q-HystSF
+    }
+    // cellReselectionServingFreqInfo
+    let [non_intra_search] = r.presence::<1>()?;
+    if non_intra_search {
+        r.uint(31)?; // s-NonIntraSearch
+    }
+    r.uint(31)?; // threshServingLow
+    let serving_priority = priority(r)?;
+    // intraFreqCellReselectionInfo
+    let [p_max, intra_search, bandwidth, scale] = r.presence::<4>()?;
+    r.int(-70, -22)?; // q-RxLevMin
+    if p_max {
+        r.int(-30, 33)?;
+    }
+    if intra_search {
+        r.uint(31)?; // s-IntraSearch
+    }
+    if bandwidth {
+        r.enumerated(6)?; // allowedMeasBandwidth
+    }
+    r.bit()?; // presenceAntennaPort1
+    r.skip(2)?; // neighCellConfig
+    r.uint(7)?; // t-ReselectionEUTRA
+    if scale {
+        speed_state_scale_factors(r)?;
+    }
+    r.skip_extensions(extended)?;
+    Ok(Sib3 { serving_priority })
+}
+
+/// `PhysCellIdRange`: a start cell and an optional range.
+fn phys_cell_id_range(r: &mut BitReader<'_>) -> Result<(), OtaError> {
+    let [range] = r.presence::<1>()?;
+    r.uint(503)?; // start
+    if range {
+        r.enumerated(16)?;
+    }
+    Ok(())
+}
+
+/// `SystemInformationBlockType4`.
+fn sib4(r: &mut BitReader<'_>) -> Result<Sib4, OtaError> {
+    let extended = r.bit()?;
+    let [neighbours, excluded, csg] = r.presence::<3>()?;
+    let mut sib = Sib4::default();
+    if neighbours {
+        sib.neighbour_cells = r.size(1, 16)?;
+        for _ in 0..sib.neighbour_cells {
+            let item_extended = r.bit()?;
+            r.uint(503)?; // physCellId
+            r.enumerated(31)?; // q-OffsetCell
+            r.skip_extensions(item_extended)?;
+        }
+    }
+    if excluded {
+        sib.excluded_cells = r.size(1, 16)?;
+        for _ in 0..sib.excluded_cells {
+            phys_cell_id_range(r)?;
+        }
+    }
+    if csg {
+        phys_cell_id_range(r)?;
+    }
+    r.skip_extensions(extended)?;
+    Ok(sib)
+}
+
+/// `InterFreqCarrierFreqInfo`.
+fn inter_freq_carrier(r: &mut BitReader<'_>) -> Result<InterFreqCarrier, OtaError> {
+    let extended = r.bit()?;
+    let [p_max, scale, has_priority, offset, neighbours, excluded] = r.presence::<6>()?;
+    let carrier_freq = r.uint(65535)?;
+    r.int(-70, -22)?; // q-RxLevMin
+    if p_max {
+        r.int(-30, 33)?;
+    }
+    r.uint(7)?; // t-ReselectionEUTRA
+    if scale {
+        speed_state_scale_factors(r)?;
+    }
+    r.uint(31)?; // threshX-High
+    r.uint(31)?; // threshX-Low
+    r.enumerated(6)?; // allowedMeasBandwidth
+    r.bit()?; // presenceAntennaPort1
+    let priority = if has_priority {
+        Some(priority(r)?)
+    } else {
+        None
+    };
+    r.skip(2)?; // neighCellConfig
+    if offset {
+        r.enumerated(31)?; // q-OffsetFreq
+    }
+    let mut neighbour_cells = 0;
+    if neighbours {
+        neighbour_cells = r.size(1, 16)?;
+        for _ in 0..neighbour_cells {
+            r.uint(503)?; // physCellId
+            r.enumerated(31)?; // q-OffsetCell
+        }
+    }
+    if excluded {
+        let count = r.size(1, 16)?;
+        for _ in 0..count {
+            phys_cell_id_range(r)?;
+        }
+    }
+    r.skip_extensions(extended)?;
+    Ok(InterFreqCarrier {
+        carrier_freq,
+        priority,
+        neighbour_cells,
+    })
+}
+
+/// `SystemInformationBlockType5`.
+fn sib5(r: &mut BitReader<'_>) -> Result<Sib5, OtaError> {
+    let extended = r.bit()?;
+    let count = r.size(1, 8)?;
+    let mut carriers = Vec::with_capacity(count);
+    for _ in 0..count {
+        carriers.push(inter_freq_carrier(r)?);
+    }
+    r.skip_extensions(extended)?;
+    Ok(Sib5 { carriers })
+}
+
+/// The start of `SystemInformationBlockType24-r15`, read from the open type that holds it:
+/// the number of NR carriers. The carriers are not read.
+fn sib24(inner: &mut BitReader<'_>) -> Result<Sib24, OtaError> {
+    inner.bit()?; // extension bit
+    // The optional fields: the carrier list, the reselection scale factors and the late
+    // non-critical extension.
+    let [has_carriers, _scale, _late] = inner.presence::<3>()?;
+    let carriers = if has_carriers { inner.size(1, 8)? } else { 0 };
+    Ok(Sib24 { carriers })
 }
 
 fn utra_fdd(r: &mut BitReader<'_>) -> Result<UtraPriority, OtaError> {

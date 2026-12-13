@@ -26,6 +26,7 @@ import dev.nightjar.mast.dal.registry.capability.MergeFixtures.profile
 import dev.nightjar.mast.dal.registry.profile.DeviceProfile
 import dev.nightjar.mast.dal.registry.profile.DeviceProfileParser
 import dev.nightjar.mast.dal.registry.profile.OtaLogs
+import dev.nightjar.mast.dal.registry.profile.OtaRat
 import dev.nightjar.mast.dal.registry.profile.ProfileFixtures
 import dev.nightjar.mast.dal.registry.profile.ProfileParseResult
 import dev.nightjar.mast.dal.registry.profile.ProfileUnsupportedCapability
@@ -398,6 +399,29 @@ class CapabilityMergerTest {
         val facts = ProfileInput.from(withSib)
 
         assertThat(facts.declared.getValue(SIB_CONTENT).reasonKey).isEqualTo(MergeReasons.MODEM_UNSUPPORTED)
+    }
+
+    @Test
+    fun oneNetworkTypeInPlainTextKeepsThePlainLogCapabilities() {
+        val parsed = DeviceProfileParser.parse("test-phone.json", ProfileFixtures.profileBytes())
+        check(parsed is ProfileParseResult.Parsed) { "fixture must parse: $parsed" }
+        val base = parsed.profile.copy(otaLogs = OtaLogs.ENCRYPTED, oemExtension = "testmaker")
+
+        // Encrypted for every type: the capabilities that need plain logs are unavailable.
+        assertThat(ProfileInput.from(base).declared[SIB_CONTENT]?.reasonKey).isEqualTo(CapabilityReasons.T2_ONLY)
+        // The LTE and GSM logs are in plain text: nothing is declared.
+        val mixed = base.copy(otaRats = mapOf(OtaRat.LTE to OtaLogs.PLAINTEXT, OtaRat.GSM to OtaLogs.PLAINTEXT))
+        assertThat(ProfileInput.from(mixed).declared).isEmpty()
+        // Per-type values that all say encrypted give the old result.
+        val allEncrypted = base.copy(otaRats = OtaRat.entries.associateWith { OtaLogs.ENCRYPTED })
+        assertThat(ProfileInput.from(allEncrypted).declared[SIB_CONTENT]?.reasonKey)
+            .isEqualTo(CapabilityReasons.T2_ONLY)
+        // A profile value of plain text with one encrypted type is still plain for the others.
+        val plainWithOneEncrypted = base.copy(
+            otaLogs = OtaLogs.PLAINTEXT,
+            otaRats = mapOf(OtaRat.NR to OtaLogs.ENCRYPTED),
+        )
+        assertThat(ProfileInput.from(plainWithOneEncrypted).declared).isEmpty()
     }
 
     @Test

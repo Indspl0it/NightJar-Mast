@@ -1,0 +1,3 @@
+# SIB6 and SIB7 records that the decoder could not join to a SIB1 carry only the channel and the
+# physical cell ID. They name no tower and give no finding.
+findings: []

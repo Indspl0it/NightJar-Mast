@@ -371,43 +371,42 @@ class AnalyzerHistorySurvivalTest {
         ),
     )
 
-    /** One SIB4 of the serving cell whose only listed neighbour area code differs from the area code of the cell. */
-    private fun differing(atNs: Long, cellId: Long): Array<NormalizedEvent> = arrayOf(
-        base(atNs, confidence = Confidence.CONFIDENCE_MEDIUM).copy(
+    /** An empty SIB4 and an empty SIB5 of the serving cell: the tower lists no neighbour. */
+    private fun emptyLists(atNs: Long, cellId: Long): Array<NormalizedEvent> = arrayOf("SIB4", "SIB5").mapIndexed { index, name ->
+        base(atNs + index * SECOND, confidence = Confidence.CONFIDENCE_MEDIUM).copy(
             system_info_observed = SystemInfoObserved(
-                sib = "SIB4",
+                sib = name,
                 cell = CellKey(net_type = NetType.NET_TYPE_LTE, mcc = "001", mnc = "01", tac_or_lac = TAC, cell_id = cellId, pci = 17, arfcn = 1300),
-                neighbour_tacs = listOf(OTHER_TAC),
-                neighbour_count = 1,
+                neighbour_count = 0,
                 chain_complete = true,
             ),
-        ),
-    )
+        )
+    }.toTypedArray()
 
-    // The watch of the analyzer starts at [at]. The block comes 200 seconds later, after the own-change window.
-    private fun reportAreaDiffers(run: Run<LonesomeCellAnalyzer>, at: Long, cellId: Long): List<Finding> {
+    // The watch of the analyzer starts at [at]. The blocks come 200 seconds later, after the own-change window.
+    private fun reportEmptyLists(run: Run<LonesomeCellAnalyzer>, at: Long, cellId: Long): List<Finding> {
         run.feed(registered(at))
-        return run.feed(*differing(at + 200 * SECOND, cellId))
+        return run.feed(*emptyLists(at + 200 * SECOND, cellId))
     }
 
     @Test
     fun `lonesome cell reports a serving cell once over a lane reset and over a restart of the phone`() {
         val run = lonesome()
-        assertThat(reportAreaDiffers(run, T0, TOWER_A)).hasSize(1)
+        assertThat(reportEmptyLists(run, T0, TOWER_A)).hasSize(1)
         run.reset()
         // Same clock, later: the cell was reported before the reset.
-        assertThat(reportAreaDiffers(run, T0 + HOUR, TOWER_A)).isEmpty()
+        assertThat(reportEmptyLists(run, T0 + HOUR, TOWER_A)).isEmpty()
         // Another cell is not held back by the history.
-        assertThat(reportAreaDiffers(run, T0 + 2 * HOUR, TOWER_B)).hasSize(1)
+        assertThat(reportEmptyLists(run, T0 + 2 * HOUR, TOWER_B)).hasSize(1)
 
         // Control: with no history the same cell is reported again.
-        assertThat(reportAreaDiffers(lonesome(), T0 + HOUR, TOWER_A)).hasSize(1)
+        assertThat(reportEmptyLists(lonesome(), T0 + HOUR, TOWER_A)).hasSize(1)
 
         val restart = lonesome()
-        reportAreaDiffers(restart, T0, TOWER_A)
+        reportEmptyLists(restart, T0, TOWER_A)
         restart.reset()
         // The elapsed clock starts again.
-        assertThat(reportAreaDiffers(restart, 10 * SECOND, TOWER_A)).isEmpty()
+        assertThat(reportEmptyLists(restart, 10 * SECOND, TOWER_A)).isEmpty()
     }
 
     @Test
@@ -418,16 +417,14 @@ class AnalyzerHistorySurvivalTest {
             firstEventNs = 5L,
             lastOwnChangeNs = 6L,
             openTxns = listOf(7L),
-            activeChanges = listOf(8L),
-            areaReported = listOf(cellA),
-            sibs = listOf(SibSeen(1, cellB, 10L, 11L, true, listOf(4700L))),
+            sibs = listOf(SibSeen(4, cellB, 10L, 11L, true)),
             resetAtNs = 12L,
             sibReported = listOf(cellB, cellA),
         )
         val analyzer = LonesomeCellAnalyzer()
         val history = analyzer.exportHistory(state.encode())!!
         val back = LonesomeCellState.decode(history)
-        assertThat(back).isEqualTo(LonesomeCellState(areaReported = listOf(cellA), sibReported = listOf(cellB, cellA)))
+        assertThat(back).isEqualTo(LonesomeCellState(sibReported = listOf(cellB, cellA)))
         assertThat(analyzer.importHistory(history)).isEqualTo(history)
         assertThat(analyzer.exportHistory(analyzer.importHistory(history)!!)).isEqualTo(history)
         assertThat(analyzer.historyVersion).isEqualTo(LonesomeCellAnalyzer.HISTORY_VERSION)
@@ -620,7 +617,6 @@ class AnalyzerHistorySurvivalTest {
         const val WALL_MS = 1_795_210_000_000L
         const val NONE = Long.MIN_VALUE
         const val TAC = 4660
-        const val OTHER_TAC = 4700
         const val TOWER_A = 0x3001L
         const val TOWER_B = 0x3002L
         const val TOWER_C = 0x3003L

@@ -35,6 +35,8 @@ import nightjar.contract.v1.RegistrationState
 import nightjar.contract.v1.Source
 import nightjar.contract.v1.SystemInfoObserved
 import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
 import kotlin.random.Random
 
 class LonesomeCellAnalyzerTest {
@@ -109,25 +111,22 @@ class LonesomeCellAnalyzerTest {
     )
 
     /**
-     * One neighbour block at [atNs] whose every listed area code differs from the area code of the
-     * serving cell: SIB4 on LTE, SI2 on 2G, and SIB4 on any other type (a 5G cell never gives a
-     * finding).
+     * The blocks of a tower that lists no neighbour at [atNs]: an empty SIB4 and an empty SIB5 on
+     * LTE, an empty SI2 on 2G. The last block completes the proof.
      */
-    private fun differing(
+    private fun emptyBlocks(
         atNs: Long,
         cellId: Long = SERVING,
         netType: NetType = NetType.NET_TYPE_LTE,
         confidence: Confidence = Confidence.CONFIDENCE_MEDIUM,
-    ): Array<NormalizedEvent> = arrayOf(
-        sib(
-            atNs,
-            if (netType == NetType.NET_TYPE_GSM) "SI2" else "SIB4",
-            netType = netType,
-            cellId = cellId,
-            tacs = listOf(OTHER_TAC),
-            confidence = confidence,
-        ),
-    )
+    ): Array<NormalizedEvent> = if (netType == NetType.NET_TYPE_GSM) {
+        arrayOf(sib(atNs, "SI2", netType = netType, cellId = cellId, confidence = confidence))
+    } else {
+        arrayOf(
+            sib(atNs, "SIB4", netType = netType, cellId = cellId, confidence = confidence),
+            sib(atNs + SECOND_NS, "SIB5", netType = netType, cellId = cellId, confidence = confidence),
+        )
+    }
 
     private fun enforcement(atNs: Long, phase: EnforcementEvent.Phase, txn: Long = 3L, action: String = "block_3g") = base(atNs, sim = -1).copy(
         enforcement_event = EnforcementEvent(feature_id = action, action_id = action, txn_id = txn, phase = phase),
@@ -140,21 +139,21 @@ class LonesomeCellAnalyzerTest {
     /** The time after the own-change window, so the own-change state is known. */
     private val start = BASE_NS + 200 * SECOND_NS
 
+    /** Starts the watch at [BASE_NS] with a quiet event. */
+    private fun watched(lane: Lane): Lane = lane.also { it.feed(registration(BASE_NS, RegistrationState.State.STATE_REGISTERED_HOME)) }
+
     @Test
     fun `the analyzer has no timer and a tick changes nothing`() {
         assertThat(analyzer.nextDeadlineNs(analyzer.initialState(), BASE_NS)).isNull()
         assertThat(analyzer.nextDeadlineNs(byteArrayOf(1, 2, 3), BASE_NS)).isNull()
 
         val lane = watched(Lane(analyzer))
-        lane.feed(*differing(start), serving(start + SECOND_NS))
+        lane.feed(sib(start, "SIB4"), serving(start + SECOND_NS))
         val state = lane.stateBytes()
         assertThat(analyzer.nextDeadlineNs(state, start)).isNull()
         assertThat(analyzer.onTick(simContext(), state, start + 100 * SECOND_NS).state).isEqualTo(state)
         assertThat(analyzer.onTick(simContext(), state, start + 100 * SECOND_NS).findings).isEmpty()
     }
-
-    /** Starts the watch at [BASE_NS] with a quiet event. */
-    private fun watched(lane: Lane): Lane = lane.also { it.feed(registration(BASE_NS, RegistrationState.State.STATE_REGISTERED_HOME)) }
 
     @Test
     fun `framework cell polls never give a finding on any network type`() {
@@ -162,7 +161,7 @@ class LonesomeCellAnalyzerTest {
             val lane = watched(Lane(analyzer))
             // A serving record without neighbours is what a phone that reports no neighbours gives.
             for (i in 0 until 6) lane.feed(serving(start + i * 10 * SECOND_NS, netType = type))
-            // A poll whose neighbours all sit in another area is not read either: only decoded blocks count.
+            // A poll with neighbours is not read either: only decoded blocks count.
             for (i in 0 until 3) {
                 val at = start + (70 + i * 10) * SECOND_NS
                 lane.feed(
@@ -177,117 +176,22 @@ class LonesomeCellAnalyzerTest {
     }
 
     @Test
-    fun `a neighbour set in another area is a weak finding, reported once per cell`() {
-        val lane = watched(Lane(analyzer))
-        val events = differing(start)
-        val finding = lane.feed(*events).single()
-        assertThat(finding.reason).isEqualTo(LonesomeCellAnalyzer.REASON_AREA)
-        assertThat(finding.rawSeverity).isEqualTo(RawSeverity.INFO)
-        assertThat(finding.signalClass).isEqualTo(SignalClass.WEAK)
-        assertThat(finding.incidentType).isEqualTo(IncidentType.UNTRUSTED_TOWER)
-        assertThat(finding.evidenceSeqs).containsExactlyElementsIn(events.map { it.seq }).inOrder()
-        // The same cell does not report again.
-        lane.feed(*differing(start + 40 * SECOND_NS))
-        lane.feed(*differing(start + 50 * SECOND_NS))
-        assertThat(lane.findings).hasSize(1)
+    fun `the only reason is the empty neighbour list and the area code reason is gone`() {
+        assertThat(analyzer.descriptor.signals.map { it.key }).containsExactly(LonesomeCellAnalyzer.REASON_SIB)
+        assertThat(assetDescriptor("lonesome-cell").signals.map { it.key }).containsExactly(LonesomeCellAnalyzer.REASON_SIB)
     }
 
     @Test
-    fun `no 5G serving cell gives an area code finding`() {
-        for (type in listOf(NetType.NET_TYPE_NR_SA, NetType.NET_TYPE_NR_NSA)) {
-            val lane = watched(Lane(analyzer))
-            lane.feed(*differing(start, netType = type))
-            assertWithMessage(type.name).that(lane.findings).isEmpty()
-        }
-    }
-
-    @Test
-    fun `a 2G serving cell with neighbours in another area is a finding`() {
-        val lane = watched(Lane(analyzer))
-        assertThat(lane.feed(*differing(start, netType = NetType.NET_TYPE_GSM)).map { it.reason })
-            .containsExactly(LonesomeCellAnalyzer.REASON_AREA)
-    }
-
-    @Test
-    fun `the reported cells are a bounded set, so two cells in turn report once each`() {
-        val lane = watched(Lane(analyzer))
-        // Cell A, cell B, cell A again, cell B again: two findings, not four.
-        lane.feed(*differing(start, cellId = SERVING))
-        lane.feed(*differing(start + 10 * SECOND_NS, cellId = SERVING + 1))
-        lane.feed(*differing(start + 20 * SECOND_NS, cellId = SERVING))
-        lane.feed(*differing(start + 30 * SECOND_NS, cellId = SERVING + 1))
-        assertThat(lane.findings.map { it.cellKey?.cell_id }).containsExactly(SERVING, SERVING + 1).inOrder()
-
-        // Past the bound the oldest cell is forgotten and the set never grows over the bound.
-        val many = watched(Lane(analyzer))
-        val cells = LonesomeCellState.MAX_REPORTED + 3
-        for (i in 0 until cells) many.feed(*differing(start + i * 10L * SECOND_NS, cellId = SERVING + i))
-        assertThat(many.findings).hasSize(cells)
-        assertThat(LonesomeCellState.decode(many.stateBytes()).areaReported).hasSize(LonesomeCellState.MAX_REPORTED)
-        many.feed(*differing(start + (cells + 1) * 10L * SECOND_NS, cellId = SERVING))
-        assertThat(many.findings).hasSize(cells + 1)
-    }
-
-    @Test
-    fun `a block that lists the area code of the serving cell gives nothing`() {
-        val lane = watched(Lane(analyzer))
-        for (i in 0 until 5) {
-            lane.feed(sib(start + i * 10 * SECOND_NS, "SIB4", tacs = listOf(SERVING_TAC, OTHER_TAC)))
-        }
-        lane.tick(start + 60 * SECOND_NS)
-        assertThat(lane.findings).isEmpty()
-
-        // The area codes of the blocks of one cell are joined: the SIB5 that lists the own code first
-        // keeps a later SIB4 with other codes quiet.
-        val joined = watched(Lane(analyzer))
-        joined.feed(sib(start, "SIB5", tacs = listOf(SERVING_TAC)), sib(start + SECOND_NS, "SIB4", tacs = listOf(OTHER_TAC)))
-        assertThat(joined.findings).isEmpty()
-    }
-
-    @Test
-    fun `every listed neighbour area code in another area is a finding, sentinels and reserved codes are ignored`() {
-        val lane = watched(Lane(analyzer))
-        val block = sib(start, "SIB4", tacs = listOf(OTHER_TAC, OTHER_TAC + 1))
-        val finding = lane.feed(block).single()
-        assertThat(finding.reason).isEqualTo(LonesomeCellAnalyzer.REASON_AREA)
-        assertThat(finding.evidenceSeqs).containsExactly(block.seq)
-
-        // Reserved area codes and a framework sentinel are left out, so nothing is left to compare.
-        val other = watched(Lane(analyzer))
-        other.feed(sib(start, "SIB4", tacs = listOf(Int.MAX_VALUE, 0xFFFE, 0), count = 3))
-        assertThat(other.findings).isEmpty()
-
-        // An unknown area code of the serving cell gives nothing.
-        val sentinel = watched(Lane(analyzer))
-        sentinel.feed(sib(start, "SIB4", tacs = listOf(OTHER_TAC), cellTac = Int.MAX_VALUE))
-        assertThat(sentinel.findings).isEmpty()
-
-        // The blocks of a cell join over SIB4 and SIB5: the cell reports once.
-        val both = watched(Lane(analyzer))
-        val four = sib(start, "SIB4", tacs = listOf(OTHER_TAC), cellId = SERVING + 7)
-        val five = sib(start + 5 * SECOND_NS, "SIB5", tacs = listOf(OTHER_TAC + 2), cellId = SERVING + 7)
-        both.feed(four)
-        assertThat(both.findings.map { it.evidenceSeqs }).containsExactly(listOf(four.seq))
-        assertThat(both.feed(five)).isEmpty()
-    }
-
-    @Test
-    fun `a block older than the window never pairs with a new one`() {
-        val lane = watched(Lane(analyzer))
-        // The SIB5 with the own area code is older than ten minutes when the SIB4 arrives.
-        lane.feed(sib(start, "SIB5", tacs = listOf(SERVING_TAC)))
-        val found = lane.feed(sib(start + 11 * 60 * SECOND_NS, "SIB4", tacs = listOf(OTHER_TAC)))
-        assertThat(found.map { it.reason }).containsExactly(LonesomeCellAnalyzer.REASON_AREA)
-    }
-
-    @Test
-    fun `an empty SIB4 and an empty SIB5 of the serving cell are a finding`() {
+    fun `an empty SIB4 and an empty SIB5 of the serving cell are a weak finding`() {
         val lane = watched(Lane(analyzer))
         val four = sib(start, "SIB4")
         val five = sib(start + 5 * SECOND_NS, "SIB5")
         assertThat(lane.feed(four)).isEmpty()
         val finding = lane.feed(five).single()
         assertThat(finding.reason).isEqualTo(LonesomeCellAnalyzer.REASON_SIB)
+        assertThat(finding.rawSeverity).isEqualTo(RawSeverity.INFO)
+        assertThat(finding.signalClass).isEqualTo(SignalClass.WEAK)
+        assertThat(finding.incidentType).isEqualTo(IncidentType.UNTRUSTED_TOWER)
         assertThat(finding.evidenceSeqs).containsExactly(four.seq, five.seq).inOrder()
 
         // A block with carriers, or an incomplete chain, gives nothing.
@@ -299,55 +203,141 @@ class LonesomeCellAnalyzerTest {
     }
 
     @Test
-    fun `an own change, an active lock or an unknown own-change state gives nothing`() {
-        // A committed network-type lock that is not reverted, on a 2G serving cell.
-        val gsm = NetType.NET_TYPE_GSM
-        val locked = watched(Lane(analyzer))
-        locked.feed(enforcement(BASE_NS + SECOND_NS, EnforcementEvent.Phase.PHASE_BEGIN), enforcement(BASE_NS + 2 * SECOND_NS, EnforcementEvent.Phase.PHASE_COMMITTED))
-        locked.feed(*differing(start, netType = gsm))
-        assertThat(locked.findings).isEmpty()
+    fun `a block of another network type that lists a neighbour ends the check`() {
+        // SIB6 (UTRA), SIB7 (GERAN) and SIB24 (NR) list towers of other network types. The order of
+        // the blocks does not matter.
+        for (other in listOf("SIB6", "SIB7", "SIB24")) {
+            val before = watched(Lane(analyzer))
+            before.feed(sib(start, other, count = 2), sib(start + SECOND_NS, "SIB4"), sib(start + 2 * SECOND_NS, "SIB5"))
+            assertWithMessage("$other first").that(before.findings).isEmpty()
 
-        // After the revert and the window, the check reports again.
+            val after = watched(Lane(analyzer))
+            after.feed(sib(start, "SIB4"), sib(start + SECOND_NS, "SIB5"))
+            assertWithMessage("$other after").that(after.findings).hasSize(1)
+            // The block of the other type comes later: the tower was reported on what was known, and
+            // the finding stays. Nothing else is reported.
+            after.feed(sib(start + 2 * SECOND_NS, other, count = 2))
+            assertWithMessage("$other after").that(after.findings).hasSize(1)
+        }
+
+        // A SIB6 that lists no carrier (a count of zero) is no neighbour.
+        val none = watched(Lane(analyzer))
+        none.feed(sib(start, "SIB6"), sib(start + SECOND_NS, "SIB4"), sib(start + 2 * SECOND_NS, "SIB5"))
+        assertThat(none.findings.map { it.reason }).containsExactly(LonesomeCellAnalyzer.REASON_SIB)
+
+        // A SIB5 that lists carriers is a neighbour list of its own, and so is a SIB4 that lists cells.
+        val five = watched(Lane(analyzer))
+        five.feed(sib(start, "SIB4"), sib(start + SECOND_NS, "SIB5", count = 7))
+        assertThat(five.findings).isEmpty()
+        val four = watched(Lane(analyzer))
+        four.feed(sib(start, "SIB4", count = 3), sib(start + SECOND_NS, "SIB5"))
+        assertThat(four.findings).isEmpty()
+    }
+
+    @Test
+    fun `the area codes of the neighbours are not compared`() {
+        // A block that lists neighbours of another area is a block with neighbours: no finding.
+        val lane = watched(Lane(analyzer))
+        lane.feed(sib(start, "SIB4", tacs = listOf(OTHER_TAC, OTHER_TAC + 1)), sib(start + SECOND_NS, "SIB5"))
+        assertThat(lane.findings).isEmpty()
+
+        // The same with the area code of the serving cell unknown or reserved.
+        for (tac in listOf(0, Int.MAX_VALUE, 0xFFFE)) {
+            val odd = watched(Lane(analyzer))
+            odd.feed(
+                sib(start, "SIB4", tacs = listOf(OTHER_TAC), cellTac = tac),
+                sib(start + SECOND_NS, "SIB5", tacs = listOf(Int.MAX_VALUE, 0xFFFE, 0), count = 3, cellTac = tac),
+            )
+            assertWithMessage("tac $tac").that(odd.findings).isEmpty()
+        }
+
+        // Empty blocks with a reserved area code of the serving cell are still empty: one finding.
+        val reserved = watched(Lane(analyzer))
+        reserved.feed(sib(start, "SIB4", cellTac = Int.MAX_VALUE), sib(start + SECOND_NS, "SIB5", cellTac = Int.MAX_VALUE))
+        assertThat(reserved.findings.map { it.reason }).containsExactly(LonesomeCellAnalyzer.REASON_SIB)
+    }
+
+    @Test
+    fun `the reported cells are a bounded set, so two cells in turn report once each`() {
+        val lane = watched(Lane(analyzer))
+        // Cell A, cell B, cell A again, cell B again: two findings, not four.
+        lane.feed(*emptyBlocks(start, cellId = SERVING))
+        lane.feed(*emptyBlocks(start + 10 * SECOND_NS, cellId = SERVING + 1))
+        lane.feed(*emptyBlocks(start + 20 * SECOND_NS, cellId = SERVING))
+        lane.feed(*emptyBlocks(start + 30 * SECOND_NS, cellId = SERVING + 1))
+        assertThat(lane.findings.map { it.cellKey?.cell_id }).containsExactly(SERVING, SERVING + 1).inOrder()
+
+        // Past the bound the oldest cell is forgotten and the set never grows over the bound.
+        val many = watched(Lane(analyzer))
+        val cells = LonesomeCellState.MAX_REPORTED + 3
+        for (i in 0 until cells) many.feed(*emptyBlocks(start + i * 10L * SECOND_NS, cellId = SERVING + i))
+        assertThat(many.findings).hasSize(cells)
+        assertThat(LonesomeCellState.decode(many.stateBytes()).sibReported).hasSize(LonesomeCellState.MAX_REPORTED)
+        many.feed(*emptyBlocks(start + (cells + 1) * 10L * SECOND_NS, cellId = SERVING))
+        assertThat(many.findings).hasSize(cells + 1)
+    }
+
+    @Test
+    fun `a block older than the window never pairs with a new one`() {
+        val lane = watched(Lane(analyzer))
+        // SIB4 alone is not enough.
+        assertThat(lane.feed(sib(start, "SIB4"))).isEmpty()
+        // SIB5 after the window of ten minutes: the older SIB4 is gone.
+        assertThat(lane.feed(sib(start + 11 * 60 * SECOND_NS, "SIB5"))).isEmpty()
+        // A new SIB4 within the window completes the pair.
+        assertThat(lane.feed(sib(start + 11 * 60 * SECOND_NS + SECOND_NS, "SIB4")).map { it.reason })
+            .containsExactly(LonesomeCellAnalyzer.REASON_SIB)
+        // A second pair of the same cell is not reported again, and a second cell reports on its own.
+        assertThat(lane.feed(sib(start + 12 * 60 * SECOND_NS, "SIB4"), sib(start + 12 * 60 * SECOND_NS + SECOND_NS, "SIB5"))).isEmpty()
+        val other = lane.feed(
+            sib(start + 13 * 60 * SECOND_NS, "SIB4", cellId = SERVING + 1),
+            sib(start + 13 * 60 * SECOND_NS + SECOND_NS, "SIB5", cellId = SERVING + 1),
+        )
+        assertThat(other.map { it.cellKey?.cell_id }).containsExactly(SERVING + 1)
+
+        // A list that is older than the window does not end the check for a later pair of empty blocks.
+        val stale = watched(Lane(analyzer))
+        stale.feed(sib(start, "SIB6", count = 1))
+        val found = stale.feed(sib(start + 11 * 60 * SECOND_NS, "SIB4"), sib(start + 11 * 60 * SECOND_NS + SECOND_NS, "SIB5"))
+        assertThat(found.map { it.reason }).containsExactly(LonesomeCellAnalyzer.REASON_SIB)
+    }
+
+    @Test
+    fun `an own change or an unknown own-change state gives nothing`() {
+        // After the revert and the window, the check reports.
         val reverted = watched(Lane(analyzer))
         reverted.feed(enforcement(BASE_NS + SECOND_NS, EnforcementEvent.Phase.PHASE_COMMITTED), enforcement(BASE_NS + 2 * SECOND_NS, EnforcementEvent.Phase.PHASE_REVERTED))
-        assertThat(reverted.feed(*differing(start, netType = gsm))).hasSize(1)
+        assertThat(reverted.feed(*emptyBlocks(start))).hasSize(1)
 
-        // An enforcement event within two minutes.
+        // An open transaction, and an enforcement event within two minutes.
+        val open = watched(Lane(analyzer))
+        open.feed(enforcement(BASE_NS + SECOND_NS, EnforcementEvent.Phase.PHASE_BEGIN))
+        open.feed(*emptyBlocks(start))
+        assertThat(open.findings).isEmpty()
         val recent = watched(Lane(analyzer))
         recent.feed(enforcement(start - 30 * SECOND_NS, EnforcementEvent.Phase.PHASE_ABORTED))
-        recent.feed(*differing(start))
+        recent.feed(*emptyBlocks(start))
         assertThat(recent.findings).isEmpty()
 
         // Watched for less than two minutes.
         val young = Lane(analyzer)
-        young.feed(*differing(BASE_NS + 10 * SECOND_NS))
+        young.feed(*emptyBlocks(BASE_NS + 10 * SECOND_NS))
         assertThat(young.findings).isEmpty()
     }
 
     @Test
-    fun `Block 2G or another lasting change does not silence the detector on an LTE cell`() {
-        for (action in listOf("block_2g", "block_3g", "telemetry_firewall")) {
-            val lane = watched(Lane(analyzer))
-            lane.feed(
-                enforcement(BASE_NS + SECOND_NS, EnforcementEvent.Phase.PHASE_BEGIN, action = action),
-                enforcement(BASE_NS + 2 * SECOND_NS, EnforcementEvent.Phase.PHASE_COMMITTED, action = action),
-            )
-            assertWithMessage(action).that(lane.feed(*differing(start)).map { it.reason })
-                .containsExactly(LonesomeCellAnalyzer.REASON_AREA)
+    fun `a lasting network-type lock or another lasting change never silences the check`() {
+        for (type in listOf(NetType.NET_TYPE_LTE, NetType.NET_TYPE_GSM)) {
+            for (action in listOf("block_2g", "block_3g", "network_hint_policy", "avoid_suspect_cell", "telemetry_firewall")) {
+                val lane = watched(Lane(analyzer))
+                lane.feed(
+                    enforcement(BASE_NS + SECOND_NS, EnforcementEvent.Phase.PHASE_BEGIN, action = action),
+                    enforcement(BASE_NS + 2 * SECOND_NS, EnforcementEvent.Phase.PHASE_COMMITTED, action = action),
+                )
+                assertWithMessage("$type $action").that(lane.feed(*emptyBlocks(start, netType = type)).map { it.reason })
+                    .containsExactly(LonesomeCellAnalyzer.REASON_SIB)
+            }
         }
-
-        // A lasting change that is not a network-type lock is not kept as active.
-        val firewall = watched(Lane(analyzer))
-        firewall.feed(enforcement(BASE_NS + SECOND_NS, EnforcementEvent.Phase.PHASE_COMMITTED, action = "telemetry_firewall"))
-        assertThat(LonesomeCellState.decode(firewall.stateBytes()).activeChanges).isEmpty()
-    }
-
-    @Test
-    fun `a network-type lock never silences the SIB check`() {
-        val lane = watched(Lane(analyzer))
-        lane.feed(enforcement(BASE_NS + SECOND_NS, EnforcementEvent.Phase.PHASE_COMMITTED, action = "block_2g"))
-        lane.feed(sib(start, "SIB4"))
-        assertThat(lane.feed(sib(start + 5 * SECOND_NS, "SIB5")).map { it.reason }).containsExactly(LonesomeCellAnalyzer.REASON_SIB)
     }
 
     @Test
@@ -364,7 +354,7 @@ class LonesomeCellAnalyzerTest {
     fun `an emergency call gives nothing`() {
         assertThat(analyzer.descriptor.quietDuringEmergencyCall).isTrue()
         val ctx = Lane(analyzer, emergencyCall = true)
-        watched(ctx).feed(*differing(start))
+        watched(ctx).feed(*emptyBlocks(start))
         assertThat(ctx.findings).isEmpty()
     }
 
@@ -373,23 +363,23 @@ class LonesomeCellAnalyzerTest {
         // The modem has measured no neighbours in the first minute after the link broke.
         val lost = watched(Lane(analyzer))
         lost.feed(registration(start, RegistrationState.State.STATE_SEARCHING))
-        lost.feed(*differing(start + 30 * SECOND_NS))
+        lost.feed(*emptyBlocks(start + 30 * SECOND_NS))
         assertThat(lost.findings).isEmpty()
-        // After the settle time the same block reports.
-        assertThat(lost.feed(*differing(start + 100 * SECOND_NS, cellId = SERVING + 1))).hasSize(1)
+        // After the settle time the same blocks report.
+        assertThat(lost.feed(*emptyBlocks(start + 100 * SECOND_NS, cellId = SERVING + 1))).hasSize(1)
 
-        // A radio power change, a SIM change and a monitoring gap break the link in the same way.
+        // A monitoring gap breaks the link in the same way.
         val gap = watched(Lane(analyzer))
         gap.feed(base(start, sim = -1).copy(monitoring_gap = MonitoringGap()))
-        gap.feed(*differing(start + 30 * SECOND_NS))
+        gap.feed(*emptyBlocks(start + 30 * SECOND_NS))
         assertThat(gap.findings).isEmpty()
 
         val low = watched(Lane(analyzer))
-        low.feed(*differing(start, confidence = Confidence.CONFIDENCE_LOW))
+        low.feed(*emptyBlocks(start, confidence = Confidence.CONFIDENCE_LOW))
         assertThat(low.findings).isEmpty()
         // A block of low confidence that reaches the analyzer is dropped by the analyzer itself.
         val quietLow = analyzer.onEvent(
-            differing(start, confidence = Confidence.CONFIDENCE_LOW).single(),
+            emptyBlocks(start, confidence = Confidence.CONFIDENCE_LOW).first(),
             simContext(),
             LonesomeCellState(firstEventNs = BASE_NS).encode(),
             start,
@@ -398,7 +388,7 @@ class LonesomeCellAnalyzerTest {
 
         // Blocks of the other SIM never count for this SIM.
         val other = watched(Lane(analyzer))
-        other.feed(sib(start, "SIB4", tacs = listOf(OTHER_TAC), sim = 1))
+        other.feed(sib(start, "SIB4", sim = 1), sib(start + SECOND_NS, "SIB5", sim = 1))
         assertThat(other.findings).isEmpty()
     }
 
@@ -419,9 +409,26 @@ class LonesomeCellAnalyzerTest {
         after.feed(sib(start, "SI2", netType = gsm).copy(confidence = Confidence.CONFIDENCE_LOW), sib(start + SECOND_NS, "SI2ter", count = 1, netType = gsm))
         assertThat(after.findings).isEmpty()
 
-        // The LTE block names do not apply to a 2G cell.
+        // SI2quater lists the neighbours of another network type (UTRAN and E-UTRAN): not alone.
+        val quater = watched(Lane(analyzer))
+        quater.feed(sib(start, "SI2quater", count = 1, netType = gsm), sib(start + SECOND_NS, "SI2", netType = gsm))
+        assertThat(quater.findings).isEmpty()
+
+        // An SI2 of an incomplete chain (SI2ter or SI2quater still to come) is unknown, not empty.
+        val incomplete = watched(Lane(analyzer))
+        incomplete.feed(sib(start, "SI2", netType = gsm, complete = false))
+        assertThat(incomplete.findings).isEmpty()
+        // The same SI2 later with a complete chain is empty.
+        assertThat(incomplete.feed(sib(start + SECOND_NS, "SI2", netType = gsm)).map { it.reason })
+            .containsExactly(LonesomeCellAnalyzer.REASON_SIB)
+
+        // The LTE block names do not apply to a 2G cell, and the 2G names do not apply to an LTE cell.
         val wrong = watched(Lane(analyzer))
-        wrong.feed(sib(start, "SIB4", netType = gsm), sib(start + SECOND_NS, "SIB5", netType = gsm))
+        wrong.feed(
+            sib(start, "SIB4", netType = gsm),
+            sib(start + SECOND_NS, "SIB5", netType = gsm),
+            sib(start + 2 * SECOND_NS, "SI2", cellId = SERVING + 3),
+        )
         assertThat(wrong.findings).isEmpty()
     }
 
@@ -439,30 +446,39 @@ class LonesomeCellAnalyzerTest {
     }
 
     @Test
-    fun `an LTE SIB check needs both blocks and never repeats for a reported cell`() {
+    fun `a priority record that names no tower is ignored`() {
+        // The decoder gives SIB6 and SIB7 records with only the channel and the physical cell ID when
+        // it has no SIB1 of the tower. They carry no network code and no cell identity.
+        val partial = CellKey(net_type = NetType.NET_TYPE_LTE, pci = 17, arfcn = 1300)
         val lane = watched(Lane(analyzer))
-        // SIB4 alone is not enough.
-        assertThat(lane.feed(sib(start, "SIB4"))).isEmpty()
-        // SIB5 after the window of ten minutes: the older SIB4 is gone.
-        assertThat(lane.feed(sib(start + 11 * 60 * SECOND_NS, "SIB5"))).isEmpty()
-        // A new SIB4 within the window completes the pair.
-        assertThat(lane.feed(sib(start + 11 * 60 * SECOND_NS + SECOND_NS, "SIB4")).map { it.reason }).containsExactly(LonesomeCellAnalyzer.REASON_SIB)
-        // A second pair of the same cell is not reported again, and a second cell reports on its own.
-        assertThat(lane.feed(sib(start + 12 * 60 * SECOND_NS, "SIB4"), sib(start + 12 * 60 * SECOND_NS + SECOND_NS, "SIB5"))).isEmpty()
-        val other = lane.feed(
-            sib(start + 13 * 60 * SECOND_NS, "SIB4", cellId = SERVING + 1),
-            sib(start + 13 * 60 * SECOND_NS + SECOND_NS, "SIB5", cellId = SERVING + 1),
+        lane.feed(
+            base(start, confidence = Confidence.CONFIDENCE_MEDIUM).copy(system_info_observed = SystemInfoObserved(sib = "sib6", cell = partial)),
+            base(start + SECOND_NS, confidence = Confidence.CONFIDENCE_MEDIUM).copy(system_info_observed = SystemInfoObserved(sib = "sib7", cell = partial)),
+            base(start + 2 * SECOND_NS, confidence = Confidence.CONFIDENCE_MEDIUM).copy(system_info_observed = SystemInfoObserved(sib = "sib4", cell = partial, chain_complete = true)),
+            base(start + 3 * SECOND_NS, confidence = Confidence.CONFIDENCE_MEDIUM).copy(system_info_observed = SystemInfoObserved(sib = "sib5", cell = partial, chain_complete = true)),
         )
-        assertThat(other.map { it.cellKey?.cell_id }).containsExactly(SERVING + 1)
+        assertThat(lane.findings).isEmpty()
+        assertThat(LonesomeCellState.decode(lane.stateBytes()).sibs).isEmpty()
+    }
+
+    @Test
+    fun `the block names of the bridge are read in lower case`() {
+        // The bridge names its blocks sib4, sib5, sib6, sib7, sib24, si2, si2bis, si2ter and si2quater.
+        val lane = watched(Lane(analyzer))
+        lane.feed(sib(start, "sib24", count = 1), sib(start + SECOND_NS, "sib4"), sib(start + 2 * SECOND_NS, "sib5"))
+        assertThat(lane.findings).isEmpty()
+        val empty = watched(Lane(analyzer))
+        empty.feed(sib(start, "sib4"), sib(start + SECOND_NS, "sib5"))
+        assertThat(empty.findings).hasSize(1)
     }
 
     @Test
     fun `the state survives a checkpoint and a broken state never throws`() {
         val lane = watched(Lane(analyzer))
-        lane.feed(serving(start, neighbours = 1), neighbour(start, OTHER_TAC), sib(start, "SIB5", tacs = listOf(SERVING_TAC)))
+        lane.feed(serving(start, neighbours = 1), neighbour(start, OTHER_TAC), sib(start, "SIB5", count = 2))
         val bytes = lane.stateBytes()
         assertThat(LonesomeCellState.decode(bytes).encode()).isEqualTo(bytes)
-        assertThat(LonesomeCellState.decode(bytes).sibs.single().tacs).containsExactly(SERVING_TAC.toLong())
+        assertThat(LonesomeCellState.decode(bytes).sibs.single().empty).isFalse()
 
         val random = Random(3)
         repeat(200) {
@@ -472,11 +488,66 @@ class LonesomeCellAnalyzerTest {
         }
         assertThat(LonesomeCellState.decode(byteArrayOf(1, 0))).isEqualTo(LonesomeCellState())
 
-        // Many listed area codes in one block stay bounded.
+        // Many cells in a short time stay bounded.
         val crowded = watched(Lane(analyzer))
-        crowded.feed(sib(start, "SIB4", tacs = (1..100).toList() + SERVING_TAC))
-        assertThat(LonesomeCellState.decode(crowded.stateBytes()).sibs.single().tacs.size)
-            .isEqualTo(LonesomeCellState.MAX_NEIGHBOURS)
+        for (i in 0 until 3 * LonesomeCellState.MAX_SIBS) crowded.feed(sib(start + i * SECOND_NS, "SIB4", count = 1, cellId = SERVING + i))
+        assertThat(LonesomeCellState.decode(crowded.stateBytes()).sibs.size).isEqualTo(LonesomeCellState.MAX_SIBS)
+    }
+
+    @Test
+    fun `a state of the version before the area code check was removed is still read`() {
+        val cellA = CellId(NetType.NET_TYPE_LTE.value, "001", "01", SERVING_TAC.toLong(), SERVING, 17, 1300)
+        val cellB = cellA.copy(cellId = SERVING + 1)
+        val bytes = ByteArrayOutputStream()
+        DataOutputStream(bytes).use { out ->
+            fun cell(c: CellId) {
+                out.writeInt(c.netType)
+                out.writeUTF(c.mcc)
+                out.writeUTF(c.mnc)
+                out.writeLong(c.tac)
+                out.writeLong(c.cellId)
+                out.writeInt(c.pci)
+                out.writeInt(c.arfcn)
+            }
+            out.writeByte(6)
+            out.writeLong(11L) // first event
+            out.writeLong(12L) // last own change
+            out.writeInt(1)
+            out.writeLong(13L) // open transaction
+            out.writeInt(1)
+            out.writeLong(14L) // lasting lock
+            out.writeInt(1)
+            cell(cellA) // reported by the area code check
+            out.writeInt(2)
+            for ((index, c) in listOf(cellA, cellB).withIndex()) {
+                out.writeByte(4)
+                cell(c)
+                out.writeLong(100L + index)
+                out.writeLong(200L + index)
+                out.writeBoolean(index == 0)
+                out.writeInt(1)
+                out.writeLong(4700L) // area code of the block
+            }
+            out.writeLong(15L) // reset
+            out.writeInt(2)
+            cell(cellB)
+            cell(cellA)
+        }
+        val state = LonesomeCellState.decode(bytes.toByteArray())
+        assertThat(state).isEqualTo(
+            LonesomeCellState(
+                firstEventNs = 11L,
+                lastOwnChangeNs = 12L,
+                openTxns = listOf(13L),
+                sibs = listOf(SibSeen(4, cellA, 100L, 200L, true), SibSeen(4, cellB, 101L, 201L, false)),
+                resetAtNs = 15L,
+                sibReported = listOf(cellB, cellA),
+            ),
+        )
+        // The new layout is written back, and it reads again.
+        assertThat(LonesomeCellState.decode(state.encode())).isEqualTo(state)
+        // A version 6 state with bytes left over is refused.
+        assertThat(LonesomeCellState.decode(bytes.toByteArray() + byteArrayOf(0))).isEqualTo(LonesomeCellState())
     }
 
     @Test
@@ -495,6 +566,8 @@ class LonesomeCellAnalyzerTest {
             .isEqualTo(asset.signals.map { Triple(it.key, it.raw, it.resolvedClass) })
         assertThat(own.tiers).isEqualTo(asset.tiers)
         assertThat(asset.version).isEqualTo(LonesomeCellAnalyzer.VERSION)
+        assertThat(own.changelog.map { it.version }).isEqualTo(asset.changelog.map { it.version })
+        assertThat(own.changelog.last().version).isEqualTo(LonesomeCellAnalyzer.VERSION)
         // The analyzer reads decoded system information, not the framework cell list.
         assertThat(asset.consumes).doesNotContain("CellObserved")
         assertThat(asset.consumes).contains("SystemInfoObserved")
@@ -549,7 +622,7 @@ class LonesomeCellAnalyzerTest {
     @Test
     fun `every fixture gives the expected findings`() {
         val all = fixtures(fixtureDir(LonesomeCellAnalyzer.ID))
-        assertThat(all.size).isAtLeast(4)
+        assertThat(all.size).isAtLeast(20)
         for (fixture in all) {
             val found = laneFor(analyzer, fixture).feedAll(fixture.events.events)
             assertWithMessage(fixture.name)

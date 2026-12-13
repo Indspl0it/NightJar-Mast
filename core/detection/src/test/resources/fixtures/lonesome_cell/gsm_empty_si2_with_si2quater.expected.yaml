@@ -1,0 +1,3 @@
+# A 2G tower broadcasts an empty SI2, and an SI2quater that lists UTRAN or E-UTRAN neighbours. It
+# is not alone: no finding.
+findings: []

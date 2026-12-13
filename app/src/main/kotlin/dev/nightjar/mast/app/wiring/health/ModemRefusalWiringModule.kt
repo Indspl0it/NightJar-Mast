@@ -9,6 +9,7 @@ import dev.nightjar.mast.backend.bridgeclient.ipc.BridgeClient
 import dev.nightjar.mast.core.api.security.NjLog
 import dev.nightjar.mast.core.api.service.dispatch.IoDispatcher
 import dev.nightjar.mast.dal.registry.profile.OtaLogs
+import dev.nightjar.mast.dal.registry.profile.OtaRat
 import dev.nightjar.mast.ui.health.vm.ModemLogLimitSource
 import dev.nightjar.mast.ui.health.vm.ModemRefusalSource
 import dev.nightjar.mast.ui.map.tower.CellModemLogsSource
@@ -73,12 +74,14 @@ object ModemRefusalWiringModule {
     ): ProtectModemLogsSource = ProtectModemLogsSource { modemLogsEncrypted(matched, io) }
 
     /**
-     * True when the matched device profile says the modem logs are encrypted. No match, or a profile
-     * that does not say so, gives false. The profile loads from the signed assets at the first use,
+     * True when the matched device profile says the modem logs are encrypted, for the whole phone or
+     * for one network type. No match, or a profile that does not say so, gives false. The profile loads from the signed assets at the first use,
      * so it reads off the main thread.
      */
     internal fun modemLogsEncrypted(matched: MatchedDeviceProfile, io: CoroutineDispatcher): Flow<Boolean> = flow {
-        val encrypted = matched.profile?.otaLogs == OtaLogs.ENCRYPTED
+        val profile = matched.profile
+        val encrypted = profile != null &&
+            (profile.otaLogs == OtaLogs.ENCRYPTED || OtaRat.entries.any { profile.otaLogsOf(it) == OtaLogs.ENCRYPTED })
         NjLog.i(TAG, "The device profile says modem logs are encrypted: $encrypted.")
         emit(encrypted)
     }.flowOn(io)

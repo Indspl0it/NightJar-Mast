@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "profile": "oneplus13-cph2649",
-  "version": 8,
+  "version": 9,
   "match": {
     "manufacturer": "OnePlus",
     "model": ["CPH2649"],
@@ -87,6 +87,10 @@
     ]
   },
   "ota_logs": "encrypted",
+  "ota_rats": {
+    "lte": "plaintext",
+    "gsm": "plaintext"
+  },
   "mask_sets": {
     "minimal": {
       "ssids": [
@@ -96,6 +100,7 @@
       ],
       "log_codes": [
         {"first": 20783, "last": 20783},
+        {"first": 23343, "last": 23343},
         {"first": 45248, "last": 45248},
         {"first": 45280, "last": 45283},
         {"first": 45292, "last": 45293},
@@ -121,6 +126,7 @@
         {"first": 7445, "last": 7445},
         {"first": 16687, "last": 16687},
         {"first": 20783, "last": 20783},
+        {"first": 23343, "last": 23343},
         {"first": 28673, "last": 28673},
         {"first": 28986, "last": 28986},
         {"first": 45248, "last": 45248},

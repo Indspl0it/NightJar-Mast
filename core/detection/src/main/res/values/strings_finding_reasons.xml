@@ -64,7 +64,6 @@
   <string name="finding_reason_rrlp_request_after_cipher">RRLP position request: after cipher (2G)</string>
 
   <!-- Cell setup. -->
-  <string name="finding_reason_area_code_differs">TAC/LAC: differs from neighbour towers</string>
   <string name="finding_reason_sib_no_neighbours">SIB neighbour list: empty</string>
   <string name="finding_reason_sib_flip_flop">SIB: changed repeatedly</string>
   <string name="finding_reason_sib_legacy_priority">SIB priority: 2G above 4G</string>

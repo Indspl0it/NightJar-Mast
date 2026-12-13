@@ -1,0 +1,8 @@
+# An LTE tower broadcasts a SIB24 that names no carrier, an empty SIB4 and an empty SIB5. It lists
+# no neighbour of any network type: one sib_no_neighbours finding with the three blocks as evidence.
+findings:
+  - analyzer: lonesome_cell
+    version: 9
+    reason: sib_no_neighbours
+    severity: INFO
+    evidence_seqs: [2, 3, 4]

@@ -101,7 +101,6 @@ public object FindingReasonCatalog {
         "rrlp_request_after_cipher" to own("rrlp_request_after_cipher"),
 
         // Cell setup.
-        "area_code_differs" to own("area_code_differs"),
         "sib_no_neighbours" to own("sib_no_neighbours"),
         "sib_flip_flop" to own("sib_flip_flop"),
         "sib_legacy_priority" to own("sib_legacy_priority"),

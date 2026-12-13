@@ -1,0 +1,3 @@
+# An LTE tower broadcasts an empty SIB4 and an empty SIB5, but its SIB24 lists NR carriers: no
+# finding.
+findings: []

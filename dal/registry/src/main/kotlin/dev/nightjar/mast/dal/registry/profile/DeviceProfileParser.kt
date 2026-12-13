@@ -43,7 +43,7 @@ internal object ProfileKeys {
     val TOP: ObjectKeys = ObjectKeys(
         allowed = setOf(
             "\$schema", "schemaVersion", "profile", "version", "match", "chipset", "backend", "oem_extension",
-            "tier_hint", "transports", "qrtr_services", "qdb", "ota_logs", "mask_sets", "nv_allowlist",
+            "tier_hint", "transports", "qrtr_services", "qdb", "ota_logs", "ota_rats", "mask_sets", "nv_allowlist",
             "backup_partitions", "gps_conf", "mcfg_image_roots", "unsupported_requests", "qrtr_not_on_modem",
             "modem_fs_partitions", "oem",
             "quirks", "modem_subsystems", "unsupported_capabilities", "uplink_setup_length",
@@ -67,6 +67,7 @@ internal object ProfileKeys {
     )
     val DCI: ObjectKeys = all("version", "port")
     val UNSUPPORTED_CAPABILITY: ObjectKeys = all("id", "reason")
+    val OTA_RATS: ObjectKeys = ObjectKeys(setOf("lte", "gsm", "umts", "nr"), emptySet())
     val QDB: ObjectKeys = all("source", "path", "f3_map", "qdbs")
     val QDB_ENTRY: ObjectKeys = ObjectKeys(setOf("guid", "sha256", "build_id", "role"), setOf("guid", "sha256"))
     val MASK_SETS: ObjectKeys = all("minimal", "standard", "research")
@@ -138,6 +139,8 @@ object DeviceProfileParser {
         val qrtrServices = c.u32Map(m["qrtr_services"], "/qrtr_services", MAX_QRTR_SERVICES)
         val qdb = parseQdb(c, m["qdb"])
         val otaLogs = c.enumValue(m["ota_logs"], "/ota_logs", OtaLogs.entries) { it.jsonName }
+        // Optional: per network type values. Absent means every type takes the value of ota_logs.
+        val otaRats = m["ota_rats"]?.let { parseOtaRats(c, it) } ?: emptyMap()
         val maskSets = parseMaskSets(c, m["mask_sets"])
         val nvAllowList = parseNvAllowList(c, m["nv_allowlist"])
         val partitions = m["backup_partitions"]
@@ -204,8 +207,21 @@ object DeviceProfileParser {
                 qrtrNotOnModem = qrtrNotOnModem,
                 uplinkSetupLength = uplinkSetupLength?.toInt(),
                 unsupportedCapabilities = unsupportedCapabilities,
+                otaRats = otaRats,
             ),
         )
+    }
+
+    /** Reads `ota_rats`: the log state of single network types. Returns null when the object is bad. */
+    private fun parseOtaRats(c: Checker, v: JsonValue): Map<OtaRat, OtaLogs>? {
+        val o = c.obj(v, "/ota_rats", ProfileKeys.OTA_RATS) ?: return null
+        val out = LinkedHashMap<OtaRat, OtaLogs>()
+        for (rat in OtaRat.entries) {
+            val value = o.members[rat.jsonName] ?: continue
+            val state = c.enumValue(value, JsonPointer.child("/ota_rats", rat.jsonName), OtaLogs.entries) { it.jsonName }
+            if (state != null) out[rat] = state
+        }
+        return out
     }
 
     /** Reads `unsupported_capabilities`. Each capability ID occurs once. Returns null when any item is bad. */

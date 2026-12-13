@@ -12,7 +12,6 @@ import dev.nightjar.mast.dal.api.capability.Tier
 import dev.nightjar.mast.dal.api.plugin.CORE_API_LEVEL
 import dev.nightjar.mast.dal.api.plugin.PluginMeta
 import dev.nightjar.mast.dal.registry.profile.DeviceProfile
-import dev.nightjar.mast.dal.registry.profile.OtaLogs
 
 /** The kind of plug-in that supplies capabilities to the merge. */
 enum class ProviderKind {
@@ -96,8 +95,9 @@ data class ProfileInput(
     companion object {
         /**
          * Reads the facts that [profile] gives about capabilities:
-         * - when its modem logs are encrypted, each capability that only plain modem logs supply is
-         *   unavailable
+         * - when its modem logs are encrypted for every network type (the profile value, with the
+         *   per-type values on top), each capability that only plain modem logs supply is unavailable.
+         *   One network type in plain text is enough to keep them
          * - when it names no OEM extension, each catalog `oem.*` capability is unavailable
          * - each capability in [DeviceProfile.unsupportedCapabilities] is unavailable, with the reason
          *   that the profile gives. This is a neutral fact about the phone, not a fault. It wins over
@@ -108,7 +108,7 @@ data class ProfileInput(
          */
         fun from(profile: DeviceProfile): ProfileInput {
             val declared = LinkedHashMap<CapabilityId, Availability>()
-            if (profile.otaLogs == OtaLogs.ENCRYPTED) {
+            if (profile.allOtaEncrypted) {
                 CapabilityCatalog.entries
                     .filter { it.typicalTiers == PLAIN_LOG_TIERS }
                     .forEach { declared[it.id] = declaredUnavailable(CapabilityReasons.T2_ONLY) }

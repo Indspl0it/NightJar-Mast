@@ -9,6 +9,7 @@
 //! | `0xB80A`, `0xB80B` | NR NAS 5GMM, downlink and uplink | [`nas::decode_5gmm`] |
 //! | `0xB821` | NR RRC | [`nr_rrc`], only with a known channel |
 //! | `0x512F` | GSM RR | [`gsm_rr`] |
+//! | `0x5B2F` | GSM RR, with a version byte and a direction bit | [`gsm_rr`], downlink only |
 //! | `0x713A` | UMTS NAS | [`nas::decode_umts`] |
 //!
 //! The log-packet decoder gives no record for the NR codes yet, because their header layout is
@@ -39,14 +40,27 @@ pub const NR_NAS_IN: u16 = 0xB80A;
 pub const NR_NAS_OUT: u16 = 0xB80B;
 /// GSM RR signalling.
 pub const GSM_RR: u16 = 0x512F;
+/// GSM RR signalling of a phone that adds a version byte and a direction bit to the header.
+pub const GSM_RR_V: u16 = 0x5B2F;
 /// UMTS NAS OTA.
 pub const UMTS_NAS: u16 = 0x713A;
+
+/// The direction bit of the channel byte of [`GSM_RR_V`]: set for a downlink message.
+const GSM_DOWNLINK_BIT: u8 = 0x80;
 
 /// True for a log code that this crate decodes.
 pub fn is_ota_code(log_code: u16) -> bool {
     matches!(
         log_code,
-        LTE_RRC | LTE_NAS_IN | LTE_NAS_OUT | NR_RRC | NR_NAS_IN | NR_NAS_OUT | GSM_RR | UMTS_NAS
+        LTE_RRC
+            | LTE_NAS_IN
+            | LTE_NAS_OUT
+            | NR_RRC
+            | NR_NAS_IN
+            | NR_NAS_OUT
+            | GSM_RR
+            | GSM_RR_V
+            | UMTS_NAS
     )
 }
 
@@ -93,6 +107,9 @@ pub enum Outcome {
     Decoded(Decoded),
     /// The log code is not an OTA code. Nothing to do.
     NotOta,
+    /// An OTA packet that holds nothing that this crate reads: an uplink GSM RR message of
+    /// [`GSM_RR_V`]. Nothing to do, and it is no error.
+    Ignored,
     /// An OTA code whose header the decoder cannot place: an unknown LTE RRC packet version
     /// or PDU type, or an NR RRC packet. The PDU is not read.
     UnknownLayout,
@@ -112,10 +129,25 @@ pub fn decode_log_packet(record: &LogPacketRecord) -> Result<Outcome, OtaError> 
             }
         }
         NR_RRC => return Ok(Outcome::UnknownLayout),
+        GSM_RR_V => {
+            // Without the channel byte the direction is not known: no layout.
+            let Some(raw) = record.channel else {
+                return Ok(Outcome::UnknownLayout);
+            };
+            if raw & GSM_DOWNLINK_BIT == 0 {
+                return Ok(Outcome::Ignored);
+            }
+            None
+        }
         code if is_ota_code(code) => None,
         _ => return Ok(Outcome::NotOta),
     };
-    decode_pdu(record.log_code, channel, &record.payload).map(Outcome::Decoded)
+    let mut decoded = decode_pdu(record.log_code, channel, &record.payload)?;
+    if record.log_code == GSM_RR_V {
+        // The direction bit was checked above.
+        decoded.direction = OtaDirection::Downlink;
+    }
+    Ok(Outcome::Decoded(decoded))
 }
 
 fn downlink_if(value: Option<bool>) -> OtaDirection {
@@ -167,10 +199,12 @@ pub fn decode_pdu(
             let direction = downlink_if(Some(log_code == NR_NAS_IN));
             Ok(decoded(OtaNetType::Nr, direction, Content::Nas(message)))
         }
-        (GSM_RR, _) => {
+        (GSM_RR | GSM_RR_V, _) => {
             let message = gsm_rr::decode(pdu)?;
             let direction = match message.body {
-                RrBody::CipheringModeCommand { .. } => OtaDirection::Downlink,
+                RrBody::CipheringModeCommand { .. } | RrBody::SystemInfo(_) => {
+                    OtaDirection::Downlink
+                }
                 RrBody::Other => OtaDirection::Unknown,
             };
             Ok(decoded(OtaNetType::Gsm, direction, Content::GsmRr(message)))
@@ -265,6 +299,28 @@ fn lte_compact(body: &LteRrc) -> Vec<OtaMessage> {
         }],
         LteRrc::SystemInformation(si) => {
             let mut out = Vec::new();
+            // SIB3 gives the priority of the serving frequency, whose channel number is in the
+            // log header and not in the block, so it has no entry here.
+            if si.sib3.is_some() {
+                out.push(OtaMessage::SystemInfo {
+                    sib: 3,
+                    priorities: Vec::new(),
+                });
+            }
+            if si.sib4.is_some() {
+                out.push(OtaMessage::SystemInfo {
+                    sib: 4,
+                    priorities: Vec::new(),
+                });
+            }
+            if let Some(sib5) = &si.sib5 {
+                let priorities = sib5
+                    .carriers
+                    .iter()
+                    .filter_map(|c| with_priority(OtaNetType::Lte, c.carrier_freq, c.priority))
+                    .collect();
+                out.push(OtaMessage::SystemInfo { sib: 5, priorities });
+            }
             if let Some(sib6) = &si.sib6 {
                 let priorities = sib6
                     .fdd
@@ -286,6 +342,12 @@ fn lte_compact(body: &LteRrc) -> Vec<OtaMessage> {
                     })
                     .collect();
                 out.push(OtaMessage::SystemInfo { sib: 7, priorities });
+            }
+            if si.sib24.is_some() {
+                out.push(OtaMessage::SystemInfo {
+                    sib: 24,
+                    priorities: Vec::new(),
+                });
             }
             if out.is_empty() {
                 out.push(OtaMessage::Other);
@@ -406,13 +468,13 @@ fn nas_compact(message: &NasMessage) -> OtaMessage {
 }
 
 fn rr_compact(message: &RrMessage) -> OtaMessage {
-    match message.body {
+    match &message.body {
         // No ciphering is A5/0.
         RrBody::CipheringModeCommand { algorithm, .. } => OtaMessage::SecurityModeCommand {
             cipher_alg: Some(algorithm.unwrap_or(0)),
             integrity_alg: None,
         },
-        RrBody::Other => OtaMessage::Other,
+        RrBody::SystemInfo(_) | RrBody::Other => OtaMessage::Other,
     }
 }
 

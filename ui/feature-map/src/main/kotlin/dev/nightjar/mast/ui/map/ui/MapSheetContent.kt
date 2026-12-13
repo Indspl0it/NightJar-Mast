@@ -19,8 +19,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -193,7 +195,17 @@ private fun SheetList(
 ) {
     val ready = data
     val mark = LocalMapMark.current
-    LazyColumn(modifier = modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    val listState = rememberLazyListState()
+    // The selection card is the first item. A row far down the list selects its tower: the list goes
+    // back to the top, so the card that the tap opened is in view.
+    LaunchedEffect(state.selection) {
+        if (state.selection != MapSelection.None) listState.scrollToItem(0)
+    }
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        state = listState,
+        contentPadding = PaddingValues(bottom = 24.dp),
+    ) {
         item(key = "card") {
             Column(Modifier.padding(horizontal = SHEET_SIDE)) {
                 SelectionCard(state.selection, ready, state.cellDetail, state.range, actions)

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "profile": "generic-qualcomm",
-  "version": 2,
+  "version": 3,
   "match": {
     "manufacturer": "generic",
     "model": ["generic-qualcomm"],
@@ -37,6 +37,7 @@
       ],
       "log_codes": [
         { "first": 20783, "last": 20783 },
+        { "first": 23343, "last": 23343 },
         { "first": 45248, "last": 45248 },
         { "first": 45280, "last": 45283 },
         { "first": 45292, "last": 45293 },
@@ -53,6 +54,7 @@
       ],
       "log_codes": [
         { "first": 20783, "last": 20783 },
+        { "first": 23343, "last": 23343 },
         { "first": 45248, "last": 45248 },
         { "first": 45280, "last": 45283 },
         { "first": 45292, "last": 45293 },
@@ -69,6 +71,7 @@
       ],
       "log_codes": [
         { "first": 20783, "last": 20783 },
+        { "first": 23343, "last": 23343 },
         { "first": 45248, "last": 45248 },
         { "first": 45280, "last": 45283 },
         { "first": 45292, "last": 45293 },

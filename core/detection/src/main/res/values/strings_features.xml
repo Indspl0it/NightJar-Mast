@@ -37,7 +37,7 @@
     <string name="feature_location_measurement_request_honest_limit">Needs modem logs. Encrypted radio messages hide some detail. Real networks also send these requests.</string>
     <string name="feature_lonesome_cell_title">Tower with no neighbours</string>
     <string name="feature_lonesome_cell_summary">Tower announces no neighbour towers</string>
-    <string name="feature_lonesome_cell_honest_limit">Needs decoded neighbour lists. A phone without them cannot run this check. Some remote towers have no neighbours. Changes made by NightJar are ignored.</string>
+    <string name="feature_lonesome_cell_honest_limit">Needs decoded neighbour lists of LTE or 2G towers. A phone without them cannot run this check. 5G towers are not checked. Some remote towers have no neighbours. Changes made by NightJar are ignored for 2 minutes.</string>
     <string name="feature_modem_fake_bts_blocked_title">Fake 2G towers blocked by modem</string>
     <string name="feature_modem_fake_bts_blocked_summary">Each fake 2G tower the modem detected and rejected</string>
     <string name="feature_modem_fake_bts_blocked_honest_limit">Needs the radio hook module. Source is the modem 2G check only.</string>

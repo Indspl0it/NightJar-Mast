@@ -373,6 +373,406 @@
         "malformed": true
       },
       "source": "synthetic"
+    },
+    {
+      "name": "lte_sib1_sib3_sib5",
+      "log_code": "0xB0C0",
+      "protocol": "lte_rrc",
+      "channel": "BCCH-DL-SCH",
+      "pdu_hex": "40400403000700a0b0c8142011005460",
+      "labels": {
+        "message": "SystemInformationBlockType1",
+        "plmn": "001-01",
+        "tac": 7,
+        "cell_identity": 658188,
+        "cell_barred": false,
+        "scheduled_sibs": [
+          3,
+          5
+        ]
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "lte_sib1_sib3_only",
+      "log_code": "0xB0C0",
+      "protocol": "lte_rrc",
+      "channel": "BCCH-DL-SCH",
+      "pdu_hex": "40400403000700a0b0d8142010828c",
+      "labels": {
+        "message": "SystemInformationBlockType1",
+        "plmn": "001-01",
+        "tac": 7,
+        "cell_identity": 658189,
+        "cell_barred": false,
+        "scheduled_sibs": [
+          3
+        ]
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "lte_si_sib3",
+      "log_code": "0xB0C0",
+      "protocol": "lte_rrc",
+      "channel": "BCCH-DL-SCH",
+      "pdu_hex": "000441200a48",
+      "labels": {
+        "message": "SystemInformation",
+        "sib3_serving_priority": 4,
+        "complete": true
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "lte_si_sib4_two_neighbours",
+      "log_code": "0xB0C0",
+      "protocol": "lte_rrc",
+      "channel": "BCCH-DL-SCH",
+      "pdu_hex": "0009040b7818f0",
+      "labels": {
+        "message": "SystemInformation",
+        "sib4_neighbour_cells": 2,
+        "sib4_excluded_cells": 0,
+        "complete": true
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "lte_si_sib4_no_list",
+      "log_code": "0xB0C0",
+      "protocol": "lte_rrc",
+      "channel": "BCCH-DL-SCH",
+      "pdu_hex": "000800",
+      "labels": {
+        "message": "SystemInformation",
+        "sib4_neighbour_cells": 0,
+        "sib4_excluded_cells": 0,
+        "complete": true
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "lte_si_sib5_two_carriers",
+      "log_code": "0xB0C0",
+      "protocol": "lte_rrc",
+      "channel": "BCCH-DL-SCH",
+      "pdu_hex": "000c45028a0a4826a8055e002c88524132",
+      "labels": {
+        "message": "SystemInformation",
+        "sib5_carriers": [
+          {
+            "carrier_freq": 1300,
+            "priority": 5,
+            "neighbour_cells": 1
+          },
+          {
+            "carrier_freq": 2850,
+            "priority": null,
+            "neighbour_cells": 0
+          }
+        ],
+        "complete": true
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "lte_si_sib3_sib5",
+      "log_code": "0xB0C0",
+      "protocol": "lte_rrc",
+      "channel": "BCCH-DL-SCH",
+      "pdu_hex": "008441200a48c04028a0a4826c80",
+      "labels": {
+        "message": "SystemInformation",
+        "sib3_serving_priority": 4,
+        "sib5_carriers": [
+          {
+            "carrier_freq": 1300,
+            "priority": 6,
+            "neighbour_cells": 0
+          }
+        ],
+        "complete": true
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "lte_si_sib24_two_carriers",
+      "log_code": "0xB0C0",
+      "protocol": "lte_rrc",
+      "channel": "BCCH-DL-SCH",
+      "pdu_hex": "004508a1000134e689042d10001388009042d12000",
+      "labels": {
+        "message": "SystemInformation",
+        "sib24_carriers": 2,
+        "complete": true
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "lte_si_sib24_no_list",
+      "log_code": "0xB0C0",
+      "protocol": "lte_rrc",
+      "channel": "BCCH-DL-SCH",
+      "pdu_hex": "0045008100",
+      "labels": {
+        "message": "SystemInformation",
+        "sib24_carriers": 0,
+        "complete": true
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "gsm_rr_si2_bit_map_0",
+      "log_code": "0x5B2F",
+      "protocol": "gsm_rr",
+      "channel": null,
+      "pdu_hex": "59061a01000000000000100000000000000001ff000000",
+      "labels": {
+        "message": "SystemInformationType2",
+        "arfcn_count": 3,
+        "part_of_ba": false,
+        "ba_indication": false
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "gsm_rr_si2_bit_map_0_empty",
+      "log_code": "0x5B2F",
+      "protocol": "gsm_rr",
+      "channel": null,
+      "pdu_hex": "59061a00000000000000000000000000000000ff000000",
+      "labels": {
+        "message": "SystemInformationType2",
+        "arfcn_count": 0,
+        "part_of_ba": false,
+        "ba_indication": false
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "gsm_rr_si2_range_1024",
+      "log_code": "0x5B2F",
+      "protocol": "gsm_rr",
+      "channel": null,
+      "pdu_hex": "59061a94050380000000000000000000000000ff000000",
+      "labels": {
+        "message": "SystemInformationType2",
+        "arfcn_count": 3,
+        "part_of_ba": false,
+        "ba_indication": true
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "gsm_rr_si2_range_512",
+      "log_code": "0x5B2F",
+      "protocol": "gsm_rr",
+      "channel": null,
+      "pdu_hex": "59061a88050040c00000000000000000000000ff000000",
+      "labels": {
+        "message": "SystemInformationType2",
+        "arfcn_count": 3,
+        "part_of_ba": false,
+        "ba_indication": false
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "gsm_rr_si2_range_256",
+      "log_code": "0x5B2F",
+      "protocol": "gsm_rr",
+      "channel": null,
+      "pdu_hex": "59061a8a050083000000000000000000000000ff000000",
+      "labels": {
+        "message": "SystemInformationType2",
+        "arfcn_count": 3,
+        "part_of_ba": false,
+        "ba_indication": false
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "gsm_rr_si2_range_128",
+      "log_code": "0x5B2F",
+      "protocol": "gsm_rr",
+      "channel": null,
+      "pdu_hex": "59061a8c05010c000000000000000000000000ff000000",
+      "labels": {
+        "message": "SystemInformationType2",
+        "arfcn_count": 3,
+        "part_of_ba": false,
+        "ba_indication": false
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "gsm_rr_si2_variable_bit_map",
+      "log_code": "0x5B2F",
+      "protocol": "gsm_rr",
+      "channel": null,
+      "pdu_hex": "59061aaf510080000000000008000000000002ff000000",
+      "labels": {
+        "message": "SystemInformationType2",
+        "arfcn_count": 4,
+        "part_of_ba": true,
+        "ba_indication": false
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "gsm_rr_si2bis_bit_map_0",
+      "log_code": "0x5B2F",
+      "protocol": "gsm_rr",
+      "channel": null,
+      "pdu_hex": "59060201000000000000000000000000000000ff000000",
+      "labels": {
+        "message": "SystemInformationType2bis",
+        "arfcn_count": 1,
+        "part_of_ba": false,
+        "ba_indication": false
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "gsm_rr_si2ter_bit_map_0",
+      "log_code": "0x5B2F",
+      "protocol": "gsm_rr",
+      "channel": null,
+      "pdu_hex": "59060300800000000000000000000000000000ff000000",
+      "labels": {
+        "message": "SystemInformationType2ter",
+        "arfcn_count": 1,
+        "part_of_ba": false,
+        "ba_indication": false
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "gsm_rr_si2quater",
+      "log_code": "0x5B2F",
+      "protocol": "gsm_rr",
+      "channel": null,
+      "pdu_hex": "3106070000",
+      "labels": {
+        "message": "SystemInformationType2quater"
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "gsm_rr_si3_plain",
+      "log_code": "0x5B2F",
+      "protocol": "gsm_rr",
+      "channel": null,
+      "pdu_hex": "49061b123400f1101111d002145640051c00002b2b2b2b",
+      "labels": {
+        "message": "SystemInformationType3",
+        "cell_id": 4660,
+        "lac": 4369,
+        "plmn": "001-01",
+        "si2ter_indicator": false,
+        "si2quater_indicator": false
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "gsm_rr_si3_with_si2ter",
+      "log_code": "0x5B2F",
+      "protocol": "gsm_rr",
+      "channel": null,
+      "pdu_hex": "49061b123400f1101111d002145640051c00000b2b2b2b",
+      "labels": {
+        "message": "SystemInformationType3",
+        "si2ter_indicator": true,
+        "si2quater_indicator": false
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "gsm_rr_si3_with_si2quater",
+      "log_code": "0x5B2F",
+      "protocol": "gsm_rr",
+      "channel": null,
+      "pdu_hex": "49061b123400f1101111d002145640051c00002a2b2b2b",
+      "labels": {
+        "message": "SystemInformationType3",
+        "si2ter_indicator": false,
+        "si2quater_indicator": true
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "bad_gsm_rr_si2_truncated",
+      "log_code": "0x5B2F",
+      "protocol": "gsm_rr",
+      "channel": null,
+      "pdu_hex": "59061a0001",
+      "labels": {
+        "malformed": true
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "lte_si_sib2_alone",
+      "log_code": "0xB0C0",
+      "protocol": "lte_rrc",
+      "channel": "BCCH-DL-SCH",
+      "pdu_hex": "00000ca9ad94da57961a7284713419bb824b159a8e58886c",
+      "labels": {
+        "message": "SystemInformation",
+        "sib2": true,
+        "complete": true
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "lte_si_sib2_all_options",
+      "log_code": "0xB0C0",
+      "protocol": "lte_rrc",
+      "channel": "BCCH-DL-SCH",
+      "pdu_hex": "0001f855fee384ad4d6ca6d2bcb0d3942389a0cddcdcc92c566a39623a35a3f94d55fa5a5a5c",
+      "labels": {
+        "message": "SystemInformation",
+        "sib2": true,
+        "complete": true
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "lte_si_sib2_sib4",
+      "log_code": "0xB0C0",
+      "protocol": "lte_rrc",
+      "channel": "BCCH-DL-SCH",
+      "pdu_hex": "00800ca9ad94da57961a7284713419bb824b159a8e58886c24102de063c0",
+      "labels": {
+        "message": "SystemInformation",
+        "sib2": true,
+        "sib4_neighbour_cells": 2,
+        "sib4_excluded_cells": 0,
+        "complete": true
+      },
+      "source": "synthetic"
+    },
+    {
+      "name": "lte_si_sib2_options_sib3_sib5",
+      "log_code": "0xB0C0",
+      "protocol": "lte_rrc",
+      "channel": "BCCH-DL-SCH",
+      "pdu_hex": "0101f855fee384ad4d6ca6d2bcb0d3942389a0cddcdcc92c566a39623a35a3f94d55fa5a5a5c11048029230100a2829209b2",
+      "labels": {
+        "message": "SystemInformation",
+        "sib2": true,
+        "sib3_serving_priority": 4,
+        "sib5_carriers": [
+          {
+            "carrier_freq": 1300,
+            "priority": 6,
+            "neighbour_cells": 0
+          }
+        ],
+        "complete": true
+      },
+      "source": "synthetic"
     }
   ]
 }

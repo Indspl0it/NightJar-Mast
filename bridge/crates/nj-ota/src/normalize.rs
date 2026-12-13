@@ -4,8 +4,11 @@
 //! appends events. It ignores every other record. Events:
 //!
 //! - LTE SIB1: `SystemInfoObserved` (`sib1`) with the cell key, value tag and barred state.
-//! - LTE SIB6 and SIB7: `SystemInfoObserved` (`sib6`, `sib7`) with the highest UTRA or GERAN
-//!   priority.
+//! - LTE SIB4, SIB5, SIB6, SIB7 and SIB24, GSM type 2, 2bis, 2ter, 2quater and 3:
+//!   `SystemInfoObserved` with the full key of the cell that sent them, the neighbour count and
+//!   whether the chain of blocks is complete. SIB6 and SIB7 also carry the highest legacy
+//!   priority and the highest LTE priority of the cell. The join of the blocks to the cell, and
+//!   the proof that a cell lists no neighbours, are in [`crate::sysinfo`].
 //! - RRC connection release: `RrcEventObserved` (connection release). Also
 //!   `RedirectObserved` for a redirect, and for idle priorities that put a legacy network type
 //!   above every LTE (or, for an NR release, NR) frequency.
@@ -42,9 +45,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use nj_core::{BridgeError, LogPacketRecord, Normalize, NormalizeContext, Record};
 use nj_proto::v1::normalized_event::Body;
 use nj_proto::v1::{
-    CellKey, Confidence, IdentityRequested, NasProcedureObserved, NormalizedEvent,
-    RedirectObserved, RejectReceived, RrcEventObserved, SecurityModeObserved, Source,
-    SystemInfoObserved,
+    Confidence, IdentityRequested, NasProcedureObserved, NormalizedEvent, RedirectObserved,
+    RejectReceived, RrcEventObserved, SecurityModeObserved, Source,
 };
 
 use crate::OtaError;
@@ -53,6 +55,7 @@ use crate::gsm_rr::{RrBody, RrMessage};
 use crate::lte_rrc::{self, ConnectionRelease, LteChannel, LteRrc, LteRrcMessage, RedirectTarget};
 use crate::nas::{NasBody, NasFamily, NasMessage, NasReject};
 use crate::nr_rrc::{self, NrChannel, NrRelease, NrRrc, NrRrcMessage};
+use crate::sysinfo::SysInfoJoin;
 
 /// The backend name of the events.
 pub const BACKEND: &str = "qualcomm";
@@ -241,6 +244,8 @@ pub struct OtaStats {
 pub struct OtaNormalizer {
     states: HashMap<u8, AsState>,
     stats: OtaStats,
+    /// The cells that the system information blocks of each SIM belong to.
+    join: SysInfoJoin,
 }
 
 impl OtaNormalizer {
@@ -268,7 +273,7 @@ impl OtaNormalizer {
     ) -> Result<usize, OtaError> {
         let decoded = match decode::decode_log_packet(record) {
             Ok(Outcome::Decoded(decoded)) => decoded,
-            Ok(Outcome::NotOta) => return Ok(0),
+            Ok(Outcome::NotOta | Outcome::Ignored) => return Ok(0),
             Ok(Outcome::UnknownLayout) => {
                 self.stats.unknown_layout = self.stats.unknown_layout.saturating_add(1);
                 return Ok(0);
@@ -337,7 +342,18 @@ impl OtaNormalizer {
             Content::LteRrc(message) => self.lte_rrc(sim, message, record, out, confidence),
             Content::NrRrc(message) => self.nr_rrc(sim, message, out, confidence),
             Content::Nas(message) => nas_events(decoded, message, out),
-            Content::GsmRr(message) => rr_events(message, out),
+            Content::GsmRr(message) => {
+                if let RrBody::SystemInfo(info) = &message.body {
+                    out.extend(
+                        self.join
+                            .gsm(sim, info)
+                            .into_iter()
+                            .map(Body::SystemInfoObserved),
+                    );
+                } else {
+                    rr_events(message, out);
+                }
+            }
         }
     }
 
@@ -368,42 +384,20 @@ impl OtaNormalizer {
         };
         match &message.body {
             LteRrc::Sib1(sib1) => {
-                let plmn = sib1.plmns.first();
-                let (mcc, mnc) = plmn_text(plmn);
-                let cell = CellKey {
-                    net_type: wire::net::LTE,
-                    mcc,
-                    mnc,
-                    tac_or_lac: u32::from(sib1.tac),
-                    cell_id: u64::from(sib1.cell_identity),
-                    pci: record.pci.map(i32::from),
-                    arfcn: record.arfcn.and_then(|a| i32::try_from(a).ok()),
-                    ..Default::default()
-                };
-                out.push(Body::SystemInfoObserved(SystemInfoObserved {
-                    sib: "sib1".to_owned(),
-                    cell: Some(cell),
-                    value_tag: u32::from(sib1.value_tag),
-                    barred: sib1.cell_barred,
-                    ..Default::default()
-                }));
+                out.extend(
+                    self.join
+                        .lte_sib1(sim, sib1, record.pci, record.arfcn)
+                        .into_iter()
+                        .map(Body::SystemInfoObserved),
+                );
             }
             LteRrc::SystemInformation(si) => {
-                let cell = CellKey {
-                    net_type: wire::net::LTE,
-                    pci: record.pci.map(i32::from),
-                    arfcn: record.arfcn.and_then(|a| i32::try_from(a).ok()),
-                    ..Default::default()
-                };
-                if let Some(sib6) = &si.sib6 {
-                    let utra = sib6.fdd.iter().chain(sib6.tdd.iter());
-                    let highest = utra.filter_map(|f| f.priority).max();
-                    out.push(system_info("sib6", &cell, highest));
-                }
-                if let Some(sib7) = &si.sib7 {
-                    let highest = sib7.geran.iter().filter_map(|g| g.priority).max();
-                    out.push(system_info("sib7", &cell, highest));
-                }
+                out.extend(
+                    self.join
+                        .lte_system_information(sim, si, record.pci, record.arfcn)
+                        .into_iter()
+                        .map(Body::SystemInfoObserved),
+                );
             }
             LteRrc::ConnectionRelease(release) => {
                 let reason = Some(release.cause.value());
@@ -549,7 +543,7 @@ impl Normalize<NormalizedEvent> for OtaNormalizer {
 }
 
 /// The MCC and MNC text of a PLMN, or empty text when it is not known.
-fn plmn_text(plmn: Option<&lte_rrc::Plmn>) -> (String, String) {
+pub(crate) fn plmn_text(plmn: Option<&lte_rrc::Plmn>) -> (String, String) {
     let Some(plmn) = plmn else {
         return (String::new(), String::new());
     };
@@ -560,15 +554,6 @@ fn plmn_text(plmn: Option<&lte_rrc::Plmn>) -> (String, String) {
     };
     let mcc = plmn.mcc.map(|mcc| digits(&mcc)).unwrap_or_default();
     (mcc, digits(&plmn.mnc))
-}
-
-fn system_info(sib: &str, cell: &CellKey, legacy_priority_max: Option<u8>) -> Body {
-    Body::SystemInfoObserved(SystemInfoObserved {
-        sib: sib.to_owned(),
-        cell: Some(cell.clone()),
-        legacy_priority_max: legacy_priority_max.map(i32::from),
-        ..Default::default()
-    })
 }
 
 fn security_mode(
@@ -1118,6 +1103,223 @@ mod tests {
             .ok_or(BridgeError::Unsupported { what: "no cell" })?;
         assert_eq!((cell.mcc.as_str(), cell.mnc.as_str()), ("001", "01"));
         assert_eq!((cell.tac_or_lac, cell.cell_id), (1, 1));
+        Ok(())
+    }
+
+    fn hex(text: &str) -> Vec<u8> {
+        (0..text.len())
+            .step_by(2)
+            .filter_map(|at| text.get(at..at.saturating_add(2)))
+            .filter_map(|pair| u8::from_str_radix(pair, 16).ok())
+            .collect()
+    }
+
+    /// A BCCH-DL-SCH packet of LTE RRC version 30 from a cell with a known PCI and EARFCN.
+    fn lte_cell(pdu: &str) -> Record {
+        let mut record = LogPacketRecord::new(RecordTime::received(7));
+        record.log_code = decode::LTE_RRC;
+        record.version = Some(30);
+        record.channel = Some(3);
+        record.sub_id = Some(1);
+        record.pci = Some(17);
+        record.arfcn = Some(1300);
+        record.payload = hex(pdu);
+        Record::LogPacket(record)
+    }
+
+    fn gsm_packet(channel: u8, pdu: &[u8]) -> Record {
+        packet(decode::GSM_RR_V, Some(1), Some(channel), pdu)
+    }
+
+    /// The system information records of `events`: block name, neighbour count, chain flag.
+    fn blocks(events: &[NormalizedEvent]) -> Vec<(String, i32, Option<bool>)> {
+        events
+            .iter()
+            .filter_map(|e| match &e.body {
+                Some(Body::SystemInfoObserved(b)) => {
+                    Some((b.sib.clone(), b.neighbour_count, b.chain_complete))
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    fn block(name: &str, count: i32, chain: Option<bool>) -> (String, i32, Option<bool>) {
+        (name.to_owned(), count, chain)
+    }
+
+    #[test]
+    fn a_tower_that_schedules_no_neighbour_block_gives_empty_records() -> Result<(), BridgeError> {
+        let mut normalizer = OtaNormalizer::new();
+        // SIB1 of a cell that schedules only SIB3.
+        let events = run(&mut normalizer, &lte_cell("40400403000700a0b0d8142010828c"))?;
+        assert_eq!(
+            blocks(&events),
+            [
+                block("sib1", 0, None),
+                block("sib4", 0, Some(true)),
+                block("sib5", 0, Some(true)),
+            ]
+        );
+        // The empty records carry the full key of the SIB1.
+        for event in &events {
+            let Some(Body::SystemInfoObserved(body)) = &event.body else {
+                continue;
+            };
+            let cell = body.cell.clone().unwrap_or_default();
+            assert_eq!((cell.tac_or_lac, cell.cell_id), (7, 0x0A0B0D));
+            assert_eq!((cell.pci, cell.arfcn), (Some(17), Some(1300)));
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn a_tower_with_a_sib5_list_gives_the_count_and_waits_for_the_block() -> Result<(), BridgeError>
+    {
+        let mut normalizer = OtaNormalizer::new();
+        // SIB1 that schedules SIB3 and SIB5: nothing is proven before SIB5 is read.
+        let events = run(
+            &mut normalizer,
+            &lte_cell("40400403000700a0b0c8142011005460"),
+        )?;
+        assert_eq!(blocks(&events), [block("sib1", 0, None)]);
+        // SIB3 and SIB5 (one carrier with priority 6) in one message.
+        let events = run(&mut normalizer, &lte_cell("008441200a48c04028a0a4826c80"))?;
+        assert_eq!(
+            blocks(&events),
+            [block("sib5", 1, Some(true)), block("sib4", 0, Some(true))]
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_message_that_groups_sib2_with_other_blocks_is_read_to_its_end() -> Result<(), BridgeError>
+    {
+        let mut normalizer = OtaNormalizer::new();
+        // SIB1 that schedules SIB3 and SIB5.
+        run(
+            &mut normalizer,
+            &lte_cell("40400403000700a0b0c8142011005460"),
+        )?;
+        // One message with SIB2 (every option present), SIB3 and SIB5 (one carrier, priority 6).
+        let events = run(
+            &mut normalizer,
+            &lte_cell(
+                "0101f855fee384ad4d6ca6d2bcb0d3942389a0cddcdcc92c566a39623a35a3f94d55fa5a5a5c\
+                 11048029230100a2829209b2",
+            ),
+        )?;
+        assert_eq!(
+            blocks(&events),
+            [block("sib5", 1, Some(true)), block("sib4", 0, Some(true))]
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn the_legacy_priority_event_carries_the_lte_priority() -> Result<(), BridgeError> {
+        let mut normalizer = OtaNormalizer::new();
+        // SIB1 that schedules SIB3, SIB6 and SIB7.
+        let events = run(
+            &mut normalizer,
+            &lte_cell("404004030001000000181820118064a1"),
+        )?;
+        assert_eq!(blocks(&events), [block("sib1", 0, None)]);
+        // SIB3 gives the serving priority 4. Nothing to send yet.
+        let events = run(&mut normalizer, &lte_cell("000441200a48"))?;
+        assert!(events.is_empty());
+        // SIB6 (UTRA priority 2) and SIB7 (GERAN priority 7).
+        let events = run(
+            &mut normalizer,
+            &lte_cell("009101a73110404a222940028080b032ffe00840"),
+        )?;
+        assert_eq!(
+            blocks(&events),
+            [
+                block("sib6", 1, Some(true)),
+                block("sib7", 1, Some(true)),
+                block("sib4", 0, Some(true)),
+                block("sib5", 0, Some(true)),
+            ]
+        );
+        let priorities: Vec<(Option<i32>, Option<i32>)> = events
+            .iter()
+            .filter_map(|e| match &e.body {
+                Some(Body::SystemInfoObserved(b)) if b.sib == "sib6" || b.sib == "sib7" => {
+                    Some((b.legacy_priority_max, b.serving_lte_priority_max))
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(priorities, [(Some(2), Some(4)), (Some(7), Some(4))]);
+        Ok(())
+    }
+
+    #[test]
+    fn a_sib6_without_a_known_cell_keeps_the_partial_priority_record() -> Result<(), BridgeError> {
+        let mut normalizer = OtaNormalizer::new();
+        let events = run(
+            &mut normalizer,
+            &lte_cell("009101a73110404a222940028080b032ffe00840"),
+        )?;
+        assert_eq!(
+            blocks(&events),
+            [block("sib6", 0, None), block("sib7", 0, None)]
+        );
+        Ok(())
+    }
+
+    /// System information type 3 of the test cell 0x1234, location area 0x1111, PLMN 001-01.
+    const GSM_SI3: [u8; 23] = [
+        0x49, 0x06, 0x1B, 0x12, 0x34, 0x00, 0xF1, 0x10, 0x11, 0x11, 0xD0, 0x02, 0x14, 0x56, 0x40,
+        0x05, 0x1C, 0x00, 0x00, 0x2B, 0x2B, 0x2B, 0x2B,
+    ];
+
+    #[test]
+    fn gsm_blocks_join_to_the_last_type_3_message() -> Result<(), BridgeError> {
+        let mut normalizer = OtaNormalizer::new();
+        // Type 2 before any type 3 message has no cell.
+        let mut si2 = vec![0x59, 0x06, 0x1A];
+        si2.extend_from_slice(&[0u8; 16]);
+        si2.extend_from_slice(&[0xFF, 0, 0, 0]);
+        assert!(run(&mut normalizer, &gsm_packet(0x81, &si2))?.is_empty());
+        let events = run(&mut normalizer, &gsm_packet(0x81, &GSM_SI3))?;
+        assert_eq!(blocks(&events), [block("si3", 0, None)]);
+        let Some(Body::SystemInfoObserved(body)) = only(&events) else {
+            return Err(BridgeError::Unsupported {
+                what: "wrong event",
+            });
+        };
+        let cell = body.cell.clone().unwrap_or_default();
+        assert_eq!(
+            (cell.net_type, cell.mcc.as_str(), cell.mnc.as_str()),
+            (wire::net::GSM, "001", "01")
+        );
+        assert_eq!((cell.tac_or_lac, cell.cell_id), (0x1111, 0x1234));
+        // Type 2 with an empty list: complete, because type 3 announces nothing more.
+        let events = run(&mut normalizer, &gsm_packet(0x81, &si2))?;
+        assert_eq!(blocks(&events), [block("si2", 0, Some(true))]);
+        // Another SIM has no cell yet.
+        let mut other = LogPacketRecord::new(RecordTime::received(7));
+        other.log_code = decode::GSM_RR_V;
+        other.version = Some(1);
+        other.channel = Some(0x81);
+        other.sub_id = Some(2);
+        other.payload = si2.clone();
+        assert!(run(&mut normalizer, &Record::LogPacket(other))?.is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn gsm_uplink_and_unplaced_packets_give_nothing() -> Result<(), BridgeError> {
+        let mut normalizer = OtaNormalizer::new();
+        // Channel 0x01 has no downlink bit.
+        assert!(run(&mut normalizer, &gsm_packet(0x01, &GSM_SI3))?.is_empty());
+        assert_eq!(normalizer.stats().decoded, 0);
+        // No channel byte: the direction is not known.
+        let unplaced = packet(decode::GSM_RR_V, Some(1), None, &GSM_SI3);
+        assert!(run(&mut normalizer, &unplaced)?.is_empty());
+        assert_eq!(normalizer.stats().unknown_layout, 1);
         Ok(())
     }
 

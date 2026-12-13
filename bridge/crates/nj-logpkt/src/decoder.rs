@@ -281,6 +281,61 @@ mod tests {
     }
 
     #[test]
+    fn lte_rrc_version_30_in_a_wrapper_gives_cell_fields_and_the_pdu() -> TestResult {
+        let mut decoder = LogPacketDecoder::new();
+        let pdu = [0x40, 0x40, 0x04, 0x03];
+        // Version 30: PCI at 6, EARFCN (u32) at 8, PDU type at 14, SIB mask at 15, length at
+        // 19, PDU at 24.
+        let mut payload = vec![30u8, 0, 0, 0, 0, 0];
+        payload.extend_from_slice(&203u16.to_le_bytes());
+        payload.extend_from_slice(&39_294u32.to_le_bytes());
+        // Two bytes before the PDU type, then the type, the SIB mask and the length.
+        payload.extend_from_slice(&[0, 0, 3]);
+        payload.extend_from_slice(&[0, 0, 0, 0]);
+        payload.extend_from_slice(&4u16.to_le_bytes());
+        // Three bytes between the length and the PDU.
+        payload.extend_from_slice(&[0, 0, 0]);
+        payload.extend_from_slice(&pdu);
+        let frame = wrapped(2, &plain(0xB0C0, 9, &payload));
+        let record = only_record(decode(&mut decoder, &frame)?)?;
+        assert_eq!(record.sub_id, Some(2));
+        assert_eq!(record.version, Some(30));
+        assert_eq!(record.channel, Some(3));
+        assert_eq!(record.pci, Some(203));
+        assert_eq!(record.arfcn, Some(39_294));
+        assert_eq!(record.radio_bearer, None);
+        assert_eq!(record.payload, pdu.to_vec());
+        // A length field that disagrees with the payload is a broken packet.
+        let mut short = payload.clone();
+        short.pop();
+        assert!(decode(&mut decoder, &wrapped(2, &plain(0xB0C0, 9, &short))).is_err());
+        assert_eq!(decoder.stats().ota_length_failed.get(0xB0C0), 1);
+        Ok(())
+    }
+
+    #[test]
+    fn versioned_gsm_rr_keeps_the_channel_byte_and_the_direction_bit() -> TestResult {
+        let mut decoder = LogPacketDecoder::new();
+        // Version 1, channel 0x81 (BCCH, downlink), message type, length, L3 PDU.
+        let pdu = [0x59, 0x06, 0x1A];
+        let frame = wrapped(1, &plain(0x5B2F, 4, &[1, 0x81, 0x1A, 3, 0x59, 0x06, 0x1A]));
+        let record = only_record(decode(&mut decoder, &frame)?)?;
+        assert_eq!(record.sub_id, Some(1));
+        assert_eq!(record.version, Some(1));
+        assert_eq!(record.channel, Some(0x81));
+        assert_eq!(record.payload, pdu.to_vec());
+        // Another version has no known layout: no record, no error.
+        let other = plain(0x5B2F, 4, &[2, 0x81, 0x1A, 3, 0x59, 0x06, 0x1A]);
+        assert!(decode(&mut decoder, &other)?.is_empty());
+        assert_eq!(decoder.stats().ota_layout_unknown.get(0x5B2F), 1);
+        // A length that disagrees with the payload is a broken packet.
+        let broken = plain(0x5B2F, 4, &[1, 0x81, 0x1A, 9, 0x59, 0x06, 0x1A]);
+        assert!(decode(&mut decoder, &broken).is_err());
+        assert_eq!(decoder.stats().ota_length_failed.get(0x5B2F), 1);
+        Ok(())
+    }
+
+    #[test]
     fn unknown_codes_are_skipped_and_counted() -> TestResult {
         let mut decoder = LogPacketDecoder::new();
         assert!(decode(&mut decoder, &plain(0x1586, 1, &[0; 8]))?.is_empty());

@@ -13,7 +13,7 @@ use nj_ota::decode::{self, RrcChannel};
 use nj_ota::lte_rrc::LteChannel;
 use nj_ota::nr_rrc::NrChannel;
 
-const CODES: [u16; 9] = [
+const CODES: [u16; 10] = [
     decode::LTE_RRC,
     decode::LTE_NAS_IN,
     decode::LTE_NAS_OUT,
@@ -21,6 +21,7 @@ const CODES: [u16; 9] = [
     decode::NR_NAS_IN,
     decode::NR_NAS_OUT,
     decode::GSM_RR,
+    decode::GSM_RR_V,
     decode::UMTS_NAS,
     0x1234,
 ];
@@ -57,12 +58,17 @@ fuzz_target!(|data: &[u8]| {
     record.version = Some(*version);
     record.channel = Some(*pdu_type);
     record.sub_id = Some(*version & 0x03);
+    record.pci = Some(u16::from(*version >> 4));
+    record.arfcn = Some(u32::from(*pdu_type >> 6));
     record.payload = pdu.to_vec();
     let mut normalizer = OtaNormalizer::new();
-    let mut events = Vec::new();
-    match normalizer.normalize_packet(&record, 0, &mut events) {
-        Ok(count) => assert_eq!(count, events.len()),
-        Err(_) => assert!(events.is_empty()),
+    // Two passes: the second one runs with the cell cache that the first one filled.
+    for _ in 0..2 {
+        let mut events = Vec::new();
+        match normalizer.normalize_packet(&record, 0, &mut events) {
+            Ok(count) => assert_eq!(count, events.len()),
+            Err(_) => assert!(events.is_empty()),
+        }
     }
     if let Ok(decode::Outcome::Decoded(decoded)) = decode::decode_log_packet(&record) {
         let records = decoded.to_records(RecordTime::received(0), record.sub_id, pdu);

@@ -71,7 +71,11 @@ internal fun distanceOnlyText(context: Context, user: MapPosition?, to: MapPosit
     return distanceText(context, distanceBetweenM(from, target).roundToInt())
 }
 
-/** The time the phone used the cell: "14:01–14:03", "since 13:40", or a single time. Null when not known. */
+/**
+ * The time the phone used the cell: "14:01–14:03", "since 13:40", or a single time. A range that ends on
+ * a later day names the day at both ends ("Fri, 15:39–Sat, 14:11"), also when it ends today: an end with
+ * no day reads as the same day as the start. Null when not known.
+ */
 internal fun seenText(context: Context, fromMs: Long?, toMs: Long?): String? {
     if (fromMs == null) return null
     val start = timeLabel(context, fromMs)
@@ -79,8 +83,11 @@ internal fun seenText(context: Context, fromMs: Long?, toMs: Long?): String? {
     if (toMs - fromMs < MIN_SPAN_MS) return start
     val zone = ZoneId.systemDefault()
     val sameDay = Instant.ofEpochMilli(fromMs).atZone(zone).toLocalDate() == Instant.ofEpochMilli(toMs).atZone(zone).toLocalDate()
-    val end = if (sameDay) DateUtils.formatDateTime(context, toMs, DateUtils.FORMAT_SHOW_TIME) else timeLabel(context, toMs)
-    return context.getString(R.string.mapscreen_row_range, start, end)
+    return if (sameDay) {
+        context.getString(R.string.mapscreen_row_range, start, DateUtils.formatDateTime(context, toMs, DateUtils.FORMAT_SHOW_TIME))
+    } else {
+        context.getString(R.string.mapscreen_row_range, dayTimeText(context, fromMs), dayTimeText(context, toMs))
+    }
 }
 
 private fun timeLabel(context: Context, ms: Long): String =

@@ -3,8 +3,9 @@
 //! The crate decodes the plaintext signalling messages that the T2 analyzers need, and only
 //! the fields they need:
 //!
-//! - [`lte_rrc`]: LTE RRC (TS 36.331, UPER) on BCCH-DL-SCH and DL-DCCH: SIB1, SIB6 and SIB7
-//!   priorities, `RRCConnectionRelease` redirect and idle-mode priorities, the measurement
+//! - [`lte_rrc`]: LTE RRC (TS 36.331, UPER) on BCCH-DL-SCH and DL-DCCH: SIB1, the neighbour
+//!   blocks SIB4, SIB5, SIB6, SIB7 and SIB24, the serving priority of SIB3,
+//!   `RRCConnectionRelease` redirect and idle-mode priorities, the measurement
 //!   configuration flag `includeLocationInfo`, `UECapabilityEnquiry`, `SecurityModeCommand`
 //!   and `UEInformationRequest`.
 //! - [`nr_rrc`]: NR RRC (TS 38.331, UPER) on DL-DCCH: `RRCRelease` redirect and
@@ -12,7 +13,9 @@
 //! - [`nas`]: EPS mobility management (TS 24.301), 5G mobility management (TS 24.501), and
 //!   UMTS MM and GMM (TS 24.008): identity request, security mode command, rejects and
 //!   authentication reject.
-//! - [`gsm_rr`]: GSM RR (TS 44.018): ciphering mode command.
+//! - [`gsm_rr`]: GSM RR (TS 44.018): ciphering mode command, and the system information
+//!   messages type 2, 2bis, 2ter, 2quater and 3 that give the neighbour lists and the cell.
+//! - [`sysinfo`]: joins the neighbour blocks of both network types to the cell that sent them.
 //!
 //! The PER decoders are written by hand for this message subset. Every structure that comes
 //! before a wanted field is decoded in full, and extension additions are passed by their
@@ -40,6 +43,7 @@ pub mod lte_rrc;
 pub mod nas;
 pub mod normalize;
 pub mod nr_rrc;
+pub mod sysinfo;
 
 pub use decode::{Decoded, decode_log_packet};
 pub use normalize::OtaNormalizer;

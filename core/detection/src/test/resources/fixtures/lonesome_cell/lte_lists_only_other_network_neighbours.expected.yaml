@@ -1,0 +1,4 @@
+# An LTE tower broadcasts an empty SIB4 and an empty SIB5, but its SIB6 lists UTRA carriers and its
+# SIB7 lists GERAN carriers. It lists neighbours of another network type, so it is not alone: no
+# finding.
+findings: []

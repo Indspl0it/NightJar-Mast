@@ -84,6 +84,18 @@ class CellRowTextTest {
     }
 
     @Test
+    fun aRangeThatEndsTodayAndStartedOnAnEarlierDayNamesTheDayAtBothEnds() {
+        val end = System.currentTimeMillis()
+        val start = end - 26L * 60L * 60L * 1000L
+        val text = seenText(context, start, end)
+        // An end with the time only reads as the day of the start ("Fri, 15:39–14:11").
+        assertThat(text).isEqualTo("${dayTimeText(context, start)}–${dayTimeText(context, end)}")
+        assertThat(dayTimeText(context, end)).isNotEqualTo(
+            android.text.format.DateUtils.formatDateTime(context, end, android.text.format.DateUtils.FORMAT_SHOW_TIME),
+        )
+    }
+
+    @Test
     fun reasonPhrasesAreNeutralOrStrong() {
         assertThat(reasonText(context, cell(TrustReason.NEW_CELL))).isEqualTo("New · seen on fewer than 3 days")
         assertThat(cell(TrustReason.NEW_CELL).reasonIsStrong()).isFalse()

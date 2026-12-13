@@ -173,10 +173,20 @@ abstract class CompatMatrixTask : DefaultTask() {
         val id = root["profile"] as? String ?: throw GradleException("${file.name}: no profile id.")
         val nv = root["nv_allowlist"] as? List<*> ?: emptyList<Any>()
         val writable = nv.any { entry -> (entry as? Map<*, *>)?.get("writable") != false }
+        // One network type in plain text is enough for the capabilities that need plain logs, so the
+        // state of the phone is encrypted only when every type is encrypted.
+        val profileValue = root["ota_logs"] as? String ?: "unknown"
+        val perType = root["ota_rats"] as? Map<*, *> ?: emptyMap<Any, Any>()
+        val states = listOf("lte", "gsm", "umts", "nr").map { perType[it] as? String ?: profileValue }
+        val otaLogs = when {
+            states.all { it == "encrypted" } -> "encrypted"
+            states.any { it == "plaintext" } -> "plaintext"
+            else -> "unknown"
+        }
         return Device(
             id = id,
             oemExtension = root["oem_extension"] as? String,
-            otaLogs = root["ota_logs"] as? String ?: "unknown",
+            otaLogs = otaLogs,
             writableNv = writable,
         )
     }

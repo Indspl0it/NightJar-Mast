@@ -38,6 +38,9 @@ package dev.nightjar.mast.dal.registry.profile
  * @property unsupportedCapabilities The capabilities that this phone is known not to support, each
  *   with a reason. The capability merge declares each one unavailable. Empty when none is known.
  *   One entry per capability ID.
+ * @property otaRats The over-the-air log state of single network types, for a phone that logs one
+ *   network type in plain text and another encrypted. A network type that is not in the map takes
+ *   the value of [otaLogs]. Empty when the profile gives no per-type values.
  */
 data class DeviceProfile(
     val schemaVersion: Int,
@@ -63,7 +66,15 @@ data class DeviceProfile(
     val qrtrNotOnModem: List<String> = emptyList(),
     val uplinkSetupLength: Int? = null,
     val unsupportedCapabilities: List<ProfileUnsupportedCapability> = emptyList(),
-)
+    val otaRats: Map<OtaRat, OtaLogs> = emptyMap(),
+) {
+    /** The over-the-air log state of [rat]: its own entry, else the value of [otaLogs]. */
+    fun otaLogsOf(rat: OtaRat): OtaLogs = otaRats[rat] ?: otaLogs
+
+    /** True when the logs of every network type are encrypted. Then no plain signalling is visible. */
+    val allOtaEncrypted: Boolean
+        get() = OtaRat.entries.all { otaLogsOf(it) == OtaLogs.ENCRYPTED }
+}
 
 /**
  * A capability that a profile lists as not supported on this phone.
@@ -183,6 +194,14 @@ enum class OtaLogs(val jsonName: String) {
     ENCRYPTED("encrypted"),
     PLAINTEXT("plaintext"),
     UNKNOWN("unknown"),
+}
+
+/** A network type whose over-the-air log state a profile can give on its own. */
+enum class OtaRat(val jsonName: String) {
+    LTE("lte"),
+    GSM("gsm"),
+    UMTS("umts"),
+    NR("nr"),
 }
 
 /** The three DIAG log mask sets of a profile. */

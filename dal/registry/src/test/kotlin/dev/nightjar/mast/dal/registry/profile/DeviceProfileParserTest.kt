@@ -483,6 +483,41 @@ class DeviceProfileParserTest {
     }
 
     @Test
+    fun aProfileWithoutPerTypeLogStatesTakesTheProfileValueForEveryType() {
+        val profile = parsed(ProfileFixtures.profileJson())
+
+        assertThat(profile.otaRats).isEmpty()
+        OtaRat.entries.forEach { assertThat(profile.otaLogsOf(it)).isEqualTo(profile.otaLogs) }
+    }
+
+    @Test
+    fun perTypeLogStatesOverrideTheProfileValue() {
+        val text = edited(
+            "'ota_logs': 'unknown'",
+            "'ota_logs': 'encrypted', 'ota_rats': { 'lte': 'plaintext', 'gsm': 'plaintext' }",
+        )
+        val profile = parsed(text)
+
+        assertThat(profile.otaRats)
+            .containsExactly(OtaRat.LTE, OtaLogs.PLAINTEXT, OtaRat.GSM, OtaLogs.PLAINTEXT)
+        assertThat(profile.otaLogsOf(OtaRat.LTE)).isEqualTo(OtaLogs.PLAINTEXT)
+        assertThat(profile.otaLogsOf(OtaRat.NR)).isEqualTo(OtaLogs.ENCRYPTED)
+        assertThat(profile.allOtaEncrypted).isFalse()
+        // The profile value alone, with no per-type value, stays all encrypted.
+        assertThat(profile.copy(otaRats = emptyMap()).allOtaEncrypted).isTrue()
+    }
+
+    @Test
+    fun aBadPerTypeLogStateIsRefusedAtItsPointer() {
+        val badValue = edited("'ota_logs': 'unknown'", "'ota_logs': 'unknown', 'ota_rats': { 'lte': 'clear' }")
+        assertThat(pointers(badValue)).containsExactly("/ota_rats/lte")
+        val badKey = edited("'ota_logs': 'unknown'", "'ota_logs': 'unknown', 'ota_rats': { 'wifi': 'plaintext' }")
+        assertThat(pointers(badKey)).containsExactly("/ota_rats/wifi")
+        val badType = edited("'ota_logs': 'unknown'", "'ota_logs': 'unknown', 'ota_rats': ['lte']")
+        assertThat(pointers(badType)).containsExactly("/ota_rats")
+    }
+
+    @Test
     fun aWrongTypeIsRefusedAtItsPointer() {
         assertThat(pointers(edited("'ota_logs': 'unknown'", "'ota_logs': 1"))).containsExactly("/ota_logs")
         assertThat(pointers(edited("'qrtr_services': { 'nas': 3 }", "'qrtr_services': { 'nas': -1 }")))

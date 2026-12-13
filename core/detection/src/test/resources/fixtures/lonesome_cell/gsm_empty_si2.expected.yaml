@@ -1,0 +1,8 @@
+# A 2G tower broadcasts a complete, empty SI2 and announces no SI2ter or SI2quater: one
+# sib_no_neighbours finding.
+findings:
+  - analyzer: lonesome_cell
+    version: 9
+    reason: sib_no_neighbours
+    severity: INFO
+    evidence_seqs: [2]
